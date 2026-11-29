@@ -244,6 +244,18 @@ const D: Record<string, readonly [string, string]> = {
     "Pepper in the face: blinds every guard within 4.5 m, even in a fight",
   ],
 
+  "play.tool.sumpit.desc": [
+    "Damak senyap dari jauh: pengawal yang terkena tertidur 14 s; tersasar tiada bunyi. Perlu sumpit (penjual rempah)",
+    "A silent dart from afar: the guard it hits sleeps 14 s; a miss is silent. Needs a sumpit (the spice seller)",
+  ],
+  "play.toast.dart": ["Damak kena. Dia tertidur.", "The dart strikes. He sleeps."],
+  "play.toast.dartMiss": ["Damak tersasar, senyap.", "The dart misses, silently."],
+  "play.toast.noSumpit": ["Tiada sumpit. Penjual rempah di Pasar menjualnya.", "No sumpit. The spice sellers at the Pasar have them."],
+  "play.toast.weapon.keris": ["Keris di tangan", "Keris in hand"],
+  "play.toast.weapon.tombak": ["Tombak di tangan: jangkauan panjang, perlahan", "Tombak in hand: long reach, slow"],
+  "play.toast.weapon.parang": ["Parang di tangan: tetakan berat dan bising", "Parang in hand: heavy, loud cuts"],
+  "hud.ctl.weapon": ["Tukar senjata", "Switch blade"],
+
   // ---- prompts (the engine sends the key; the key caps stay in both languages)
   "play.prompt.gate": ["Masuk: {label}", "Enter: {label}"],
   "play.prompt.climbBoat": ["E  Naik ke dalam sampan", "E  Climb into the sampan"],

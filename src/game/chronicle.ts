@@ -5,7 +5,7 @@
 import { placesAt } from "./kitab";
 
 export type KillHow = "silent" | "air" | "counter" | "cut";
-export type ChronTool = "knife" | "stone" | "pepper";
+export type ChronTool = "knife" | "stone" | "pepper" | "sumpit";
 
 export type ChronEvent =
   | { t: number; k: "start"; from: "start" | "target" }

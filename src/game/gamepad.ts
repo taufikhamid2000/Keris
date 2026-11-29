@@ -10,6 +10,7 @@ export const PAD_KEYS: Record<number, string> = {
   3: "KeyV", // Y / Triangle: eagle vision
   4: "KeyQ", // LB / L1: throw current tool
   6: "KeyC", // LT / L2: crouch / stealth toggle
+  11: "KeyB", // right stick click: next blade (keris, tombak, parang)
   14: "ToolPrev", // d-pad left / right: previous / next tool
   15: "ToolNext",
 };

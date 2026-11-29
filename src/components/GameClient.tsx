@@ -59,7 +59,8 @@ const EMPTY: HudState = {
   hidden: false,
   knives: 0,
   tool: "knife",
-  ammo: { knife: 0, stone: 0, pepper: 0 },
+  ammo: { knife: 0, stone: 0, pepper: 0, sumpit: 0 },
+  weapon: "keris",
   wheel: null,
   prompt: "",
   toast: "",
@@ -132,6 +133,7 @@ const CONTROLS: [string, string][] = [
   ["F", "hud.ctl.carry"],
   ["T", "hud.ctl.talk"],
   ["H", "hud.ctl.callHorse"],
+  ["B", "hud.ctl.weapon"],
   ["E", "hud.ctl.house"],
   ["hud.ctl.k.horse", "hud.ctl.horse"],
   ["hud.ctl.k.sampan", "hud.ctl.sampan"],
@@ -650,6 +652,7 @@ export default function GameClient() {
               {hud.crouched && <em>{t("hud.chip.crouched")}</em>}
               {hud.eagle && <em className="gold">{t("hud.chip.eagle")}</em>}
               {!!hud.pantun?.disguise && <em className="gold">{t("hud.chip.disguise", { s: hud.pantun.disguise })}</em>}
+              {hud.weapon !== "keris" && <em className="tool-chip">{t(`arm.${hud.weapon}`)}</em>}
               <em className="tool-chip">
                 {toolName(lang, hud.tool)} x{hud.ammo[hud.tool]}
               </em>
@@ -955,7 +958,7 @@ export default function GameClient() {
           known={knownMaps}
           places={save.kitab}
           charms={{ found: save.amulets, worn: save.amulet, wear: (id) => store.update((d) => wearAmulet(d, id)) }}
-          bekal={level.world ? <Bekal pitis={save.wallet.pitis} bag={save.wallet.bag} game={game} lang={lang} /> : null}
+          bekal={level.world ? <Bekal pitis={save.wallet.pitis} bag={save.wallet.bag} arms={save.wallet.arms} wield={save.wallet.wield} game={game} lang={lang} /> : null}
           lastTale={save.tales[level.missionId] ? <HikayatScroll text={save.tales[level.missionId]} title={t("menu.hikayat.last")} lang={save.settings.lang} /> : null}
           onResume={resume}
           onRestart={() => begin("start")}

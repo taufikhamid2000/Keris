@@ -583,6 +583,11 @@ D["tool.stone.desc"] = [
   "Batu yang dilontar: pengawal dalam jarak 14 m dari tempat ia jatuh akan pergi memeriksa",
   "A thrown stone: guards within 14 m of where it lands go and look",
 ];
+D["tool.sumpit.name"] = ["Sumpit", "Sumpit"];
+D["tool.sumpit.desc"] = [
+  "Damak senyap dari jauh: pengawal yang terkena tertidur 14 s; jika tersasar, tiada bunyi. Perlu sumpit (dijual penjual rempah)",
+  "A silent dart from afar: the guard it hits sleeps for 14 s; a miss makes no sound. Needs a sumpit (the spice seller has them)",
+];
 D["tool.pepper.name"] = ["Serbuk lada", "Serbuk lada"];
 D["tool.pepper.desc"] = [
   "Serbuk lada ke muka: membutakan setiap pengawal dalam jarak 4.5 m, malah dalam pertarungan",
@@ -954,6 +959,8 @@ D["hikayat.tool.pepper.hit"] = [
   "dengan serbuk lada dibutakannya {men}, yang menangis sambil mencakar mata sendiri",
   "with serbuk lada he blinded {men}, who wept and clawed at their eyes",
 ];
+D["hikayat.tool.dart.hit"] = ["damak dari sumpitnya menidurkan {men}", "the darts of his sumpit put {men} to sleep"];
+D["hikayat.tool.dart.miss"] = ["damaknya terbang senyap dan tiada mengena", "his darts flew silent and found no one"];
 D["hikayat.tool.pepper.miss"] = [
   "segenggam lada diserahkannya kepada angin, dan tiada seorang pun buta kerananya",
   "a handful of pepper he gave to the wind, and it blinded nobody",

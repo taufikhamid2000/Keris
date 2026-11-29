@@ -59,6 +59,7 @@ import { FEEL, Feel, KICK, type Kick, charmPop, landDip, landTrauma, markerPopSc
 import { placesAt } from "./kitab";
 import { BARK_PRIORITY, BARK_RANGE, barkLines, type BarkKind } from "./barks";
 import { TOOLS, toolName, type ToolId } from "./tools";
+import { DART, DARTS, DARTS_MAX, WEAPONS, nextWeapon, type WeaponId } from "./weapons";
 import { Chronicle, type ChronicleData } from "./chronicle";
 import { Dalang, shadowOnScreen, shadowVision } from "./wayang";
 import { WayangLook } from "./wayangLook";
@@ -116,6 +117,8 @@ export interface HudState {
   tool: ToolId;
   ammo: Record<ToolId, number>;
   wheel: ToolId | null;
+  /** the blade in hand (weapons.ts) */
+  weapon: WeaponId;
   /** swimming: breath left, 0..1 (null on land) */
   breath: number | null;
   alert: GuardState | "calm";
@@ -308,7 +311,6 @@ const STAGGER = 1.8;
 /** a hit interrupts the guard's swing, but only once per poise seconds, so mashing does not lock him */
 const FLINCH = 0.35;
 const POISE = 1.5;
-const SWING = { dur: 0.45, hitAt: 0.15, reach: 2.3 };
 /** sampan handling: cruise and Shift speeds (m/s), acceleration, drift-to-stop rate, turn rate (rad/s), reach to board */
 const BOAT = { speed: 3.2, fast: 5, accel: 2.5, drag: 1.5, turn: 1.4, board: 2.6, seatY: 0.15, modelLength: 4, modelY: -0.35 };
 
@@ -343,12 +345,7 @@ interface Boat {
   speed: number;
   home: { x: number; z: number; yaw: number };
 }
-/**
- * Heavy strike: hold E / left click for hold seconds, then let go (a tap is the light strike). The hold is its wind-up,
- * so it lands about 0.6 s after the press, and a blow taken while holding cancels it. It deals damage and always
- * staggers for stagger seconds, poise or not; a staggered guard dies to the next strike.
- */
-const HEAVY = { hold: 0.45, dur: 0.6, hitAt: 0.15, damage: 2, stagger: 1.2 };
+// strikes, light and heavy (hold E / left click, then let go), are each blade's own: weapons.ts
 const START_KNIVES = 6;
 const HEAD_H = 1.75;
 /** standing needs this much headroom; under a stilt house the player is held in a crouch */
@@ -484,6 +481,33 @@ function makePendekar() {
   return { group: g, body, figure: [...g.children] };
 }
 
+/** The blades carried on the body: the tombak slung across the back, the parang at the hip, the sumpit on the back.
+ * Kept on the player's group (not a bone), so they ride with any rig. The figure faces +z. */
+function makeArmsView() {
+  const group = new THREE.Group();
+  const wood = std(0x5a3a1e);
+  const iron = std(0x9aa0a6, { metalness: 0.6, roughness: 0.4 });
+  const tombak = new THREE.Group();
+  add(tombak, shadowMesh(new THREE.CylinderGeometry(0.022, 0.026, 2.2, 6), wood));
+  add(tombak, shadowMesh(new THREE.ConeGeometry(0.045, 0.32, 4), iron), 0, 1.26);
+  add(tombak, shadowMesh(new THREE.CylinderGeometry(0.035, 0.035, 0.08, 6), std(0xd9a93a)), 0, 1.08);
+  tombak.position.set(0, 1.15, -0.26);
+  tombak.rotation.z = 0.75;
+  const parang = new THREE.Group();
+  add(parang, shadowMesh(new THREE.CylinderGeometry(0.03, 0.03, 0.18, 6), wood), 0, 0.12);
+  const blade = add(parang, shadowMesh(new THREE.BoxGeometry(0.075, 0.46, 0.012), iron), 0.015, -0.2);
+  blade.rotation.z = 0.06;
+  add(parang, shadowMesh(new THREE.BoxGeometry(0.1, 0.5, 0.03), std(0x3a2612)), 0.015, -0.21); // the sarung
+  parang.position.set(0.36, 0.86, -0.05);
+  parang.rotation.set(0, 0, -0.35);
+  const sumpit = add(group, shadowMesh(new THREE.CylinderGeometry(0.016, 0.02, 1.8, 6), std(0x6b5a32)));
+  sumpit.position.set(0.05, 1.1, -0.24);
+  sumpit.rotation.z = -0.55;
+  group.add(tombak, parang);
+  tombak.visible = parang.visible = sumpit.visible = false;
+  return { group, tombak, parang, sumpit };
+}
+
 function makeGuardFigure(isTarget: boolean) {
   const g = new THREE.Group();
   const coat = isTarget ? 0x3a1f4d : 0x5a1d1d;
@@ -616,6 +640,11 @@ export class Game {
   private tool: ToolId = "knife";
   private stones = TOOL.stones;
   private pepper = TOOL.pepper;
+  /** sumpit darts on the belt; filled once each time out when a sumpit is owned */
+  private darts = 0;
+  private dartsFilled = false;
+  /** the blades carried on the body (shown per the blade in hand) */
+  private armsView = makeArmsView();
   /** tool wheel held open: the stick / mouse offset that picks a slot, and the slot it points at */
   private wheel: { x: number; y: number; sel: ToolId } | null = null;
   /** pepper cloud: seconds since thrown */
@@ -839,6 +868,8 @@ void main() {
     this.nav = buildNav(this.level.colliders, this.navBounds());
     this.scene.add(this.level.root);
     this.scene.add(this.player.group);
+    this.player.group.add(this.armsView.group);
+    this.showArms();
     loadRigs()
       .then((r) => {
         if (this.disposed) return;
@@ -1012,6 +1043,9 @@ void main() {
     this.knifeCd = 0;
     this.stones = TOOL.stones;
     this.pepper = TOOL.pepper;
+    this.darts = 0;
+    this.dartsFilled = false;
+    this.fillDarts();
     this.wheel = null;
     this.hp = this.maxHp;
     this.hurtT = 99;
@@ -1758,12 +1792,13 @@ void main() {
     if (code === "KeyZ") this.tryRest();
     if (code === "KeyG") this.toggleAutoRide();
     if (code === "KeyH") this.callHorse();
+    if (code === "KeyB") this.switchWeapon();
     if (code === "KeyE" || code === "Mouse0") this.tryTakedown();
     if (code === "KeyR" || code === "Mouse2") this.tryParry();
     if (code === "KeyX") this.tryRoll();
     if (code === "KeyQ") this.useTool();
     if (code === "Tab") this.wheel = { x: 0, y: 0, sel: this.tool };
-    if (code === "Digit1" || code === "Digit2" || code === "Digit3") this.pickTool(TOOLS[Number(code.slice(5)) - 1].id);
+    if (code === "Digit1" || code === "Digit2" || code === "Digit3" || code === "Digit4") this.pickTool(TOOLS[Number(code.slice(5)) - 1].id);
     if (code === "ToolPrev" || code === "ToolNext") {
       const i = TOOLS.findIndex((t) => t.id === this.tool);
       this.pickTool(TOOLS[(i + (code === "ToolNext" ? 1 : TOOLS.length - 1)) % TOOLS.length].id);
@@ -1798,6 +1833,7 @@ void main() {
     }
     if (this.tool === "knife") this.tryThrow();
     else if (this.tool === "stone") this.throwStone();
+    else if (this.tool === "sumpit") this.shootDart();
     else this.throwPepper();
   }
   /** Camera aim point: the first wall or roof along the view, else the ground, at most 40 m out. */
@@ -1825,6 +1861,48 @@ void main() {
     }
     this.chron.add({ k: "tool", tool: "stone", hit: n });
     this.toast(hudMsg(n ? "play.toast.stoneHit" : "play.toast.stone"));
+  }
+  /** The sumpit: a silent dart along the view. The guard it finds sleeps; a miss makes no sound. */
+  private shootDart() {
+    if (this.knifeCd > 0 || this.climb || this.leap || this.swim) return;
+    if (!this.wallet.arms.includes("sumpit")) {
+      this.toast(hudMsg("play.toast.noSumpit"));
+      return;
+    }
+    if (this.darts <= 0) return;
+    this.darts--;
+    this.knifeCd = 0.9;
+    const dir = new THREE.Vector3();
+    this.camera.getWorldDirection(dir);
+    const o = this.camera.position;
+    let tMax = DART.range;
+    const wall = raycastBoxes({ x: o.x, y: o.y, z: o.z }, dir, this.level.colliders, tMax);
+    if (wall !== null) tMax = wall;
+    let hitGuard: Guard | null = null;
+    let tg = tMax;
+    for (const g of this.guards) {
+      if (g.dead) continue;
+      const c = new THREE.Vector3(g.x, g.group.position.y + 1.1, g.z).sub(o);
+      const t = c.dot(dir);
+      if (t < 0 || t > tg) continue;
+      if (c.addScaledVector(dir, -t).length() < 0.6) {
+        hitGuard = g;
+        tg = t;
+      }
+    }
+    const hit = o.clone().addScaledVector(dir, hitGuard ? tg : tMax);
+    this.knifeFly = { t: 0, from: new THREE.Vector3(this.p.x, this.p.y + 1.5, this.p.z), to: hit };
+    this.chron.add({ k: "tool", tool: "sumpit", hit: hitGuard ? 1 : 0 });
+    if (!hitGuard) {
+      this.toast(hudMsg("play.toast.dartMiss"));
+      return;
+    }
+    hitGuard.stun = Math.max(hitGuard.stun, DART.sleep);
+    this.ghaib.onStun(hitGuard.id);
+    hitGuard.atk = null;
+    hitGuard.meter = 0;
+    this.feel.kick(KICK.knifeStun);
+    this.toast(hudMsg("play.toast.dart"));
   }
   private throwPepper() {
     if (this.pepper <= 0 || this.knifeCd > 0 || this.climb || this.leap || this.swim) return;
@@ -2887,12 +2965,43 @@ void main() {
   /** The wallet from the save (and after it is reset). */
   setWallet(w: Wallet) {
     this.wallet = cleanWallet(w);
+    this.fillDarts();
+    this.showArms();
     this.hudTimer = 0;
   }
   private setW(w: Wallet) {
     this.wallet = w;
     this.cb.onWallet?.(w);
+    this.fillDarts();
+    this.showArms();
     this.hudTimer = 0;
+  }
+  /** a sumpit owned: a quiver of darts, once each time out */
+  private fillDarts() {
+    if (this.dartsFilled || !this.wallet.arms.includes("sumpit")) return;
+    this.dartsFilled = true;
+    this.darts = Math.max(this.darts, DARTS);
+  }
+  private get wpn() {
+    return WEAPONS[this.wallet.wield];
+  }
+  private showArms() {
+    const v = this.armsView;
+    v.tombak.visible = this.wallet.wield === "tombak";
+    v.parang.visible = this.wallet.wield === "parang";
+    v.sumpit.visible = this.wallet.arms.includes("sumpit") && this.wallet.wield !== "tombak";
+  }
+  /** B / right stick click: the next blade owned. Not mid-strike. */
+  private switchWeapon() {
+    if (this.swing || this.charge !== null) return;
+    this.wieldWeapon(nextWeapon(this.wallet.arms, this.wallet.wield));
+  }
+  /** Take this blade in hand (the pause menu's gear tab, or B). */
+  wieldWeapon(id: WeaponId) {
+    if (id !== "keris" && !this.wallet.arms.includes(id)) return;
+    if (id === this.wallet.wield) return;
+    this.setW({ ...this.wallet, wield: id });
+    this.toast(hudMsg("play.toast.weapon." + id));
   }
 
   /** The kampung house nearest the open map's start is the player's: no family there, the peti inside. */
@@ -3050,6 +3159,7 @@ void main() {
   /** room on the belt for a bought tool */
   private beltRoom(id: ItemId) {
     const t = ITEMS[id].tool;
+    if (t === "dart") return this.wallet.arms.includes("sumpit") ? DARTS_MAX - this.darts : 0;
     return t === "knife" ? this.maxKnives - this.knives : t === "pepper" ? PEPPER_MAX - this.pepper : Infinity;
   }
 
@@ -3066,6 +3176,7 @@ void main() {
     const t = ITEMS[id].tool;
     if (t === "knife") this.knives++;
     else if (t === "pepper") this.pepper++;
+    else if (t === "dart") this.darts++;
     c.line = [hudMsg("chat.trade.bought")];
     this.setW(r.w);
   }
@@ -3124,7 +3235,7 @@ void main() {
   /** E held at a barred door, no fight on: start breaking its palang. */
   private startForce(): boolean {
     const d = this.homes?.barredNear(this.p);
-    if (!d || this.carrying || !this.p.grounded || this.hostileNear(SWING.reach + 0.6)) return false;
+    if (!d || this.carrying || !this.p.grounded || this.hostileNear(this.wpn.reach + 0.6)) return false;
     this.forcing = { door: d, t: 0, beat: 0, at: { x: this.p.x, z: this.p.z } };
     return true;
   }
@@ -4161,7 +4272,7 @@ void main() {
   /** R / right click: a short parry window. A strike that lands inside it staggers the guard. */
   private tryParry() {
     if (this.parryCd > 0 || this.roll || this.climb || this.leap || this.carrying || this.swim) return;
-    this.parryT = PARRY.win * this.mods.parryWin;
+    this.parryT = PARRY.win * this.mods.parryWin * this.wpn.parry;
     this.parryCd = this.parryT + PARRY.cd;
     this.swing = null;
     this.charge = null;
@@ -4174,7 +4285,7 @@ void main() {
   private startCharge() {
     if (this.charge !== null || this.swing || this.roll || this.climb || this.leap || this.carrying || this.mounted || !this.p.grounded) return;
     if (this.inSanctuary()) return;
-    if (!this.hostileNear(SWING.reach + 0.6)) return;
+    if (!this.hostileNear(this.wpn.reach + 0.6)) return;
     this.charge = 0;
   }
 
@@ -4183,11 +4294,11 @@ void main() {
     if (this.charge === null) return;
     if (this.keys.has("KeyE") || this.keys.has("Mouse0")) {
       this.charge += dt;
-      const g = this.hostileNear(SWING.reach + 0.6);
+      const g = this.hostileNear(this.wpn.reach + 0.6);
       if (g) this.p.yaw = yawTo(this.p, g);
       return;
     }
-    const heavy = this.charge >= HEAVY.hold;
+    const heavy = this.charge >= this.wpn.hold;
     this.charge = null;
     this.trySwing(heavy);
   }
@@ -4196,11 +4307,11 @@ void main() {
   private trySwing(heavy: boolean) {
     const p = this.p;
     if (this.swing || this.roll || this.climb || this.leap || this.carrying || !p.grounded || this.inSanctuary()) return;
-    const g = this.hostileNear(SWING.reach + 0.6);
+    const g = this.hostileNear(this.wpn.reach + 0.6);
     if (!g) return;
     p.yaw = yawTo(p, g);
     this.swing = { t: 0, hit: false, heavy };
-    this.stabT = heavy ? HEAVY.dur : SWING.dur;
+    this.stabT = heavy ? this.wpn.heavyDur : this.wpn.dur;
     this.playerKick = heavy ? "heavy" : "stab";
   }
 
@@ -4214,18 +4325,19 @@ void main() {
     const s = this.swing;
     if (!s) return;
     s.t += dt;
-    if (!s.hit && s.t >= (s.heavy ? HEAVY.hitAt : SWING.hitAt)) {
+    const w = this.wpn;
+    if (!s.hit && s.t >= (s.heavy ? w.heavyHitAt : w.hitAt)) {
       s.hit = true;
       let g: Guard | null = null;
       for (const o of this.guards) {
         if (o.dead || Math.abs(p.y - o.y) > 1.3) continue;
         const d = dist2D(o, p);
-        if (d > SWING.reach || Math.abs(wrapAngle(yawTo(p, o) - p.yaw)) > 1.0) continue;
+        if (d > w.reach || Math.abs(wrapAngle(yawTo(p, o) - p.yaw)) > w.arc) continue;
         if (!g || d < dist2D(g, p)) g = o;
       }
       if (g) this.strikeGuard(g, s.heavy);
     }
-    if (s.t >= (s.heavy ? HEAVY.dur : SWING.dur)) this.swing = null;
+    if (s.t >= (s.heavy ? w.heavyDur : w.dur)) this.swing = null;
   }
 
   private strikeGuard(g: Guard, heavy = false) {
@@ -4233,7 +4345,8 @@ void main() {
       this.killGuard(g, "counter");
       return;
     }
-    g.hp -= heavy ? HEAVY.damage : 1;
+    const w = this.wpn;
+    g.hp -= heavy ? w.heavyDamage : w.damage;
     this.feel.kick(heavy ? KICK.heavy : KICK.strike);
     if (g.hp <= 0) {
       this.killGuard(g, "cut");
@@ -4250,9 +4363,20 @@ void main() {
     g.lastKnownY = this.p.y;
     if (heavy) {
       // a heavy blow breaks his guard whatever his poise
-      g.stagger = HEAVY.stagger;
+      g.stagger = w.stagger;
       g.atk = null;
-      g.atkCd = Math.max(g.atkCd, HEAVY.stagger + 0.4);
+      g.atkCd = Math.max(g.atkCd, w.stagger + 0.4);
+      if (w.shove > 0) {
+        // the tombak's heavy thrust throws him back
+        const d = dist2D(g, this.p) || 1;
+        const nx = g.x + ((g.x - this.p.x) / d) * w.shove;
+        const nz = g.z + ((g.z - this.p.z) / d) * w.shove;
+        if (!this.wet(nx, nz)) {
+          g.x = nx;
+          g.z = nz;
+          pushOut(g, PLAYER_R, this.level.colliders, g.y);
+        }
+      }
       g.animKick = "hit";
       this.toast(hudMsg("play.toast.guardBroken"));
     } else if (this.time - g.lastFlinch > POISE) {
@@ -4261,7 +4385,7 @@ void main() {
       g.atk = null;
       g.animKick = "hit";
     }
-    for (const o of this.guards) if (!o.dead && o !== g && dist2D(o, g) < 9) this.hear(o, g);
+    for (const o of this.guards) if (!o.dead && o !== g && dist2D(o, g) < w.hear) this.hear(o, g);
   }
 
   /** An alert guard within reach fights instead of chasing. Returns false when he is out of reach. */
@@ -4455,7 +4579,7 @@ void main() {
     const lootIn = onFoot && !ownIn && !!this.homes?.lootable(p);
     const talkTo = this.canTalk() && !!this.talkTarget();
     const incoming = this.guards.some((g) => g.atk !== null && g.atk < GUARD_ATK.windup && !g.dead && dist2D(g, p) < GUARD_ATK.reach + 0.5);
-    const foe = sanc ? null : this.hostileNear(SWING.reach + 0.6);
+    const foe = sanc ? null : this.hostileNear(this.wpn.reach + 0.6);
     if (this.climb || this.leap) prompt = "";
     else if (this.rest) prompt = this.rest.sleep ? "" : hudMsg("play.prompt.resting", { time: clock(dayFraction(this.dayT)) });
     else if (this.gateNow) prompt = hudMsg("play.prompt.gate", { label: gateLabel(this.lang, this.gateNow) });
@@ -4470,7 +4594,7 @@ void main() {
     else if (this.horse && this.autoRide) prompt = hudMsg("play.prompt.autoRiding");
     else if (this.horse && this.dest) prompt = hudMsg("play.prompt.autoRide");
     else if (this.horse) prompt = this.horseSpot() ? hudMsg("play.prompt.dismount") : "";
-    else if (this.charge !== null) prompt = hudMsg(this.charge >= HEAVY.hold ? "play.prompt.heavyGo" : "play.prompt.heavyHold");
+    else if (this.charge !== null) prompt = hudMsg(this.charge >= this.wpn.hold ? "play.prompt.heavyGo" : "play.prompt.heavyHold");
     else if (this.nearCharm() && !this.carrying && this.charm) prompt = hudMsg("play.prompt.takeCharm", { name: this.charm.name });
     else if (this.nearLoot() && !this.carrying) prompt = missionText(this.lang, this.def, "take") ? `E  ${missionText(this.lang, this.def, "take")}` : hudMsg("play.prompt.take");
     else if (tg.guard && tg.air) prompt = tg.guard.isTarget && missionText(this.lang, this.def, "leap") ? `E  ${missionText(this.lang, this.def, "leap")}` : hudMsg("play.prompt.air");
@@ -4545,7 +4669,8 @@ void main() {
       hidden: this.hidden,
       knives: this.knives,
       tool: this.tool,
-      ammo: { knife: this.knives, stone: this.stones, pepper: this.pepper },
+      ammo: { knife: this.knives, stone: this.stones, pepper: this.pepper, sumpit: this.darts },
+      weapon: this.wallet.wield,
       wheel: this.wheel?.sel ?? null,
       prompt,
       carrying: !!this.carrying,

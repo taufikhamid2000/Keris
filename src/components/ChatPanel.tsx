@@ -4,6 +4,7 @@ import type { ChatHud, Game } from "@/game/engine";
 import type { Lang } from "@/game/i18n";
 import { trMsg } from "@/game/hudMsg";
 import { ITEMS, ITEM_IDS, type ItemId } from "@/game/trade";
+import { WEAPON_IDS, type ArmId, type WeaponId } from "@/game/weapons";
 import { useT } from "./useT";
 
 /** Talking to someone (T / d-pad up / Cakap), trading at a shop, or the peti at home. The world holds still meanwhile. */
@@ -123,11 +124,30 @@ export function ChatPanel({ view, game, lang }: { view: ChatHud; game: Game | nu
 }
 
 /** The bag in the pause menu's gear tab: coins, food to eat, goods to sell. */
-export function Bekal({ pitis, bag, game, lang }: { pitis: number; bag: Partial<Record<ItemId, number>>; game: Game | null; lang: Lang }) {
+export function Bekal({ pitis, bag, arms, wield, game, lang }: { pitis: number; bag: Partial<Record<ItemId, number>>; arms: ArmId[]; wield: WeaponId; game: Game | null; lang: Lang }) {
   const t = useT(lang);
   const items = ITEM_IDS.filter((id) => (bag[id] ?? 0) > 0);
+  const blades = WEAPON_IDS.filter((w) => w === "keris" || arms.includes(w));
   return (
     <div className="charms bekal">
+      <h3>{t("arm.title")}</h3>
+      <ul>
+        {blades.map((w) => (
+          <li key={w} className="charm">
+            <b>{t(`arm.${w}`)}</b>
+            <span className="small dim">{t(`arm.${w}.desc`)}</span>
+            <button className="btn ghost sm" disabled={w === wield} onClick={() => game?.wieldWeapon(w)}>
+              {w === wield ? t("arm.wielded") : t("arm.wield")}
+            </button>
+          </li>
+        ))}
+        {arms.includes("sumpit") && (
+          <li className="charm">
+            <b>{t("item.sumpit")}</b>
+            <span className="small dim">{t("tool.sumpit.desc")}</span>
+          </li>
+        )}
+      </ul>
       <h3>
         {t("bekal.title")} <span className="dim small">{t("bekal.pitis", { n: pitis })}</span>
       </h3>

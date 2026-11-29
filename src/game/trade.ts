@@ -1,22 +1,25 @@
 // Duit dan dagangan: the purse, the bag and the peti at home, and what the shops of the open map sell and buy.
 // Pure data and rules (no DOM, no three.js), so trade.test.ts covers them.
+import { isArm, isWeapon, type ArmId, type WeaponId } from "./weapons";
 //
 // Money is the pitis, the small tin coin of Melaka's market. Food is eaten from the bag for health; knives and lada
 // go straight to the tool belt; goods (cloth, porcelain, gold, pepper by the sack) are found in houses and sold to the
 // shops that deal in them. The peti in the player's own rumah keeps whatever is put in it.
 
-export type ItemId = "nasi" | "buah" | "ikan_kering" | "pisau" | "lada" | "kain" | "tembikar" | "emas" | "lada_karung" | "beras" | "sirih" | "rempah";
-export const ITEM_IDS: readonly ItemId[] = ["nasi", "buah", "ikan_kering", "pisau", "lada", "kain", "tembikar", "emas", "lada_karung", "beras", "sirih", "rempah"];
+export type ItemId = "nasi" | "buah" | "ikan_kering" | "pisau" | "lada" | "kain" | "tembikar" | "emas" | "lada_karung" | "beras" | "sirih" | "rempah" | "tombak" | "parang" | "sumpit" | "damak";
+export const ITEM_IDS: readonly ItemId[] = ["nasi", "buah", "ikan_kering", "pisau", "lada", "kain", "tembikar", "emas", "lada_karung", "beras", "sirih", "rempah", "tombak", "parang", "sumpit", "damak"];
 
 export interface ItemDef {
-  /** what it is for: eaten for health, a tool for the belt, or goods to sell */
-  kind: "food" | "tool" | "goods";
+  /** what it is for: eaten for health, a tool for the belt, goods to sell, or arms kept for good (weapons.ts) */
+  kind: "food" | "tool" | "goods" | "arm";
   /** price in pitis at a shop that sells it */
   price: number;
   /** health a mouthful gives back (food) */
   heal?: number;
   /** the tool it fills (tool) */
-  tool?: "knife" | "pepper";
+  tool?: "knife" | "pepper" | "dart";
+  /** the arm it is (arm) */
+  arm?: ArmId;
 }
 
 export const ITEMS: Record<ItemId, ItemDef> = {
@@ -32,6 +35,10 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   beras: { kind: "goods", price: 8 },
   sirih: { kind: "goods", price: 3 },
   rempah: { kind: "goods", price: 30 },
+  tombak: { kind: "arm", price: 45, arm: "tombak" },
+  parang: { kind: "arm", price: 28, arm: "parang" },
+  sumpit: { kind: "arm", price: 22, arm: "sumpit" },
+  damak: { kind: "tool", price: 2, tool: "dart" },
 };
 
 /** what each kind of shop sells, and the goods it will buy */
@@ -41,10 +48,11 @@ export const SHOPS: Record<string, { sells: ItemId[]; buys: ItemId[] }> = {
   gerai_ikan: { sells: ["ikan_kering"], buys: [] },
   gerai_beras: { sells: ["beras"], buys: ["beras"] },
   gerai_sirih: { sells: ["sirih"], buys: [] },
-  gerai_rempah: { sells: ["rempah", "lada"], buys: ["lada_karung", "rempah"] },
-  kedai_kecil: { sells: ["nasi", "lada"], buys: ["lada_karung", "beras", "sirih"] },
+  // the forest-goods trader: spice, and the blowpipes and darts of the orang hulu
+  gerai_rempah: { sells: ["rempah", "lada", "sumpit", "damak"], buys: ["lada_karung", "rempah"] },
+  kedai_kecil: { sells: ["nasi", "lada", "parang"], buys: ["lada_karung", "beras", "sirih"] },
   kedai_cina: { sells: ["pisau", "tembikar"], buys: ["tembikar", "emas", "rempah"] },
-  kedai_deret: { sells: ["nasi", "kain"], buys: ["kain", "lada_karung", "emas", "rempah"] },
+  kedai_deret: { sells: ["nasi", "kain", "tombak"], buys: ["kain", "lada_karung", "emas", "rempah"] },
 };
 
 /** a shop pays this share of the price for what it buys */
@@ -58,6 +66,9 @@ export const PITIS_MAX = 99999;
 
 export interface Wallet {
   pitis: number;
+  /** arms owned besides the keris (kept for good), and the blade in hand */
+  arms: ArmId[];
+  wield: WeaponId;
   bag: Partial<Record<ItemId, number>>;
   /** the peti at home, and the coins kept in it */
   peti: Partial<Record<ItemId, number>>;
@@ -65,7 +76,7 @@ export interface Wallet {
 }
 
 export function defaultWallet(): Wallet {
-  return { pitis: 10, bag: {}, peti: {}, petiPitis: 0 };
+  return { pitis: 10, arms: [], wield: "keris", bag: {}, peti: {}, petiPitis: 0 };
 }
 
 const isItem = (k: string): k is ItemId => (ITEM_IDS as readonly string[]).includes(k);
@@ -84,7 +95,9 @@ function cleanItems(v: unknown, max: number): Partial<Record<ItemId, number>> {
 export function cleanWallet(v: unknown): Wallet {
   if (!v || typeof v !== "object") return defaultWallet();
   const o = v as Record<string, unknown>;
-  return { pitis: count(o.pitis, PITIS_MAX), bag: cleanItems(o.bag, BAG_MAX), peti: cleanItems(o.peti, PETI_MAX), petiPitis: count(o.petiPitis, PITIS_MAX) };
+  const arms = Array.isArray(o.arms) ? [...new Set(o.arms.filter((a): a is ArmId => isArm(a) && a !== "keris"))] : [];
+  const wield = isWeapon(o.wield) && (o.wield === "keris" || arms.includes(o.wield)) ? o.wield : "keris";
+  return { pitis: count(o.pitis, PITIS_MAX), arms, wield, bag: cleanItems(o.bag, BAG_MAX), peti: cleanItems(o.peti, PETI_MAX), petiPitis: count(o.petiPitis, PITIS_MAX) };
 }
 
 export const have = (w: Wallet, id: ItemId) => w.bag[id] ?? 0;
@@ -115,7 +128,10 @@ export function buy(w: Wallet, shop: string, id: ItemId, greeted = false, room =
   const s = SHOPS[shop];
   if (!s?.sells.includes(id)) return { ok: false, why: "notSold" };
   const price = buyPrice(id, greeted);
+  const arm = ITEMS[id].arm;
+  if (arm && w.arms.includes(arm)) return { ok: false, why: "full" };
   if (w.pitis < price) return { ok: false, why: "poor" };
+  if (arm) return { ok: true, w: { ...w, pitis: w.pitis - price, arms: [...w.arms, arm], wield: isWeapon(arm) ? arm : w.wield } };
   if (ITEMS[id].kind === "tool") {
     if (room <= 0) return { ok: false, why: "full" };
     return { ok: true, w: { ...w, pitis: w.pitis - price } };

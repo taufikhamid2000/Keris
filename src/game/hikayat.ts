@@ -78,6 +78,8 @@ interface Tally {
   blinded: number;
   knives: number;
   knifeHits: number;
+  darts: number;
+  dartHits: number;
   spotted: number;
   bodiesFound: number;
   targetSpotted: boolean;
@@ -98,7 +100,7 @@ interface Tally {
 function tally(events: ChronEvent[]): Tally {
   const t: Tally = {
     from: "start", places: [], kills: { silent: 0, air: 0, counter: 0, cut: 0 }, target: null, covered: 0,
-    stones: 0, stoneHeard: 0, pepper: 0, blinded: 0, knives: 0, knifeHits: 0, spotted: 0, bodiesFound: 0, targetSpotted: false,
+    stones: 0, stoneHeard: 0, pepper: 0, blinded: 0, knives: 0, knifeHits: 0, darts: 0, dartHits: 0, spotted: 0, bodiesFound: 0, targetSpotted: false,
     hides: 0, hidBodies: 0, swims: 0, dives: 0, horse: false, boat: false, wounds: 0, nearDeath: 0, parries: 0, charm: null, objectiveT: null, end: null,
   };
   for (const e of events) {
@@ -113,6 +115,7 @@ function tally(events: ChronEvent[]): Tally {
       case "tool":
         if (e.tool === "stone") { t.stones++; t.stoneHeard += e.hit; }
         else if (e.tool === "pepper") { t.pepper++; t.blinded += e.hit; }
+        else if (e.tool === "sumpit") { t.darts++; t.dartHits += e.hit; }
         else { t.knives++; t.knifeHits += e.hit; }
         break;
       case "spotted":
@@ -224,6 +227,9 @@ export function tellHikayat(log: ChronicleData, def: LevelDef, stats: TaleStats,
           : S("hikayat.tool.knife.allN", { n: num(t.knives) })
         : S("hikayat.tool.knife.some", { h: num(t.knifeHits), n: num(t.knives) });
     tools.push(t.knifeHits ? S("hikayat.tool.knife.hit", { what }) : S("hikayat.tool.knife.miss"));
+  }
+  if (t.darts) {
+    tools.push(t.dartHits ? S("hikayat.tool.dart.hit", { men: t.dartHits === 1 ? S("hikayat.men.1") : S("hikayat.men.n", { n: num(t.dartHits) }) }) : S("hikayat.tool.dart.miss"));
   }
   if (tools.length) say(1, `${cap(list(tools))}.`);
 

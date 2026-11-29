@@ -34,8 +34,15 @@ export interface NavBounds {
   keepOut?: { minX: number; maxX: number; minZ: number; maxZ: number }[];
   /** water by a test instead of areas (the open map's rivers and sea) */
   wetAt?: (x: number, z: number) => boolean;
-  /** the ground layer only: no rooftops or ledges, so no climbs (the open map, whose ground is not flat) */
+  /** the ground layer only: no rooftops or ledges, so no climbs */
   groundOnly?: boolean;
+  /**
+   * Rooftops and ledges from small boxes too (the open map's half-metre collider cells, whose tops the caller has
+   * snapped to shared heights): a top this wide or wider counts (default 1 m, which leaves out posts and rails), and
+   * a box covers every cell it touches. At most `maxLayers` surfaces are kept, the biggest.
+   */
+  minTop?: number;
+  maxLayers?: number;
 }
 
 type AreaLike = { minX: number; maxX: number; minZ: number; maxZ: number };
@@ -233,14 +240,17 @@ export class NavGrid {
 
     // rooftop / ledge surfaces: group box tops by height
     const byH = new Map<number, Box[]>();
+    const minTop = this.bounds.minTop ?? 1;
+    const touch = this.bounds.minTop !== undefined;
     if (!this.bounds.groundOnly) for (const b of this.colliders) {
       if (b.maxY < 0.8) continue;
-      if (b.maxX - b.minX < 1 || b.maxZ - b.minZ < 1) continue; // posts, rails
+      if (b.maxX - b.minX < minTop || b.maxZ - b.minZ < minTop) continue; // posts, rails
       const key = Math.round(b.maxY * 100) / 100;
       const arr = byH.get(key);
       if (arr) arr.push(b);
       else byH.set(key, [b]);
     }
+    const found: { hKey: number; ok: Uint8Array; n: number }[] = [];
     for (const hKey of [...byH.keys()].sort((a, b) => a - b)) {
       const cover = new Uint8Array(size);
       for (const b of byH.get(hKey)!) {
@@ -252,21 +262,25 @@ export class NavGrid {
           for (let ix = x0; ix <= x1; ix++) {
             const x = this.cx(ix);
             const z = this.cz(iz);
-            if (x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ) cover[iz * w + ix] = 1;
+            if (touch || (x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ)) cover[iz * w + ix] = 1;
           }
       }
       // erode so a walker never stands on the very lip
       const ok = new Uint8Array(size);
-      let any = false;
+      let n = 0;
       for (let iz = 1; iz < h - 1; iz++)
         for (let ix = 1; ix < w - 1; ix++) {
           const i = iz * w + ix;
           if (cover[i] && cover[i - 1] && cover[i + 1] && cover[i - w] && cover[i + w]) {
             ok[i] = 1;
-            any = true;
+            n++;
           }
         }
-      if (!any) continue;
+      if (n) found.push({ hKey, ok, n });
+    }
+    const keep = this.bounds.maxLayers !== undefined && found.length > this.bounds.maxLayers ? [...found].sort((a, b) => b.n - a.n).slice(0, this.bounds.maxLayers) : found;
+    for (const { hKey, ok } of found) {
+      if (!keep.some((k) => k.hKey === hKey)) continue;
       this.rasterBlockers(ok, hKey, inflate);
       this.heights.push(hKey);
       this.walk.push(ok);
@@ -304,9 +318,28 @@ export class NavGrid {
     }
   }
 
+  /** the colliders by 4 m square, for ceilingAbove */
+  private bucketed: Map<number, Box[]> | null = null;
+  private near(x: number, z: number): Box[] {
+    const S = 4;
+    if (!this.bucketed) {
+      const m = new Map<number, Box[]>();
+      for (const b of this.colliders)
+        for (let i = Math.floor((b.minX - 0.3) / S); i <= Math.floor((b.maxX + 0.3) / S); i++)
+          for (let j = Math.floor((b.minZ - 0.3) / S); j <= Math.floor((b.maxZ + 0.3) / S); j++) {
+            const k = (i + 50000) * 100000 + (j + 50000);
+            const l = m.get(k);
+            if (l) l.push(b);
+            else m.set(k, [b]);
+          }
+      this.bucketed = m;
+    }
+    return this.bucketed.get((Math.floor(x / S) + 50000) * 100000 + (Math.floor(z / S) + 50000)) ?? [];
+  }
+
   /** Is the column at (x, z) between heights lo..hi occupied by something other than `except`? */
   private ceilingAbove(x: number, z: number, lo: number, hi: number, except: Box) {
-    for (const b of this.colliders) {
+    for (const b of this.near(x, z)) {
       if (b === except) continue;
       if (b.minY < lo + 1.0 || b.minY >= hi) continue;
       if (x >= b.minX - 0.3 && x <= b.maxX + 0.3 && z >= b.minZ - 0.3 && z <= b.maxZ + 0.3) return true;
@@ -322,9 +355,18 @@ export class NavGrid {
   }
 
   private buildLinks() {
+    const minTop = this.bounds.minTop ?? 1;
+    const tops = new Map<number, Box[]>();
+    for (const b of this.colliders) {
+      if (b.maxX - b.minX < minTop || b.maxZ - b.minZ < minTop) continue;
+      const k = Math.round(b.maxY * 100);
+      const l = tops.get(k);
+      if (l) l.push(b);
+      else tops.set(k, [b]);
+    }
     for (let layer = 1; layer < this.layers; layer++) {
       const T = this.heights[layer];
-      const boxes = this.colliders.filter((b) => Math.abs(b.maxY - T) < 0.006 && b.maxX - b.minX >= 1 && b.maxZ - b.minZ >= 1);
+      const boxes = tops.get(Math.round(T * 100)) ?? [];
       for (const b of boxes) {
         // outward normals of the four sides, plus the side's extent
         const sides: { nx: number; nz: number; lo: number; hi: number }[] = [

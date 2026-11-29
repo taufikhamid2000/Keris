@@ -307,7 +307,8 @@ interface Guard {
   fall: number;
   y: number;
   vy: number;
-  climb: { t: number; dur: number; link: ClimbLink } | null;
+  /** off: what the link's heights are measured from (the open map's grid is in heights above the ground) */
+  climb: { t: number; dur: number; link: ClimbLink; off?: number } | null;
   agent: PathAgent;
   investigateY: number;
   lastKnownY: number;
@@ -469,7 +470,7 @@ export class Game {
   /** town cells (LANE.cell squares) whose lanes have been laid */
   private laneCells = new Set<number>();
   /** the open map's walking grid round the player (ground only), where it was built and when */
-  private worldNav: { grid: NavGrid; x: number; z: number; v: number; t: number } | null = null;
+  private worldNav: { grid: NavGrid; x: number; z: number; v: number; t: number; boxes: Box[] } | null = null;
   private guards: Guard[] = [];
   private keys = new Set<string>();
   private raf = 0;
@@ -2351,25 +2352,49 @@ export class Game {
   /**
    * Lay the guards' walking grid round the player again once they have walked NAV_MOVE metres from its middle (or more
    * of the town has loaded, at most every 2 s), while any guard is near enough to use it. The ground is not flat, so
-   * each collider is taken as its height above the terrain under it, and only the ground layer is kept: guards go
-   * round houses and under stilts, but do not climb on the open map. Rivers and the sea are no-go.
+   * each collider is taken as its height above what is under it (navBase), snapped to a quarter metre so a house's
+   * floor or a flat roof is one surface: guards go round houses, under stilts, and climb onto floors, verandahs and
+   * low flat roofs after you. Over water, anything up to 6 m above it (a bridge, a jetty, a moored boat) is deck:
+   * walked on, not round. Deep water elsewhere is no-go.
    */
   private worldNavTick(w: World) {
     const p = this.p;
     const n = this.worldNav;
     if (n && Math.hypot(p.x - n.x, p.z - n.z) < NAV_MOVE && (n.v === w.version || this.time - n.t < 2)) return;
-    if (!this.guards.some((g) => !g.dead && dist2D(g, p) < FAR_AI)) return;
+    if (!this.guards.some((g) => !g.dead && dist2D(g, p) < FAR_AI)) {
+      if (n && Math.hypot(p.x - n.x, p.z - n.z) > NAV_SPAN) this.worldNav = null; // walked off it: guards fall back to the near set
+      return;
+    }
     const h = NAV_SPAN / 2;
     const x = Math.round(p.x);
     const z = Math.round(p.z);
     const raw: Box[] = [];
     w.collidersNear(x, z, h + 2, raw);
-    const rel = raw.map((b) => {
-      const g = terrainAt((b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2);
-      return { ...b, minY: b.minY - g, maxY: b.maxY - g };
+    const snap = (v: number) => Math.round(v * 4) / 4;
+    const cell = (a: number, c: number) => (Math.floor(a * 2) + 20000) * 40000 + (Math.floor(c * 2) + 20000);
+    const deck = new Set<number>();
+    const rel: Box[] = [];
+    for (const b of raw) {
+      const cx = (b.minX + b.maxX) / 2;
+      const cz = (b.minZ + b.maxZ) / 2;
+      const wl = w.swimmable(cx, cz) ? w.waterLevel(cx, cz) : null;
+      if (wl !== null && b.maxY > wl + 0.3 && b.maxY < wl + 6) {
+        for (let a = b.minX; a < b.maxX + 0.25; a += 0.5) for (let c = b.minZ; c < b.maxZ + 0.25; c += 0.5) deck.add(cell(a, c));
+        continue;
+      }
+      const g = wl ?? terrainAt(cx, cz);
+      rel.push({ ...b, minY: b.minY - g, maxY: snap(b.maxY - g) });
+    }
+    const grid = buildNav(rel, {
+      minX: x - h,
+      maxX: x + h,
+      minZ: z - h,
+      maxZ: z + h,
+      minTop: 0.3,
+      maxLayers: 6,
+      wetAt: (a, c) => w.swimmable(a, c) && !deck.has(cell(a, c)),
     });
-    const grid = buildNav(rel, { minX: x - h, maxX: x + h, minZ: z - h, maxZ: z + h, groundOnly: true, wetAt: (a, c) => w.swimmable(a, c) });
-    this.worldNav = { grid, x, z, v: w.version, t: this.time };
+    this.worldNav = { grid, x, z, v: w.version, t: this.time, boxes: raw };
     this.nav = grid;
     for (const g of this.guards) g.agent.setNav(grid);
   }
@@ -2592,7 +2617,7 @@ export class Game {
 
     // gravity: guards that walk off a roof drop to the ground
     if (!g.climb) {
-      const gh = groundHeight(g.x, g.z, g.y, L.colliders);
+      const gh = groundHeight(g.x, g.z, g.y, this.guardBoxes);
       if (g.y > gh + 0.01) {
         g.vy -= 20 * dt;
         g.y = Math.max(gh, g.y + g.vy * dt);
@@ -2760,15 +2785,22 @@ export class Game {
    * movement if navigation has nothing to offer. Returns the remaining distance.
    */
   private navMove(g: Guard, pt: Vec2, ptY: number, speed: number, dt: number, turn: number): number {
-    // the open map: the grid round the player (worldNavTick), heights taken as zero since it is the ground only;
-    // outside it, straight at the point, sliding round walls
+    // the open map: the grid round the player (worldNavTick), in heights above navBase; outside it, straight at
+    // the point, sliding round walls
     if (this.world) {
       const n = this.worldNav;
       const h = NAV_SPAN / 2 - 1;
       if (!n || Math.abs(g.x - n.x) > h || Math.abs(g.z - n.z) > h) return this.moveToward(g, pt, speed, dt, turn);
-      const c = g.agent.update({ x: g.x, y: 0, z: g.z }, { x: pt.x, y: 0, z: pt.z }, dt);
+      const c = g.agent.update({ x: g.x, y: g.y - this.navBase(g.x, g.z), z: g.z }, { x: pt.x, y: ptY - this.navBase(pt.x, pt.z), z: pt.z }, dt);
       if (c.kind === "walk") {
         this.moveToward(g, c.to, speed, dt, turn);
+        return dist2D(g, pt);
+      }
+      if (c.kind === "climb") {
+        const k = c.link.keys[0];
+        g.climb = { t: 0, dur: climbDuration(c.link.keys), link: c.link, off: this.navBase(k.x, k.z) };
+        g.vy = 0;
+        if (c.link.up) g.yaw = c.link.faceYaw;
         return dist2D(g, pt);
       }
       // the grid cannot reach it (up a house's stairs, through a narrow door): the last few metres straight
@@ -2796,13 +2828,25 @@ export class Game {
     }
   }
 
+  /** What the open map's walking grid measures heights from here: the water's surface over deep water, else the ground. */
+  private navBase(x: number, z: number) {
+    const w = this.world;
+    if (!w) return 0;
+    return w.swimmable(x, z) ? (w.waterLevel(x, z) ?? 0) : terrainAt(x, z);
+  }
+
+  /** what guards stand on and bump into: on the open map the wider set gathered for their grid, when there is one */
+  private get guardBoxes() {
+    return this.worldNav?.boxes ?? this.level.colliders;
+  }
+
   private advanceClimb(g: Guard, dt: number) {
     const c = g.climb;
     if (!c) return;
     c.t += dt;
     const q = sampleClimb(c.link.keys, c.t);
     g.x = q.x;
-    g.y = q.y;
+    g.y = q.y + (c.off ?? 0);
     g.z = q.z;
     if (c.t >= c.dur) {
       g.climb = null;
@@ -2861,9 +2905,9 @@ export class Game {
       const oz = g.z;
       g.x += Math.sin(g.yaw) * step;
       g.z += Math.cos(g.yaw) * step;
-      pushOut(g, 0.45, this.level.colliders, g.y);
+      pushOut(g, 0.45, this.guardBoxes, g.y);
       // guards never wade or swim: a step off a deck, a jetty or a bank into the water is refused
-      if (this.waterAt(g.x, g.z) && groundHeight(g.x, g.z, g.y, this.level.colliders) < this.waterY(g.x, g.z) + 0.05) {
+      if (this.waterAt(g.x, g.z) && groundHeight(g.x, g.z, g.y, this.guardBoxes) < this.waterY(g.x, g.z) + 0.05) {
         g.x = ox;
         g.z = oz;
       }

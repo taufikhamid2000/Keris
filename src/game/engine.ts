@@ -58,7 +58,7 @@ import { TOOLS, toolName, type ToolId } from "./tools";
 import { Chronicle, type ChronicleData } from "./chronicle";
 import { Dalang, shadowOnScreen, shadowVision } from "./wayang";
 import { WayangLook } from "./wayangLook";
-import { Held, ctxFromHud, padCircle, padCross } from "./context";
+import { Held, ctxFromHud, padCircle, padCross, type Mode, type UseKind } from "./context";
 import { PAD_CIRCLE, PAD_CONFIRM, PAD_CROSS, PAD_DOWN, PAD_KEYS, PAD_TOOL, PAD_WHEEL_HOLD, PAD_LOOK_RATE, PAD_RUN, PAD_START, PAD_TAB_NEXT, PAD_TAB_PREV, PAD_UP, diffButtons, pickPad, readPad } from "./gamepad";
 import { KAPITAN, round1, type GuardTuple, type KapitanWorld } from "./kapitan";
 import { PathAgent, buildNav, climbDuration, inArea, isWet, pathLen, sampleClimb, type ClimbLink, type NavGrid } from "./nav";
@@ -73,6 +73,9 @@ import { hudMsg } from "./hudMsg";
 export type Phase = "title" | "intro" | "playing" | "paused" | "won" | "lost";
 /** slain: cut down in a fight; detected: any alarm, on a mission that must stay unseen */
 export type LoseReason = "slain" | "detected" | null;
+
+/** a living guard this close (m) brings up the fighting buttons on touch */
+const GUARDS_NEAR = 24;
 
 /** stones and pepper per attempt, pepper reach and blind time, stone hearing range, game speed while the wheel is open */
 const TOOL = { stones: 8, pepper: 2, pepperR: 4.5, pepperBlind: 3.5, stoneHear: 14, slow: 0.25 };
@@ -101,6 +104,12 @@ export interface HudState {
   carrying: boolean;
   /** a body is within reach to carry */
   canCarry?: boolean;
+  /** on foot, riding, in a sampan or swimming: which touch buttons make sense */
+  mode?: Mode;
+  /** a living guard is within GUARDS_NEAR m: the fighting buttons come up on touch */
+  guardsNear?: boolean;
+  /** what the situation offers right now (sleep, mount, board, take...): one touch button each */
+  use?: UseKind[];
   toast: string;
   /** a guard's line the player overheard, shown as a subtitle ("" when quiet) */
   talk: string;
@@ -3960,6 +3969,31 @@ void main() {
     else if (this.hidden) prompt = hudMsg("play.prompt.hidden");
     else if (this.world && !p.moving && this.underRoof()) prompt = hudMsg("play.prompt.sleep");
 
+    // the situation's own actions, for the touch buttons (the keyboard reads the prompt)
+    const use: UseKind[] = [];
+    if (!this.climb && !this.leap) {
+      if (this.rest && !this.rest.sleep) use.push("getUp");
+      else if (this.rest) {
+        /* asleep: nothing to press */
+      } else if (this.swim) {
+        if (this.nearBoat()) use.push("board");
+        else if (!this.swim.under && this.findClimb(this.swimReach)) use.push("climbUp");
+      } else if (this.boat) {
+        if (this.shoreSpot()) use.push("ashore");
+      } else if (this.horse) {
+        if (this.autoRide) use.push("stopRide");
+        else if (this.dest) use.push("ride");
+        if (this.horseSpot()) use.push("dismount");
+      } else if (!this.carrying && !this.gateNow) {
+        if ((this.nearCharm() && this.charm) || this.nearLoot()) use.push("take");
+        else if (this.nearBoat()) use.push("board");
+        else if (this.nearHorse()) use.push("mount");
+        else if (this.world && !foe && this.underRoof()) use.push("sleep");
+      }
+    }
+    const mode: Mode = this.swim ? "swim" : this.boat ? "boat" : this.horse ? "horse" : "foot";
+    const guardsNear = this.guards.some((g) => !g.dead && dist2D(g, p) < GUARDS_NEAR);
+
     const o = this.def.objective;
     const tgt: Vec2 | null | undefined =
       this.objective !== "main" ? null : o.kind === "steal" ? o.at : this.guards.find((g) => g.isTarget && !g.dead);
@@ -3967,6 +4001,9 @@ void main() {
     const rel = wrapAngle(yawTo(p, obj) - this.camYaw);
     return {
       meter,
+      mode,
+      guardsNear,
+      use,
       worldLoad: this.world && !this.world.ready ? (this.worldFailed ? "failed" : "loading") : null,
       breath: this.swim ? this.swim.breath / (SWIM.breath * this.mods.breath) : null,
       alert,

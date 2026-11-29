@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Held, action, actionLabel, defend, defendLabel, padCircle, padCross, type ActionCtx } from "./context";
+import { Held, USE_KEY, action, actionLabel, defend, defendLabel, padCircle, padCross, touchLayout, type ActionCtx } from "./context";
 
 const base: ActionCtx = { combat: false, incoming: false, carrying: false, takedownPrompt: false, canCarry: false };
 const c = (o: Partial<ActionCtx>): ActionCtx => ({ ...base, ...o });
@@ -48,4 +48,36 @@ describe("Held", () => {
     expect(h.release("act")).toBe("KeyE");
     expect(h.release("act")).toBeUndefined();
   });
+});
+
+describe("touchLayout", () => {
+  const h = { combat: false, incoming: false, carrying: false, prompt: "" };
+  it("calm on foot: no strike, roll or tool; the place's action in the main spot", () => {
+    const l = touchLayout({ ...h, use: ["sleep"] });
+    expect(l.act).toBeUndefined();
+    expect(l.def).toBeUndefined();
+    expect(l.tool).toBeUndefined();
+    expect(l.jump).toBeDefined();
+    expect(l.use).toEqual([{ kind: "sleep", cell: "3 / 3" }]);
+    expect(USE_KEY.sleep).toBe("KeyZ");
+  });
+  it("by a horse the button mounts and says so (not Tikam)", () => {
+    const l = touchLayout({ ...h, use: ["mount"] });
+    expect(l.act).toBeUndefined();
+    expect(l.use[0].kind).toBe("mount");
+  });
+  it("a guard about brings the fighting buttons back, the place's action beside them", () => {
+    const l = touchLayout({ ...h, guardsNear: true, use: ["take"] });
+    expect(l.act).toBe("3 / 3");
+    expect(l.def).toBeDefined();
+    expect(l.tool).toBeDefined();
+    expect(l.use[0].cell).toBe("2 / 2");
+  });
+  it("riding: only the riding buttons", () => {
+    const l = touchLayout({ ...h, mode: "horse", use: ["ride", "dismount"] });
+    expect(l.jump).toBeUndefined();
+    expect(l.crouch).toBeUndefined();
+    expect(l.use.map((u) => u.kind)).toEqual(["ride", "dismount"]);
+  });
+  it("a body to carry keeps the action button", () => expect(touchLayout({ ...h, canCarry: true }).act).toBe("3 / 3"));
 });

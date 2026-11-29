@@ -65,3 +65,87 @@ export class Held {
     return c;
   }
 }
+
+/** on foot, riding, in a sampan, swimming */
+export type Mode = "foot" | "horse" | "boat" | "swim";
+
+/** what a situation offers (HudState.use): each is one touch button */
+export type UseKind = "sleep" | "getUp" | "mount" | "dismount" | "ride" | "stopRide" | "board" | "ashore" | "take" | "climbUp";
+
+/** the key each situation's button presses (what the keyboard prompt names) */
+export const USE_KEY: Record<UseKind, string> = {
+  sleep: "KeyZ",
+  getUp: "KeyZ",
+  mount: "KeyE",
+  dismount: "KeyE",
+  ride: "KeyG",
+  stopRide: "KeyG",
+  board: "KeyE",
+  ashore: "KeyE",
+  take: "KeyE",
+  climbUp: "Space",
+};
+
+export interface TouchHud {
+  combat: boolean;
+  incoming: boolean;
+  carrying: boolean;
+  prompt: string;
+  canCarry?: boolean;
+  mode?: Mode;
+  guardsNear?: boolean;
+  use?: UseKind[];
+}
+
+/** grid cells (row / column of the 3x3 corner grid) for each button shown; a button left out is not drawn */
+export interface TouchLayout {
+  act?: string;
+  def?: string;
+  tool?: string;
+  jump?: string;
+  crouch?: string;
+  use: { kind: UseKind; cell: string }[];
+}
+
+/**
+ * Which touch buttons the situation needs, and where. Calm on foot: jump and crouch only, plus whatever the place
+ * offers (sleep under a roof, mount a horse, take the item). A guard about: strike, roll / parry and the tool join
+ * them in their fixed places. Riding, in a sampan or swimming: only what works there.
+ */
+export function touchLayout(h: TouchHud): TouchLayout {
+  const c = ctxFromHud(h);
+  const mode = h.mode ?? "foot";
+  const use = h.use ?? [];
+  const out: TouchLayout = { use: [] };
+  const free: string[] = [];
+  if (mode === "foot") {
+    const fight = h.combat || h.incoming || !!h.guardsNear || c.takedownPrompt;
+    if (fight) {
+      out.act = "3 / 3";
+      out.jump = "2 / 3";
+      out.def = "3 / 2";
+      out.crouch = "3 / 1";
+      out.tool = "1 / 3";
+      free.push("2 / 2", "1 / 2");
+    } else if (c.carrying || c.canCarry) {
+      out.act = "3 / 3";
+      out.jump = "2 / 3";
+      out.crouch = "3 / 2";
+      free.push("2 / 2", "1 / 3");
+    } else {
+      free.push("3 / 3");
+      out.jump = "2 / 3";
+      out.crouch = "3 / 2";
+      free.push("2 / 2", "1 / 3");
+    }
+  } else if (mode === "swim") {
+    out.crouch = "3 / 2"; // dive
+    free.push("3 / 3", "2 / 3");
+  } else {
+    free.push("3 / 3", "2 / 3", "3 / 2");
+  }
+  use.forEach((kind, i) => {
+    if (free[i]) out.use.push({ kind, cell: free[i] });
+  });
+  return out;
+}

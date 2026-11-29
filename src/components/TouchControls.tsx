@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef } from "react";
 import type { Game, HudState } from "@/game/engine";
 import type { Lang } from "@/game/i18n";
 import { useT } from "./useT";
-import { action, actionLabel, ctxFromHud, defend, defendLabel } from "@/game/context";
+import { USE_KEY, action, actionLabel, ctxFromHud, defend, defendLabel, touchLayout } from "@/game/context";
 import { clampToRadius, joystickVector, lookDelta } from "@/game/touch";
 
 const TOOL_SHORT = { knife: "Pisau", stone: "Batu", pepper: "Lada" } as const;
@@ -31,10 +31,12 @@ interface BtnProps {
   cls?: string;
   on?: boolean;
   dim?: boolean;
+  /** the corner grid cell ("row / column") */
+  cell?: string;
   game: Game | null;
 }
 
-function Btn({ code, label, sub, cls = "", on, dim, game }: BtnProps) {
+function Btn({ code, label, sub, cls = "", on, dim, cell, game }: BtnProps) {
   const down = useRef<number | null>(null);
   const held = useRef<string | null>(null);
   const release = useCallback(() => {
@@ -46,6 +48,7 @@ function Btn({ code, label, sub, cls = "", on, dim, game }: BtnProps) {
     <button
       type="button"
       className={`tbtn ${cls} ${on ? "on" : ""} ${dim ? "dim" : ""}`}
+      style={cell ? { gridArea: cell } : undefined}
       data-act={typeof code === "string" ? code : cls}
       onPointerDown={(e) => {
         e.preventDefault();
@@ -68,7 +71,7 @@ function Btn({ code, label, sub, cls = "", on, dim, game }: BtnProps) {
 const TOOL_HOLD_MS = 400;
 
 /** Tap throws the tool in hand (KeyQ); holding 400 ms switches to the next tool instead. */
-function ToolBtn({ game, sub, dim }: { game: Game | null; sub: string; dim: boolean }) {
+function ToolBtn({ game, sub, dim, cell }: { game: Game | null; sub: string; dim: boolean; cell: string }) {
   const down = useRef<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const switched = useRef(false);
@@ -90,6 +93,7 @@ function ToolBtn({ game, sub, dim }: { game: Game | null; sub: string; dim: bool
     <button
       type="button"
       className={`tbtn tool ${dim ? "dim" : ""}`}
+      style={{ gridArea: cell }}
       data-act="KeyQ"
       onPointerDown={(e) => {
         e.preventDefault();
@@ -135,6 +139,7 @@ export default function TouchControls({ game, hud, lang }: { game: Game | null; 
   useEffect(() => () => game?.setTouchMove(0, 0, false), [game]);
 
   const ctx = ctxFromHud(hud);
+  const lay = touchLayout(hud);
   return (
     <div className="touch" onContextMenu={(e) => e.preventDefault()}>
       <div
@@ -228,11 +233,16 @@ export default function TouchControls({ game, hud, lang }: { game: Game | null; 
       </button>
 
       <div className="btn-grid">
-        <Btn game={game} code={() => action(ctx)} label={tr(actionLabel(ctx))} cls="act" on={ctx.takedownPrompt || ctx.carrying} />
-        <Btn game={game} code={() => defend(ctx)} label={tr(defendLabel(ctx))} cls="def" on={hud.incoming} />
-        <Btn game={game} code="Space" label={tr("touch.jump")} sub={tr("touch.climb")} cls="jump" />
-        <ToolBtn game={game} sub={`${TOOL_SHORT[hud.tool]} x${hud.ammo[hud.tool]}`} dim={hud.ammo[hud.tool] <= 0} />
-        <Btn game={game} code="KeyC" label={tr("touch.crouch")} cls="crouch" on={hud.crouched} />
+        {lay.act && <Btn game={game} code={() => action(ctx)} label={tr(actionLabel(ctx))} cls="act" cell={lay.act} on={ctx.takedownPrompt || ctx.carrying} />}
+        {lay.def && <Btn game={game} code={() => defend(ctx)} label={tr(defendLabel(ctx))} cls="def" cell={lay.def} on={hud.incoming} />}
+        {lay.jump && <Btn game={game} code="Space" label={tr("touch.jump")} sub={tr("touch.climb")} cls="jump" cell={lay.jump} />}
+        {lay.tool && <ToolBtn game={game} sub={`${TOOL_SHORT[hud.tool]} x${hud.ammo[hud.tool]}`} dim={hud.ammo[hud.tool] <= 0} cell={lay.tool} />}
+        {lay.crouch && (
+          <Btn game={game} code="KeyC" label={tr(hud.mode === "swim" ? "touch.dive" : "touch.crouch")} cls="crouch" cell={lay.crouch} on={hud.crouched} />
+        )}
+        {lay.use.map(({ kind, cell }) => (
+          <Btn key={kind} game={game} code={USE_KEY[kind]} label={tr(`touch.use.${kind}`)} cls="use" cell={cell} />
+        ))}
       </div>
     </div>
   );

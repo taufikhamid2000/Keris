@@ -208,6 +208,17 @@ const D: Record<string, readonly [string, string]> = {
   "touch.tool": ["Alat", "Alat"],
   "touch.switch": ["Tukar", "Switch"],
   "touch.eagle": ["Mata Helang", "Mata Helang"],
+  "touch.dive": ["Selam", "Dive"],
+  "touch.use.sleep": ["Tidur", "Sleep"],
+  "touch.use.getUp": ["Bangun", "Get up"],
+  "touch.use.mount": ["Tunggang", "Mount"],
+  "touch.use.dismount": ["Turun", "Dismount"],
+  "touch.use.ride": ["Ke tanda", "Ride"],
+  "touch.use.stopRide": ["Berhenti", "Stop"],
+  "touch.use.board": ["Naik", "Board"],
+  "touch.use.ashore": ["Ke darat", "Ashore"],
+  "touch.use.take": ["Ambil", "Take"],
+  "touch.use.climbUp": ["Panjat", "Climb"],
 
   // ---- tools (names live in tools.ts; descriptions here)
   "play.tool.knife.desc": [

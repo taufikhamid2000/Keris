@@ -133,6 +133,8 @@ kbd { white-space: nowrap; background: #3a2a40; border: 1px solid #6a5470; borde
 .tbtn.on { border-color: #ffd24a; background: rgba(120,70,20,.6); box-shadow: 0 0 10px rgba(255,210,74,.5); }
 .tbtn.dim { opacity: .45; }
 .tbtn.jump { background: rgba(192,57,43,.65); }
+.tbtn.use { background: rgba(120,80,20,.7); border-color: #ffd24a; box-shadow: 0 0 10px rgba(255,210,74,.35); }
+.tbtn.use b { font-size: .8rem; text-align: center; padding: 0 2px; }
 .tbtn.def.on { border-color: #fff; box-shadow: 0 0 12px rgba(255,255,255,.8); }
 .eagle-btn { position: absolute; left: 50%; top: max(8px, env(safe-area-inset-top)); margin-left: 28px; width: 44px; height: 44px; font-size: .8rem; font-weight: 700; }
 .pause-btn { position: absolute; left: 50%; top: max(8px, env(safe-area-inset-top)); margin-left: -22px; width: 44px; height: 44px; font-size: .8rem; font-weight: 700; }

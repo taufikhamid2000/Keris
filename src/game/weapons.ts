@@ -1,11 +1,12 @@
 // Senjata: the blade in hand. The keris is always carried; a tombak (spear) and a parang (cleaver) are bought at the
-// shops and switched with B (right stick click) or in the pause menu's gear tab. The sumpit (blowpipe) is not a blade:
-// owning one fills the tool belt with damak (darts) each time out (tools.ts, engine.ts).
+// shops, switched with B (right stick click) or in the pause menu's gear tab, and drawn into the hand while fighting.
+// Two more things are owned the same way but are not blades: the sumpit (blowpipe; owning one fills the tool belt
+// with damak each time out) and the kail (rod and line, for fishing). See tools.ts and engine.ts.
 // Pure data, so menus and tests use it without three.js.
 
 export type WeaponId = "keris" | "tombak" | "parang";
 export const WEAPON_IDS: readonly WeaponId[] = ["keris", "tombak", "parang"];
-/** what can be owned: the blades, and the sumpit */
+/** what can be owned: the blades, the sumpit and the kail */
 export type ArmId = WeaponId | "sumpit" | "kail";
 export const ARM_IDS: readonly ArmId[] = ["keris", "tombak", "parang", "sumpit", "kail"];
 

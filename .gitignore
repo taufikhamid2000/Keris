@@ -17,3 +17,6 @@ public/models/manifest.json
 
 # local builds (large .blend files)
 build/
+
+# python bytecode from the Blender scripts
+__pycache__/

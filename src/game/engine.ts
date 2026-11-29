@@ -2388,24 +2388,7 @@ void main() {
     if (this.darts <= 0) return;
     this.darts--;
     this.knifeCd = 0.9;
-    const dir = new THREE.Vector3();
-    this.camera.getWorldDirection(dir);
-    const o = this.camera.position;
-    let tMax = DART.range;
-    const wall = raycastBoxes({ x: o.x, y: o.y, z: o.z }, dir, this.level.colliders, tMax);
-    if (wall !== null) tMax = wall;
-    let hitGuard: Guard | null = null;
-    let tg = tMax;
-    for (const g of this.guards) {
-      if (g.dead) continue;
-      const c = new THREE.Vector3(g.x, g.group.position.y + 1.1, g.z).sub(o);
-      const t = c.dot(dir);
-      if (t < 0 || t > tg) continue;
-      if (c.addScaledVector(dir, -t).length() < 0.6) {
-        hitGuard = g;
-        tg = t;
-      }
-    }
+    const { o, dir, tMax, guard: hitGuard, t: tg } = this.aimRay(DART.range, 0.6);
     const prey = hitGuard ? null : this.preyOnRay(o, dir, tMax);
     if (prey) {
       this.knifeFly = { t: 0, from: new THREE.Vector3(this.p.x, this.p.y + 1.5, this.p.z), to: new THREE.Vector3(prey.a.x, prey.a.y + 0.2, prey.a.z) };
@@ -3978,15 +3961,7 @@ void main() {
     if (ben) want.push({ x: ben.x + 18, z: ben.z - 14 }, { x: ben.x + 21, z: ben.z - 11 });
     for (const at of want) {
       const big = at.kind === "gajah";
-      let spot: Vec2 | null = null;
-      for (let r = 0; r < 40 && !spot; r += 2)
-        for (let k = 0; k < 12 && !spot; k++) {
-          const x = at.x + Math.sin(k * 0.5236) * r;
-          const z = at.z + Math.cos(k * 0.5236) * r;
-          const g = terrainAt(x, z);
-          const e = big ? 2.5 : 1.5;
-          if (w.waterLevel(x, z) === null && w.clear(x, z, big ? 3.5 : 2) && Math.abs(terrainAt(x + e, z) - g) < 0.5 && Math.abs(terrainAt(x, z + e) - g) < 0.5) spot = { x, z };
-        }
+      const spot = this.clearSpot(w, at, 40, big ? 3.5 : 2, big ? 2.5 : 1.5);
       if (!spot) continue;
       const group = new THREE.Group();
       this.level.root.add(group);
@@ -4904,14 +4879,14 @@ void main() {
     this.toast(hudMsg("play.toast.horseCall"));
   }
 
-  /** the nearest clear, dry, level spot to `at` within r (as the horses are first laid) */
-  private clearSpot(w: World, at: Vec2, r: number): Vec2 | null {
+  /** the nearest clear (room m round), dry, level (over step m) spot to `at` within r: where a horse is laid or set down */
+  private clearSpot(w: World, at: Vec2, r: number, room = 2, step = 1.5): Vec2 | null {
     for (let d = 0; d < r; d += 2)
       for (let k = 0; k < 12; k++) {
         const x = at.x + Math.sin(k * 0.5236) * d;
         const z = at.z + Math.cos(k * 0.5236) * d;
         const g = terrainAt(x, z);
-        if (w.waterLevel(x, z) === null && w.clear(x, z, 2) && Math.abs(terrainAt(x + 1.5, z) - g) < 0.5 && Math.abs(terrainAt(x, z + 1.5) - g) < 0.5) return { x, z };
+        if (w.waterLevel(x, z) === null && w.clear(x, z, room) && Math.abs(terrainAt(x + step, z) - g) < 0.5 && Math.abs(terrainAt(x, z + step) - g) < 0.5) return { x, z };
       }
     return null;
   }
@@ -5275,29 +5250,34 @@ void main() {
     return best;
   }
 
-  private tryThrow() {
-    if (this.knives <= 0 || this.knifeCd > 0 || this.climb || this.leap || this.swim) return;
-    this.knives--;
-    this.knifeCd = 0.8;
+  /** Along the view to the first wall within range: the nearest living guard within r of the line on the way, and how far. */
+  private aimRay(range: number, r: number): { o: THREE.Vector3; dir: THREE.Vector3; tMax: number; guard: Guard | null; t: number } {
     const dir = new THREE.Vector3();
     this.camera.getWorldDirection(dir);
     const o = this.camera.position;
-    let tMax = 40;
+    let tMax = range;
     const wall = raycastBoxes({ x: o.x, y: o.y, z: o.z }, dir, this.level.colliders, tMax);
     if (wall !== null) tMax = wall;
-    let hitGuard: Guard | null = null;
+    let guard: Guard | null = null;
     let tg = tMax;
     for (const g of this.guards) {
       if (g.dead) continue;
       const c = new THREE.Vector3(g.x, g.group.position.y + 1.1, g.z).sub(o);
       const t = c.dot(dir);
       if (t < 0 || t > tg) continue;
-      const perp = c.addScaledVector(dir, -t).length();
-      if (perp < 0.8) {
-        hitGuard = g;
+      if (c.addScaledVector(dir, -t).length() < r) {
+        guard = g;
         tg = t;
       }
     }
+    return { o, dir, tMax, guard, t: tg };
+  }
+
+  private tryThrow() {
+    if (this.knives <= 0 || this.knifeCd > 0 || this.climb || this.leap || this.swim) return;
+    this.knives--;
+    this.knifeCd = 0.8;
+    const { o, dir, tMax, guard: hitGuard, t: tg } = this.aimRay(40, 0.8);
     const prey = hitGuard ? null : this.preyOnRay(o, dir, tMax);
     if (prey) {
       this.knifeFly = { t: 0, from: new THREE.Vector3(this.p.x, this.p.y + 1.3, this.p.z), to: new THREE.Vector3(prey.a.x, prey.a.y + 0.2, prey.a.z) };

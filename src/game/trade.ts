@@ -1,4 +1,5 @@
-// Duit dan dagangan: the purse, the bag and the peti at home, and what the shops of the open map sell and buy.
+// Duit dan dagangan: the purse, the bag (it fills: BAG_CAP), the peti at home, the saddlebags and the sampan's hold,
+// the arms kept for good (weapons.ts), and what the shops of the open map sell and buy.
 // Pure data and rules (no DOM, no three.js), so trade.test.ts covers them.
 import { isArm, isWeapon, type ArmId, type WeaponId } from "./weapons";
 //
@@ -73,7 +74,6 @@ export const PETI_MAX = 99;
 export const BAG_CAP = 24;
 /** a store away from the bag: the peti at home, the saddlebags (on whatever is ridden), the sampan's hold */
 export type Store = "peti" | "pelana" | "petak";
-export const STORES: readonly Store[] = ["peti", "pelana", "petak"];
 /** how much each holds, all things together */
 export const STORE_CAP: Record<Store, number> = { peti: 999, pelana: 30, petak: 60 };
 export const PITIS_MAX = 99999;

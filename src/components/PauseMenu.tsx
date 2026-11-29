@@ -168,6 +168,11 @@ export function MapView({
             <circle className="m-pin-dot" cy={-mark * 1.45} r={mark * 0.22} />
           </g>
         ))}
+      {s?.home && (
+        <g transform={`translate(${sx(s.home.x)} ${sy(s.home.z)})`}>
+          <path className="m-home" d={`M${-mark * 0.7} 0 L0 ${-mark * 0.75} L${mark * 0.7} 0 L${mark * 0.5} 0 L${mark * 0.5} ${mark * 0.6} L${-mark * 0.5} ${mark * 0.6} L${-mark * 0.5} 0 Z`} strokeWidth={mark * 0.12} />
+        </g>
+      )}
       {s?.dest && (
         <g transform={`translate(${sx(s.dest.x)} ${sy(s.dest.z)})`}>
           <path className="m-dest" d={`M0 0 L${-mark * 0.7} ${-mark * 1.4} A${mark * 0.7} ${mark * 0.7} 0 1 1 ${mark * 0.7} ${-mark * 1.4} Z`} strokeWidth={mark * 0.12} />
@@ -263,6 +268,7 @@ export default function PauseMenu({
   kitab,
   places = [],
   charms,
+  bekal,
   lastTale,
   visited = [],
   known = {},
@@ -285,6 +291,8 @@ export default function PauseMenu({
   /** the settings panel is open over the menu and has the keys */
   keysOff?: boolean;
   controls: ReactNode;
+  /** the open map's bag (coins, food to eat, goods to sell) in the gear tab */
+  bekal?: ReactNode;
   best: ReactNode;
   onResume: () => void;
   onRestart: () => void;
@@ -489,6 +497,7 @@ export default function PauseMenu({
                   {worn ? <Slot sub={t("menu.slot.charm")} name={worn.name} value={amuletDesc(lang, worn.id)} /> : <Slot sub={t("menu.slot.charm")} name={t("menu.gear.empty")} value={charms.found.length ? t("menu.gear.noneWorn") : t("menu.gear.noneFound")} empty />}
                   <Slot sub={t("menu.slot.health")} name={t("menu.gear.healthName")} value={s ? t("menu.gear.healthValue", { n: Math.ceil(s.hp), max: s.maxHp }) : "-"} />
                 </div>
+                {bekal}
                 <div className="charms">
                   <h3>
                     Tangkal <span className="dim small">{t("menu.charms.count", { n: charms.found.length, total: AMULETS.length })}</span>

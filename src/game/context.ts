@@ -70,7 +70,7 @@ export class Held {
 export type Mode = "foot" | "horse" | "boat" | "swim";
 
 /** what a situation offers (HudState.use): each is one touch button */
-export type UseKind = "sleep" | "getUp" | "mount" | "dismount" | "ride" | "stopRide" | "board" | "ashore" | "take" | "climbUp" | "force";
+export type UseKind = "sleep" | "getUp" | "mount" | "dismount" | "ride" | "stopRide" | "board" | "ashore" | "take" | "climbUp" | "force" | "talk" | "store" | "loot";
 
 /** the key each situation's button presses (what the keyboard prompt names) */
 export const USE_KEY: Record<UseKind, string> = {
@@ -85,6 +85,9 @@ export const USE_KEY: Record<UseKind, string> = {
   take: "KeyE",
   climbUp: "Space",
   force: "KeyE",
+  talk: "KeyT",
+  store: "KeyE",
+  loot: "KeyE",
 };
 
 export interface TouchHud {

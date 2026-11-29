@@ -1,0 +1,188 @@
+// Duit dan dagangan: the purse, the bag and the peti at home, and what the shops of the open map sell and buy.
+// Pure data and rules (no DOM, no three.js), so trade.test.ts covers them.
+//
+// Money is the pitis, the small tin coin of Melaka's market. Food is eaten from the bag for health; knives and lada
+// go straight to the tool belt; goods (cloth, porcelain, gold, pepper by the sack) are found in houses and sold to the
+// shops that deal in them. The peti in the player's own rumah keeps whatever is put in it.
+
+export type ItemId = "nasi" | "buah" | "pisau" | "lada" | "kain" | "tembikar" | "emas" | "lada_karung";
+export const ITEM_IDS: readonly ItemId[] = ["nasi", "buah", "pisau", "lada", "kain", "tembikar", "emas", "lada_karung"];
+
+export interface ItemDef {
+  /** what it is for: eaten for health, a tool for the belt, or goods to sell */
+  kind: "food" | "tool" | "goods";
+  /** price in pitis at a shop that sells it */
+  price: number;
+  /** health a mouthful gives back (food) */
+  heal?: number;
+  /** the tool it fills (tool) */
+  tool?: "knife" | "pepper";
+}
+
+export const ITEMS: Record<ItemId, ItemDef> = {
+  nasi: { kind: "food", price: 5, heal: 2 },
+  buah: { kind: "food", price: 2, heal: 1 },
+  pisau: { kind: "tool", price: 12, tool: "knife" },
+  lada: { kind: "tool", price: 6, tool: "pepper" },
+  kain: { kind: "goods", price: 18 },
+  tembikar: { kind: "goods", price: 24 },
+  emas: { kind: "goods", price: 60 },
+  lada_karung: { kind: "goods", price: 14 },
+};
+
+/** what each kind of shop sells, and the goods it will buy */
+export const SHOPS: Record<string, { sells: ItemId[]; buys: ItemId[] }> = {
+  gerai: { sells: ["buah"], buys: [] },
+  kedai_kecil: { sells: ["nasi", "lada"], buys: ["lada_karung"] },
+  kedai_cina: { sells: ["pisau", "tembikar"], buys: ["tembikar", "emas"] },
+  kedai_deret: { sells: ["nasi", "kain"], buys: ["kain", "lada_karung", "emas"] },
+};
+
+/** a shop pays this share of the price for what it buys */
+export const SELL_SHARE = 0.6;
+/** a greeting first: this much off */
+export const GREET_OFF = 0.1;
+/** most of one thing in the bag, and in the peti */
+export const BAG_MAX = 20;
+export const PETI_MAX = 99;
+export const PITIS_MAX = 99999;
+
+export interface Wallet {
+  pitis: number;
+  bag: Partial<Record<ItemId, number>>;
+  /** the peti at home, and the coins kept in it */
+  peti: Partial<Record<ItemId, number>>;
+  petiPitis: number;
+}
+
+export function defaultWallet(): Wallet {
+  return { pitis: 10, bag: {}, peti: {}, petiPitis: 0 };
+}
+
+const isItem = (k: string): k is ItemId => (ITEM_IDS as readonly string[]).includes(k);
+const count = (v: unknown, max: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0);
+function cleanItems(v: unknown, max: number): Partial<Record<ItemId, number>> {
+  const out: Partial<Record<ItemId, number>> = {};
+  if (v && typeof v === "object")
+    for (const [k, n] of Object.entries(v as Record<string, unknown>)) {
+      const c = count(n, max);
+      if (isItem(k) && c > 0) out[k] = c;
+    }
+  return out;
+}
+
+/** A wallet from the save, field by field (anything odd falls back to nothing). */
+export function cleanWallet(v: unknown): Wallet {
+  if (!v || typeof v !== "object") return defaultWallet();
+  const o = v as Record<string, unknown>;
+  return { pitis: count(o.pitis, PITIS_MAX), bag: cleanItems(o.bag, BAG_MAX), peti: cleanItems(o.peti, PETI_MAX), petiPitis: count(o.petiPitis, PITIS_MAX) };
+}
+
+export const have = (w: Wallet, id: ItemId) => w.bag[id] ?? 0;
+
+function add(m: Partial<Record<ItemId, number>>, id: ItemId, n: number, max: number) {
+  const c = Math.max(0, Math.min(max, (m[id] ?? 0) + n));
+  const out = { ...m };
+  if (c > 0) out[id] = c;
+  else delete out[id];
+  return out;
+}
+
+/** a shop's price for one (a greeted shopkeeper takes GREET_OFF off) */
+export function buyPrice(id: ItemId, greeted = false): number {
+  return Math.max(1, Math.round(ITEMS[id].price * (greeted ? 1 - GREET_OFF : 1)));
+}
+export function sellPrice(id: ItemId): number {
+  return Math.max(1, Math.floor(ITEMS[id].price * SELL_SHARE));
+}
+
+export type TradeResult = { ok: true; w: Wallet } | { ok: false; why: "poor" | "full" | "none" | "notSold" | "notBought" };
+
+/**
+ * Buy one from a shop of this kind. Tools are not bagged: `room` says how many more the belt holds (0: full), and
+ * the caller hands them over.
+ */
+export function buy(w: Wallet, shop: string, id: ItemId, greeted = false, room = Infinity): TradeResult {
+  const s = SHOPS[shop];
+  if (!s?.sells.includes(id)) return { ok: false, why: "notSold" };
+  const price = buyPrice(id, greeted);
+  if (w.pitis < price) return { ok: false, why: "poor" };
+  if (ITEMS[id].kind === "tool") {
+    if (room <= 0) return { ok: false, why: "full" };
+    return { ok: true, w: { ...w, pitis: w.pitis - price } };
+  }
+  if (have(w, id) >= BAG_MAX) return { ok: false, why: "full" };
+  return { ok: true, w: { ...w, pitis: w.pitis - price, bag: add(w.bag, id, 1, BAG_MAX) } };
+}
+
+/** Sell one from the bag to a shop that deals in it. */
+export function sell(w: Wallet, shop: string, id: ItemId): TradeResult {
+  const s = SHOPS[shop];
+  if (!s?.buys.includes(id)) return { ok: false, why: "notBought" };
+  if (have(w, id) <= 0) return { ok: false, why: "none" };
+  return { ok: true, w: { ...w, pitis: Math.min(PITIS_MAX, w.pitis + sellPrice(id)), bag: add(w.bag, id, -1, BAG_MAX) } };
+}
+
+/** Eat one from the bag: the health it gives back, and the bag after. */
+export function eat(w: Wallet, id: ItemId): { heal: number; w: Wallet } | null {
+  const d = ITEMS[id];
+  if (d.kind !== "food" || have(w, id) <= 0) return null;
+  return { heal: d.heal ?? 0, w: { ...w, bag: add(w.bag, id, -1, BAG_MAX) } };
+}
+
+/** Put one (or all the coins: id "pitis") into the peti at home, or take it back out. */
+export function stash(w: Wallet, id: ItemId | "pitis", into: boolean): Wallet {
+  if (id === "pitis") {
+    return into ? { ...w, pitis: 0, petiPitis: Math.min(PITIS_MAX, w.petiPitis + w.pitis) } : { ...w, petiPitis: 0, pitis: Math.min(PITIS_MAX, w.pitis + w.petiPitis) };
+  }
+  const from = into ? w.bag : w.peti;
+  const to = into ? w.peti : w.bag;
+  if ((from[id] ?? 0) <= 0 || (to[id] ?? 0) >= (into ? PETI_MAX : BAG_MAX)) return w;
+  const a = add(from, id, -1, into ? BAG_MAX : PETI_MAX);
+  const b = add(to, id, 1, into ? PETI_MAX : BAG_MAX);
+  return into ? { ...w, bag: a, peti: b } : { ...w, peti: a, bag: b };
+}
+
+// ---------------------------------------------------------------- what is in a house
+
+/** what a rummage through a house turns up: r is a 0..1 source (the house's own, so it is the same every time) */
+export function lootOf(asset: string, r: () => number): { pitis: number; items: ItemId[] } {
+  const span = (a: number, b: number) => a + Math.floor(r() * (b - a + 1));
+  const pick = (list: ItemId[], chance: number) => (r() < chance ? [list[Math.floor(r() * list.length)]] : []);
+  switch (asset) {
+    case "teratak":
+      return { pitis: span(0, 3), items: pick(["buah"], 0.4) };
+    case "rumah_bujang":
+      return { pitis: span(2, 9), items: pick(["nasi", "kain", "lada_karung"], 0.6) };
+    case "rumah_nelayan":
+      return { pitis: span(3, 10), items: pick(["nasi", "lada_karung"], 0.6) };
+    case "rumah_serambi":
+      return { pitis: span(6, 18), items: [...pick(["kain", "tembikar"], 0.8), ...pick(["emas"], 0.15)] };
+    case "kedai_kecil":
+      return { pitis: span(10, 25), items: pick(["lada_karung", "nasi"], 0.8) };
+    case "kedai_deret":
+      return { pitis: span(15, 35), items: [...pick(["kain"], 0.9), ...pick(["emas"], 0.2)] };
+    case "kedai_cina":
+      return { pitis: span(20, 45), items: [...pick(["tembikar"], 0.9), ...pick(["emas"], 0.35)] };
+    case "rumah_ulama":
+      return { pitis: 0, items: [] }; // kitab and rehal; nothing to take
+    default:
+      return { pitis: 0, items: [] };
+  }
+}
+
+/** a rummage's finds into the wallet (what the bag has no room for is left behind) */
+export function takeLoot(w: Wallet, l: { pitis: number; items: ItemId[] }): Wallet {
+  let bag = w.bag;
+  for (const id of l.items) bag = add(bag, id, 1, BAG_MAX);
+  return { ...w, pitis: Math.min(PITIS_MAX, w.pitis + l.pitis), bag };
+}
+
+// ---------------------------------------------------------------- directions
+
+/** the compass point of a game direction (north is +z, east is -x, as the pause map draws them) */
+export function compass(dx: number, dz: number): "utara" | "timur_laut" | "timur" | "tenggara" | "selatan" | "barat_daya" | "barat" | "barat_laut" {
+  const a = Math.atan2(-dx, dz); // 0 north, +pi/2 east
+  const k = (Math.round(a / (Math.PI / 4)) + 8) % 8;
+  return (["utara", "timur_laut", "timur", "tenggara", "selatan", "barat_daya", "barat", "barat_laut"] as const)[k];
+}

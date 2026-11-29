@@ -581,3 +581,13 @@ kbd { white-space: nowrap; background: #3a2a40; border: 1px solid #6a5470; borde
 .overlay.world-load .panel { text-align: center; max-width: 420px; }
 .overlay.world-load .emblem { width: 30px; height: 90px; animation: world-load 1.6s ease-in-out infinite; }
 @keyframes world-load { 50% { opacity: .35; } }
+
+/* talking, trading and the peti at home (ChatPanel): the pantun dialogue's frame */
+.chat-say { margin: 4px 0 10px; font-style: italic; color: #f2e6d0; }
+.chat-trade h4 { margin: 10px 0 4px; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+.chat-purse { margin: 0 0 4px; }
+.chat-rows { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
+.chat-rows li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px; padding: 4px 8px; background: rgba(255,255,255,.04); border-radius: var(--r-md); }
+.chat-rows b { font-variant-numeric: tabular-nums; color: var(--gold); }
+.chat-pair { display: flex; gap: 6px; }
+.m-home { fill: #ffcf8a; stroke: #1a1220; }

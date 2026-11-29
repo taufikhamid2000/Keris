@@ -84,6 +84,9 @@ export interface Person {
   /** people at home (homes.ts): the clip they hold, and lying down asleep */
   pose?: Anim;
   lie?: boolean;
+  /** people at home: the house they belong to (its placement index) and what kind of house it is */
+  house?: number;
+  asset?: string;
 }
 
 /** A small seeded random source (mulberry32), so tests are repeatable. */

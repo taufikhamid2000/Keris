@@ -1,0 +1,152 @@
+"use client";
+
+import type { ChatHud, Game } from "@/game/engine";
+import type { Lang } from "@/game/i18n";
+import { trMsg } from "@/game/hudMsg";
+import { ITEMS, ITEM_IDS, type ItemId } from "@/game/trade";
+import { useT } from "./useT";
+
+/** Talking to someone (T / d-pad up / Cakap), trading at a shop, or the peti at home. The world holds still meanwhile. */
+export function ChatPanel({ view, game, lang }: { view: ChatHud; game: Game | null; lang: Lang }) {
+  const t = useT(lang);
+  const say = view.line.map((m) => trMsg(lang, m)).join(" ");
+  const p = view.panel;
+  const stop = (e: React.PointerEvent) => e.stopPropagation();
+  return (
+    <div className="pantun-choice chat-panel" role="dialog" aria-label={t("chat.aria")} onPointerDown={stop}>
+      <p className="pantun-where">{trMsg(lang, view.who)}</p>
+      {say && <blockquote className="chat-say">&ldquo;{say}&rdquo;</blockquote>}
+
+      {!p && (
+        <>
+          <ol className="pantun-opts">
+            {view.opts.map((o, i) => (
+              <li key={o}>
+                <button className={`pantun-opt${view.sel === i ? " on" : ""}`} onClick={() => game?.chatPick(i)}>
+                  <kbd>{i + 1}</kbd>
+                  <span>{t(`chat.opt.${o}`)}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          <p className="pantun-help dim small">{t("chat.help")}</p>
+        </>
+      )}
+
+      {p?.kind === "trade" && (
+        <div className="chat-trade">
+          <p className="chat-purse">
+            {t("chat.trade.purse", { n: p.pitis })}
+            {p.greeted && <em className="gold"> · {t("chat.trade.off")}</em>}
+          </p>
+          <h4>{t("chat.trade.sells")}</h4>
+          <ul className="chat-rows">
+            {p.sells.map((r) => (
+              <li key={r.id}>
+                <span>{t(`item.${r.id}`)}</span>
+                <b>{r.price}</b>
+                <button className="btn sm" disabled={!r.ok} onClick={() => game?.tradeBuy(r.id)}>
+                  {t("chat.trade.buy")}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {p.buys.length > 0 && (
+            <>
+              <h4>{t("chat.trade.buys")}</h4>
+              <ul className="chat-rows">
+                {p.buys.map((r) => (
+                  <li key={r.id}>
+                    <span>
+                      {t(`item.${r.id}`)} <i className="dim small">{t("chat.trade.have", { n: r.n })}</i>
+                    </span>
+                    <b>{r.price}</b>
+                    <button className="btn sm" disabled={r.n <= 0} onClick={() => game?.tradeSell(r.id)}>
+                      {t("chat.trade.sell")}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <button className="btn ghost" onClick={() => game?.chatBack()}>
+            {t("chat.trade.back")} <kbd>X</kbd>
+          </button>
+        </div>
+      )}
+
+      {p?.kind === "store" && (
+        <div className="chat-trade">
+          <h4>{t("chat.store.title")}</h4>
+          <ul className="chat-rows">
+            <li>
+              <span>{t("item.pitis")}</span>
+              <b>
+                {p.pitis} · {p.petiPitis}
+              </b>
+              <span className="chat-pair">
+                <button className="btn sm" disabled={p.pitis <= 0} onClick={() => game?.stashItem("pitis", true)}>
+                  {t("chat.store.put")}
+                </button>
+                <button className="btn sm" disabled={p.petiPitis <= 0} onClick={() => game?.stashItem("pitis", false)}>
+                  {t("chat.store.take")}
+                </button>
+              </span>
+            </li>
+            {ITEM_IDS.filter((id) => ITEMS[id].kind !== "tool" && ((p.bag[id] ?? 0) > 0 || (p.peti[id] ?? 0) > 0)).map((id: ItemId) => (
+              <li key={id}>
+                <span>{t(`item.${id}`)}</span>
+                <b>
+                  {p.bag[id] ?? 0} · {p.peti[id] ?? 0}
+                </b>
+                <span className="chat-pair">
+                  <button className="btn sm" disabled={!(p.bag[id] ?? 0)} onClick={() => game?.stashItem(id, true)}>
+                    {t("chat.store.put")}
+                  </button>
+                  <button className="btn sm" disabled={!(p.peti[id] ?? 0)} onClick={() => game?.stashItem(id, false)}>
+                    {t("chat.store.take")}
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="dim small">
+            {t("chat.store.bag")} · {t("chat.store.peti")}
+          </p>
+          <button className="btn ghost" onClick={() => game?.chatBack()}>
+            {t("chat.store.close")} <kbd>X</kbd>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The bag in the pause menu's gear tab: coins, food to eat, goods to sell. */
+export function Bekal({ pitis, bag, game, lang }: { pitis: number; bag: Partial<Record<ItemId, number>>; game: Game | null; lang: Lang }) {
+  const t = useT(lang);
+  const items = ITEM_IDS.filter((id) => (bag[id] ?? 0) > 0);
+  return (
+    <div className="charms bekal">
+      <h3>
+        {t("bekal.title")} <span className="dim small">{t("bekal.pitis", { n: pitis })}</span>
+      </h3>
+      {!items.length && <p className="small dim">{t("bekal.empty")}</p>}
+      <ul>
+        {items.map((id) => (
+          <li key={id} className="charm">
+            <b>
+              {t(`item.${id}`)} ×{bag[id]}
+            </b>
+            <span className="small dim">{ITEMS[id].kind === "food" ? t("bekal.heal", { n: ITEMS[id].heal ?? 0 }) : t("bekal.sell")}</span>
+            {ITEMS[id].kind === "food" && (
+              <button className="btn ghost sm" onClick={() => game?.eatItem(id)}>
+                {t("bekal.eat")}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

@@ -34,6 +34,8 @@ export const HOMES = {
   forceBeat: 0.7,
   /** forcing wakes a sleeping household this often */
   wake: 0.4,
+  /** rummaging through a sleeping house stirs it this often */
+  stir: 0.35,
   /** a barred door is offered to force within this reach */
   reach: 1.6,
 };
@@ -274,6 +276,8 @@ export function roomAt(h: HouseAt, x: number, y: number, z: number): number {
 }
 
 interface HouseState {
+  /** rummaged through once already */
+  looted: boolean;
   forced: boolean;
   /** woken by a forced door (a sleeping house otherwise sleeps on) */
   woke: boolean;
@@ -307,6 +311,10 @@ const OUT = -1e4;
 
 export class Homes {
   private state = new Map<number, HouseState>();
+  /** the player's own rumah (its placement index): no family, never barred, the peti inside */
+  own = -1;
+  /** the part of the day at the last update */
+  private part: DayPart = "day";
   houses: HouseAt[] = [];
   doors: LiveDoor[] = [];
   /** one slot per figure, as the crowd's */
@@ -314,7 +322,7 @@ export class Homes {
 
   private st(i: number): HouseState {
     let s = this.state.get(i);
-    if (!s) this.state.set(i, (s = { forced: false, woke: false, shouted: false }));
+    if (!s) this.state.set(i, (s = { looted: false, forced: false, woke: false, shouted: false }));
     return s;
   }
 
@@ -367,11 +375,12 @@ export class Homes {
    */
   update(dt: number, f: number, p: { x: number; y: number; z: number }, crouched: boolean, others: Vec2[]): HomeEvents {
     const part = dayPart(f);
+    this.part = part;
     const ev: HomeEvents = { shout: null, doorsChanged: false };
     // doors: barred at night where someone sleeps; otherwise they swing open for whoever walks up
     for (const d of this.doors) {
       const s = this.st(d.house.i);
-      d.barred = isBarred(d.house, part, s.forced, d.door.shutters);
+      d.barred = d.house.i === this.own ? false : isBarred(d.house, part, s.forced, d.door.shutters);
       const near = (q: Vec2) => Math.hypot(q.x - d.mid.x, q.z - d.mid.z) < HOMES.open;
       // shutters are down by day and up when barred; a door swings for whoever walks up
       const want = s.forced ? HOMES.wide : d.barred ? 0 : d.door.shutters || near(p) || others.some(near) ? HOMES.wide : 0;
@@ -390,7 +399,7 @@ export class Homes {
     }
     // walking in on a household
     for (const h of this.houses) {
-      const n = atHome(h, part);
+      const n = h.i === this.own ? 0 : atHome(h, part);
       if (!n) continue;
       const s = this.st(h.i);
       if (s.shouted || roomAt(h, p.x, p.y, p.z) < 0) continue;
@@ -427,6 +436,37 @@ export class Homes {
     if (rand() < HOMES.wake) s.woke = true;
   }
 
+  /** the player is in a room of their own rumah */
+  atOwn(p: { x: number; y: number; z: number }): HouseAt | null {
+    const h = this.houses.find((q) => q.i === this.own);
+    return h && roomAt(h, p.x, p.y, p.z) >= 0 ? h : null;
+  }
+
+  /** a house the player is inside and may rummage through (not their own, not yet done, not the scholar's) */
+  lootable(p: { x: number; y: number; z: number }): HouseAt | null {
+    for (const h of this.houses) {
+      if (h.i === this.own || HOUSES[h.asset].always || HOUSES[h.asset].stall) continue;
+      const s = this.st(h.i);
+      if (s.looted || roomAt(h, p.x, p.y, p.z) < 0) continue;
+      // not under the eyes of a household that is awake (a sleeping one, or an empty house, is fair game)
+      if (atHome(h, this.part) > 0 && !(this.part === "night" && !s.woke)) continue;
+      return h;
+    }
+    return null;
+  }
+
+  /**
+   * Rummage through h: it is done for good, and a sleeping household may stir (and cry out on the next update).
+   * Returns a 0..1 source of the house's own, for what is found (trade.lootOf).
+   */
+  rummage(h: HouseAt, rand: () => number = Math.random): () => number {
+    const s = this.st(h.i);
+    s.looted = true;
+    if (atHome(h, "night") > 0 && rand() < HOMES.stir) s.woke = true;
+    let k = 0;
+    return () => hash01(h.x, h.z, 50 + k++);
+  }
+
   /** a household that cried out (for tests and the HUD) */
   shouted(i: number): boolean {
     return this.state.get(i)?.shouted ?? false;
@@ -436,7 +476,7 @@ export class Homes {
     const out: Person[] = [];
     for (const h of this.houses) {
       const k = HOUSES[h.asset];
-      const n = household(h);
+      const n = h.i === this.own ? 0 : household(h);
       const s = this.st(h.i);
       const spots = part === "night" ? (s.woke ? k.sit : k.sleep) : part === "evening" ? k.sit : k.day;
       if (!spots.length || (k.stall && part !== "day")) continue;
@@ -460,10 +500,12 @@ export class Homes {
           idle: 0,
           fear: 0,
           from: null,
-          cower: false,
           pace: 0,
+          cower: s.shouted,
           pose,
           lie,
+          house: h.i,
+          asset: h.asset,
         });
       }
     }

@@ -42,6 +42,7 @@ import { tellHikayat } from "@/game/hikayat";
 import { setTale } from "@/game/save";
 import WayangOverlay from "./WayangOverlay";
 import { PantunChoice, PantunLine } from "./PantunChoice";
+import { Bekal, ChatPanel } from "./ChatPanel";
 import { addPantun } from "@/game/pantun";
 import { TideBadge } from "./Tide";
 import { DuaPemainButton, KapitanHostPanel } from "./KapitanHost";
@@ -129,6 +130,8 @@ const CONTROLS: [string, string][] = [
   ["Q", "hud.ctl.tool"],
   ["hud.ctl.k.wheel", "hud.ctl.wheel"],
   ["F", "hud.ctl.carry"],
+  ["T", "hud.ctl.talk"],
+  ["E", "hud.ctl.house"],
   ["hud.ctl.k.horse", "hud.ctl.horse"],
   ["hud.ctl.k.sampan", "hud.ctl.sampan"],
   ["hud.ctl.k.swim", "hud.ctl.swim"],
@@ -145,6 +148,7 @@ const TOUCH_CONTROLS: [string, string][] = [
   ["hud.tctl.k.defend", "hud.tctl.defend"],
   ["hud.tctl.k.tool", "hud.tctl.tool"],
   ["hud.tctl.k.crouch", "hud.tctl.crouch"],
+  ["hud.tctl.k.gold", "hud.tctl.gold"],
   ["hud.ctl.k.horse", "hud.tctl.horse"],
   ["hud.ctl.k.sampan", "hud.tctl.sampan"],
   ["hud.ctl.k.swim", "hud.tctl.swim"],
@@ -376,6 +380,7 @@ export default function GameClient() {
             onExplored: (lvl, packed) => store.update((d) => setExplored(d, lvl, packed)),
             onKitab: (id) => store.update((d) => addKitab(d, id)),
             onPantun: (id) => store.update((d) => addPantun(d, id)),
+            onWallet: (w) => store.update((d) => ({ ...d, wallet: w })),
             onCheckpoint: (cp) => store.update((d) => (cp === "start" ? recordStart(d, missionId()) : withCheckpoint(d, cp))),
           },
           { quality: pickQuality(touch, window.location.search, qualityPref), touch, level: lv },
@@ -414,6 +419,10 @@ export default function GameClient() {
   useEffect(() => {
     game?.setPantun(save.pantun);
   }, [game, save.pantun]);
+
+  useEffect(() => {
+    game?.setWallet(save.wallet);
+  }, [game, save.wallet]);
 
   useEffect(() => {
     game?.setRestu(save.puteri.restu);
@@ -734,6 +743,7 @@ export default function GameClient() {
 
       {phase === "playing" && touch && <TouchControls game={game} hud={hud} lang={lang} />}
       {phase === "playing" && hud.pantun?.choice && <PantunChoice view={hud.pantun.choice} game={game} lang={lang} />}
+      {phase === "playing" && hud.chat && <ChatPanel view={hud.chat} game={game} lang={lang} />}
 
       {splash && (
         <div className="overlay splash" onPointerDown={dismissSplash} role="button" tabIndex={-1} aria-label={t("title.splash.aria")}>
@@ -942,6 +952,7 @@ export default function GameClient() {
           known={knownMaps}
           places={save.kitab}
           charms={{ found: save.amulets, worn: save.amulet, wear: (id) => store.update((d) => wearAmulet(d, id)) }}
+          bekal={level.world ? <Bekal pitis={save.wallet.pitis} bag={save.wallet.bag} game={game} lang={lang} /> : null}
           lastTale={save.tales[level.missionId] ? <HikayatScroll text={save.tales[level.missionId]} title={t("menu.hikayat.last")} lang={save.settings.lang} /> : null}
           onResume={resume}
           onRestart={() => begin("start")}

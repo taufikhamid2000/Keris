@@ -9,7 +9,9 @@ import { buildFern, buildJungleTrees } from "./trees";
 import { loadProp, loadRigs, MODELS_URL, Rig, type Anim, type RigTemplate, type Role } from "./models";
 import { World } from "./world";
 import { Crowd, CrowdView, LANE, lanesIn, seeded } from "./folk";
-import { DoorView, HOMES, HOUSE_NAMES, Homes, type LiveDoor } from "./homes";
+import { DoorView, HOMES, HOUSE_NAMES, Homes, dayPart, type LiveDoor } from "./homes";
+import { ITEMS, SHOPS, buy, buyPrice, cleanWallet, compass, defaultWallet, eat, lootOf, sell, sellPrice, stash, takeLoot, type ItemId, type Wallet } from "./trade";
+import type { Person } from "./folk";
 import { roads } from "./roads";
 import { BRIDGE, bridgeHeads, melakaGuards } from "./melaka";
 import { ROUTE, RouteGrid } from "./route";
@@ -75,14 +77,35 @@ export type Phase = "title" | "intro" | "playing" | "paused" | "won" | "lost";
 /** slain: cut down in a fight; detected: any alarm, on a mission that must stay unseen */
 export type LoseReason = "slain" | "detected" | null;
 
+/** most handfuls of lada the belt holds (bought ones top it up past the TOOL.pepper an attempt starts with) */
+const PEPPER_MAX = 5;
+
 /** a living guard this close (m) brings up the fighting buttons on touch */
 const GUARDS_NEAR = 24;
 
 /** stones and pepper per attempt, pepper reach and blind time, stone hearing range, game speed while the wheel is open */
 const TOOL = { stones: 8, pepper: 2, pepperR: 4.5, pepperBlind: 3.5, stoneHear: 14, slow: 0.25 };
 
+/** what can be said to someone (hold T / d-pad up / Cakap) */
+export type ChatOpt = "greet" | "taunt" | "way" | "news" | "trade" | "bye";
+export interface ChatHud {
+  /** who is being spoken to, and what they said last (HUD messages, shown one after another) */
+  who: string;
+  line: string[];
+  opts: ChatOpt[];
+  sel: number;
+  panel:
+    | null
+    | { kind: "trade"; shop: string; greeted: boolean; pitis: number; sells: { id: ItemId; price: number; ok: boolean }[]; buys: { id: ItemId; price: number; n: number }[] }
+    | { kind: "store"; pitis: number; petiPitis: number; bag: Partial<Record<ItemId, number>>; peti: Partial<Record<ItemId, number>> };
+}
+
 export interface HudState {
   meter: number;
+  /** talking to someone, trading, or at the peti at home: the world holds still */
+  chat?: ChatHud | null;
+  /** coins in the purse */
+  pitis?: number;
   /** the open map's terrain is still coming in, or could not be fetched: the player is held until it is in */
   worldLoad?: "loading" | "failed" | null;
   /** the tool in hand, how many of each are left, and the wheel (open: the highlighted tool) */
@@ -168,6 +191,8 @@ export interface GameCallbacks {
   onPantun?: (id: string) => void;
   /** a gate carried the player to another map (already swapped, fresh attempt begun); react can update its level state */
   onTravel?: (def: LevelDef) => void;
+  /** the purse, the bag or the peti at home changed (trade.ts), for the save */
+  onWallet?: (w: Wallet) => void;
 }
 
 /** Where things stand, for the pause menu's map and gear tabs (read when the game pauses). */
@@ -178,6 +203,8 @@ export interface MapState {
   route?: { x: number; z: number }[] | null;
   /** the open map: plain pins the player dropped (no route), its flat picture (World.mapImage), and the hour */
   pins?: { x: number; z: number }[];
+  /** the player's own rumah (the peti is inside) */
+  home?: { x: number; z: number } | null;
   mapImage?: string | null;
   day?: { f: number; clock: string; rain: boolean };
   /** the target or the item while the objective is open, null once it is done */
@@ -509,6 +536,16 @@ export class Game {
   private homesAt: { x: number; z: number; v: number } | null = null;
   /** breaking a palang with the keris (held E) */
   private forcing: { door: LiveDoor; t: number; beat: number; at: Vec2 } | null = null;
+  /** money, the bag and the peti at home (from the save) */
+  private wallet: Wallet = defaultWallet();
+  /** the conversation (or the trade, or the peti) open now */
+  private chat: { who: Person | null; kind: "folk" | "shop" | "ulama" | "peti"; shop: string | null; house: number; opts: ChatOpt[]; sel: number; line: string[]; panel: "trade" | "store" | null } | null = null;
+  /** shops greeted (a little off) and taunted (will not trade), by house, for this visit */
+  private greetedShops = new Set<number>();
+  private tauntedShops = new Set<number>();
+  private chatN = 0;
+  /** where the player's own rumah stands, once found */
+  private ownHome: Vec2 | null = null;
   /** kampung houses within 120 m (counted once a second): a village brings out more people */
   private village = { n: 0, t: 0 };
   /** the open map's animals (fauna.ts) */
@@ -1348,6 +1385,7 @@ void main() {
       fog: { minX: this.def.bounds.minX, minZ: this.def.bounds.minZ, cell: FOG.cell, cols: this.fog.cols, rows: this.fog.rows, seen: this.fog.seen.slice() },
       dest: this.dest,
       route: this.route,
+      home: this.ownHome,
       pins: this.pins.slice(),
       mapImage: this.world?.mapImage() ?? null,
       day: this.world ? { f: dayFraction(this.dayT), clock: clock(dayFraction(this.dayT)), rain: this.weather.rain > 0.2 } : undefined,
@@ -1689,7 +1727,13 @@ void main() {
       this.hudTimer = 0;
       return;
     }
+    if (this.chat) {
+      this.chatKey(code);
+      this.hudTimer = 0;
+      return;
+    }
     this.keys.add(code);
+    if (code === "KeyT") this.tryTalk();
     // any other key stands a resting player up (a sleeper sleeps on)
     if (this.rest && !this.rest.sleep && code !== "KeyZ") this.rest = null;
     if (code === "KeyZ") this.tryRest();
@@ -1793,6 +1837,7 @@ void main() {
     this.touchMove.run = run;
   }
   look(dx: number, dy: number) {
+    if (this.chat) return;
     if (this.pantun.choosing) {
       this.pantun.look(dy);
       return;
@@ -2206,8 +2251,8 @@ void main() {
       this.pause();
       return;
     }
-    if (this.pantun.choosing && pressed(PAD_DOWN)) this.pressKey("PadDown");
-    const choosing = this.pantun.choosing;
+    const choosing = this.pantun.choosing || !!this.chat;
+    if (choosing && pressed(PAD_DOWN)) this.pressKey("PadDown");
     const ctx = ctxFromHud(this.buildHud());
     for (const i of down) {
       if (i === PAD_TOOL) {
@@ -2218,6 +2263,7 @@ void main() {
       if (i === PAD_CROSS) code = choosing ? "Space" : padCross(ctx);
       else if (i === PAD_CIRCLE) code = choosing ? "KeyX" : padCircle(ctx);
       else if (choosing && i === PAD_UP) code = "ArrowUp";
+      else if (i === PAD_UP) code = "KeyT"; // d-pad up: talk to whoever is near
       if (code) this.pressKey(this.padHeld.press(i, code));
     }
     if (this.padTool && !this.padTool.wheel && this.time - this.padTool.t >= PAD_WHEEL_HOLD) {
@@ -2248,8 +2294,8 @@ void main() {
   }
 
   private update(dt: number) {
-    // answering a penjaga pintu: the world holds still until the player picks or steps back
-    if (this.pantun.choosing) {
+    // answering a penjaga pintu, or talking or trading: the world holds still until the player is done
+    if (this.pantun.choosing || this.chat) {
       this.hudTimer -= dt;
       if (this.hudTimer <= 0) {
         this.hudTimer = 0.05;
@@ -2598,6 +2644,10 @@ void main() {
     this.homes = null;
     this.homesAt = null;
     this.forcing = null;
+    this.chat = null;
+    this.greetedShops.clear();
+    this.tauntedShops.clear();
+    this.ownHome = null;
     this.faunaView?.dispose();
     this.faunaView = null;
     this.fauna = null;
@@ -2647,6 +2697,7 @@ void main() {
     if (!this.horsesLaid && w.loaded) {
       this.horsesLaid = true;
       this.worldHorses(w);
+      this.findOwnHome(w);
     }
     this.worldNavTick(w);
     return true;
@@ -2795,6 +2846,244 @@ void main() {
       for (const g of this.guards) if (!g.dead && dist2D(g, ev.shout) < 40) this.hear(g, p);
     }
     this.stepForce(dt);
+  }
+
+  // ---------------------------------------------------------------- talking, trading, the peti, a rummage
+
+  /** The wallet from the save (and after it is reset). */
+  setWallet(w: Wallet) {
+    this.wallet = cleanWallet(w);
+    this.hudTimer = 0;
+  }
+  private setW(w: Wallet) {
+    this.wallet = w;
+    this.cb.onWallet?.(w);
+    this.hudTimer = 0;
+  }
+
+  /** The kampung house nearest the open map's start is the player's: no family there, the peti inside. */
+  private findOwnHome(w: World) {
+    if (this.def.world !== "melaka" || !this.homes) return;
+    const s = this.level.start;
+    const h = w.housesNear(s.x, s.z, 400, new Set(["rumah_bujang", "rumah_serambi"]))[0];
+    if (!h) return;
+    this.homes.own = h.i;
+    this.ownHome = { x: h.x, z: h.z };
+    this.homesAt = null;
+  }
+
+  /** whoever is near enough to talk to (townsfolk, or someone at home who is not asleep or afraid) */
+  private talkTarget(): Person | null {
+    const p = this.p;
+    let best: Person | null = null;
+    let bd = 2.6;
+    const look = (q: Person | null) => {
+      if (!q || q.lie || q.cower || q.fear > 0) return;
+      const d = Math.hypot(q.x - p.x, q.z - p.z);
+      if (d < bd && Math.abs(q.y - p.y) < 1.6) {
+        bd = d;
+        best = q;
+      }
+    };
+    this.crowd?.live.forEach(look);
+    this.homes?.people.forEach(look);
+    return best;
+  }
+
+  private canTalk() {
+    return !!this.world && !this.chat && !this.swim && !this.horse && !this.boat && !this.carrying && !this.climb && !this.leap && !this.roll && !this.hostileNear(8);
+  }
+
+  /** T / d-pad up near someone: speak to them. */
+  private tryTalk() {
+    if (!this.canTalk()) return;
+    const q = this.talkTarget();
+    if (!q) return;
+    const f = dayFraction(this.dayT);
+    const shopOpen = !!q.asset && q.asset in SHOPS && dayPart(f) === "day";
+    const kind: "folk" | "shop" | "ulama" = shopOpen ? "shop" : q.asset === "rumah_ulama" ? "ulama" : "folk";
+    const house = q.house ?? -1;
+    const opts: ChatOpt[] = ["greet", "taunt", "way", "news"];
+    if (kind === "shop" && !this.tauntedShops.has(house)) opts.push("trade");
+    opts.push("bye");
+    const p = this.p;
+    if (q.house === undefined) q.idle = Math.max(q.idle, 8); // a passer-by stops to listen
+    q.yaw = Math.atan2(p.x - q.x, p.z - q.z);
+    p.yaw = yawTo(p, q);
+    this.chat = { who: q, kind, shop: shopOpen ? q.asset! : null, house, opts, sel: kind === "shop" && opts.includes("trade") ? opts.indexOf("trade") : 0, line: [hudMsg(`chat.hello.${kind}`)], panel: null };
+    this.hudTimer = 0;
+  }
+
+  /** E in one's own rumah: the peti. */
+  private openStore() {
+    this.chat = { who: null, kind: "peti", shop: null, house: this.homes?.own ?? -1, opts: [], sel: 0, line: [], panel: "store" };
+    this.hudTimer = 0;
+  }
+
+  /** E inside someone else's house: go through it (once). A sleeping house may stir. */
+  private rummage() {
+    const h = this.homes?.lootable(this.p);
+    if (!h || !this.homes) return;
+    const loot = lootOf(h.asset, this.homes.rummage(h));
+    this.setW(takeLoot(this.wallet, loot));
+    const item = loot.items[0];
+    if (!loot.pitis && !item) this.toast(hudMsg("play.toast.lootNone"));
+    else if (item) this.toast(hudMsg(`play.toast.loot.${item}`, { pitis: loot.pitis }));
+    else this.toast(hudMsg("play.toast.loot", { pitis: loot.pitis }));
+  }
+
+  private closeChat() {
+    this.chat = null;
+    this.hudTimer = 0;
+  }
+
+  private chatKey(code: string) {
+    const c = this.chat!;
+    if (c.panel) {
+      if (["KeyX", "Backspace", "KeyT", "Escape", "KeyE"].includes(code)) {
+        if (c.panel === "store") this.closeChat();
+        else c.panel = null;
+      }
+      return;
+    }
+    const n = c.opts.length;
+    if (/^Digit[1-9]$/.test(code) && Number(code.slice(5)) <= n) this.pickChat(Number(code.slice(5)) - 1);
+    else if (["KeyW", "ArrowUp", "ToolPrev"].includes(code)) c.sel = (c.sel + n - 1) % n;
+    else if (["KeyS", "ArrowDown", "PadDown", "ToolNext"].includes(code)) c.sel = (c.sel + 1) % n;
+    else if (["KeyE", "Space", "Enter", "Mouse0"].includes(code)) this.pickChat(c.sel);
+    else if (["KeyX", "Backspace", "KeyT"].includes(code)) this.closeChat();
+  }
+
+  /** Touch or a click on the talk panel. */
+  chatPick(i: number) {
+    if (this.chat && !this.chat.panel) this.pickChat(i);
+  }
+  /** Close the talk panel (or step back from the trade to the talk). */
+  chatBack() {
+    if (!this.chat) return;
+    if (this.chat.panel === "trade") this.chat.panel = null;
+    else this.closeChat();
+    this.hudTimer = 0;
+  }
+
+  private pickChat(i: number) {
+    const c = this.chat;
+    if (!c) return;
+    const o = c.opts[i];
+    if (!o) return;
+    c.sel = i;
+    const n = this.chatN++;
+    const p = this.p;
+    if (o === "bye") this.closeChat();
+    else if (o === "greet") {
+      if (c.kind === "shop") this.greetedShops.add(c.house);
+      c.line = [hudMsg(`chat.greet.${c.kind}.${n % 3}`)];
+    } else if (o === "taunt") {
+      for (const g of this.guards) if (!g.dead && dist2D(g, p) < 20) this.hear(g, p);
+      const q = c.who;
+      if (c.kind === "folk" && q && q.house === undefined) {
+        // a passer-by takes offence and hurries off
+        this.crowd?.scare(p, Math.hypot(q.x - p.x, q.z - p.z) + 0.3);
+        this.toast(hudMsg(`chat.taunt.${n % 4}`));
+        this.closeChat();
+        return;
+      }
+      if (c.house >= 0) this.tauntedShops.add(c.house);
+      c.opts = c.opts.filter((x) => x !== "trade" && x !== "taunt" && x !== "greet");
+      c.sel = 0;
+      c.line = [hudMsg(`chat.taunt.${n % 4}`)];
+    } else if (o === "way") c.line = this.wayLine();
+    else if (o === "news") c.line = [hudMsg(c.kind === "ulama" ? `chat.ulama.${n % 4}` : `chat.news.${n % 8}`)];
+    else if (o === "trade") c.panel = "trade";
+    this.hudTimer = 0;
+  }
+
+  /** the way to the map marker, else to the objective: which way and how far */
+  private wayLine(): string[] {
+    const p = this.p;
+    const o = this.def.objective;
+    const tgt: Vec2 | null | undefined = this.objective !== "main" ? null : o.kind === "steal" ? o.at : this.guards.find((g) => g.isTarget && !g.dead);
+    const to: Vec2 = this.dest ?? tgt ?? this.level.exit;
+    const dx = to.x - p.x;
+    const dz = to.z - p.z;
+    const d = Math.hypot(dx, dz);
+    const lead = hudMsg(this.dest ? "chat.way.dest" : "chat.way.obj");
+    if (d < 30) return [lead, hudMsg("chat.way.here")];
+    return [lead, hudMsg(`dir.${compass(dx, dz)}`), d >= 1000 ? hudMsg("chat.way.km", { km: (d / 1000).toFixed(1) }) : hudMsg("chat.way.m", { m: Math.round(d / 10) * 10 })];
+  }
+
+  /** room on the belt for a bought tool */
+  private beltRoom(id: ItemId) {
+    const t = ITEMS[id].tool;
+    return t === "knife" ? this.maxKnives - this.knives : t === "pepper" ? PEPPER_MAX - this.pepper : Infinity;
+  }
+
+  /** Buy one at the open shop. */
+  tradeBuy(id: ItemId) {
+    const c = this.chat;
+    if (!c?.shop || c.panel !== "trade") return;
+    const r = buy(this.wallet, c.shop, id, this.greetedShops.has(c.house), this.beltRoom(id));
+    if (!r.ok) {
+      c.line = [hudMsg(`chat.trade.${r.why}`)];
+      this.hudTimer = 0;
+      return;
+    }
+    const t = ITEMS[id].tool;
+    if (t === "knife") this.knives++;
+    else if (t === "pepper") this.pepper++;
+    c.line = [hudMsg("chat.trade.bought")];
+    this.setW(r.w);
+  }
+  /** Sell one to the open shop. */
+  tradeSell(id: ItemId) {
+    const c = this.chat;
+    if (!c?.shop || c.panel !== "trade") return;
+    const r = sell(this.wallet, c.shop, id);
+    if (!r.ok) return;
+    c.line = [hudMsg("chat.trade.sold")];
+    this.setW(r.w);
+  }
+  /** Put one into the peti at home (into = true) or take one out; "pitis": all the coins. */
+  stashItem(id: ItemId | "pitis", into: boolean) {
+    if (this.chat?.panel !== "store") return;
+    this.setW(stash(this.wallet, id, into));
+  }
+  /** Eat one from the bag (from the pause menu or a panel). */
+  eatItem(id: ItemId) {
+    if (this.hp >= this.maxHp) {
+      this.toast(hudMsg("play.toast.notHungry"));
+      return;
+    }
+    const r = eat(this.wallet, id);
+    if (!r) return;
+    this.hp = Math.min(this.maxHp, this.hp + r.heal);
+    this.toast(hudMsg("play.toast.ate"));
+    this.setW(r.w);
+  }
+  /** the wallet as it is now (the pause menu reads it) */
+  walletNow(): Wallet {
+    return this.wallet;
+  }
+
+  private chatHud(): ChatHud | null {
+    const c = this.chat;
+    if (!c) return null;
+    const w = this.wallet;
+    let panel: ChatHud["panel"] = null;
+    if (c.panel === "trade" && c.shop) {
+      const greeted = this.greetedShops.has(c.house);
+      const sh = SHOPS[c.shop];
+      panel = {
+        kind: "trade",
+        shop: c.shop,
+        greeted,
+        pitis: w.pitis,
+        sells: sh.sells.map((id) => ({ id, price: buyPrice(id, greeted), ok: w.pitis >= buyPrice(id, greeted) && this.beltRoom(id) > 0 })),
+        buys: sh.buys.map((id) => ({ id, price: sellPrice(id), n: w.bag[id] ?? 0 })),
+      };
+    } else if (c.panel === "store") panel = { kind: "store", pitis: w.pitis, petiPitis: w.petiPitis, bag: w.bag, peti: w.peti };
+    const who = c.kind === "peti" ? "chat.who.peti" : c.kind === "shop" && c.shop ? `chat.who.${c.shop}` : `chat.who.${c.kind}`;
+    return { who: hudMsg(who), line: c.line, opts: c.opts, sel: c.sel, panel };
   }
 
   /** E held at a barred door, no fight on: start breaking its palang. */
@@ -3453,6 +3742,8 @@ void main() {
       const h = b ? null : this.nearHorse();
       if (b) this.board(b);
       else if (h) this.mountHorse(h);
+      else if (this.homes?.atOwn(this.p)) this.openStore();
+      else if (this.homes?.lootable(this.p) && !this.hostileNear(8)) this.rummage();
       else if (!this.startForce()) this.startCharge();
       return;
     }
@@ -4026,6 +4317,10 @@ void main() {
     const tg = sanc ? { guard: null, near: false, air: false } : this.takedownTarget();
     let prompt = "";
     const barredDoor = !this.horse && !this.boat && !this.swim ? this.homes?.barredNear(p) : null;
+    const onFoot = !this.horse && !this.boat && !this.swim && !this.carrying;
+    const ownIn = onFoot && !!this.homes?.atOwn(p);
+    const lootIn = onFoot && !ownIn && !!this.homes?.lootable(p);
+    const talkTo = this.canTalk() && !!this.talkTarget();
     const incoming = this.guards.some((g) => g.atk !== null && g.atk < GUARD_ATK.windup && !g.dead && dist2D(g, p) < GUARD_ATK.reach + 0.5);
     const foe = sanc ? null : this.hostileNear(SWING.reach + 0.6);
     if (this.climb || this.leap) prompt = "";
@@ -4053,9 +4348,12 @@ void main() {
     else if (this.pantun.prompt(p)) prompt = this.pantun.prompt(p);
     else if (this.forcing) prompt = hudMsg("play.prompt.forcing", { pct: Math.round((this.forcing.t / HOMES.force) * 100) });
     else if (barredDoor) prompt = hudMsg("play.prompt.barred");
+    else if (ownIn) prompt = hudMsg("play.prompt.peti");
+    else if (lootIn) prompt = hudMsg("play.prompt.rummage");
     else if (this.nearBoat()) prompt = hudMsg("play.prompt.board");
     else if (this.nearHorse()) prompt = hudMsg("play.prompt.mount");
     else if (this.nearestBody()) prompt = hudMsg("play.prompt.carryBody");
+    else if (talkTo) prompt = hudMsg("play.prompt.talk");
     else if (this.hidden) prompt = hudMsg("play.prompt.hidden");
     else if (this.world && !p.moving && this.underRoof()) prompt = hudMsg("play.prompt.sleep");
 
@@ -4079,9 +4377,12 @@ void main() {
         else if (this.nearBoat()) use.push("board");
         else if (this.nearHorse()) use.push("mount");
         else if (this.forcing || barredDoor) use.push("force");
+        else if (ownIn) use.push("store");
+        else if (lootIn) use.push("loot");
         else if (this.world && !foe && this.underRoof()) use.push("sleep");
       }
     }
+    if (talkTo) use.push("talk");
     const mode: Mode = this.swim ? "swim" : this.boat ? "boat" : this.horse ? "horse" : "foot";
     const guardsNear = this.guards.some((g) => !g.dead && dist2D(g, p) < GUARDS_NEAR);
 
@@ -4092,6 +4393,8 @@ void main() {
     const rel = wrapAngle(yawTo(p, obj) - this.camYaw);
     return {
       meter,
+      chat: this.chatHud(),
+      pitis: this.wallet.pitis,
       mode,
       guardsNear,
       use,

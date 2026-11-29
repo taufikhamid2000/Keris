@@ -513,6 +513,37 @@ function makePendekar() {
   return { group: g, body, figure: [...g.children] };
 }
 
+/**
+ * The blades as held: each along its own +y from the grip at the origin (the tombak held a third of the way up its
+ * shaft, so most of it and the head reach out ahead).
+ */
+function makeHandBlades() {
+  const group = new THREE.Group();
+  const iron = std(0xb8bec4, { metalness: 0.7, roughness: 0.35 });
+  const wood = std(0x5a3a1e);
+  const gold = std(0xd9a93a, { metalness: 0.5, roughness: 0.4 });
+  const keris = new THREE.Group();
+  add(keris, shadowMesh(new THREE.CylinderGeometry(0.022, 0.026, 0.12, 6), wood), 0, -0.02);
+  add(keris, shadowMesh(new THREE.BoxGeometry(0.09, 0.025, 0.03), gold), 0, 0.05);
+  // the wavy blade: luk in short tilted pieces
+  for (let i = 0; i < 6; i++) {
+    const seg = add(keris, shadowMesh(new THREE.BoxGeometry(0.035 - i * 0.003, 0.058, 0.006), iron), Math.sin(i * 1.6) * 0.008, 0.09 + i * 0.052);
+    seg.rotation.z = Math.cos(i * 1.6) * 0.22;
+  }
+  const tombak = new THREE.Group();
+  add(tombak, shadowMesh(new THREE.CylinderGeometry(0.022, 0.026, 2.2, 6), wood), 0, 0.35);
+  add(tombak, shadowMesh(new THREE.ConeGeometry(0.045, 0.32, 4), iron), 0, 1.61);
+  add(tombak, shadowMesh(new THREE.CylinderGeometry(0.035, 0.035, 0.08, 6), gold), 0, 1.43);
+  const parang = new THREE.Group();
+  add(parang, shadowMesh(new THREE.CylinderGeometry(0.028, 0.03, 0.16, 6), wood), 0, -0.02);
+  const blade = add(parang, shadowMesh(new THREE.BoxGeometry(0.08, 0.46, 0.01), iron), 0.02, 0.29);
+  blade.rotation.z = -0.06;
+  add(parang, shadowMesh(new THREE.BoxGeometry(0.1, 0.12, 0.012), iron), 0.03, 0.5);
+  group.add(keris, tombak, parang);
+  group.visible = false;
+  return { group, keris, tombak, parang };
+}
+
 /** an obor: a bamboo stick, the resin bound at its head, a flame (named "api") that flickers */
 function makeTorch(k: number): THREE.Group {
   const g = new THREE.Group();
@@ -726,6 +757,12 @@ export class Game {
   private dartsFilled = false;
   /** the blades carried on the body (shown per the blade in hand) */
   private armsView = makeArmsView();
+  /** the blade drawn in the right hand while fighting (placed at the hand each frame, aimed by the strike) */
+  private hand = makeHandBlades();
+  private handBone: THREE.Object3D | null = null;
+  private handBoneOf: Rig | null = null;
+  /** seconds the blade stays drawn after the last fighting */
+  private drawnT = 0;
   /** tool wheel held open: the stick / mouse offset that picks a slot, and the slot it points at */
   private wheel: { x: number; y: number; sel: ToolId } | null = null;
   /** pepper cloud: seconds since thrown */
@@ -953,6 +990,7 @@ void main() {
     this.scene.add(this.level.root);
     this.scene.add(this.player.group);
     this.player.group.add(this.armsView.group);
+    this.scene.add(this.hand.group);
     this.heldTorch.position.set(-0.34, 1.05, 0.32);
     this.heldTorch.rotation.x = 0.35;
     this.heldTorch.visible = false;
@@ -3350,10 +3388,76 @@ void main() {
   }
   private showArms() {
     const v = this.armsView;
-    v.tombak.visible = this.wallet.wield === "tombak";
-    v.parang.visible = this.wallet.wield === "parang";
+    const drawn = this.drawnT > 0;
+    v.tombak.visible = this.wallet.wield === "tombak" && !drawn;
+    v.parang.visible = this.wallet.wield === "parang" && !drawn;
     v.sumpit.visible = this.wallet.arms.includes("sumpit") && this.wallet.wield !== "tombak";
   }
+  /**
+   * The blade in hand: drawn while a fight is near, a strike readied or swung, a parry up or a palang forced; put
+   * away a little after. It is set at the right hand (the rig's bone, or where the plain figure's hand is) and aimed
+   * by what the player is doing: raised while readying, swept down through a cut, thrust out with the tombak, held
+   * across for a parry.
+   */
+  private stepHand(dt: number) {
+    const fighting = !!this.swing || this.charge !== null || this.parryT > 0 || !!this.forcing || (!this.mounted && !this.swim && !!this.hostileNear(8));
+    const was = this.drawnT > 0;
+    this.drawnT = fighting ? 1.2 : Math.max(0, this.drawnT - dt);
+    const drawn = this.drawnT > 0 && this.player.group.visible && !this.carrying && !this.swim && !this.climb;
+    if (drawn !== was) this.showArms();
+    const H = this.hand;
+    H.group.visible = drawn;
+    if (!drawn) return;
+    const id = this.wallet.wield;
+    H.keris.visible = id === "keris";
+    H.tombak.visible = id === "tombak";
+    H.parang.visible = id === "parang";
+    // the hand's place: the rig's right-hand bone, else the plain figure's side
+    const rig = this.playerRig;
+    if (rig !== this.handBoneOf) {
+      this.handBoneOf = rig;
+      this.handBone = null;
+      rig?.object.traverse((o) => {
+        if (!this.handBone && /righthand$/i.test(o.name.replace(/[^a-z]/gi, ""))) this.handBone = o;
+      });
+    }
+    const at = new THREE.Vector3();
+    if (this.handBone) this.handBone.getWorldPosition(at);
+    else this.player.group.localToWorld(at.set(-0.32, 1.0, 0.3));
+    // the aim: pitch 0 points the blade up, PI/2 straight ahead
+    const w = this.wpn;
+    let pitch = 0.75;
+    let push = 0;
+    let roll = 0;
+    const sw = this.swing;
+    if (sw) {
+      const dur = sw.heavy ? w.heavyDur : w.dur;
+      const hitAt = sw.heavy ? w.heavyHitAt : w.hitAt;
+      const k = sw.t < hitAt ? sw.t / hitAt : 1 - (sw.t - hitAt) / Math.max(0.01, dur - hitAt);
+      if (id === "tombak") {
+        // a thrust: level, out and back
+        pitch = Math.PI / 2;
+        push = Math.max(0, k) * (sw.heavy ? 0.8 : 0.55);
+      } else {
+        // a cut: from raised behind down through the front
+        const from = sw.heavy ? -0.9 : -0.3;
+        const to = Math.PI / 2 + 0.5;
+        pitch = sw.t < hitAt ? from + (to - from) * k : to - (to - 0.75) * (1 - k);
+      }
+    } else if (this.charge !== null) {
+      // readying a heavy blow: drawn back, and further the longer it is held
+      const k = Math.min(1, this.charge / w.hold);
+      pitch = id === "tombak" ? Math.PI / 2 - 0.2 : 0.4 - 1.3 * k;
+      push = id === "tombak" ? -0.35 * k : 0;
+    } else if (this.parryT > 0) {
+      pitch = 0.2;
+      roll = Math.PI / 2 - 0.2;
+    }
+    const yaw = this.p.yaw;
+    H.group.position.set(at.x + Math.sin(yaw) * push, at.y, at.z + Math.cos(yaw) * push);
+    H.group.rotation.set(pitch, yaw, roll, "YXZ");
+  }
+
   /** B / right stick click: the next blade owned. Not mid-strike. */
   private switchWeapon() {
     if (this.swing || this.charge !== null) return;
@@ -5329,6 +5433,7 @@ void main() {
     this.player.body.rotation.z = p.running ? 0.12 : 0;
     this.player.group.position.y = p.y + (rigged ? 0 : bob);
     this.player.group.visible = this.phase !== "title" && this.phase !== "intro";
+    this.stepHand(dt);
     // a ring on the water marks the swimmer (faint while diving, so you can still see where you are)
     if (this.swim && !this.ripple) {
       this.ripple = new THREE.Mesh(

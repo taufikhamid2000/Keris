@@ -64,6 +64,8 @@ export interface HouseKind {
   shop?: boolean;
   /** a market stall: the trader is there by day and goes home at dusk */
   stall?: boolean;
+  /** never empty, and the whole household is home by day (the ulama teaching in his balai) */
+  always?: boolean;
 }
 
 const SHOP_DOOR = 0.9;
@@ -153,6 +155,18 @@ export const HOUSES: Record<string, HouseKind> = {
     sit: [[-5, 1.0, 0.92, "sit", 0, -1], [0, 0.5, 0.92, "sit", 0, -1], [5, 1.0, 0.92, "sit", 0, -1]],
     day: [[-5, -5.2, 0.8, "sit"], [0, -3.0, 0.92, "idle"], [5, 2.0, 0.92, "crouchIdle", 0, 1]],
   },
+  // the scholar's compound of scripts/blender/rumah_ulama.py: the rumah ibu (its one door, off the serambi) is the
+  // family's; by day the ulama sits at the back of the balai pengajian with his students at their book rests, which
+  // anyone may walk into; at night all four sleep in the rumah ibu
+  rumah_ulama: {
+    doors: [{ bx: 0, by: -3, z: 1.8, w: 1.0, h: 2.1, side: "S" }],
+    rooms: [[-4.2, 4.2, -3, 3, 1.8]],
+    max: 4,
+    always: true,
+    sleep: [[-3.0, 1.2, 1.8, "lie"], [-1.5, 1.3, 1.8, "lie"], [0.5, 1.2, 1.8, "lie"], [2.0, 1.1, 1.8, "lie"]],
+    sit: [[-2.0, 0.2, 1.8, "sit", 1, 0], [-0.4, 0.8, 1.8, "sit", 0, -1], [1.2, 0.2, 1.8, "sit", -1, 0], [-1.6, -4.3, 1.45, "sit"]],
+    day: [[10, 1.1, 1.2, "sit"], [8.67, -1.55, 1.0, "sit", 0, 1], [10.0, -1.55, 1.0, "sit", 0, 1], [11.33, -2.75, 1.0, "sit", 0, 1]],
+  },
   // an open stall: no doors, the trader by day
   gerai: {
     doors: [],
@@ -197,7 +211,9 @@ export function hash01(x: number, z: number, salt = 0): number {
 /** how many live in the house (0: empty) */
 export function household(h: HouseAt): number {
   const k = HOUSES[h.asset];
-  if (!k || hash01(h.x, h.z, 1) >= HOMES.occupied) return 0;
+  if (!k) return 0;
+  if (k.always) return k.max;
+  if (hash01(h.x, h.z, 1) >= HOMES.occupied) return 0;
   return 1 + Math.floor(hash01(h.x, h.z, 2) * k.max);
 }
 
@@ -212,6 +228,7 @@ export function atHome(h: HouseAt, part: DayPart): number {
   if (HOUSES[h.asset]?.stall) return part === "day" ? n : 0;
   if (part !== "day") return n;
   let k = 0;
+  if (HOUSES[h.asset].always) return n;
   for (let j = 0; j < n; j++) if (homeByDay(h, j)) k++;
   return k;
 }
@@ -425,7 +442,7 @@ export class Homes {
       if (!spots.length || (k.stall && part !== "day")) continue;
       let used = 0;
       for (let j = 0; j < n && out.length < HOMES.people; j++) {
-        if (part === "day" && !k.stall && !homeByDay(h, j)) continue;
+        if (part === "day" && !k.stall && !k.always && !homeByDay(h, j)) continue;
         const sp = spots[used++ % spots.length];
         const at = toWorld(h, sp[0], sp[1], sp[2]);
         const lie = sp[3] === "lie" && !s.shouted;

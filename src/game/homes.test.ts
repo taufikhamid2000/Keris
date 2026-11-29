@@ -180,3 +180,25 @@ describe('shops', () => {
     expect(m.doors.length).toBe(0);
   });
 });
+
+describe("rumah ulama", () => {
+  const h: HouseAt = { i: 1, asset: "rumah_ulama", x: 50, y: 2, z: 60, yaw: 1.2 };
+  it("always home: four of them, teaching in the balai by day, asleep in the rumah ibu by night", () => {
+    expect(household(h)).toBe(4);
+    expect(atHome(h, "day")).toBe(4);
+    const m = new Homes();
+    m.setHouses([h]);
+    m.update(0.1, NOON, { x: 1e4, y: 0, z: 1e4 }, false, []);
+    expect(m.people.filter((q) => q).length).toBe(4);
+    m.update(0.1, NIGHT, { x: 1e4, y: 0, z: 1e4 }, false, []);
+    expect(m.people.filter((q) => q).every((q) => q!.lie && roomAt(h, q!.x, q!.y, q!.z) === 0)).toBe(true);
+  });
+  it("the balai is open to walk into; the rumah ibu is barred at night", () => {
+    const m = new Homes();
+    m.setHouses([h]);
+    const balai = toWorld(h, 10, -0.5, 1.0);
+    expect(m.update(0.1, NOON, balai, false, []).shout).toBeNull();
+    m.update(0.1, NIGHT, { x: 1e4, y: 0, z: 1e4 }, false, []);
+    expect(m.doors[0].barred).toBe(true);
+  });
+});

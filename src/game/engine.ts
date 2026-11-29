@@ -81,6 +81,9 @@ export type LoseReason = "slain" | "detected" | null;
 /** most handfuls of lada the belt holds (bought ones top it up past the TOOL.pepper an attempt starts with) */
 const PEPPER_MAX = 5;
 
+/** the map marker clears itself once the player is this close (m) */
+const DEST_ARRIVE = 12;
+
 /** a living guard this close (m) brings up the fighting buttons on touch */
 const GUARDS_NEAR = 24;
 
@@ -206,6 +209,8 @@ export interface MapState {
   pins?: { x: number; z: number }[];
   /** the player's own rumah (the peti is inside) */
   home?: { x: number; z: number } | null;
+  /** free roam: no exit to draw */
+  noExit?: boolean;
   mapImage?: string | null;
   day?: { f: number; clock: string; rain: boolean };
   /** the target or the item while the objective is open, null once it is done */
@@ -1385,6 +1390,7 @@ void main() {
       exit: { x: this.level.exit.x, z: this.level.exit.z },
       exits: exitsOf(this.def.id).map((e) => ({ id: e.id, x: e.at.x, z: e.at.z, label: gateLabel(this.lang, e), to: e.to })),
       escape: this.objective === "escape",
+      noExit: this.def.objective.kind === "free",
       guards: this.guards.length,
       guardsDown: this.guards.filter((g) => g.dead).length,
       time: this.run.time,
@@ -2477,6 +2483,10 @@ void main() {
     this.stepHomes(dt);
     this.stepFauna(dt);
     this.stepCalled(dt);
+    if (this.dest && dist2D(this.p, this.dest) < DEST_ARRIVE) {
+      this.setDestination(null);
+      this.toast(hudMsg("play.toast.arrived"));
+    }
     this.stepRest(dt);
 
     // ---- fighting
@@ -3027,6 +3037,7 @@ void main() {
     const p = this.p;
     const o = this.def.objective;
     const tgt: Vec2 | null | undefined = this.objective !== "main" ? null : o.kind === "steal" ? o.at : this.guards.find((g) => g.isTarget && !g.dead);
+    if (!this.dest && !tgt) return [hudMsg("chat.way.none")];
     const to: Vec2 = this.dest ?? tgt ?? this.level.exit;
     const dx = to.x - p.x;
     const dz = to.z - p.z;
@@ -4514,6 +4525,7 @@ void main() {
       this.objective !== "main" ? null : o.kind === "steal" ? o.at : this.guards.find((g) => g.isTarget && !g.dead);
     const obj: Vec2 = tgt ?? this.level.exit;
     const rel = wrapAngle(yawTo(p, obj) - this.camYaw);
+    const free = o.kind === "free";
     return {
       meter,
       chat: this.chatHud(),
@@ -4524,9 +4536,9 @@ void main() {
       worldLoad: this.world && !this.world.ready ? (this.worldFailed ? "failed" : "loading") : null,
       breath: this.swim ? this.swim.breath / (SWIM.breath * this.mods.breath) : null,
       alert,
-      objective: (this.objective === "main" ? missionText(this.lang, this.def, "objective") : missionText(this.lang, this.def, "escape")) ?? "",
+      objective: free ? "" : ((this.objective === "main" ? missionText(this.lang, this.def, "objective") : missionText(this.lang, this.def, "escape")) ?? ""),
       northDeg: (this.camYaw * 180) / Math.PI,
-      objDeg: (-rel * 180) / Math.PI,
+      objDeg: free ? (this.dest ? (-wrapAngle(yawTo(p, this.dest) - this.camYaw) * 180) / Math.PI : null) : (-rel * 180) / Math.PI,
       eagle: this.eagle,
       semangat: this.ghaib.semangat,
       crouched: this.crouched,

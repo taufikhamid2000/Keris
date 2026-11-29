@@ -52,7 +52,8 @@ export interface GuardDef {
  * - kill: take down the guard marked isTarget
  * - steal: walk up to an item and take it (E)
  */
-export type ObjectiveDef = { kind: "kill" } | { kind: "steal"; at: { x: number; y: number; z: number } };
+/** free: the open map with nothing set to do (no objective box, no compass mark, no exit) */
+export type ObjectiveDef = { kind: "kill" } | { kind: "steal"; at: { x: number; y: number; z: number } } | { kind: "free" };
 
 export interface LevelDef {
   id: string;

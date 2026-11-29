@@ -361,6 +361,7 @@ const D: Record<string, readonly [string, string]> = {
     "Menunggang kuda. Shift untuk memecut, tetapi pengawal akan mendengarnya. E untuk turun.",
     "On horseback. Shift gallops, but guards hear it. E to dismount.",
   ],
+  "play.toast.arrived": ["Anda sudah sampai. Tanda dibuang.", "You have arrived. The marker is cleared."],
   "play.toast.horseCall": ["Anda bersiul memanggil kuda anda.", "You whistle for your horse."],
   "play.toast.horseCame": ["Kuda anda sudah sampai.", "Your horse is here."],
   "play.toast.horseNoWay": ["Kuda anda tidak dapat sampai ke sini.", "Your horse cannot reach you here."],

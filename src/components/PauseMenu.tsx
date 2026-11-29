@@ -180,9 +180,11 @@ export function MapView({
       )}
       {s && (
         <>
-          <g transform={`translate(${sx(s.exit.x)} ${sy(s.exit.z)})`}>
-            <circle className={`m-exit${s.escape ? " on" : ""}`} r={mark * 0.9} strokeWidth={unit ? mark * 0.15 : undefined} />
-          </g>
+          {!s.noExit && (
+            <g transform={`translate(${sx(s.exit.x)} ${sy(s.exit.z)})`}>
+              <circle className={`m-exit${s.escape ? " on" : ""}`} r={mark * 0.9} strokeWidth={unit ? mark * 0.15 : undefined} />
+            </g>
+          )}
           {s.objective && (
             <g transform={`translate(${sx(s.objective.x)} ${sy(s.objective.z)}) rotate(45)`}>
               <rect className="m-obj" x={-mark * 0.7} y={-mark * 0.7} width={mark * 1.4} height={mark * 1.4} strokeWidth={unit ? mark * 0.12 : undefined} />

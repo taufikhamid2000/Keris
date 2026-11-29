@@ -41,7 +41,8 @@ export const MELAKA: LevelDef = {
   ships: [],
   lamps: [],
   guards: [],
-  objective: { kind: "steal", at: WELL },
+  // free roam: the Perigi Raja errand was a placeholder; jobs will come from the people of the town
+  objective: { kind: "free" },
   start: START,
   exit: START,
   bounds: { minX: -3990, maxX: 3990, minZ: -3990, maxZ: 3990, jettyZ: -1e9, jettyHalf: 0 },

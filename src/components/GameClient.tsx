@@ -635,10 +635,12 @@ export default function GameClient() {
       {phase === "playing" && (
         <div className="hud">
           <div className="topleft">
-            <div className="objective">
-              <span className="label">{t("hud.objective")}</span>
-              {hud.objective}
-            </div>
+            {hud.objective && (
+              <div className="objective">
+                <span className="label">{t("hud.objective")}</span>
+                {hud.objective}
+              </div>
+            )}
             <div className={`meter ${alertCls}`}>
               <div className="meter-fill" style={{ width: `${Math.round(hud.meter * 100)}%` }} />
               <span>{t(`hud.alert.${hud.alert}`)}</span>
@@ -802,7 +804,7 @@ export default function GameClient() {
               <button className="st-card" onClick={play} disabled={!game}>
                 <span className="kicker">{t("start.card.world")}</span>
                 <b>{missionText(lang, MELAKA, "name") ?? MELAKA.name}</b>
-                <span>{missionText(lang, MELAKA, "objective") ?? MELAKA.text.objective}</span>
+                <span>{t("start.card.worldSub")}</span>
               </button>
               <button className="st-card" onClick={() => togglePanel("kitab")}>
                 <span className="kicker">{t("title.kitab")}</span>

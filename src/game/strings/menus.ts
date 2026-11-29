@@ -146,6 +146,7 @@ const P: Record<string, [string, string]> = {
   "chat.way.dest": ["Tanda tuan itu ke arah", "Your marker lies"],
   "chat.way.km": ["kira-kira {km} km dari sini.", "about {km} km from here."],
   "chat.way.m": ["kira-kira {m} langkah dari sini.", "about {m} paces from here."],
+  "chat.way.none": ["Tuan hendak ke mana? Tandakan tempatnya di peta, nanti saya tunjukkan.", "Where are you headed? Mark it on your map and I'll point the way."],
   "chat.way.here": ["di sini juga, tuan. Lihatlah sekeliling.", "right here. Look around you."],
   "dir.utara": ["utara,", "north,"],
   "dir.timur_laut": ["timur laut,", "north-east,"],
@@ -229,6 +230,7 @@ const P: Record<string, [string, string]> = {
   // chapters
   "chapters.title": ["Bab", "Chapters"],
   "start.card.world": ["Jelajah", "Explore"],
+  "start.card.worldSub": ["Kota Melaka, 1511: pasar, kampung, istana dan hutan, bebas dijelajah", "Melaka, 1511: the market, the kampung, the istana and the jungle, free to roam"],
   "start.card.kitab": ["{n} daripada {total} tempat", "{n} of {total} places"],
   "start.card.kitabSub": ["Catatan tempat dan sejarah yang ditemui", "Notes on the places and history you have found"],
   "start.card.points": ["{n} mata untuk dipelajari", "{n} points to spend"],

@@ -749,6 +749,11 @@ export default function GameClient() {
           lang={save.settings.lang}
           def={level}
           s={mapState}
+          onPick={(x, z) => {
+            if (!game) return;
+            game.setDestination(x, z);
+            setMapState(game.mapState());
+          }}
           tab={pauseTab}
           setTab={setPauseTab}
           touch={touch}

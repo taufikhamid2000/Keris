@@ -11,6 +11,16 @@ import { useT } from "./useT";
 import { TideNote } from "./Tide";
 import PetaMap from "./PetaMap";
 import { MapLegend, MapObjectives } from "./MapSide";
+import { MODELS_URL } from "@/game/models";
+import { ROAD_PATHS, planToGame, samplePath } from "@/game/roads";
+
+/** the open map's roads as screen polylines (game x, z flipped), worked out once */
+const ROAD_LINES = ROAD_PATHS.map((d) =>
+  samplePath(d)
+    .map(([u, v]) => planToGame(u, v))
+    .map((p) => `${-p.x},${-p.z}`)
+    .join(" "),
+);
 
 export const PAUSE_TABS = [
   { id: "peta" },
@@ -92,6 +102,15 @@ export function MapView({
   return (
     <svg className="map" viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={t("map.aria", { name: missionText(lang, def, "name") ?? def.name })}>
       <rect className="m-land" x={vx} y={vy} width={vw} height={vh} />
+      {def.world && (
+        <>
+          {/* the terrain's own colours: column 0 west (screen left), row 0 north (top), 8 km square */}
+          <image href={`${MODELS_URL}/world/terrain_albedo.png`} x={-4000} y={-4000} width={8000} height={8000} preserveAspectRatio="none" />
+          {ROAD_LINES.map((pts, i) => (
+            <polyline key={i} className="m-road" points={pts} strokeWidth={mark * 0.25} />
+          ))}
+        </>
+      )}
       {def.forestFloor?.map((r, i) => box(r, i, "m-forest"))}
       {def.clearings?.map((c, i) => <circle key={i} className="m-clear" cx={sx(c.x)} cy={sy(c.z)} r={c.r} />)}
       <rect className="m-sea" x={vx} y={sy(def.shoreZ)} width={vw} height={Math.max(0, vy + vh - sy(def.shoreZ))} />
@@ -109,7 +128,13 @@ export function MapView({
       {[...def.hay, ...def.bushes].map((h, i) => <circle key={i} className="m-hide" cx={sx(h.x)} cy={sy(h.z)} r={0.9} />)}
       <rect className="m-wall" x={sx(pal.maxX)} y={sy(pal.maxZ)} width={pal.maxX - pal.minX} height={pal.maxZ - pal.minZ} />
       {def.fences?.map((f, i) => <line key={i} className="m-fence" x1={sx(f.minX)} x2={sx(f.maxX)} y1={sy(f.z)} y2={sy(f.z)} />)}
-      {s && s.fog.cols > 0 && <Fog f={s.fog} vx={vx} vy={vy} vw={vw} vh={vh} />}
+      {s && s.fog.cols > 0 && !def.world && <Fog f={s.fog} vx={vx} vy={vy} vw={vw} vh={vh} />}
+      {s?.route && <polyline className="m-route" points={s.route.map((p) => `${sx(p.x)},${sy(p.z)}`).join(" ")} strokeWidth={mark * 0.35} />}
+      {s?.dest && (
+        <g transform={`translate(${sx(s.dest.x)} ${sy(s.dest.z)})`}>
+          <path className="m-dest" d={`M0 0 L${-mark * 0.7} ${-mark * 1.4} A${mark * 0.7} ${mark * 0.7} 0 1 1 ${mark * 0.7} ${-mark * 1.4} Z`} strokeWidth={mark * 0.12} />
+        </g>
+      )}
       {s && (
         <>
           <g transform={`translate(${sx(s.exit.x)} ${sy(s.exit.z)})`}>
@@ -181,11 +206,14 @@ export default function PauseMenu({
   visited = [],
   known = {},
   lang = DEFAULT_LANG,
+  onPick,
 }: {
   def: LevelDef;
   s: MapState | null;
   tab: number;
   setTab: (i: number) => void;
+  /** the open map: a click on the map sets the destination marker (null clears it) */
+  onPick?: (x: number | null, z?: number) => void;
   touch: boolean;
   controls: ReactNode;
   best: ReactNode;
@@ -233,7 +261,7 @@ export default function PauseMenu({
               <div className="map-tab">
                 <MapLegend def={def} lang={lang} />
                 <div className="map-mid">
-                  <PetaMap def={def} s={s} visited={visited} known={known} lang={lang} />
+                  <PetaMap def={def} s={s} visited={visited} known={known} lang={lang} onPick={def.world ? onPick : undefined} />
                 </div>
                 <MapObjectives def={def} s={s} places={places} known={known} lang={lang} />
               </div>

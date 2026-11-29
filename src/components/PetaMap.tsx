@@ -10,7 +10,9 @@ import { DEFAULT_LANG, type Lang } from "@/game/i18n";
 import { useT } from "./useT";
 
 const MIN = 1;
-const MAX = 6;
+/** zoom limits: a district map, and the 8 km open map */
+const MAX_DISTRICT = 6;
+const MAX_WORLD = 40;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 /**
@@ -18,7 +20,24 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
  * drag to pan when zoomed in, and gold names for the Kitab places the player has reached.
  * Fills its parent's height; the parent needs a definite height (the pause tab panel has one).
  */
-export default function PetaMap({ def, s, visited = [], known = {}, lang = DEFAULT_LANG }: { def: LevelDef; s: MapState | null; visited?: string[]; known?: Record<string, string>; lang?: Lang }) {
+export default function PetaMap({
+  def,
+  s,
+  visited = [],
+  known = {},
+  lang = DEFAULT_LANG,
+  onPick,
+}: {
+  def: LevelDef;
+  s: MapState | null;
+  visited?: string[];
+  known?: Record<string, string>;
+  lang?: Lang;
+  /** a click (not a drag) on the map: set the destination there, in game x, z */
+  onPick?: (x: number | null, z?: number) => void;
+}) {
+  const MAX = def.world ? MAX_WORLD : MAX_DISTRICT;
+  const down = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const t = useT(lang);
   const frame = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -114,6 +133,7 @@ export default function PetaMap({ def, s, visited = [], known = {}, lang = DEFAU
         if ((e.target as HTMLElement).closest(".peta-zoom")) return;
         e.currentTarget.setPointerCapture(e.pointerId);
         ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        down.current = ptrs.current.size === 1 ? { x: e.clientX, y: e.clientY, moved: false } : null;
         if (ptrs.current.size === 2) pinch.current = dist();
       }}
       onPointerMove={(e) => {
@@ -121,6 +141,7 @@ export default function PetaMap({ def, s, visited = [], known = {}, lang = DEFAU
         if (!p) return;
         const dx = e.clientX - p.x;
         const dy = e.clientY - p.y;
+        if (down.current && Math.hypot(e.clientX - down.current.x, e.clientY - down.current.y) > 6) down.current.moved = true;
         ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (ptrs.current.size >= 2) {
           const d = dist();
@@ -133,12 +154,21 @@ export default function PetaMap({ def, s, visited = [], known = {}, lang = DEFAU
       onPointerUp={(e) => {
         ptrs.current.delete(e.pointerId);
         pinch.current = 0;
+        // a tap: the map point under it (the svg is centred on cx, cy at upp map units a pixel)
+        const d = down.current;
+        down.current = null;
+        if (!onPick || !d || d.moved || !frame.current) return;
+        const r = frame.current.getBoundingClientRect();
+        const mx = cx + (e.clientX - r.left - r.width / 2) * upp;
+        const my = cy + (e.clientY - r.top - r.height / 2) * upp;
+        onPick(-mx, -my);
       }}
       onPointerCancel={(e) => {
         ptrs.current.delete(e.pointerId);
         pinch.current = 0;
       }}
     >
+      {onPick && <div className="peta-hint">{t(s?.dest ? (s.route ? "map.dest.set" : "map.dest.noWay") : "map.dest.hint")}</div>}
       <MapView def={def} s={s} view={{ x: cx - w / 2, y: cy - h / 2, w, h }} labels={labels} gates={gates} labelSize={11 * upp} lang={lang} />
       <div className="peta-zoom" role="group" aria-label={t("map.zoom.group")}>
         <button type="button" aria-label={t("map.zoom.in")} disabled={zoom >= MAX} onClick={() => zoomTo(zoom * 1.5)}>
@@ -150,6 +180,11 @@ export default function PetaMap({ def, s, visited = [], known = {}, lang = DEFAU
         <button type="button" aria-label={t("map.zoom.fitAria")} disabled={zoom === MIN} onClick={() => zoomTo(MIN)}>
           {t("map.zoom.fit")}
         </button>
+        {onPick && s?.dest && (
+          <button type="button" aria-label={t("map.dest.clear")} onClick={() => onPick(null)}>
+            &times;
+          </button>
+        )}
       </div>
     </div>
   );

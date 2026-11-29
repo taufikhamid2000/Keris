@@ -315,6 +315,32 @@ export class World {
     return w !== null && w - this.ground(x, z) > SWIM_DEPTH;
   }
 
+  /**
+   * Cells of a `cell`-metre grid over the map (column from game x = -half, row from z = -half) that a building
+   * stands on: each placed asset's reach from its origin, trimmed to three quarters (they are not round), and trees
+   * thinner than a metre left out. Only as good as what has loaded.
+   */
+  footprint(cell: number, half = HALF): Uint8Array {
+    const n = Math.ceil((2 * half) / cell);
+    const out = new Uint8Array(n * n);
+    for (const q of this.placed) {
+      const foot = this.assets.get(q.p.asset)?.foot ?? 0;
+      if (foot < 1) continue;
+      const r = foot * 0.75;
+      const i0 = Math.max(0, Math.floor((q.x - r + half) / cell));
+      const i1 = Math.min(n - 1, Math.floor((q.x + r + half) / cell));
+      const j0 = Math.max(0, Math.floor((q.z - r + half) / cell));
+      const j1 = Math.min(n - 1, Math.floor((q.z + r + half) / cell));
+      for (let j = j0; j <= j1; j++)
+        for (let i = i0; i <= i1; i++) {
+          const x = -half + (i + 0.5) * cell;
+          const z = -half + (j + 0.5) * cell;
+          if (Math.hypot(x - q.x, z - q.z) < r + cell * 0.35) out[j * n + i] = 1;
+        }
+    }
+    return out;
+  }
+
   /** Where the placed `names` stand within r metres of game (x, z), nearest first (origins: x, ground y, z). */
   placesNear(x: number, z: number, r: number, names: ReadonlySet<string>): { x: number; y: number; z: number }[] {
     const out: { x: number; y: number; z: number; d: number }[] = [];

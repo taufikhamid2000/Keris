@@ -10,7 +10,8 @@ import { loadProp, loadRigs, MODELS_URL, Rig, type Anim, type RigTemplate, type 
 import { World } from "./world";
 import { Crowd, CrowdView, LANE, lanesIn, seeded } from "./folk";
 import { roads } from "./roads";
-import { melakaGuards } from "./melaka";
+import { BRIDGE, bridgeHeads, melakaGuards } from "./melaka";
+import { ROUTE, RouteGrid } from "./route";
 import { DAY, REST, Weather, clock, dayFraction, skyAt, wakeFrom, type SkyLook } from "./daycycle";
 import { RainView } from "./rain";
 import { FAUNA, Fauna, FaunaView, KINDS } from "./fauna";
@@ -160,6 +161,9 @@ export interface GameCallbacks {
 /** Where things stand, for the pause menu's map and gear tabs (read when the game pauses). */
 export interface MapState {
   player: { x: number; z: number; yaw: number };
+  /** the open map: the marker the player set, and the way there (route.ts) */
+  dest?: { x: number; z: number } | null;
+  route?: { x: number; z: number }[] | null;
   /** the target or the item while the objective is open, null once it is done */
   objective: { x: number; z: number } | null;
   exit: { x: number; z: number };
@@ -484,6 +488,14 @@ export class Game {
   private squawkT = 0;
   /** the open map's horses are out (once every asset is in, so they stand clear of the houses) */
   private horsesLaid = false;
+  /** the open map's route planner (built the first time a marker is set), the marker, the way there, and the ride */
+  private routeGrid: RouteGrid | null = null;
+  /** the planner was built after every asset had loaded (before that, it is built again next time) */
+  private routeFull = false;
+  private dest: Vec2 | null = null;
+  private route: Vec2[] | null = null;
+  private autoRide: { i: number; slow: number; replans: number } | null = null;
+  private destBeam: THREE.Mesh | null = null;
   /** town cells (LANE.cell squares) whose lanes have been laid */
   private laneCells = new Set<number>();
   /** the open map's walking grid round the player (ground only), where it was built and when */
@@ -1304,7 +1316,133 @@ void main() {
       hp: this.hp,
       maxHp: this.maxHp,
       fog: { minX: this.def.bounds.minX, minZ: this.def.bounds.minZ, cell: FOG.cell, cols: this.fog.cols, rows: this.fog.rows, seen: this.fog.seen.slice() },
+      dest: this.dest,
+      route: this.route,
     };
+  }
+
+  /**
+   * The open map's marker (from the pause map): plan the way there from the player, along the roads where it pays,
+   * and stand a beam of light on it. Null clears it.
+   */
+  setDestination(x: number | null, z = 0): boolean {
+    this.autoRide = null;
+    const w = this.world;
+    if (x === null || !w?.ready) {
+      this.dest = null;
+      this.route = null;
+      if (this.destBeam) this.destBeam.visible = false;
+      return x === null;
+    }
+    this.dest = { x, z };
+    this.route = this.planRoute(this.p, this.dest);
+    if (!this.destBeam) {
+      this.destBeam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.6, 0.6, 120, 10, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.35, depthWrite: false, fog: false }),
+      );
+      this.scene.add(this.destBeam);
+    }
+    this.destBeam.visible = true;
+    this.destBeam.position.set(x, terrainAt(x, z) + 60, z);
+    return !!this.route;
+  }
+
+  private planRoute(from: Vec2, to: Vec2): Vec2[] | null {
+    const w = this.world;
+    if (!w) return null;
+    if (!this.routeGrid || (!this.routeFull && w.loaded)) {
+      this.routeFull = w.loaded;
+      const fp = w.footprint(ROUTE.cell, ROUTE.half);
+      const n = Math.ceil((2 * ROUTE.half) / ROUTE.cell);
+      const heads = bridgeHeads(BRIDGE, (a, c) => w.waterLevel(a, c) === null);
+      const onBridge = (x: number, z: number) => {
+        if (!heads) return false;
+        const [a, b] = heads;
+        const ex = b.x - a.x;
+        const ez = b.z - a.z;
+        const k = clamp(((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez || 1), 0, 1);
+        return Math.hypot(a.x + ex * k - x, a.z + ez * k - z) < 5;
+      };
+      const S = ROUTE.cell / 2;
+      this.routeGrid = new RouteGrid(
+        {
+          passable: (x, z) => {
+            const i = Math.floor((x + ROUTE.half) / ROUTE.cell);
+            const j = Math.floor((z + ROUTE.half) / ROUTE.cell);
+            if (fp[j * n + i]) return onBridge(x, z);
+            if (w.waterLevel(x, z) !== null) return onBridge(x, z);
+            const g = terrainAt(x, z);
+            // not up a cliff: the ground rises less than 3.5 m across the cell any way
+            return Math.max(Math.abs(terrainAt(x + S, z) - g), Math.abs(terrainAt(x - S, z) - g), Math.abs(terrainAt(x, z + S) - g), Math.abs(terrainAt(x, z - S) - g)) < 1.75;
+          },
+        },
+        roads((a, c) => w.waterLevel(a, c) === null),
+      );
+    }
+    return this.routeGrid.plan(from, to);
+  }
+
+  /** G on a horse: ride the route to the marker, or stop. */
+  private toggleAutoRide() {
+    if (!this.horse) {
+      if (this.dest) this.toast(hudMsg("play.toast.autoNeedHorse"));
+      return;
+    }
+    if (this.autoRide) {
+      this.autoRide = null;
+      return;
+    }
+    if (!this.dest) {
+      this.toast(hudMsg("play.toast.autoNoMark"));
+      return;
+    }
+    this.route = this.planRoute(this.p, this.dest);
+    if (!this.route) {
+      this.toast(hudMsg("play.toast.autoNoWay"));
+      return;
+    }
+    this.autoRide = { i: 1, slow: 0, replans: 0 };
+    this.lookIdle = 99;
+    this.toast(hudMsg("play.toast.autoOn"));
+  }
+
+  /**
+   * The horse rides itself along the route: it looks a few points ahead, gallops on the straight and walks the bends,
+   * and plans again from where it is if it is held up (a cart, a wall); it stops at the marker.
+   */
+  private autoSteer(h: Horse, dt: number): { yaw: number; speed: number } | null {
+    const r = this.route;
+    const a = this.autoRide!;
+    if (!r || !this.dest) {
+      this.autoRide = null;
+      return null;
+    }
+    while (a.i < r.length - 1 && Math.hypot(r[a.i].x - h.x, r[a.i].z - h.z) < 7) a.i++;
+    const to = r[a.i];
+    const left = Math.hypot(this.dest.x - h.x, this.dest.z - h.z);
+    if (a.i >= r.length - 1 && Math.hypot(to.x - h.x, to.z - h.z) < 4) {
+      this.autoRide = null;
+      this.toast(hudMsg(left < 15 ? "play.toast.autoArrived" : "play.toast.autoNear"));
+      return null;
+    }
+    const yaw = Math.atan2(to.x - h.x, to.z - h.z);
+    const bend = Math.abs(wrapAngle(yaw - h.yaw));
+    const speed = bend > 0.7 || left < 25 ? HORSE.walk : HORSE.gallop;
+    // held up: plan again from here, and give up after a few tries
+    a.slow = h.speed < 0.6 ? a.slow + dt : 0;
+    if (a.slow > 2.5) {
+      a.slow = 0;
+      a.replans++;
+      this.route = a.replans > 3 ? null : this.planRoute(h, this.dest);
+      a.i = 1;
+      if (!this.route) {
+        this.autoRide = null;
+        this.toast(hudMsg("play.toast.autoStuck"));
+        return null;
+      }
+    }
+    return { yaw, speed };
   }
   // ------------------------------------------------------------------ Dua pemain: the Kapitan's hand
   // A friend plays the Kapitan from a phone (kapitanHost.ts). This game is authoritative: the host
@@ -1506,6 +1644,7 @@ void main() {
     // any other key stands a resting player up (a sleeper sleeps on)
     if (this.rest && !this.rest.sleep && code !== "KeyZ") this.rest = null;
     if (code === "KeyZ") this.tryRest();
+    if (code === "KeyG") this.toggleAutoRide();
     if (code === "KeyE" || code === "Mouse0") this.tryTakedown();
     if (code === "KeyR" || code === "Mouse2") this.tryParry();
     if (code === "KeyX") this.tryRoll();
@@ -2405,6 +2544,12 @@ void main() {
     this.worldPeople = false;
     this.laneCells.clear();
     this.horsesLaid = false;
+    this.routeGrid = null;
+    this.dest = null;
+    this.route = null;
+    this.autoRide = null;
+    this.destBeam?.removeFromParent();
+    this.destBeam = null;
     this.worldNav = null;
     if (!this.world) return;
     this.world.dispose();
@@ -2727,6 +2872,8 @@ void main() {
 
   /** over a river and off every bridge or jetty */
   private wet(x: number, z: number) {
+    // the open map: deep water with no deck over it (the bridge, a jetty)
+    if (this.world) return this.world.swimmable(x, z) && groundHeight(x, z, this.p.y + 1, this.level.colliders) < this.waterY(x, z) + 0.05;
     return isWet(this.level.bounds, x, z, 0.1, 0.1);
   }
 
@@ -3361,7 +3508,14 @@ void main() {
     const p = this.p;
     const C = this.level.colliders;
     const B = this.level.bounds;
-    if (len > 0) {
+    if (len > 0 && this.autoRide) this.autoRide = null;
+    const auto = this.autoRide ? this.autoSteer(h, dt) : null;
+    if (auto) {
+      const diff = wrapAngle(auto.yaw - h.yaw);
+      h.yaw += clamp(diff, -HORSE.turn * dt, HORSE.turn * dt);
+      const want = auto.speed * Math.max(0.25, Math.cos(diff));
+      h.speed += clamp(want - h.speed, -HORSE.drag * dt, HORSE.accel * dt);
+    } else if (len > 0) {
       const mx = Math.sin(this.camYaw) * fwd - Math.cos(this.camYaw) * str;
       const mz = Math.cos(this.camYaw) * fwd + Math.sin(this.camYaw) * str;
       const diff = wrapAngle(Math.atan2(mx, mz) - h.yaw);
@@ -3421,6 +3575,7 @@ void main() {
     }
     this.horse!.speed = 0;
     this.horse = null;
+    this.autoRide = null;
     Object.assign(this.p, { ...s, vy: 0, grounded: true, moving: false });
   }
 
@@ -3755,6 +3910,8 @@ void main() {
           : this.swim.under ? hudMsg("play.prompt.diving") : this.swim.gasp > 0 ? hudMsg("play.prompt.gasp") : hudMsg("play.prompt.dive");
     else if (incoming && !this.roll) prompt = hudMsg("play.prompt.parryRoll");
     else if (this.boat) prompt = this.shoreSpot() ? hudMsg("play.prompt.ashore") : "";
+    else if (this.horse && this.autoRide) prompt = hudMsg("play.prompt.autoRiding");
+    else if (this.horse && this.dest) prompt = hudMsg("play.prompt.autoRide");
     else if (this.horse) prompt = this.horseSpot() ? hudMsg("play.prompt.dismount") : "";
     else if (this.charge !== null) prompt = hudMsg(this.charge >= HEAVY.hold ? "play.prompt.heavyGo" : "play.prompt.heavyHold");
     else if (this.nearCharm() && !this.carrying && this.charm) prompt = hudMsg("play.prompt.takeCharm", { name: this.charm.name });

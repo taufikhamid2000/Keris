@@ -591,3 +591,10 @@ kbd { white-space: nowrap; background: #3a2a40; border: 1px solid #6a5470; borde
 .chat-rows b { font-variant-numeric: tabular-nums; color: var(--gold); }
 .chat-pair { display: flex; gap: 6px; }
 .m-home { fill: #ffcf8a; stroke: #1a1220; }
+
+/* the pause map's travel list (travel.ts) */
+.travel-list { position: absolute; right: 16px; top: 76px; z-index: 3; width: min(300px, calc(100vw - 32px)); max-height: 55vh; overflow: auto; background: rgba(14, 22, 30, 0.88); border: 1px solid rgba(217, 169, 58, 0.45); border-radius: 8px; padding: 6px 10px; color: #f1e6cf; }
+.travel-list summary { cursor: pointer; font-weight: 700; color: #d9a93a; padding: 4px 0; }
+.travel-list ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
+.travel-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.travel-list p { margin: 2px 0 6px; }

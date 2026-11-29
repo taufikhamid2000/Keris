@@ -59,6 +59,7 @@ import { FEEL, Feel, KICK, type Kick, charmPop, landDip, landTrauma, markerPopSc
 import { placesAt } from "./kitab";
 import { BARK_PRIORITY, BARK_RANGE, barkLines, type BarkKind } from "./barks";
 import { TOOLS, toolName, type ToolId } from "./tools";
+import { STOPS, TRAVEL, fare, hoursFor, reached, stopById } from "./travel";
 import { DART, DARTS, DARTS_MAX, WEAPONS, nextWeapon, type WeaponId } from "./weapons";
 import { Chronicle, type ChronicleData } from "./chronicle";
 import { Dalang, shadowOnScreen, shadowVision } from "./wayang";
@@ -200,6 +201,8 @@ export interface GameCallbacks {
   onTravel?: (def: LevelDef) => void;
   /** the purse, the bag or the peti at home changed (trade.ts), for the save */
   onWallet?: (w: Wallet) => void;
+  /** a travel stop reached (travel.ts) */
+  onStop?: (id: string) => void;
 }
 
 /** Where things stand, for the pause menu's map and gear tabs (read when the game pauses). */
@@ -214,6 +217,12 @@ export interface MapState {
   home?: { x: number; z: number } | null;
   /** free roam: no exit to draw */
   noExit?: boolean;
+  /** the open map: stops reached, to travel to (travel.ts), and why travel is barred now (null: it is not) */
+  travel?: { id: string; name: string; x: number; z: number; fare: number; hours: number; ok: boolean }[];
+  travelBlock?: string | null;
+  /** the blade in hand and the sumpit's darts */
+  weapon?: WeaponId;
+  darts?: number;
   mapImage?: string | null;
   day?: { f: number; clock: string; rain: boolean };
   /** the target or the item while the objective is open, null once it is done */
@@ -650,6 +659,9 @@ export class Game {
   private pepper = TOOL.pepper;
   /** sumpit darts on the belt; filled once each time out when a sumpit is owned */
   private darts = 0;
+  /** travel stops reached, and when next to look for new ones */
+  private stops: string[] = [];
+  private stopT = 0;
   private dartsFilled = false;
   /** the blades carried on the body (shown per the blade in hand) */
   private armsView = makeArmsView();
@@ -1446,6 +1458,10 @@ void main() {
       fog: { minX: this.def.bounds.minX, minZ: this.def.bounds.minZ, cell: FOG.cell, cols: this.fog.cols, rows: this.fog.rows, seen: this.fog.seen.slice() },
       dest: this.dest,
       route: this.route,
+      weapon: this.wallet.wield,
+      darts: this.darts,
+      travel: this.world ? this.travelList() : undefined,
+      travelBlock: this.world ? this.travelBlock() : null,
       home: this.ownHome,
       pins: this.pins.slice(),
       mapImage: this.world?.mapImage() ?? null,
@@ -1457,6 +1473,76 @@ void main() {
   mapDetail(sx0: number, sy0: number, sx1: number, sy1: number, w: number, h: number, done: (url: string | null) => void) {
     if (!this.world) return done(null);
     this.world.mapDetail(sx0, sy0, sx1, sy1, w, h, done);
+  }
+
+  /** the travel stops reached (from the save) */
+  setStops(ids: readonly string[]) {
+    this.stops = [...ids];
+  }
+  private stepStops(dt: number) {
+    if (!this.world) return;
+    this.stopT -= dt;
+    if (this.stopT > 0) return;
+    this.stopT = 1;
+    for (const id of reached(this.p, this.stops)) {
+      this.stops.push(id);
+      this.cb.onStop?.(id);
+      const st = stopById(id)!;
+      this.toast(hudMsg("play.toast.stopKnown", { name: st.name[this.lang === "en" ? 1 : 0] }));
+    }
+  }
+  private travelList() {
+    const w = this.wallet;
+    return STOPS.filter((st) => this.stops.includes(st.id)).map((st) => {
+      const fr = fare(this.p, st.at);
+      return { id: st.id, name: st.name[this.lang === "en" ? 1 : 0], x: st.at.x, z: st.at.z, fare: fr, hours: hoursFor(this.p, st.at), ok: w.pitis >= fr && Math.hypot(st.at.x - this.p.x, st.at.z - this.p.z) > TRAVEL.near };
+    });
+  }
+  /** why no one will carry the player now (a message key), or null */
+  private travelBlock(): string | null {
+    if (this.guards.some((g) => !g.dead && (g.brain.state === "alert" || g.brain.state === "search"))) return "map.travel.hunted";
+    if (this.swim) return "map.travel.swim";
+    if (this.carrying) return "map.travel.carrying";
+    if (this.boat) return "map.travel.boat";
+    if (this.chat || this.climb || this.leap) return "map.travel.busy";
+    return null;
+  }
+  /**
+   * From the pause map: hire a perahu tambang or a cart to a stop reached before. The fare is paid, the hours pass,
+   * and the player is set down on clear ground by it, their horse (ridden or near) brought along.
+   */
+  fastTravel(id: string): boolean {
+    const st = stopById(id);
+    const w = this.world;
+    if (!st || !w || !this.stops.includes(id) || this.travelBlock()) return false;
+    const fr = fare(this.p, st.at);
+    if (this.wallet.pitis < fr) return false;
+    const at = this.clearSpot(w, st.at, 40);
+    if (!at) return false;
+    const hours = hoursFor(this.p, st.at);
+    const rode = this.horse;
+    const h = rode ?? (this.myHorse && dist2D(this.myHorse, this.p) < 30 ? this.myHorse : null);
+    if (rode) {
+      rode.speed = 0;
+      this.horse = null;
+      this.autoRide = null;
+    }
+    this.called = null;
+    this.setW({ ...this.wallet, pitis: this.wallet.pitis - fr });
+    const y = terrainAt(at.x, at.z);
+    Object.assign(this.p, { x: at.x, y, z: at.z, vy: 0, grounded: true, moving: false, running: false });
+    this.p.yaw = Math.atan2(st.at.x - at.x, st.at.z - at.z) || this.p.yaw;
+    this.camYaw = this.p.yaw;
+    if (h) {
+      const hs = this.clearSpot(w, { x: at.x + Math.cos(this.p.yaw) * 3, z: at.z - Math.sin(this.p.yaw) * 3 }, 10);
+      if (hs) Object.assign(h, { x: hs.x, z: hs.z, y: terrainAt(hs.x, hs.z), speed: 0, yaw: this.p.yaw });
+    }
+    this.dayT += (hours / 24) * DAY.length;
+    if (this.dest && dist2D(this.p, this.dest) < 60) this.setDestination(null);
+    else if (this.dest) this.route = this.planRoute(this.p, this.dest);
+    this.stopT = 0;
+    this.toast(hudMsg("play.toast.travelled", { name: st.name[this.lang === "en" ? 1 : 0], h: Math.max(1, Math.round(hours)), n: fr }));
+    return true;
   }
 
   /** The open map: drop a pin at (x, z), or lift the one within `r` metres of it. At most PINS of them. */
@@ -2569,6 +2655,7 @@ void main() {
     this.stepHomes(dt);
     this.stepFauna(dt);
     this.stepCalled(dt);
+    this.stepStops(dt);
     if (this.dest && dist2D(this.p, this.dest) < DEST_ARRIVE) {
       this.setDestination(null);
       this.toast(hudMsg("play.toast.arrived"));

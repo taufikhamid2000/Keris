@@ -374,6 +374,8 @@ const D: Record<string, readonly [string, string]> = {
     "In the sampan. Paddle to a bank or jetty and press E to go ashore.",
   ],
   "play.toast.sampanFar": ["Dayung lebih dekat ke tebing atau jeti.", "Paddle closer to a bank or jetty."],
+  "play.toast.stopKnown": ["Tempat baharu untuk perjalanan: {name}", "A new place to travel to: {name}"],
+  "play.toast.travelled": ["Tiba di {name} selepas {h} jam. Tambang {n} pitis.", "At {name} after {h} hours. The fare was {n} pitis."],
   "play.toast.gajahOn": ["Di atas gajah. Shift untuk bergegas: pengawal di hadapan akan tumbang.", "On the elephant. Shift to hurry: guards in its way go down."],
   "play.toast.trample": ["Gajah merempuh pengawal!", "The elephant bowls a guard over!"],
   "play.toast.horseOn": [

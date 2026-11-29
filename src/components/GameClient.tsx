@@ -385,6 +385,7 @@ export default function GameClient() {
             onKitab: (id) => store.update((d) => addKitab(d, id)),
             onPantun: (id) => store.update((d) => addPantun(d, id)),
             onWallet: (w) => store.update((d) => ({ ...d, wallet: w })),
+            onStop: (id) => store.update((d) => (d.stops.includes(id) ? d : { ...d, stops: [...d.stops, id] })),
             onCheckpoint: (cp) => store.update((d) => (cp === "start" ? recordStart(d, missionId()) : withCheckpoint(d, cp))),
           },
           { quality: pickQuality(touch, window.location.search, qualityPref), touch, level: lv },
@@ -427,6 +428,10 @@ export default function GameClient() {
   useEffect(() => {
     game?.setWallet(save.wallet);
   }, [game, save.wallet]);
+
+  useEffect(() => {
+    game?.setStops(save.stops);
+  }, [game, save.stops]);
 
   useEffect(() => {
     game?.setRestu(save.puteri.restu);
@@ -945,6 +950,10 @@ export default function GameClient() {
             if (!game) return;
             game.togglePin(x, z, r);
             setMapState(game.mapState());
+          }}
+          onTravel={(id) => {
+            if (!game || !game.fastTravel(id)) return;
+            resume();
           }}
           keysOff={showSettings}
           detail={(sx0, sy0, sx1, sy1, w, h, done) => (game ? game.mapDetail(sx0, sy0, sx1, sy1, w, h, done) : done(null))}

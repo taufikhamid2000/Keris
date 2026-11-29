@@ -9,6 +9,7 @@ import { cleanTales } from "./hikayat";
 import { cleanPantun } from "./pantun";
 import { cleanPuteri, defaultPuteri, type PuteriSave } from "./ghaib";
 import { cleanWallet, defaultWallet, type Wallet } from "./trade";
+import { cleanStops } from "./travel";
 
 export const SAVE_KEY = "keris:save";
 export const SAVE_VERSION = 3;
@@ -69,6 +70,8 @@ export interface SaveData {
   puteri: PuteriSave;
   /** pitis in the purse, the bag, and the peti at home (trade.ts) */
   wallet: Wallet;
+  /** the open map's travel stops reached (travel.ts) */
+  stops: string[];
 }
 
 export const LOOK_SENS_MIN = 0.4;
@@ -83,7 +86,7 @@ export function defaultSettings(): SaveSettings {
 }
 
 export function defaultSave(): SaveData {
-  return { version: SAVE_VERSION, checkpoint: null, checkpointMission: null, missions: {}, settings: defaultSettings(), seenIntro: false, skills: [], amulets: [], amulet: null, explored: {}, kitab: [], tales: {}, pantun: [], puteri: defaultPuteri(), wallet: defaultWallet() };
+  return { version: SAVE_VERSION, checkpoint: null, checkpointMission: null, missions: {}, settings: defaultSettings(), seenIntro: false, skills: [], amulets: [], amulet: null, explored: {}, kitab: [], tales: {}, pantun: [], puteri: defaultPuteri(), wallet: defaultWallet(), stops: [] };
 }
 
 // ---------------------------------------------------------------- rating and formatting
@@ -197,6 +200,7 @@ export function sanitize(v: unknown): SaveData {
     pantun: cleanPantun(v.pantun),
     puteri: cleanPuteri(v.puteri),
     wallet: cleanWallet(v.wallet),
+    stops: cleanStops(v.stops),
   };
 }
 

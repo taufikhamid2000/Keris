@@ -277,6 +277,7 @@ export default function PauseMenu({
   lang = DEFAULT_LANG,
   onPick,
   onPin,
+  onTravel,
   detail,
 }: {
   def: LevelDef;
@@ -289,6 +290,8 @@ export default function PauseMenu({
   onPick?: (x: number | null, z?: number) => void;
   /** a right-click drops a pin, or lifts the one within r metres */
   onPin?: (x: number, z: number, r: number) => void;
+  /** the open map: travel to a stop reached before (travel.ts) */
+  onTravel?: (id: string) => void;
   touch: boolean;
   /** the settings panel is open over the menu and has the keys */
   keysOff?: boolean;
@@ -423,6 +426,25 @@ export default function PauseMenu({
           onHome={() => setHome(true)}
         />
       )}
+      {cur === "peta" && s?.travel && s.travel.length > 0 && onTravel && (
+        <details className="travel-list">
+          <summary>{t("map.travel.title")}</summary>
+          {s.travelBlock ? <p className="small dim">{t(s.travelBlock)}</p> : <p className="small dim">{t("map.travel.hint")}</p>}
+          <ul>
+            {s.travel.map((st) => (
+              <li key={st.id}>
+                <span>
+                  <b>{st.name}</b>
+                  <span className="small dim"> {t("map.travel.cost", { n: st.fare, h: Math.max(1, Math.round(st.hours)) })}</span>
+                </span>
+                <button className="btn sm" disabled={!!s.travelBlock || !st.ok} onClick={() => onTravel(st.id)}>
+                  {t("map.travel.go")}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
 
       <header className="pause-top">
         <div className="pt-clock">
@@ -491,7 +513,7 @@ export default function PauseMenu({
             {cur === "kelengkapan" && (
               <>
                 <div className="slots">
-                  <Slot sub={t("menu.slot.weapon")} name="Keris" value={t("menu.gear.keris")} />
+                  <Slot sub={t("menu.slot.weapon")} name={t(`arm.${s?.weapon ?? "keris"}`)} value={s?.weapon && s.weapon !== "keris" ? t(`arm.${s.weapon}.desc`) : t("menu.gear.keris")} />
                   <Slot sub={t("menu.slot.tool1")} name={toolName(lang, "knife")} value={s ? t("menu.gear.knives", { n: s.knives, max: s.maxKnives }) : "-"} />
                   <Slot sub={t("menu.slot.tool2")} name={toolName(lang, "stone")} value={s ? t("menu.gear.stones", { n: s.stones }) : "-"} />
                   <Slot sub={t("menu.slot.tool3")} name={toolName(lang, "pepper")} value={s ? t("menu.gear.pepper", { n: s.pepper }) : "-"} />

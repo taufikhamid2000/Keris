@@ -193,6 +193,9 @@ const VIS = { range: 16, halfAngle: 0.6 };
 const FAR_AI = 90;
 /** and is not drawn past this */
 const FAR_DRAW = 300;
+/** the open map's walking grid: this many metres square round the player, built again once they are NAV_MOVE from its middle */
+const NAV_SPAN = 96;
+const NAV_MOVE = 20;
 /** townsfolk kept round the player in town, thinning to FOLK_FEW out in the country (FOLK_TOWN metres from the middle) */
 const FOLK_MANY = 26;
 const FOLK_FEW = 6;
@@ -465,6 +468,8 @@ export class Game {
   private scareT = 0;
   /** town cells (LANE.cell squares) whose lanes have been laid */
   private laneCells = new Set<number>();
+  /** the open map's walking grid round the player (ground only), where it was built and when */
+  private worldNav: { grid: NavGrid; x: number; z: number; v: number; t: number } | null = null;
   private guards: Guard[] = [];
   private keys = new Set<string>();
   private raf = 0;
@@ -2308,6 +2313,7 @@ export class Game {
     this.crowd = null;
     this.worldPeople = false;
     this.laneCells.clear();
+    this.worldNav = null;
     if (!this.world) return;
     this.world.dispose();
     this.world = null;
@@ -2338,7 +2344,34 @@ export class Game {
       p.vy = 0;
     }
     if (!this.worldPeople) this.peopleTheWorld(w);
+    this.worldNavTick(w);
     return true;
+  }
+
+  /**
+   * Lay the guards' walking grid round the player again once they have walked NAV_MOVE metres from its middle (or more
+   * of the town has loaded, at most every 2 s), while any guard is near enough to use it. The ground is not flat, so
+   * each collider is taken as its height above the terrain under it, and only the ground layer is kept: guards go
+   * round houses and under stilts, but do not climb on the open map. Rivers and the sea are no-go.
+   */
+  private worldNavTick(w: World) {
+    const p = this.p;
+    const n = this.worldNav;
+    if (n && Math.hypot(p.x - n.x, p.z - n.z) < NAV_MOVE && (n.v === w.version || this.time - n.t < 2)) return;
+    if (!this.guards.some((g) => !g.dead && dist2D(g, p) < FAR_AI)) return;
+    const h = NAV_SPAN / 2;
+    const x = Math.round(p.x);
+    const z = Math.round(p.z);
+    const raw: Box[] = [];
+    w.collidersNear(x, z, h + 2, raw);
+    const rel = raw.map((b) => {
+      const g = terrainAt((b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2);
+      return { ...b, minY: b.minY - g, maxY: b.maxY - g };
+    });
+    const grid = buildNav(rel, { minX: x - h, maxX: x + h, minZ: z - h, maxZ: z + h, groundOnly: true, wetAt: (a, c) => w.swimmable(a, c) });
+    this.worldNav = { grid, x, z, v: w.version, t: this.time };
+    this.nav = grid;
+    for (const g of this.guards) g.agent.setNav(grid);
   }
 
   /** Put the townsfolk on the roads and, on Jelajah Melaka, the Portuguese patrols on their beats. */
@@ -2408,7 +2441,7 @@ export class Game {
    */
   private navBounds() {
     const b = this.level.bounds;
-    // the open map's patrols walk straight (navMove), so a small grid round the start keeps buildNav cheap
+    // the open map lays its own grid round the player (worldNavTick); this small one round the start is a stand-in
     if (this.def.world) {
       const s = this.level.start;
       return { ...b, minX: s.x - 20, maxX: s.x + 20, minZ: s.z - 20, maxZ: s.z + 20, water: [] };
@@ -2727,8 +2760,22 @@ export class Game {
    * movement if navigation has nothing to offer. Returns the remaining distance.
    */
   private navMove(g: Guard, pt: Vec2, ptY: number, speed: number, dt: number, turn: number): number {
-    // the open map has no nav grid worth the name: straight at it, sliding round walls
-    if (this.world) return this.moveToward(g, pt, speed, dt, turn);
+    // the open map: the grid round the player (worldNavTick), heights taken as zero since it is the ground only;
+    // outside it, straight at the point, sliding round walls
+    if (this.world) {
+      const n = this.worldNav;
+      const h = NAV_SPAN / 2 - 1;
+      if (!n || Math.abs(g.x - n.x) > h || Math.abs(g.z - n.z) > h) return this.moveToward(g, pt, speed, dt, turn);
+      const c = g.agent.update({ x: g.x, y: 0, z: g.z }, { x: pt.x, y: 0, z: pt.z }, dt);
+      if (c.kind === "walk") {
+        this.moveToward(g, c.to, speed, dt, turn);
+        return dist2D(g, pt);
+      }
+      // the grid cannot reach it (up a house's stairs, through a narrow door): the last few metres straight
+      if (c.kind === "arrived") return !c.reachable && dist2D(g, pt) < 6 ? this.moveToward(g, pt, speed, dt, turn) : Math.min(dist2D(g, pt), 0.4);
+      if (c.kind === "wait") return dist2D(g, pt);
+      return this.moveToward(g, pt, speed, dt, turn);
+    }
     const cmd = g.agent.update({ x: g.x, y: g.y, z: g.z }, { x: pt.x, y: ptY, z: pt.z }, dt);
     const d = dist2D(g, pt);
     switch (cmd.kind) {

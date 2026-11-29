@@ -32,6 +32,10 @@ export interface NavBounds {
   decks?: { minX: number; maxX: number; minZ: number; maxZ: number }[];
   /** guards never walk or climb here (a sanctuary) */
   keepOut?: { minX: number; maxX: number; minZ: number; maxZ: number }[];
+  /** water by a test instead of areas (the open map's rivers and sea) */
+  wetAt?: (x: number, z: number) => boolean;
+  /** the ground layer only: no rooftops or ledges, so no climbs (the open map, whose ground is not flat) */
+  groundOnly?: boolean;
 }
 
 type AreaLike = { minX: number; maxX: number; minZ: number; maxZ: number };
@@ -39,6 +43,7 @@ type AreaLike = { minX: number; maxX: number; minZ: number; maxZ: number };
 export const inArea = (a: AreaLike, x: number, z: number, m = 0) => x > a.minX - m && x < a.maxX + m && z > a.minZ - m && z < a.maxZ + m;
 /** over water and off every deck, with the margins guards keep */
 export const isWet = (b: NavBounds, x: number, z: number, waterMargin = 0.3, deckInset = 0.4) =>
+  !!b.wetAt?.(x, z) ||
   !!b.water?.some((a) => inArea(a, x, z, waterMargin)) && !b.decks?.some((a) => inArea(a, x, z, -deckInset));
 
 /** An explicit climb edge between two layers. `keys` is the animation path from `from` to `to`. */
@@ -228,7 +233,7 @@ export class NavGrid {
 
     // rooftop / ledge surfaces: group box tops by height
     const byH = new Map<number, Box[]>();
-    for (const b of this.colliders) {
+    if (!this.bounds.groundOnly) for (const b of this.colliders) {
       if (b.maxY < 0.8) continue;
       if (b.maxX - b.minX < 1 || b.maxZ - b.minZ < 1) continue; // posts, rails
       const key = Math.round(b.maxY * 100) / 100;
@@ -647,6 +652,13 @@ export class PathAgent {
   private forceReplan = false;
 
   constructor(private nav: NavGrid) {}
+
+  /** Follow paths on another grid (the open map's moves with the player); the old path is dropped. */
+  setNav(nav: NavGrid) {
+    if (nav === this.nav) return;
+    this.nav = nav;
+    this.reset();
+  }
 
   reset() {
     this.path = null;

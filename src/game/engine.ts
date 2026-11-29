@@ -3754,7 +3754,14 @@ export class Game {
       }
     }
     this.sky.position.copy(this.camera.position);
-    this.world?.update(this.camera.position, (this.scene.fog as THREE.Fog).far);
+    this.world?.update(this.camera.position, (this.scene.fog as THREE.Fog).far, (this.scene.fog as THREE.Fog).color);
+    // the open sea takes the map's water once the terrain is in: depth-coloured, rippling, foam at the beaches (water.ts)
+    const ww = this.world?.water;
+    const sea = this.level.tide.sea;
+    if (ww && sea.material !== ww.material) {
+      (sea.material as THREE.Material).dispose();
+      sea.material = ww.material;
+    }
 
     // Mata Helang look: darker, bluish world so guards and cones stand out
     const e = this.eagle;

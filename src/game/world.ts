@@ -11,6 +11,7 @@
 // `root`, which is turned half a turn about y so that inside it the glTF frame applies unchanged: local
 // (x, y, z) = (X, Z, -Y).
 import * as THREE from "three";
+import { makeWater, waterData, type Water } from "./water";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Box } from "./logic";
@@ -276,6 +277,8 @@ export class World {
   private terrainMat: THREE.MeshLambertMaterial | null = null;
   private assetMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   private detail = detailTexture();
+  /** the sea's and the rivers' material (water.ts), once the terrain is in */
+  water: Water | null = null;
 
   constructor(
     private url: string,
@@ -399,7 +402,9 @@ export class World {
   private lastShadow = { x: 1e9, z: 1e9 };
 
   /** Terrain detail and asset squares by distance from the camera (game coordinates); nothing past `far` is drawn. */
-  update(cam: THREE.Vector3, far: number) {
+  /** Once a frame: `sky` is the scene's fog colour, which the water mirrors. */
+  update(cam: THREE.Vector3, far: number, sky?: THREE.Color) {
+    if (sky) this.water?.update(performance.now() / 1000, sky);
     const diag = (CH * STEP) / Math.SQRT2;
     for (const ch of this.chunks) {
       const d = Math.max(0, Math.hypot(ch.x - cam.x, ch.z - cam.z) - diag);
@@ -463,6 +468,7 @@ export class World {
     if (this.disposed) return;
     this.H = new Float32Array(h);
     this.W = new Float32Array(w);
+    this.water = makeWater(waterData(this.H!, this.W, DRY), N, HALF);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
     this.buildTerrain(tex);
@@ -612,8 +618,7 @@ export class World {
     g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pos), 3));
     g.setIndex(idx);
     g.computeVertexNormals();
-    const mat = new THREE.MeshStandardMaterial({ color: 0x1c5560, roughness: 0.25, metalness: 0.35, transparent: true, opacity: 0.9 });
-    const mesh = new THREE.Mesh(g, mat);
+    const mesh = new THREE.Mesh(g, this.water!.material);
     mesh.receiveShadow = true;
     this.root.add(mesh);
   }
@@ -674,8 +679,9 @@ export class World {
     this.root.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.geometry) geos.add(m.geometry);
-      if (m.material && m.material !== this.assetMat && m.material !== this.terrainMat) (m.material as THREE.Material).dispose();
+      if (m.material && m.material !== this.assetMat && m.material !== this.terrainMat && m.material !== this.water?.material) (m.material as THREE.Material).dispose();
     });
+    this.water?.dispose();
     for (const g of geos) g.dispose();
     this.terrainMat?.map?.dispose();
     this.terrainMat?.dispose();

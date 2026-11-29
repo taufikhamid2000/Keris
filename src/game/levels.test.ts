@@ -10,10 +10,13 @@ describe.each(LEVELS.map((l) => [l.id, l] as const))("level %s", (_id, l) => {
     if (l.objective.kind === "steal") expect(inBounds(l.objective.at)).toBe(true);
     for (const g of l.guards) expect(g.waypoints.length).toBeGreaterThanOrEqual(2);
   });
-  it("keeps the start, exit and guard routes inside the playable bounds", () => {
+  it("keeps the start, exit and guard routes inside the playable bounds (a ship's crew on its deck out at sea)", () => {
     expect(inBounds(l.start)).toBe(true);
     expect(inBounds(l.exit)).toBe(true);
-    for (const g of l.guards) for (const w of g.waypoints) expect(inBounds(w)).toBe(true);
+    // the guards' map reaches 72 m out to sea (engine navBounds, SWIM.seaReach) so a crew can walk its ship's deck
+    const onDeck = (w: { x: number; z: number; y?: number }) =>
+      (w.y ?? 0) >= 2 && w.z >= l.bounds.minZ - 72 && l.ships.some((s) => Math.hypot(w.x - s.x, w.z - s.z) < 16);
+    for (const g of l.guards) for (const w of g.waypoints) expect(inBounds(w) || onDeck(w)).toBe(true);
   });
   it("puts the exit out on a jetty: the sea jetty past the shoreline, or a deck over the river", () => {
     const onRect = (r: { x: number; z: number; w: number; d: number }) => Math.abs(l.exit.x - r.x) <= r.w / 2 && Math.abs(l.exit.z - r.z) <= r.d / 2;

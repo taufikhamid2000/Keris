@@ -8,6 +8,9 @@ import { TOOLS, toolName } from "@/game/tools";
 import { isTouchDevice, pickQuality, qualityFromUrl } from "@/game/touch";
 import { LEVELS, initialLevel, levelFromSearch, missionText, type LevelDef } from "@/game/levels";
 import { MELAKA } from "@/game/melaka";
+import { PLACES } from "@/game/kitab";
+import { chapterOf, chapterProgress } from "@/game/chapters";
+import { freePoints } from "@/game/skills";
 import {
   checkpointFor,
   defaultSave,
@@ -248,9 +251,9 @@ function padConfirm() {
 type MenuView = "main" | "ilmu" | "kitab" | "controls" | "credits";
 
 /**
- * ?menu=classic keeps the old title screen (mission list, Ilmu, Kitab, credits) as it was. Without it the game boots
- * the way an open-world game does: the splash, then straight into Jelajah Melaka; missions, chapters and the rest are
- * in the pause list.
+ * ?menu=classic keeps the old title screen (mission list, Ilmu, Kitab, credits) as it was. Without it the splash leads
+ * to the start screen: a short framed list over the live view of Melaka (Teruskan goes into Jelajah Melaka), progress
+ * cards on the right; chapters and missions are in Bab there and in the pause list.
  */
 const classicMenu = () => new URLSearchParams(window.location.search).get("menu") === "classic";
 const noSub = () => () => {};
@@ -278,6 +281,8 @@ export default function GameClient() {
   const classic = useSyncExternalStore(noSub, classicMenu, () => false);
   /** the open-world boot has started its first map (?level= or Jelajah Melaka); later splashes always go to Melaka */
   const booted = useRef(false);
+  /** the start screen's panel beside its list, if one is open */
+  const [startPanel, setStartPanel] = useState<"bab" | "credits" | "kitab" | "ilmu" | null>(null);
   /** pause menu: open tab, and the map and run numbers read when the game paused */
   const [pauseTab, setPauseTab] = useState(0);
   const [mapState, setMapState] = useState<MapState | null>(null);
@@ -458,6 +463,7 @@ export default function GameClient() {
         e.preventDefault();
         moveFocus(e.key === "ArrowDown" ? 1 : -1);
       } else if (e.key === "Escape" && view !== "main") setView("main");
+      else if (e.key === "Escape") setStartPanel(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -588,14 +594,18 @@ export default function GameClient() {
     </>
   );
 
-  // the open-world boot: past the splash, into the map (the first time ?level= or Melaka, after that always Melaka)
-  useEffect(() => {
-    if (classic || !started || phase !== "title" || !game) return;
+  // Teruskan: into the open map (the first time the ?level= one, if the address names one)
+  const play = () => {
     const first = !booted.current;
     booted.current = true;
-    begin("start", first ? (levelRef.current ?? MELAKA) : MELAKA);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [classic, started, phase, game]);
+    setStartPanel(null);
+    begin("start", first && new URLSearchParams(window.location.search).has("level") ? (levelRef.current ?? MELAKA) : MELAKA);
+  };
+  const storyLevel = LEVELS.find((l) => l.id === storyLevelId(save)) ?? firstLevel;
+  const storyChap = chapterOf(storyLevel.id);
+  const storyProg = storyChap ? chapterProgress(storyChap, save) : null;
+  const points = freePoints(save);
+  const togglePanel = (p: "bab" | "credits" | "kitab" | "ilmu") => setStartPanel((cur) => (cur === p ? null : p));
 
   const skillTree = (
     <SkillTree save={save} onLearn={learn} onReset={unlearnAll} />
@@ -718,6 +728,81 @@ export default function GameClient() {
             <p className="kicker">{t("title.kicker")}</p>
             <p className="press">{touch ? t("title.splash.touch") : t("title.splash.key")}</p>
           </div>
+        </div>
+      )}
+
+      {phase === "title" && started && !classic && (
+        <div className="overlay start-screen">
+          <nav className="st-list" aria-label={t("title.menu.aria")}>
+            <div className="st-brand">
+              <KerisEmblem />
+              <div>
+                <h1>Keris</h1>
+                <p className="kicker">{t("title.kicker")}</p>
+              </div>
+            </div>
+            <button className="st-item" onClick={play} disabled={!game} autoFocus>
+              {hasProgress(save) ? t("title.continue") : t("title.explore")}
+            </button>
+            <button className="st-item" onClick={() => begin("start", firstLevel)} disabled={!game}>
+              {t("title.newGame")}
+            </button>
+            <button className={`st-item${startPanel === "bab" ? " on" : ""}`} onClick={() => togglePanel("bab")}>
+              {t("chapters.title")}
+            </button>
+            <div className="st-gap" />
+            <button className="st-item" onClick={() => setShowSettings(true)}>
+              {t("pause.settings")}
+            </button>
+            <button className={`st-item${startPanel === "credits" ? " on" : ""}`} onClick={() => togglePanel("credits")}>
+              {t("title.credits")}
+            </button>
+          </nav>
+          {startPanel ? (
+            <section className="songket menu-pane st-panel" aria-live="polite">
+              {startPanel === "bab" && bab}
+              {startPanel === "credits" && credits}
+              {startPanel === "kitab" && (
+                <>
+                  <h2>{t("title.kitab")}</h2>
+                  <Kitab save={save} lang={lang} />
+                </>
+              )}
+              {startPanel === "ilmu" && (
+                <>
+                  <h2>{t("title.ilmu")}</h2>
+                  {skillTree}
+                </>
+              )}
+            </section>
+          ) : (
+            <aside className="st-cards">
+              <button className="st-card" onClick={() => togglePanel("bab")}>
+                <span className="kicker">{t("start.card.story")}</span>
+                <b>{missionText(lang, storyLevel, "name") ?? storyLevel.name}</b>
+                {storyProg && <span>{t("start.card.chapter", { done: storyProg.done, total: storyProg.total })}</span>}
+              </button>
+              <button className="st-card" onClick={() => togglePanel("kitab")}>
+                <span className="kicker">{t("title.kitab")}</span>
+                <b>{t("start.card.kitab", { n: save.kitab.length, total: PLACES.length })}</b>
+                <span>{t("start.card.kitabSub")}</span>
+              </button>
+              <button className="st-card" onClick={() => togglePanel("ilmu")}>
+                <span className="kicker">{t("title.ilmu")}</span>
+                <b>{points > 0 ? t("start.card.points", { n: points }) : t("start.card.noPoints")}</b>
+                <span>{t("start.card.ilmuSub")}</span>
+              </button>
+            </aside>
+          )}
+          <footer className="pause-keys start-keys">
+            {startPanel ? (
+              <button type="button" onClick={() => setStartPanel(null)}>
+                {t("common.back")} {!touch && <kbd>Esc</kbd>}
+              </button>
+            ) : (
+              <span className="st-hint">{touch ? t("title.hint.touch") : t("title.hint.mouse")}</span>
+            )}
+          </footer>
         </div>
       )}
 

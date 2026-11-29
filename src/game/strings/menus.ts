@@ -131,6 +131,13 @@ const P: Record<string, [string, string]> = {
 
   // chapters
   "chapters.title": ["Bab", "Chapters"],
+  "start.card.story": ["Cerita", "Story"],
+  "start.card.chapter": ["{done} daripada {total} misi dalam bab ini", "{done} of {total} missions in this chapter"],
+  "start.card.kitab": ["{n} daripada {total} tempat", "{n} of {total} places"],
+  "start.card.kitabSub": ["Catatan tempat dan sejarah yang ditemui", "Notes on the places and history you have found"],
+  "start.card.points": ["{n} mata untuk dipelajari", "{n} points to spend"],
+  "start.card.noPoints": ["Tamatkan misi untuk mata", "Finish missions to earn points"],
+  "start.card.ilmuSub": ["Kemahiran silat, senyap dan ilmu", "Skills of silat, stealth and lore"],
   "chapters.back": ["‹ Bab", "‹ Chapters"],
   "chapters.soon": ["Akan datang", "Coming soon"],
   "chapters.locked": ["Tamatkan bab ini untuk memilih misi dengan bebas.", "Finish this chapter to pick missions freely."],

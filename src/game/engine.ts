@@ -229,6 +229,8 @@ const SWIM = { speed: 2.2, fast: 3.4, dive: 1.9, surfaceY: -1.0, diveY: -2.3, si
 // dusk fill levels; Mata Helang drops them for contrast
 /** camera auto-recenter: wait (s), fade-in (s), follow rate (1/s), top speed (rad/s), and beyond this angle (rad) he is walking at the camera, so leave it */
 const AUTO_CAM = { delay: 1.5, ramp: 1, rate: 1.6, maxSpeed: 1.4, maxAngle: 2.4 };
+/** on a horse or in a boat the camera settles behind sooner and swings faster, and follows the mount's heading */
+const AUTO_CAM_MOUNTED = { delay: 0.6, ramp: 0.6, rate: 2.4, maxSpeed: 2.2, maxAngle: Math.PI };
 const LIGHT = { hemi: 1.7, ambient: 0.55, sun: 2.4, eagleHemi: 0.85, eagleAmbient: 0.2, eagleSun: 1.5 };
 const STEP_H = 0.6;
 // ---- combat: stealth stays the better option, but being seen is a fight you can win, not an instant loss
@@ -4065,11 +4067,16 @@ void main() {
       // auto-recenter: after a moment without look input, drift the camera behind the way he is moving.
       // Never while standing, rolling, climbing, fighting, in Mata Helang, or walking back toward the camera.
       this.lookIdle += dt;
-      if (this.autoCam && this.phase === "playing" && p.moving && !this.roll && !this.climb && !this.swing && this.charge === null && !this.eagle && this.lookIdle > AUTO_CAM.delay) {
-        const diff = wrapAngle(Math.atan2(this.moveDir.x, this.moveDir.z) - this.camYaw);
-        if (Math.abs(diff) < AUTO_CAM.maxAngle) {
-          const ramp = Math.min(1, (this.lookIdle - AUTO_CAM.delay) / AUTO_CAM.ramp);
-          this.camYaw += clamp(diff * AUTO_CAM.rate * dt, -AUTO_CAM.maxSpeed * dt, AUTO_CAM.maxSpeed * dt) * ramp;
+      const mount = this.horse ?? this.boat;
+      const A = mount ? AUTO_CAM_MOUNTED : AUTO_CAM;
+      const going = mount ? Math.abs(mount.speed) > 0.3 : p.moving;
+      if (this.autoCam && this.phase === "playing" && going && !this.roll && !this.climb && !this.swing && this.charge === null && !this.eagle && this.lookIdle > A.delay) {
+        // a mount: where it is facing (backing up, the camera stays put); on foot: the way he walks
+        const heading = mount ? mount.yaw : Math.atan2(this.moveDir.x, this.moveDir.z);
+        const diff = wrapAngle(heading - this.camYaw);
+        if (Math.abs(diff) < A.maxAngle && (!mount || mount.speed > 0)) {
+          const ramp = Math.min(1, (this.lookIdle - A.delay) / A.ramp);
+          this.camYaw += clamp(diff * A.rate * dt, -A.maxSpeed * dt, A.maxSpeed * dt) * ramp;
         }
       }
       const rx = -Math.cos(this.camYaw) * 0.45;

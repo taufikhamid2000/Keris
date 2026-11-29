@@ -108,6 +108,8 @@ export interface LevelDef {
   gloom?: number;
   /** colour of the forestFloor rects (default: jungle green) */
   floorColor?: number;
+  /** an open-world map streamed from Blender data (world.ts) instead of the flat district ground and sea */
+  world?: "melaka";
   /** played as wayang kulit: ink silhouettes on a lit screen, and guards see the player's shadow near these lamps (wayang.ts) */
   wayang?: WayangDef;
   /** market stalls */
@@ -780,9 +782,13 @@ export const LEVELS: LevelDef[] = [HARBOUR, KAMPUNG, PLANS, JUNGLE_CAMP, LEDANG,
 import { MASJID } from "./masjid";
 LEVELS.push(MASJID);
 
+// Jelajah Melaka, the open map (melaka.ts): only through ?level=melaka, never on the mission list
+import { MELAKA } from "./melaka";
+
 /** The level named by ?level=<id> in a query string, else the first mission. */
 export function levelFromSearch(search: string): LevelDef {
   const id = new URLSearchParams(search).get("level");
+  if (id === MELAKA.id) return MELAKA;
   return LEVELS.find((l) => l.id === id) ?? LEVELS[0];
 }
 

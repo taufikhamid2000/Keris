@@ -6,7 +6,8 @@ import { DEFAULT_LANG, type Lang } from "./i18n";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { buildHorse, type HorseRig } from "./horse";
 import { buildFern, buildJungleTrees } from "./trees";
-import { loadProp, loadRigs, Rig, type Anim, type RigTemplate, type Role } from "./models";
+import { loadProp, loadRigs, MODELS_URL, Rig, type Anim, type RigTemplate, type Role } from "./models";
+import { World } from "./world";
 import {
   BODY,
   bodyReaction,
@@ -199,6 +200,8 @@ const ROCK = { h: 1, color: 0x8a877d };
  * Swimming in rivers and pools. y is the player's feet: at the surface only the head and shoulders show above the
  * water (the ground plane hides the rest); diving takes the player fully under, unseen, for as long as breath lasts.
  */
+/** the open map sees this many times further than a district map (fog and the camera's far plane) */
+const WORLD_FOG = 5;
 const SWIM = { speed: 2.2, fast: 3.4, dive: 1.9, surfaceY: -1.0, diveY: -2.3, sink: 4, breath: 8, refill: 2, gasp: 1.5, maxEntryY: 1.5, seaReach: 72, seaY: -0.25, climbRise: 5.2 };
 // dusk fill levels; Mata Helang drops them for contrast
 /** camera auto-recenter: wait (s), fade-in (s), follow rate (1/s), top speed (rad/s), and beyond this angle (rad) he is walking at the camera, so leave it */
@@ -350,8 +353,12 @@ function pushOut(pos: { x: number; z: number }, r: number, boxes: Box[], feetY: 
   }
 }
 
+/** the open-world map (world.ts) while one is loaded: the ground under everything is its terrain, not y = 0 */
+let TERRAIN: World | null = null;
+const terrainAt = (x: number, z: number) => (TERRAIN?.ready ? TERRAIN.ground(x, z) : 0);
+
 function groundHeight(x: number, z: number, feetY: number, boxes: Box[]) {
-  let g = 0;
+  let g = terrainAt(x, z);
   for (const b of boxes) {
     if (b.maxY <= feetY + STEP_H && b.maxY > g && x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ) g = b.maxY;
   }
@@ -435,6 +442,11 @@ export class Game {
   /** seconds left of the stab animation after a takedown */
   private stabT = 0;
   private disposed = false;
+  /** the open-world map, on a level with `world` set */
+  private world: World | null = null;
+  /** where the world's colliders were last gathered round the player, and the world's asset count then */
+  private worldAt: { x: number; z: number; v: number } | null = null;
+  private worldPlaced = false;
   private guards: Guard[] = [];
   private keys = new Set<string>();
   private raf = 0;
@@ -638,6 +650,7 @@ export class Game {
     this.scene.add(sunDisc);
 
     this.level = buildLevel(this.levelDef, { lampLights: Q.lampLights });
+    this.attachWorld();
     this.loot = this.buildLoot();
     this.charm = this.buildCharm();
     this.pantun.build(this.level.root);
@@ -1090,6 +1103,11 @@ export class Game {
     return o.kind === "steal" && !this.taken && dist2D(this.p, o.at) < 1.4 && Math.abs(this.p.y - o.at.y) < 1.2;
   }
   private clearFog() {
+    // no map reveal on the open map (its grid would be millions of squares)
+    if (this.def.world) {
+      this.fog = { cols: 0, rows: 0, seen: new Uint8Array(0), at: -1 };
+      return;
+    }
     const b = this.def.bounds;
     const cols = Math.ceil((b.maxX - b.minX) / FOG.cell);
     const rows = Math.ceil((b.maxZ - b.minZ) / FOG.cell);
@@ -1725,6 +1743,7 @@ export class Game {
   private swapLevel(def: LevelDef, spawn?: { x: number; z: number; rotY: number }) {
     this.scene.remove(this.level.root);
     // geometries and the level's own materials go; materials from the shared cache are kept
+    this.detachWorld();
     disposeLevel(this.level);
     for (const g of this.guards) {
       g.rig?.dispose();
@@ -1737,6 +1756,7 @@ export class Game {
     this.fogSaved = null;
     this.fogDirty = false;
     this.level = buildLevel(def, { lampLights: QUALITY[this.quality].lampLights });
+    this.attachWorld();
     this.lampTimer = 0;
     this.loot = this.buildLoot();
     this.charm = this.buildCharm();
@@ -1830,6 +1850,7 @@ export class Game {
     for (const g of this.guards) g.rig?.dispose();
     cancelAnimationFrame(this.raf);
     this.disposers.forEach((d) => d());
+    this.detachWorld();
     disposeLevel(this.level);
     this.renderer.dispose();
     this.renderer.domElement.remove();
@@ -1950,6 +1971,7 @@ export class Game {
       }
       return;
     }
+    if (this.world && !this.worldTick()) return;
     this.run.time += dt;
     this.tideTick();
     this.toastT = Math.max(0, this.toastT - dt);
@@ -2066,7 +2088,7 @@ export class Game {
       }
       pushOut(p, PLAYER_R, L.colliders, p.y);
       // walking (or dropping) into a river or pool starts a swim; carrying a body, the bank stops you as before
-      if (this.intoWater(p.x, p.z) && !this.carrying && !this.roll && p.y < SWIM.maxEntryY) {
+      if (this.intoWater(p.x, p.z) && !this.carrying && !this.roll && p.y < this.waterY(p.x, p.z) + SWIM.maxEntryY) {
         this.enterWater();
         this.applyBounds();
       } else this.applyBounds(from);
@@ -2165,10 +2187,11 @@ export class Game {
   private swimMove(dt: number, fwd: number, str: number, len: number) {
     const s = this.swim!;
     const p = this.p;
+    const wy = this.waterY(p.x, p.z);
     s.gasp = Math.max(0, s.gasp - dt);
     const wantDive = this.keys.has("ControlLeft") || this.keys.has("ControlRight") || this.crouchToggle;
     // under a jetty, bridge or hull a diver stays down until clear (or out of breath)
-    const roofed = s.under && this.level.colliders.some((b) => b.minY > p.y && b.minY < SWIM.surfaceY + HEAD_H && p.x > b.minX - PLAYER_R && p.x < b.maxX + PLAYER_R && p.z > b.minZ - PLAYER_R && p.z < b.maxZ + PLAYER_R);
+    const roofed = s.under && this.level.colliders.some((b) => b.minY > p.y && b.minY < wy + SWIM.surfaceY + HEAD_H && p.x > b.minX - PLAYER_R && p.x < b.maxX + PLAYER_R && p.z > b.minZ - PLAYER_R && p.z < b.maxZ + PLAYER_R);
     s.under = (wantDive || roofed) && s.gasp === 0 && s.breath > 0;
     if (s.under) {
       s.breath = Math.max(0, s.breath - dt);
@@ -2193,8 +2216,8 @@ export class Game {
       pushOut(q, PLAYER_R, this.level.colliders, p.y);
       if (!this.tideWet(q.x, q.z)) {
         // ashore (a bank, or up onto a jetty) unless something tall is in the way; surface first when diving
-        const g = groundHeight(q.x, q.z, 0, this.level.colliders);
-        if (!s.under && g <= STEP_H) {
+        const g = groundHeight(q.x, q.z, wy, this.level.colliders);
+        if (!s.under && g <= wy + STEP_H) {
           Object.assign(p, { x: q.x, z: q.z, y: g, vy: 0, grounded: true });
           this.swim = null;
           this.applyBounds();
@@ -2207,7 +2230,9 @@ export class Game {
     }
     this.applyBounds();
     // in the sea a swimmer rides up with the tide (never lower than at mean water)
-    const ty = (s.under ? SWIM.diveY : SWIM.surfaceY) + (this.inSea(p.x, p.z) ? Math.max(0, seaSurface(this.level.tide) + 0.3) : 0);
+    let ty = wy + (s.under ? SWIM.diveY : SWIM.surfaceY) + (this.inSea(p.x, p.z) ? Math.max(0, seaSurface(this.level.tide) + 0.3) : 0);
+    // a shallow river bed stops a diver (open map)
+    if (this.world) ty = Math.max(ty, terrainAt(p.x, p.z));
     p.y += clamp(ty - p.y, -SWIM.sink * dt, SWIM.sink * dt);
     p.vy = 0;
     p.grounded = true;
@@ -2230,12 +2255,65 @@ export class Game {
     }
   }
 
+  // ---- the open map (world.ts)
+  private attachWorld() {
+    if (!this.def.world) return;
+    const w = new World(`${MODELS_URL}/world`, (done, total) => {
+      if (done === total) this.toast(hudMsg("play.toast.worldReady"));
+    });
+    this.world = w;
+    TERRAIN = w;
+    this.worldAt = null;
+    this.worldPlaced = false;
+    this.level.root.add(w.root);
+    this.camera.far = QUALITY[this.quality].fogFar * WORLD_FOG * 1.1;
+    this.camera.updateProjectionMatrix();
+    w.load(this.level.start).catch((e) => {
+      console.warn("[world] map failed to load", e);
+      this.toast(hudMsg("play.toast.worldFailed"));
+    });
+  }
+  private detachWorld() {
+    if (!this.world) return;
+    this.world.dispose();
+    this.world = null;
+    TERRAIN = null;
+    this.camera.far = 400;
+    this.camera.updateProjectionMatrix();
+  }
+  /**
+   * Once a frame on the open map: false (hold still) until the terrain is in; then stand the player on it once, and
+   * gather the solid assets round them whenever they have moved a few metres or more assets have loaded.
+   */
+  private worldTick(): boolean {
+    const w = this.world!;
+    if (!w.ready) return false;
+    const p = this.p;
+    const C = this.level.colliders;
+    if (!this.worldAt || Math.hypot(p.x - this.worldAt.x, p.z - this.worldAt.z) > 8 || this.worldAt.v !== w.version) {
+      this.worldAt = { x: p.x, z: p.z, v: w.version };
+      C.length = 0;
+      w.collidersNear(p.x, p.z, 48, C);
+    }
+    if (!this.worldPlaced) {
+      this.worldPlaced = true;
+      p.y = groundHeight(p.x, p.z, 99, C);
+      p.vy = 0;
+    }
+    return true;
+  }
+
   /**
    * The guards' map reaches out to sea so the ship's crew can patrol its deck; the open sea itself (past the jetty's
    * end) is water, so no one walks on it.
    */
   private navBounds() {
     const b = this.level.bounds;
+    // the open map has no patrols yet: a small grid round the start keeps buildNav cheap
+    if (this.def.world) {
+      const s = this.level.start;
+      return { ...b, minX: s.x - 20, maxX: s.x + 20, minZ: s.z - 20, maxZ: s.z + 20, water: [] };
+    }
     const minZ = b.minZ - SWIM.seaReach;
     return { ...b, minZ, water: [...b.water, { minX: b.minX - 1, maxX: b.maxX + 1, minZ: minZ - 1, maxZ: b.minZ }] };
   }
@@ -2247,12 +2325,17 @@ export class Game {
 
   /** water under this spot (rivers, pools, the sea), decks and boats or not */
   private waterAt(x: number, z: number) {
+    if (this.world) return this.world.swimmable(x, z);
     return this.level.bounds.water.some((a) => inArea(a, x, z, 0.1)) || this.inSea(x, z);
   }
 
   /** a step here lands in the water: water below, and no jetty, deck or hull underfoot */
   private intoWater(x: number, z: number) {
-    return this.tideWet(x, z) && groundHeight(x, z, this.p.y, this.level.colliders) < 0.05;
+    return this.tideWet(x, z) && groundHeight(x, z, this.p.y, this.level.colliders) < this.waterY(x, z) + 0.05;
+  }
+  /** height of the water surface here: y = 0 on the district maps, the river or sea level on the open map */
+  private waterY(x: number, z: number) {
+    return this.world ? (this.world.waterLevel(x, z) ?? 0) : 0;
   }
 
   // ---- pasang surut (tide.ts). Only the player feels the mud and the flood: guards keep to the nav grid and waterAt.
@@ -3381,7 +3464,7 @@ export class Game {
     if (this.ripple) {
       this.ripple.visible = !!this.swim && this.player.group.visible;
       if (this.swim) {
-        this.ripple.position.set(p.x, this.inSea(p.x, p.z) ? seaSurface(this.level.tide) + SWIM.seaY + 0.3 : 0.09 + 0.05 * floodShare(this.tide.k), p.z);
+        this.ripple.position.set(p.x, this.inSea(p.x, p.z) ? seaSurface(this.level.tide) + SWIM.seaY + 0.3 : this.waterY(p.x, p.z) + 0.09 + 0.05 * floodShare(this.tide.k), p.z);
         this.ripple.scale.setScalar(1 + 0.12 * Math.sin(this.time * 4));
         (this.ripple.material as THREE.MeshBasicMaterial).opacity = this.swim.under ? 0.15 : 0.45;
       }
@@ -3419,7 +3502,7 @@ export class Game {
       this.camLookY = this.camLookY === null ? lookH : this.camLookY + (lookH - this.camLookY) * (1 - Math.pow(0.001, dt));
       const look = CAM_LOOK.set(p.x, p.y + this.camLookY, p.z);
       // swimming (and diving), keep the view on the water surface
-      if (this.swim) look.y = Math.max(look.y, 0.5);
+      if (this.swim) look.y = Math.max(look.y, this.waterY(p.x, p.z) + 0.5);
       // auto-recenter: after a moment without look input, drift the camera behind the way he is moving.
       // Never while standing, rolling, climbing, fighting, in Mata Helang, or walking back toward the camera.
       this.lookIdle += dt;
@@ -3440,7 +3523,7 @@ export class Game {
       const hit = raycastBoxes(look, off, this.level.colliders, dist);
       const d = hit === null ? dist : Math.max(1.0, hit - 0.35);
       const want = CAM_WANT.copy(look).addScaledVector(off, d);
-      want.y = Math.max(want.y, 0.4);
+      want.y = Math.max(want.y, terrainAt(want.x, want.z) + 0.4);
       if (this.camPos.lengthSq() === 0) this.camPos.copy(want);
       this.camPos.lerp(want, 1 - Math.pow(0.0005, dt));
       this.camera.position.copy(this.camPos);
@@ -3456,6 +3539,7 @@ export class Game {
       }
     }
     this.sky.position.copy(this.camera.position);
+    this.world?.update(this.camera.position, (this.scene.fog as THREE.Fog).far);
 
     // Mata Helang look: darker, bluish world so guards and cones stand out
     const e = this.eagle;
@@ -3469,8 +3553,9 @@ export class Game {
     const Q = QUALITY[this.quality];
     const mz = this.def.mistZ;
     const mist = mz === undefined ? 0 : clamp((this.p.z - mz) / MIST.ramp, 0, 1) * (0.7 + 0.3 * clamp(this.p.y / 12, 0, 1));
-    fog.near = Q.fogNear * (1 - MIST.near * mist);
-    fog.far = Q.fogFar * (1 - MIST.far * mist);
+    const reach = this.world ? WORLD_FOG : 1;
+    fog.near = Q.fogNear * reach * (1 - MIST.near * mist);
+    fog.far = Q.fogFar * reach * (1 - MIST.far * mist);
     if (!e && mist > 0) fog.color.lerp(FOG_MIST, mist * 0.75);
     // gloom (a cave, a night level): dim the sun and sky fill, shorten the fog and darken it
     const gloom = this.def.gloom ?? 0;

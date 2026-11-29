@@ -1,0 +1,558 @@
+// The Melaka 1511 open world: the Blender terrain (scripts/blender/terrain.py) and the assets placed on it
+// (scripts/blender/place_map.py), streamed into the game around the player.
+//
+// Files (public/models/world/, or the models bucket): terrain_h.f32 and terrain_w.f32 (1025 x 1025 little-endian
+// float32 heights and river water levels, -9999 = dry; row 0 = north, column 0 = west), terrain_albedo.png,
+// placements.json ([{asset, x, y, z, yaw_deg}] in Blender metres) and one <asset>.glb each. `npm run world:data` copies
+// them in from build/viewer_data.
+//
+// Axes. Blender: X east, Y north, Z up. The game keeps the other maps' convention (+z north, and with the camera
+// looking north, east is on the right, which is -x), so game (x, y, z) = (-X, Z, Y). Everything visual lives under
+// `root`, which is turned half a turn about y so that inside it the glTF frame applies unchanged: local
+// (x, y, z) = (X, Z, -Y).
+import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import type { Box } from "./logic";
+
+const SIZE = 8000;
+const N = 1025;
+const STEP = SIZE / (N - 1);
+const HALF = SIZE / 2;
+const DRY = -9000;
+/** terrain chunk: 64 cells (500 m) a side, drawn every 1, 2, 4 or 8 samples by distance */
+const CH = 64;
+const NCH = (N - 1) / CH;
+const LOD = [
+  { s: 1, d: 400 },
+  { s: 2, d: 900 },
+  { s: 4, d: 2000 },
+  { s: 8, d: Infinity },
+];
+const SKIRT = 25;
+/** assets are instanced in squares this many metres a side, hidden whole by distance */
+const SQUARE = 250;
+/** placements are bucketed this finely for the collider lookup */
+const BUCKET = 32;
+/** water deeper than this is swum, shallower is waded */
+export const SWIM_DEPTH = 1.0;
+
+/** never loaded: the rice tiles are thousands of big flat meshes, and the balairung interior shares the Istana origin */
+const SKIP = new Set(["sawah", "balairung"]);
+/** seen from far off */
+const LANDMARK = new Set(["istana", "masjid", "rumah_bendahara", "rumah_bendahara_1511", "jambatan", "jambatan_1511", "gua", "jong", "jong_berlabuh", "kapal_gujerat", "kapal_gujerat_berlabuh", "junk", "junk_furled", "junk_small", "pokok_tualang"]);
+/** solid only at the trunk (half-width in metres) */
+const TRUNK: Record<string, number> = { pokok_hutan: 0.4, pokok_bukit: 0.35, pokok_tualang: 1.6, palm_tall: 0.25, palm_lean: 0.25, buluh: 0.8 };
+/** walked through */
+const SOFT = new Set(["paku_pakis", "bush_small", "bush_wide", "bush_flower", "banana_clump", "banana_single", "palm_young", "nipah", "bakau"]);
+const SMALL = new Set(["paku_pakis", "bush_small", "bush_wide", "bush_flower", "banana_clump", "banana_single", "palm_young", "nipah", "rock_cluster"]);
+const range = (a: string) => (LANDMARK.has(a) ? 3000 : SMALL.has(a) ? 220 : a in TRUNK || a === "bakau" ? 650 : 900);
+
+export interface WorldPlacement {
+  asset: string;
+  x: number;
+  y: number;
+  z: number;
+  yaw_deg: number;
+}
+
+/** Blender X, Y to game x, z */
+export const toGame = (X: number, Y: number) => ({ x: -X, z: Y });
+
+interface Asset {
+  name: string;
+  /** solid columns in the asset's own frame: x, z (cell centre), bottom and top, 4 numbers each */
+  cells: Float32Array | null;
+}
+
+interface Placed {
+  p: WorldPlacement;
+  /** game position of the origin */
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  boxes: Box[] | null;
+}
+
+const bilinear = (A: Float32Array, c: number, r: number) => {
+  const c0 = Math.max(0, Math.min(N - 2, Math.floor(c)));
+  const r0 = Math.max(0, Math.min(N - 2, Math.floor(r)));
+  const fc = Math.min(1, Math.max(0, c - c0));
+  const fr = Math.min(1, Math.max(0, r - r0));
+  const i = r0 * N + c0;
+  return (A[i] * (1 - fc) + A[i + 1] * fc) * (1 - fr) + (A[i + N] * (1 - fc) + A[i + N + 1] * fc) * fr;
+};
+
+/** A tiling grey noise for close-up ground detail (r: fine, g: coarse). */
+function detailTexture() {
+  const n = 128;
+  const data = new Uint8Array(n * n * 4);
+  let s = 1511;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const coarse = new Float32Array(16 * 16).map(() => rnd());
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const i = (y * n + x) * 4;
+      const cx = (x / n) * 16;
+      const cy = (y / n) * 16;
+      const x0 = Math.floor(cx);
+      const y0 = Math.floor(cy);
+      const fx = cx - x0;
+      const fy = cy - y0;
+      const at = (a: number, b: number) => coarse[(b & 15) * 16 + (a & 15)];
+      const c = (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy;
+      data[i] = 90 + rnd() * 120;
+      data[i + 1] = 60 + c * 190;
+      data[i + 2] = 128;
+      data[i + 3] = 255;
+    }
+  const t = new THREE.DataTexture(data, n, n);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+}
+
+/** One vertex-coloured geometry for a whole GLB (each mesh keeps its material's colour), in the file's own frame. */
+function mergeAsset(scene: THREE.Object3D): THREE.BufferGeometry | null {
+  scene.updateMatrixWorld(true);
+  const parts: THREE.BufferGeometry[] = [];
+  scene.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    let g = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+    if (g.index) g = g.toNonIndexed();
+    for (const k of Object.keys(g.attributes)) if (k !== "position" && k !== "normal") g.deleteAttribute(k);
+    if (!g.attributes.normal) g.computeVertexNormals();
+    const m = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as THREE.MeshStandardMaterial;
+    const col = m?.color ?? new THREE.Color(0.6, 0.6, 0.6);
+    const n = g.attributes.position.count;
+    const cols = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) cols.set([col.r, col.g, col.b], i * 3);
+    g.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+    parts.push(g);
+  });
+  const out = parts.length ? mergeGeometries(parts) : null;
+  for (const p of parts) p.dispose();
+  return out;
+}
+
+/**
+ * The solid shape of an asset as 1 m columns, each from the lowest to the highest surface found in it. A floor on
+ * stilts leaves room underneath (the column starts at the floor), a roof slope steps up cell by cell, and posts and
+ * walls are caught by walking every edge. Cells whose top is within 15 cm of the origin are left out (paths, mats).
+ */
+function rasterise(geo: THREE.BufferGeometry): Float32Array {
+  const pos = geo.attributes.position.array as Float32Array;
+  const lo = new Map<number, number>();
+  const hi = new Map<number, number>();
+  const put = (x: number, z: number, y: number) => {
+    const k = (Math.floor(x) + 2048) * 4096 + (Math.floor(z) + 2048);
+    const a = lo.get(k);
+    if (a === undefined || y < a) lo.set(k, y);
+    const b = hi.get(k);
+    if (b === undefined || y > b) hi.set(k, y);
+  };
+  for (let t = 0; t < pos.length; t += 9) {
+    const ax = pos[t], ay = pos[t + 1], az = pos[t + 2];
+    const bx = pos[t + 3], by = pos[t + 4], bz = pos[t + 5];
+    const cx = pos[t + 6], cy = pos[t + 7], cz = pos[t + 8];
+    const area = (bx - ax) * (cz - az) - (cx - ax) * (bz - az);
+    if (Math.abs(area) > 1e-3) {
+      for (let ix = Math.floor(Math.min(ax, bx, cx)); ix <= Math.floor(Math.max(ax, bx, cx)); ix++)
+        for (let iz = Math.floor(Math.min(az, bz, cz)); iz <= Math.floor(Math.max(az, bz, cz)); iz++) {
+          const px = ix + 0.5;
+          const pz = iz + 0.5;
+          const w0 = ((bx - px) * (cz - pz) - (cx - px) * (bz - pz)) / area;
+          const w1 = ((cx - px) * (az - pz) - (ax - px) * (cz - pz)) / area;
+          const w2 = 1 - w0 - w1;
+          if (w0 < -1e-4 || w1 < -1e-4 || w2 < -1e-4) continue;
+          put(px, pz, w0 * ay + w1 * by + w2 * cy);
+        }
+    }
+    const edge = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => {
+      const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.5);
+      for (let i = 0; i <= n; i++) {
+        const f = n ? i / n : 0;
+        put(x0 + (x1 - x0) * f, z0 + (z1 - z0) * f, y0 + (y1 - y0) * f);
+      }
+      if (!n) put(x1, z1, y1);
+    };
+    edge(ax, ay, az, bx, by, bz);
+    edge(bx, by, bz, cx, cy, cz);
+    edge(cx, cy, cz, ax, ay, az);
+  }
+  const out: number[] = [];
+  for (const [k, top] of hi) {
+    if (top < 0.15) continue;
+    const x = Math.floor(k / 4096) - 2048 + 0.5;
+    const z = (k % 4096) - 2048 + 0.5;
+    out.push(x, z, lo.get(k)!, top);
+  }
+  return new Float32Array(out);
+}
+
+export class World {
+  /** add to the scene (or a level's root); turned half a turn so the glTF frame applies inside */
+  readonly root = new THREE.Group();
+  /** the terrain is in: ground and water answer from the map */
+  ready = false;
+  /** goes up by one each time an asset is placed, so the engine knows to gather colliders again */
+  version = 0;
+  /** every asset has loaded (or failed) */
+  loaded = false;
+  private H: Float32Array | null = null;
+  private W: Float32Array | null = null;
+  private chunks: { mesh: THREE.Mesh; x: number; z: number; lod: number }[] = [];
+  private lodIndex: THREE.BufferAttribute[] = [];
+  private squares: { mesh: THREE.InstancedMesh; x: number; z: number; range: number; small: boolean }[] = [];
+  private placed: Placed[] = [];
+  private assets = new Map<string, Asset>();
+  private buckets = new Map<number, number[]>();
+  private disposed = false;
+  private terrainMat: THREE.MeshLambertMaterial | null = null;
+  private assetMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  private detail = detailTexture();
+
+  constructor(
+    private url: string,
+    private onProgress: (done: number, total: number) => void = () => {},
+  ) {
+    this.root.rotation.y = Math.PI;
+    this.root.name = "world";
+  }
+
+  // ---------------------------------------------------------------- queries (game coordinates)
+
+  /** Terrain height under game (x, z), 0 until the map has loaded. */
+  ground(x: number, z: number): number {
+    if (!this.H) return 0;
+    return bilinear(this.H, (HALF - x) / STEP, (HALF - z) / STEP);
+  }
+
+  /** Height of the water surface at game (x, z): a river, or the sea (0) over ground below sea level; null when dry. */
+  waterLevel(x: number, z: number): number | null {
+    if (!this.W) return null;
+    const c = (HALF - x) / STEP;
+    const r = (HALF - z) / STEP;
+    const c0 = Math.max(0, Math.min(N - 2, Math.floor(c)));
+    const r0 = Math.max(0, Math.min(N - 2, Math.floor(r)));
+    const i = r0 * N + c0;
+    const W = this.W;
+    if (W[i] > DRY && W[i + 1] > DRY && W[i + N] > DRY && W[i + N + 1] > DRY) return Math.max(0, bilinear(W, c, r));
+    return this.ground(x, z) < 0 ? 0 : null;
+  }
+
+  /** Deep enough to swim. */
+  swimmable(x: number, z: number): boolean {
+    const w = this.waterLevel(x, z);
+    return w !== null && w - this.ground(x, z) > SWIM_DEPTH;
+  }
+
+  /** Solid columns of every placed asset within r metres of game (x, z), appended to out. */
+  collidersNear(x: number, z: number, r: number, out: Box[]) {
+    const reach = r + 70;
+    const b0x = Math.floor((x - reach) / BUCKET);
+    const b1x = Math.floor((x + reach) / BUCKET);
+    const b0z = Math.floor((z - reach) / BUCKET);
+    const b1z = Math.floor((z + reach) / BUCKET);
+    for (let bx = b0x; bx <= b1x; bx++)
+      for (let bz = b0z; bz <= b1z; bz++) {
+        const list = this.buckets.get(bx * 100000 + bz);
+        if (!list) continue;
+        for (const i of list) {
+          const q = this.placed[i];
+          const boxes = this.boxesOf(q);
+          for (const b of boxes) if (b.maxX > x - r && b.minX < x + r && b.maxZ > z - r && b.minZ < z + r) out.push(b);
+        }
+      }
+  }
+
+  private boxesOf(q: Placed): Box[] {
+    if (q.boxes) return q.boxes;
+    const a = this.assets.get(q.p.asset);
+    if (!a) return []; // not loaded yet: try again next time
+    const boxes: Box[] = [];
+    if (SOFT.has(a.name)) {
+      // nothing solid
+    } else if (a.name in TRUNK) {
+      const h = TRUNK[a.name];
+      boxes.push({ minX: q.x - h, maxX: q.x + h, minZ: q.z - h, maxZ: q.z + h, minY: q.y - 3, maxY: q.y + 4.5 });
+    } else if (a.cells) {
+      // local (x, z) turned by yaw (three.js about +y), then half a turn into the game frame
+      const c = Math.cos(q.yaw);
+      const s = Math.sin(q.yaw);
+      const half = 0.5 * (Math.abs(c) + Math.abs(s));
+      const cl = a.cells;
+      for (let i = 0; i < cl.length; i += 4) {
+        const lx = cl[i];
+        const lz = cl[i + 1];
+        const gx = q.x - (lx * c + lz * s);
+        const gz = q.z - (-lx * s + lz * c);
+        const bottom = cl[i + 2] > 0.5 ? q.y + cl[i + 2] : q.y - 4;
+        boxes.push({ minX: gx - half, maxX: gx + half, minZ: gz - half, maxZ: gz + half, minY: bottom, maxY: q.y + cl[i + 3] });
+      }
+    }
+    q.boxes = boxes;
+    return boxes;
+  }
+
+  // ---------------------------------------------------------------- per frame
+
+  private lastShadow = { x: 1e9, z: 1e9 };
+
+  /** Terrain detail and asset squares by distance from the camera (game coordinates); nothing past `far` is drawn. */
+  update(cam: THREE.Vector3, far: number) {
+    const diag = (CH * STEP) / Math.SQRT2;
+    for (const ch of this.chunks) {
+      const d = Math.max(0, Math.hypot(ch.x - cam.x, ch.z - cam.z) - diag);
+      ch.mesh.visible = d < far + 50;
+      if (!ch.mesh.visible) continue;
+      let l = 0;
+      while (d > LOD[l].d) l++;
+      if (l !== ch.lod) {
+        ch.lod = l;
+        ch.mesh.geometry.setIndex(this.lodIndex[l]);
+      }
+    }
+    const sq = SQUARE / Math.SQRT2;
+    const shadows = Math.hypot(cam.x - this.lastShadow.x, cam.z - this.lastShadow.z) > 20;
+    if (shadows) this.lastShadow = { x: cam.x, z: cam.z };
+    for (const s of this.squares) {
+      const d = Math.max(0, Math.hypot(s.x - cam.x, s.z - cam.z) - sq);
+      s.mesh.visible = d < Math.min(s.range, far);
+      if (shadows) s.mesh.castShadow = !s.small && d < 60;
+    }
+  }
+
+  // ---------------------------------------------------------------- loading
+
+  /** Terrain first (ready), then the assets nearest `near` (game x, z) first. */
+  async load(near: { x: number; z: number }) {
+    const get = (f: string) =>
+      fetch(`${this.url}/${f}`).then((r) => {
+        if (!r.ok) throw new Error(`${f}: ${r.status}`);
+        return r;
+      });
+    const [h, w, tex, placements] = await Promise.all([
+      get("terrain_h.f32").then((r) => r.arrayBuffer()),
+      get("terrain_w.f32").then((r) => r.arrayBuffer()),
+      new THREE.TextureLoader().loadAsync(`${this.url}/terrain_albedo.png`),
+      get("placements.json").then((r) => r.json() as Promise<WorldPlacement[]>),
+    ]);
+    if (this.disposed) return;
+    this.H = new Float32Array(h);
+    this.W = new Float32Array(w);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    this.buildTerrain(tex);
+    this.buildRivers();
+    this.ready = true;
+
+    const byAsset = new Map<string, WorldPlacement[]>();
+    for (const p of placements) {
+      if (SKIP.has(p.asset)) continue;
+      const list = byAsset.get(p.asset);
+      if (list) list.push(p);
+      else byAsset.set(p.asset, [p]);
+    }
+    // nearest first, so the town around the player fills in before the far jungle
+    const dist = (list: WorldPlacement[]) => Math.min(...list.map((p) => Math.hypot(-p.x - near.x, p.y - near.z)));
+    const names = [...byAsset.keys()].sort((a, b) => dist(byAsset.get(a)!) - dist(byAsset.get(b)!));
+    const loader = new GLTFLoader();
+    let done = 0;
+    const one = async (name: string) => {
+      try {
+        const gltf = await loader.loadAsync(`${this.url}/${name}.glb`);
+        if (this.disposed) return;
+        const geo = mergeAsset(gltf.scene);
+        if (geo) {
+          const solid = !SOFT.has(name) && !(name in TRUNK);
+          this.assets.set(name, { name, cells: solid ? rasterise(geo) : null });
+          this.place(name, geo, byAsset.get(name)!);
+        }
+      } catch (e) {
+        console.warn("[world] could not load", name, e);
+      }
+      this.onProgress(++done, names.length);
+    };
+    const queue = [...names];
+    await Promise.all(
+      Array.from({ length: 4 }, async () => {
+        while (queue.length && !this.disposed) await one(queue.shift()!);
+      }),
+    );
+    this.loaded = true;
+  }
+
+  private buildTerrain(tex: THREE.Texture) {
+    const H = this.H!;
+    const mat = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
+    const detail = this.detail;
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.detail = { value: detail };
+      sh.vertexShader = sh.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec2 vDetail;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvDetail = position.xz * 0.3;");
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform sampler2D detail;\nvarying vec2 vDetail;")
+        .replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb *= 0.72 + 0.28 * texture2D(detail, vDetail).r + 0.3 * (texture2D(detail, vDetail * 0.07).g - 0.5);");
+    };
+    this.terrainMat = mat;
+
+    const side = CH + 1;
+    const grid = side * side;
+    // edge vertices in a fixed order: north row, south row, west column, east column
+    const edgeVert = (k: number, t: number) => (k === 0 ? t : k === 1 ? CH * side + t : k === 2 ? t * side : t * side + CH);
+    for (const { s } of LOD) {
+      const idx: number[] = [];
+      for (let r = 0; r < CH; r += s)
+        for (let c = 0; c < CH; c += s) {
+          const a = r * side + c;
+          const b = a + s;
+          const d = a + s * side;
+          const e = d + s;
+          idx.push(a, d, b, b, d, e);
+        }
+      for (let k = 0; k < 4; k++)
+        for (let t = 0; t < CH; t += s) {
+          const v0 = edgeVert(k, t);
+          const v1 = edgeVert(k, t + s);
+          const s0 = grid + k * side + t;
+          const s1 = s0 + s;
+          idx.push(v0, s0, v1, v1, s0, s1);
+        }
+      this.lodIndex.push(new THREE.BufferAttribute(new Uint16Array(idx), 1));
+    }
+    const at = (r: number, c: number) => H[Math.max(0, Math.min(N - 1, r)) * N + Math.max(0, Math.min(N - 1, c))];
+    for (let j = 0; j < NCH; j++)
+      for (let i = 0; i < NCH; i++) {
+        const n = grid + 4 * side;
+        const pos = new Float32Array(n * 3);
+        const nor = new Float32Array(n * 3);
+        const uv = new Float32Array(n * 2);
+        const write = (v: number, r: number, c: number, drop: number) => {
+          const h = at(r, c);
+          pos.set([-HALF + c * STEP, h - drop, -HALF + r * STEP], v * 3);
+          const nx = -(at(r, c + 1) - at(r, c - 1)) / (2 * STEP);
+          const nz = -(at(r + 1, c) - at(r - 1, c)) / (2 * STEP);
+          const l = Math.hypot(nx, 1, nz);
+          nor.set([nx / l, 1 / l, nz / l], v * 3);
+          uv.set([c / (N - 1), 1 - r / (N - 1)], v * 2);
+        };
+        for (let r = 0; r <= CH; r++) for (let c = 0; c <= CH; c++) write(r * side + c, j * CH + r, i * CH + c, 0);
+        for (let k = 0; k < 4; k++)
+          for (let t = 0; t <= CH; t++) {
+            const v = edgeVert(k, t);
+            write(grid + k * side + t, j * CH + Math.floor(v / side), i * CH + (v % side), SKIRT);
+          }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+        g.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+        g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+        g.setIndex(this.lodIndex[LOD.length - 1]);
+        g.computeBoundingSphere();
+        const mesh = new THREE.Mesh(g, mat);
+        mesh.receiveShadow = true;
+        mesh.matrixAutoUpdate = false;
+        this.root.add(mesh);
+        // chunk centre, local x = -HALF + (i + 0.5) * 500, local z likewise; game = (-local x, -local z)
+        this.chunks.push({ mesh, x: HALF - (i + 0.5) * CH * STEP, z: HALF - (j + 0.5) * CH * STEP, lod: LOD.length - 1 });
+      }
+  }
+
+  /** River surfaces: one mesh over every grid square whose four corners are wet and above the sea. */
+  private buildRivers() {
+    const W = this.W!;
+    const idx: number[] = [];
+    const used = new Map<number, number>();
+    const pos: number[] = [];
+    const vert = (i: number) => {
+      let v = used.get(i);
+      if (v === undefined) {
+        v = pos.length / 3;
+        used.set(i, v);
+        pos.push(-HALF + (i % N) * STEP, W[i] + 0.04, -HALF + Math.floor(i / N) * STEP);
+      }
+      return v;
+    };
+    for (let r = 0; r < N - 1; r++)
+      for (let c = 0; c < N - 1; c++) {
+        const a = r * N + c;
+        const q = [a, a + 1, a + N, a + N + 1];
+        if (q.some((k) => W[k] <= 0.05)) continue;
+        const [va, vb, vd, ve] = q.map(vert);
+        idx.push(va, vd, vb, vb, vd, ve);
+      }
+    if (!idx.length) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pos), 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({ color: 0x1c5560, roughness: 0.25, metalness: 0.35, transparent: true, opacity: 0.9 });
+    const mesh = new THREE.Mesh(g, mat);
+    mesh.receiveShadow = true;
+    this.root.add(mesh);
+  }
+
+  private place(name: string, geo: THREE.BufferGeometry, list: WorldPlacement[]) {
+    const squares = new Map<string, WorldPlacement[]>();
+    for (const p of list) {
+      const k = `${Math.floor(p.x / SQUARE)},${Math.floor(p.y / SQUARE)}`;
+      const sq = squares.get(k);
+      if (sq) sq.push(p);
+      else squares.set(k, [p]);
+      // for the colliders, in game coordinates
+      const g = toGame(p.x, p.y);
+      const yaw = (p.yaw_deg * Math.PI) / 180;
+      const i = this.placed.push({ p, x: g.x, y: p.z, z: g.z, yaw, boxes: null }) - 1;
+      const key = Math.floor(g.x / BUCKET) * 100000 + Math.floor(g.z / BUCKET);
+      const b = this.buckets.get(key);
+      if (b) b.push(i);
+      else this.buckets.set(key, [i]);
+    }
+    const m4 = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const v = new THREE.Vector3();
+    const one = new THREE.Vector3(1, 1, 1);
+    const up = new THREE.Vector3(0, 1, 0);
+    for (const items of squares.values()) {
+      const mesh = new THREE.InstancedMesh(geo, this.assetMat, items.length);
+      let cx = 0;
+      let cz = 0;
+      items.forEach((p, i) => {
+        v.set(p.x, p.z, -p.y);
+        q.setFromAxisAngle(up, (p.yaw_deg * Math.PI) / 180);
+        mesh.setMatrixAt(i, m4.compose(v, q, one));
+        cx += p.x;
+        cz += p.y;
+      });
+      mesh.computeBoundingSphere();
+      mesh.receiveShadow = true;
+      mesh.visible = false;
+      this.root.add(mesh);
+      const g = toGame(cx / items.length, cz / items.length);
+      this.squares.push({ mesh, x: g.x, z: g.z, range: range(name), small: SMALL.has(name) });
+    }
+    this.version++;
+  }
+
+  dispose() {
+    this.disposed = true;
+    const geos = new Set<THREE.BufferGeometry>();
+    this.root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.geometry) geos.add(m.geometry);
+      if (m.material && m.material !== this.assetMat && m.material !== this.terrainMat) (m.material as THREE.Material).dispose();
+    });
+    for (const g of geos) g.dispose();
+    this.terrainMat?.map?.dispose();
+    this.terrainMat?.dispose();
+    this.assetMat.dispose();
+    this.detail.dispose();
+    this.root.removeFromParent();
+  }
+}

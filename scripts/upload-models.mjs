@@ -12,6 +12,7 @@ const TYPES = {
   ".glb": "model/gltf-binary",
   ".gltf": "model/gltf+json",
   ".bin": "application/octet-stream",
+  ".f32": "application/octet-stream",
   ".fbx": "application/octet-stream",
   ".png": "image/png",
   ".jpg": "image/jpeg",

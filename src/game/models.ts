@@ -45,7 +45,7 @@ export interface RigTemplate {
 }
 
 /** where the files are served from: NEXT_PUBLIC_MODELS_URL (a storage bucket, set at build time), else public/models */
-const MODELS_URL = (process.env.NEXT_PUBLIC_MODELS_URL || "/models").replace(/\/+$/, "");
+export const MODELS_URL = (process.env.NEXT_PUBLIC_MODELS_URL || "/models").replace(/\/+$/, "");
 
 /**
  * manifest.json lists the files in each folder (written by `npm run models:manifest` and `models:upload`), so the

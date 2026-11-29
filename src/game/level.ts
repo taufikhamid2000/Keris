@@ -409,16 +409,21 @@ export function buildLevel(def: LevelDef = HARBOUR, opts: { lampLights?: number 
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(0, 0, def.shoreZ + 140);
   ground.receiveShadow = true;
-  root.add(ground);
+  // the open map brings its own terrain (world.ts): no flat ground, and the sea reaches past every edge
+  if (!def.world) root.add(ground);
 
   // the sea and every river sheet share one water material
   const waterMat = own(new THREE.MeshStandardMaterial({ color: 0x1c5560, roughness: 0.25, metalness: 0.35 }));
   const water = new THREE.Mesh(new THREE.PlaneGeometry(500, 300), waterMat);
   water.rotation.x = -Math.PI / 2;
   water.position.set(0, -0.3, def.shoreZ - 150 + 1);
+  if (def.world) {
+    water.scale.set(60, 100, 1);
+    water.position.set(0, -0.3, 0);
+  }
   root.add(water);
   // wet shore line
-  root.add(mesh(new THREE.BoxGeometry(70, 0.12, 1.2), mat(0x5b4a35), 0, 0.02, def.shoreZ - 0.2, false));
+  if (!def.world) root.add(mesh(new THREE.BoxGeometry(70, 0.12, 1.2), mat(0x5b4a35), 0, 0.02, def.shoreZ - 0.2, false));
   // rivers: a water sheet just above the ground, with muddy banks
   const sheets: THREE.Mesh[] = [];
   for (const r of def.water) {

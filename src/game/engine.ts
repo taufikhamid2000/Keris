@@ -13,6 +13,7 @@ import { roads } from "./roads";
 import { melakaGuards } from "./melaka";
 import { DAY, REST, Weather, clock, dayFraction, skyAt, wakeFrom, type SkyLook } from "./daycycle";
 import { RainView } from "./rain";
+import { FAUNA, Fauna, FaunaView } from "./fauna";
 import {
   BODY,
   bodyReaction,
@@ -204,6 +205,8 @@ const FOLK_FEW = 6;
 const FOLK_TOWN = { x: -270, z: -140, r: 1800, fade: 1700 };
 /** the open map's lamps at night: this many point lights, moved to the houses nearest the player */
 const WORLD_LAMPS = { high: 8, low: 3, reach: 70, glow: 9, range: 14 };
+/** where the fireflies gather */
+const MANGROVE = new Set(["bakau", "nipah"]);
 /** a house with a lamp lit in it: near one at night the guards see as well as by day */
 const LIT = new Set(["rumah_bujang", "rumah_serambi", "teratak", "rumah_nelayan", "rumah_ulama", "kedai_cina", "kedai_kecil", "kedai_deret", "gerai", "surau_serambi", "surau_kecil", "surau_sungai", "masjid", "rumah_bendahara"]);
 const PLAYER_R = 0.4;
@@ -473,6 +476,10 @@ export class Game {
   private crowd: Crowd | null = null;
   private crowdView: CrowdView | null = null;
   private scareT = 0;
+  /** the open map's animals (fauna.ts) */
+  private fauna: Fauna | null = null;
+  private faunaView: FaunaView | null = null;
+  private squawkT = 0;
   /** town cells (LANE.cell squares) whose lanes have been laid */
   private laneCells = new Set<number>();
   /** the open map's walking grid round the player (ground only), where it was built and when */
@@ -2213,6 +2220,7 @@ void main() {
     this.stepKapitan();
     for (const g of this.guards) this.updateGuard(g, dt, stance);
     this.stepCrowd(dt);
+    this.stepFauna(dt);
     this.stepRest(dt);
 
     // ---- fighting
@@ -2386,6 +2394,9 @@ void main() {
     this.resetSky();
     this.crowdView?.dispose();
     this.crowdView = null;
+    this.faunaView?.dispose();
+    this.faunaView = null;
+    this.fauna = null;
     this.crowd = null;
     this.worldPeople = false;
     this.laneCells.clear();
@@ -2486,6 +2497,17 @@ void main() {
         g.yaw = yawTo(g, d.waypoints[1 % d.waypoints.length]);
         this.guards.push(g);
       }
+    this.fauna = new Fauna(
+      {
+        places: (x, z, r, names) => w.placesNear(x, z, r, names),
+        clear: (x, z, r) => w.clear(x, z, r),
+        dry: (x, z) => w.waterLevel(x, z) === null,
+        ground: terrainAt,
+      },
+      seeded(this.def.seed + 7),
+    );
+    this.faunaView = new FaunaView();
+    this.scene.add(this.faunaView.root);
     this.crowd = new Crowd(rs, seeded(this.def.seed));
     this.crowdView = new CrowdView(this.rigs.pendekar ?? null);
     this.scene.add(this.crowdView.root);
@@ -2519,6 +2541,25 @@ void main() {
     if (this.scareT <= 0) {
       this.scareT = 0.5;
       if (this.guards.some((g) => !g.dead && g.brain.state === "alert" && dist2D(g, p) < 30)) c.scare(p, 14);
+    }
+  }
+
+  /** The animals: hens scattered by a running player squawk, and the guards near them come to look. */
+  private stepFauna(dt: number) {
+    if (!this.fauna) return;
+    const p = this.p;
+    this.squawkT = Math.max(0, this.squawkT - dt);
+    for (const at of this.fauna.update(dt, p, p.running && p.moving)) {
+      let heard = false;
+      for (const g of this.guards)
+        if (!g.dead && dist2D(g, at) < FAUNA.squawkRange) {
+          this.hear(g, p);
+          heard = true;
+        }
+      if (heard && this.squawkT <= 0) {
+        this.squawkT = 20;
+        this.toast(hudMsg("play.toast.squawk"));
+      }
     }
   }
 
@@ -3882,6 +3923,11 @@ void main() {
     const bob = p.moving && p.grounded ? Math.sin(this.time * (p.running ? 13 : 8)) * 0.04 : 0;
     this.animateRigs(dt);
     if (this.crowd && this.crowdView) this.crowdView.sync(this.crowd.people, dt, p);
+    const w = this.world;
+    if (w && this.fauna && this.faunaView) {
+      const cam = this.camera.position;
+      this.faunaView.sync(this.fauna.animals, this.time, cam, this.skyLook?.dark ?? 0, terrainAt, () => w.placesNear(cam.x, cam.z, 70, MANGROVE));
+    }
     // the built-in figure squashes and bobs; a model has crouch and walk clips instead
     const rigged = !!this.playerRig;
     this.player.group.scale.y = crouch && !rigged ? 0.72 : 1;

@@ -283,6 +283,7 @@ const D: Record<string, readonly [string, string]> = {
   "play.toast.rainEnd": ["Hujan sudah reda.", "The rain has stopped."],
   "play.prompt.resting": ["Berehat · {time} · Z bangun", "Resting · {time} · Z to get up"],
   "play.prompt.sleep": ["Z  Tidur hingga fajar atau senja", "Z  Sleep until dawn or dusk"],
+  "play.toast.squawk": ["Ayam bertempiaran dan berkokok! Pengawal berdekatan terdengar.", "The hens scatter, squawking! Nearby guards heard it."],
   "play.toast.folkScream": ["Orang kampung menjerit! Pengawal datang ke sini.", "The townsfolk scream! The guards are coming."],
   "play.toast.worldReady": ["Peta Melaka sudah dimuatkan sepenuhnya.", "The Melaka map has finished loading."],
   "play.toast.worldFailed": ["Peta Melaka gagal dimuatkan. Jalankan npm run world:data dahulu.", "The Melaka map failed to load. Run npm run world:data first."],

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { variants } from "./tx";
+import { RIDERS, Riders, type Rider } from "./riders";
 import { buildLevel, cullFoliage, disposeLevel, instanced, type Level } from "./level";
 import { HARBOUR, LEVELS, missionText, type GuardDef, type LevelDef, type Placed } from "./levels";
 import { exitAt, exitsOf, gateLabel, type ExitDef } from "./worldgraph";
@@ -502,6 +503,28 @@ function makePendekar() {
   return { group: g, body, figure: [...g.children] };
 }
 
+/** a rider on the road: a horse and a seated figure, dressed by `look` (a merchant's, a messenger's, a chief's man's) */
+const RIDER_BAJU = [0x2d3f7a, 0x7a2a2a, 0x3f5a32, 0x8a6a2a, 0xe8e0d0, 0x5a2d5a];
+const RIDER_TENGKOLOK = [0x9a2b22, 0xd9a93a, 0x2a2a2a, 0xe8e0d0];
+function makeRiderView(look: number): { group: THREE.Group; rig: HorseRig } {
+  const group = new THREE.Group();
+  const rig = buildHorse();
+  group.add(rig.object);
+  const man = new THREE.Group();
+  const baju = std(RIDER_BAJU[look % RIDER_BAJU.length]);
+  add(man, shadowMesh(new THREE.CylinderGeometry(0.24, 0.3, 0.7, 8), baju), 0, 0.42);
+  add(man, shadowMesh(new THREE.SphereGeometry(0.17, 10, 8), std(0xc89a72)), 0, 0.95);
+  add(man, shadowMesh(new THREE.CylinderGeometry(0.19, 0.17, 0.12, 8), std(RIDER_TENGKOLOK[(look >> 3) % RIDER_TENGKOLOK.length])), 0, 1.1);
+  // legs astride
+  for (const sx of [-1, 1]) {
+    const leg = add(man, shadowMesh(new THREE.CylinderGeometry(0.07, 0.06, 0.7, 6), std(0x2a2620)), sx * 0.3, -0.05, 0.08);
+    leg.rotation.z = sx * 0.35;
+  }
+  man.position.y = HORSE.saddleY + 0.75;
+  group.add(man);
+  return { group, rig };
+}
+
 /** The blades carried on the body: the tombak slung across the back, the parang at the hip, the sumpit on the back.
  * Kept on the player's group (not a bone), so they ride with any rig. The figure faces +z. */
 function makeArmsView() {
@@ -587,6 +610,9 @@ export class Game {
   /** the open map's townsfolk and patrols are out (they wait for the terrain, to know where the water is) */
   private worldPeople = false;
   private crowd: Crowd | null = null;
+  /** riders on the main roads (riders.ts), and their horses and figures */
+  private riders: Riders | null = null;
+  private riderViews = new Map<number, { group: THREE.Group; rig: HorseRig }>();
   private crowdView: CrowdView | null = null;
   private scareT = 0;
   /** the families in the kampung houses round the player and their doors (homes.ts) */
@@ -2898,6 +2924,9 @@ void main() {
     this.faunaView = null;
     this.fauna = null;
     this.crowd = null;
+    this.riders = null;
+    for (const v of this.riderViews.values()) v.group.removeFromParent();
+    this.riderViews.clear();
     this.worldPeople = false;
     this.laneCells.clear();
     this.horsesLaid = false;
@@ -3006,6 +3035,8 @@ void main() {
     this.worldPeople = true;
     const dry = (x: number, z: number) => w.waterLevel(x, z) === null;
     const rs = roads(dry);
+    // riders keep to the main roads (the crowd's list gains the lanes between the houses later)
+    if (this.def.world === "melaka") this.riders = new Riders(rs.slice(), seeded(this.def.seed + 3));
     if (this.def.world === "melaka")
       for (const d of melakaGuards(rs, dry)) {
         const g = this.makeGuard(d.waypoints, false, this.guards.length);
@@ -3074,6 +3105,79 @@ void main() {
       this.scareT = 0.5;
       if (this.guards.some((g) => !g.dead && g.brain.state === "alert" && dist2D(g, p) < 30)) c.scare(p, 14);
     }
+    this.stepRiders(dt);
+  }
+
+  /** The riders on the roads: kept round the player, giving way to whoever is on the road ahead. */
+  private stepRiders(dt: number) {
+    const rd = this.riders;
+    if (!rd) return;
+    const p = this.p;
+    const night = dayPart(dayFraction(this.dayT)) === "night";
+    const block: Vec2[] = this.mounted ? [] : [p];
+    if (this.horse) block.push(this.horse);
+    for (const q of this.crowd?.live ?? []) if (Math.abs(q.x - p.x) < 200 && Math.abs(q.z - p.z) < 200) block.push(q);
+    for (const g of this.guards) if (!g.dead && dist2D(g, p) < 200) block.push(g);
+    rd.update(dt, p, night ? RIDERS.night : RIDERS.max, block);
+    const live = new Set(rd.list.map((r) => r.id));
+    for (const [id, v] of this.riderViews)
+      if (!live.has(id)) {
+        v.group.removeFromParent();
+        this.riderViews.delete(id);
+      }
+    for (const r of rd.list) {
+      let v = this.riderViews.get(r.id);
+      if (!v) {
+        v = makeRiderView(r.look);
+        this.level.root.add(v.group);
+        this.riderViews.set(r.id, v);
+      }
+      v.group.position.set(r.x, terrainAt(r.x, r.z), r.z);
+      v.group.rotation.y = r.yaw;
+      v.rig.update(dt, r.speed, HORSE.walk, HORSE.gallop);
+    }
+  }
+
+  /** a rider slow enough, near enough, to pull down from the saddle */
+  private nearRider(): Rider | null {
+    const p = this.p;
+    if (!this.riders || this.mounted || this.carrying || !p.grounded || this.swim) return null;
+    let best: Rider | null = null;
+    for (const r of this.riders.list) if (r.speed < RIDERS.slow && dist2D(r, p) < RIDERS.reach && (!best || dist2D(r, p) < dist2D(best, p))) best = r;
+    return best;
+  }
+
+  /**
+   * E by a stopped rider: pull them down and take the horse. They run off shouting: the folk near scatter and the
+   * guards within earshot come; one close by sees it for what it is.
+   */
+  private pullRider(r: Rider) {
+    const rd = this.riders;
+    if (!rd) return;
+    rd.remove(r);
+    const v = this.riderViews.get(r.id);
+    v?.group.removeFromParent();
+    this.riderViews.delete(r.id);
+    const group = new THREE.Group();
+    this.level.root.add(group);
+    const y = terrainAt(r.x, r.z);
+    const h: Horse = { group, x: r.x, y, z: r.z, yaw: r.yaw, speed: 0, home: { x: r.x, z: r.z, yaw: r.yaw }, rig: null, kind: "kuda", spec: HORSE };
+    this.dressHorse(h);
+    this.horses.push(h);
+    this.mountHorse(h);
+    const p = this.p;
+    this.crowd?.scare(p, RIDERS.scare);
+    for (const g of this.guards) {
+      if (g.dead || g.stun > 0) continue;
+      const d = dist2D(g, p);
+      if (d < 12 && g.brain.state !== "alert") {
+        g.brain = forceAlert();
+        g.meter = 1;
+        this.run.alerts++;
+        g.lastKnown = { x: p.x, z: p.z };
+      } else if (d < RIDERS.hear) this.hear(g, p);
+    }
+    this.toast(hudMsg("play.toast.horseTaken"));
   }
 
   /** The houses round the player: their doors, the families in them, and a palang being forced. */
@@ -4040,6 +4144,11 @@ void main() {
         this.hudTimer = 0;
         return;
       }
+      const rider = this.nearRider();
+      if (rider) {
+        this.pullRider(rider);
+        return;
+      }
       const b = this.nearBoat();
       const h = b ? null : this.nearHorse();
       if (b) this.board(b);
@@ -4798,6 +4907,7 @@ void main() {
     else if (barredDoor) prompt = hudMsg("play.prompt.barred");
     else if (ownIn) prompt = hudMsg("play.prompt.peti");
     else if (lootIn) prompt = hudMsg("play.prompt.rummage");
+    else if (this.nearRider()) prompt = hudMsg("play.prompt.pullRider");
     else if (this.nearBoat()) prompt = hudMsg("play.prompt.board");
     else if (this.nearHorse()) prompt = hudMsg("play.prompt.mount");
     else if (this.nearestBody()) prompt = hudMsg("play.prompt.carryBody");
@@ -4823,6 +4933,7 @@ void main() {
         if (this.horseSpot()) use.push("dismount");
       } else if (!this.carrying && !this.gateNow) {
         if ((this.nearCharm() && this.charm) || this.nearLoot()) use.push("take");
+        else if (this.nearRider()) use.push("pull");
         else if (this.nearBoat()) use.push("board");
         else if (this.nearHorse()) use.push("mount");
         else if (this.forcing || barredDoor) use.push("force");

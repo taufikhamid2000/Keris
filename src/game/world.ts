@@ -315,6 +315,20 @@ export class World {
     return w !== null && w - this.ground(x, z) > SWIM_DEPTH;
   }
 
+  /** Where the placed `names` stand within r metres of game (x, z), nearest first (origins: x, ground y, z). */
+  placesNear(x: number, z: number, r: number, names: ReadonlySet<string>): { x: number; y: number; z: number }[] {
+    const out: { x: number; y: number; z: number; d: number }[] = [];
+    for (let bx = Math.floor((x - r) / BUCKET); bx <= Math.floor((x + r) / BUCKET); bx++)
+      for (let bz = Math.floor((z - r) / BUCKET); bz <= Math.floor((z + r) / BUCKET); bz++)
+        for (const i of this.buckets.get(bx * 100000 + bz) ?? []) {
+          const q = this.placed[i];
+          if (!names.has(q.p.asset)) continue;
+          const d = Math.hypot(q.x - x, q.z - z);
+          if (d < r) out.push({ x: q.x, y: q.y, z: q.z, d });
+        }
+    return out.sort((a, b) => a.d - b.d);
+  }
+
   /**
    * Nothing solid within r metres of game (x, z), going by each placed asset's reach from its origin (a circle round
    * the whole thing, so it errs on the clear side). Only as good as what has loaded.

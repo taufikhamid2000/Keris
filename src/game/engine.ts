@@ -11,6 +11,8 @@ import { World } from "./world";
 import { Crowd, CrowdView, LANE, lanesIn, seeded } from "./folk";
 import { roads } from "./roads";
 import { melakaGuards } from "./melaka";
+import { Weather, clock, dayFraction, skyAt, type SkyLook } from "./daycycle";
+import { RainView } from "./rain";
 import {
   BODY,
   bodyReaction,
@@ -200,6 +202,10 @@ const NAV_MOVE = 20;
 const FOLK_MANY = 26;
 const FOLK_FEW = 6;
 const FOLK_TOWN = { x: -270, z: -140, r: 1800, fade: 1700 };
+/** the open map's lamps at night: this many point lights, moved to the houses nearest the player */
+const WORLD_LAMPS = { high: 8, low: 3, reach: 70, glow: 9, range: 14 };
+/** a house with a lamp lit in it: near one at night the guards see as well as by day */
+const LIT = new Set(["rumah_bujang", "rumah_serambi", "teratak", "rumah_nelayan", "rumah_ulama", "kedai_cina", "kedai_kecil", "kedai_deret", "gerai", "surau_serambi", "surau_kecil", "surau_sungai", "masjid", "rumah_bendahara"]);
 const PLAYER_R = 0.4;
 const FOG_DUSK = 0xc98259;
 const FOG_EAGLE = 0x4a5878;
@@ -523,6 +529,18 @@ export class Game {
   private moveDir = { x: 0, z: 1 };
   private playerKick: Anim | null = null;
   private lampTimer = 0;
+  /** the open map's hour and weather (daycycle.ts): seconds since it was laid, the showers, and this frame's look */
+  private dayT = 0;
+  private weather = new Weather();
+  private skyLook: SkyLook | null = null;
+  private rain: RainView | null = null;
+  private worldLamps: THREE.PointLight[] = [];
+  /** the guards' sight and hearing this frame, as shares of a clear day's (dark and rain cut them) */
+  private sightMul = 1;
+  private hearMul = 1;
+  private nightSaid: boolean | null = null;
+  private rainSaid = false;
+  private sunDisc!: THREE.Mesh;
   private boats: Boat[] = [];
   /** the sampan the player sits in, or null on foot */
   private boat: Boat | null = null;
@@ -642,9 +660,36 @@ export class Game {
         side: THREE.BackSide,
         depthWrite: false,
         fog: false,
+        // colours are written as they are (sRGB): the dome is neither lit nor tone-mapped
+        uniforms: {
+          uHor: { value: new THREE.Vector3(0.98, 0.56, 0.32) },
+          uMid: { value: new THREE.Vector3(0.62, 0.32, 0.4) },
+          uTop: { value: new THREE.Vector3(0.12, 0.12, 0.3) },
+          uSunDir: { value: new THREE.Vector3(0, -1, 0) },
+          uSun: { value: new THREE.Vector3(0, 0, 0) },
+          uMoonDir: { value: new THREE.Vector3(0, -1, 0) },
+          uNight: { value: 0 },
+          uCloud: { value: 0 },
+        },
         vertexShader: "varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
-        fragmentShader:
-          "varying vec3 vP; void main(){ float h = normalize(vP).y; vec3 hor = vec3(0.98,0.56,0.32); vec3 mid = vec3(0.62,0.32,0.4); vec3 top = vec3(0.12,0.12,0.3); vec3 c = mix(hor, mid, smoothstep(0.0,0.22,h)); c = mix(c, top, smoothstep(0.18,0.75,h)); gl_FragColor = vec4(c,1.0); }",
+        fragmentShader: `
+uniform vec3 uHor; uniform vec3 uMid; uniform vec3 uTop; uniform vec3 uSunDir; uniform vec3 uSun; uniform vec3 uMoonDir;
+uniform float uNight; uniform float uCloud;
+varying vec3 vP;
+float h31(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+void main() {
+  vec3 d = normalize(vP);
+  float h = d.y;
+  vec3 c = mix(uHor, uMid, smoothstep(0.0, 0.22, h));
+  c = mix(c, uTop, smoothstep(0.18, 0.75, h));
+  float s = max(dot(d, uSunDir), 0.0);
+  c += uSun * (pow(s, 900.0) * 5.0 + pow(s, 10.0) * 0.3) * (1.0 - 0.85 * uCloud) * smoothstep(-0.1, 0.02, uSunDir.y);
+  float m = max(dot(d, uMoonDir), 0.0);
+  c += vec3(0.85, 0.9, 1.0) * (smoothstep(0.99955, 0.9997, m) * 0.9 + pow(m, 40.0) * 0.08) * uNight * (1.0 - 0.8 * uCloud);
+  float st = step(0.9972, h31(floor(d * 260.0))) * smoothstep(0.03, 0.3, h);
+  c += vec3(st) * uNight * (1.0 - uCloud) * 0.85;
+  gl_FragColor = vec4(c, 1.0);
+}`,
       }),
     );
     this.scene.add(this.sky);
@@ -672,6 +717,7 @@ export class Game {
     const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(9, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd9a0, fog: false }));
     sunDisc.position.set(-180, 26, 140);
     this.scene.add(sunDisc);
+    this.sunDisc = sunDisc;
 
     this.level = buildLevel(this.levelDef, { lampLights: Q.lampLights });
     this.attachWorld();
@@ -2154,7 +2200,7 @@ export class Game {
 
     // ---- noise
     const stance = { crouched, running: p.running };
-    const nr = this.hidden ? 0 : noiseRadius(stance, p.moving && p.grounded) * this.mods.noise * (this.mudUnderfoot ? TIDE.mudNoise : 1);
+    const nr = this.hidden ? 0 : noiseRadius(stance, p.moving && p.grounded) * this.mods.noise * (this.mudUnderfoot ? TIDE.mudNoise : 1) * this.hearMul;
     if (nr > 0) for (const g of this.guards) if (!g.dead && dist2D(g, p) < nr * (Math.abs(g.y - p.y) > 2 ? 0.5 : 1)) this.hear(g, p);
 
     // ---- guards
@@ -2298,6 +2344,21 @@ export class Game {
     });
     this.world = w;
     TERRAIN = w;
+    this.dayT = 0;
+    this.weather = new Weather(this.def.seed);
+    this.nightSaid = null;
+    this.rainSaid = false;
+    this.rain = new RainView();
+    this.scene.add(this.rain.mesh);
+    // the lamp pool is made once and kept (adding lights later would recompile every material)
+    if (!this.worldLamps.length)
+      for (let i = 0; i < (this.quality === "low" ? WORLD_LAMPS.low : WORLD_LAMPS.high); i++) {
+        const l = new THREE.PointLight(0xffa04a, 0, WORLD_LAMPS.range, 1.5);
+        l.position.set(0, -50, 0);
+        this.scene.add(l);
+        this.worldLamps.push(l);
+      }
+    this.sunDisc.visible = false;
     this.worldAt = null;
     this.worldPlaced = false;
     this.level.root.add(w.root);
@@ -2309,6 +2370,13 @@ export class Game {
     });
   }
   private detachWorld() {
+    this.rain?.dispose();
+    this.rain = null;
+    this.skyLook = null;
+    this.sightMul = this.hearMul = 1;
+    for (const l of this.worldLamps) l.intensity = 0;
+    this.sunDisc.visible = true;
+    this.resetSky();
     this.crowdView?.dispose();
     this.crowdView = null;
     this.crowd = null;
@@ -2651,7 +2719,8 @@ export class Game {
     const eye = { x: g.x, y: g.y + 1.7, z: g.z };
     const chest = { x: p.x, y: p.y + (stance.crouched ? 0.6 : 1.1), z: p.z };
     // wayang: a shadow on the screen is seen from further and sooner (VIS itself when there is none)
-    const vis = shadowVision(VIS, this.shade);
+    const vis0 = shadowVision(VIS, this.shade);
+    const vis = this.sightMul < 1 ? { ...vis0, range: vis0.range * this.sightMul } : vis0;
     const seen = canSee(eye, g.yaw, chest, vis, L.occluders, this.hidden);
     g.seesPlayer = seen;
     if (seen) {
@@ -3634,6 +3703,61 @@ export class Game {
     }
   }
 
+  /**
+   * The open map's clock and weather: advance them, work out the look (daycycle.ts), paint the sky dome with it,
+   * move the rain, set the guards' sight and hearing, and say when night falls, day breaks or a shower comes.
+   */
+  private stepSky(dt: number) {
+    if (!this.world) return;
+    this.dayT += dt;
+    this.weather.step(dt);
+    const wx = this.weather;
+    const f = dayFraction(this.dayT);
+    const L = skyAt(f, wx.cloud, wx.rain);
+    this.skyLook = L;
+    const u = (this.sky.material as THREE.ShaderMaterial).uniforms;
+    const srgb = (c: THREE.Color, v: THREE.Vector3) => {
+      const o = c.clone().convertLinearToSRGB();
+      v.set(o.r, o.g, o.b);
+    };
+    srgb(L.hor, u.uHor.value);
+    srgb(L.mid, u.uMid.value);
+    srgb(L.top, u.uTop.value);
+    srgb(L.sun, u.uSun.value);
+    u.uSunDir.value.copy(L.sunDir);
+    u.uMoonDir.value.copy(L.dir.y > 0 && L.sunDir.y < 0.06 ? L.dir : new THREE.Vector3(0, -1, 0));
+    u.uNight.value = L.stars;
+    u.uCloud.value = wx.cloud;
+    this.rain?.update(this.time, this.camera.position, wx.rain, L.fog);
+    // near a lit house at night the guards see as well as by day
+    const p = this.p;
+    const lit = this.worldLamps.some((l) => l.intensity > 1 && Math.hypot(l.position.x - p.x, l.position.z - p.z) < 7);
+    this.sightMul = lit ? Math.max(L.sight, 0.95 - 0.25 * wx.rain) : L.sight;
+    this.hearMul = L.hearing;
+    if (this.phase !== "playing") return;
+    const night = L.dark > 0.5;
+    if (this.nightSaid !== null && night !== this.nightSaid) this.toast(hudMsg(night ? "play.toast.nightfall" : "play.toast.daybreak", { time: clock(f) }));
+    this.nightSaid = night;
+    const wet = wx.rain > 0.3;
+    if (wet !== this.rainSaid) this.toast(hudMsg(wet ? "play.toast.rain" : "play.toast.rainEnd"));
+    this.rainSaid = wet;
+  }
+
+  /** the district maps' fixed dusk sky */
+  private resetSky() {
+    const u = (this.sky.material as THREE.ShaderMaterial).uniforms;
+    u.uHor.value.set(0.98, 0.56, 0.32);
+    u.uMid.value.set(0.62, 0.32, 0.4);
+    u.uTop.value.set(0.12, 0.12, 0.3);
+    u.uSun.value.set(0, 0, 0);
+    u.uNight.value = 0;
+    u.uCloud.value = 0;
+    this.hemi.color.setHex(0xffd2a6);
+    this.hemi.groundColor.setHex(0x6a5878);
+    this.ambient.color.setHex(0x9a86a8);
+    this.sun.color.setHex(0xffa860);
+  }
+
   /** Centre the sun's shadow box on what the camera sees, and move the lamp lights to the lanterns nearest it. */
   private followLights(dt: number) {
     const inPlay = this.phase !== "title" && this.phase !== "intro";
@@ -3641,11 +3765,28 @@ export class Game {
     // snapped to whole metres so the shadow map does not shimmer as the player walks
     const fx = Math.round(c.x);
     const fz = Math.round(c.z);
-    this.sun.position.set(fx - 40, 24, fz + 30);
-    this.sun.target.position.set(fx, 0, fz);
+    const look = this.skyLook;
+    if (look) {
+      const fy = Math.round(terrainAt(fx, fz));
+      this.sun.target.position.set(fx, fy, fz);
+      this.sun.position.set(fx + look.dir.x * 60, fy + look.dir.y * 60, fz + look.dir.z * 60);
+    } else {
+      this.sun.position.set(fx - 40, 24, fz + 30);
+      this.sun.target.position.set(fx, 0, fz);
+    }
     this.lampTimer -= dt;
     if (this.lampTimer > 0) return;
     this.lampTimer = 0.5;
+    if (look && this.world) {
+      // lamps lit in the houses nearest the player as night comes on
+      const near = this.world.placesNear(c.x, c.z, WORLD_LAMPS.reach, LIT);
+      const on = clamp((look.dark - 0.25) / 0.4, 0, 1);
+      this.worldLamps.forEach((l, i) => {
+        const h = near[i];
+        l.intensity = h ? on * WORLD_LAMPS.glow : 0;
+        if (h) l.position.set(h.x, h.y + 2.4, h.z);
+      });
+    }
     const lights = this.level.lampLights;
     const near = [...this.level.lamps].sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z));
     lights.forEach((l, i) => near[i] && l.position.set(near[i].x, 3.0, near[i].z));
@@ -3653,6 +3794,7 @@ export class Game {
 
   private render(dt: number) {
     const p = this.p;
+    this.stepSky(dt);
     this.followLights(dt);
     applyTide(this.level.tide, this.tide.k);
     this.syncMeshes();
@@ -3765,19 +3907,33 @@ export class Game {
 
     // Mata Helang look: darker, bluish world so guards and cones stand out
     const e = this.eagle;
-    this.renderer.toneMappingExposure = e ? 0.85 : 1.2;
-    this.hemi.intensity = e ? LIGHT.eagleHemi : LIGHT.hemi;
-    this.ambient.intensity = e ? LIGHT.eagleAmbient : LIGHT.ambient;
-    this.sun.intensity = e ? LIGHT.eagleSun : LIGHT.sun;
+    const L = this.skyLook;
     const fog = this.scene.fog as THREE.Fog;
-    fog.color.setHex(e ? FOG_EAGLE : FOG_DUSK);
+    if (L && !e) {
+      // the open map's hour and weather
+      this.renderer.toneMappingExposure = L.exposure;
+      this.hemi.color.copy(L.hemiSky);
+      this.hemi.groundColor.copy(L.hemiGround);
+      this.hemi.intensity = L.hemiI;
+      this.ambient.color.copy(L.amb);
+      this.ambient.intensity = L.ambI;
+      this.sun.color.copy(L.sun);
+      this.sun.intensity = L.sunI;
+      fog.color.copy(L.fog);
+    } else {
+      this.renderer.toneMappingExposure = e ? 0.85 : 1.2;
+      this.hemi.intensity = e ? LIGHT.eagleHemi : LIGHT.hemi;
+      this.ambient.intensity = e ? LIGHT.eagleAmbient : LIGHT.ambient;
+      this.sun.intensity = e ? LIGHT.eagleSun : LIGHT.sun;
+      fog.color.setHex(e ? FOG_EAGLE : FOG_DUSK);
+    }
     // mountain mist: thickens north of the level's mistZ, and more so up the ledges
     const Q = QUALITY[this.quality];
     const mz = this.def.mistZ;
     const mist = mz === undefined ? 0 : clamp((this.p.z - mz) / MIST.ramp, 0, 1) * (0.7 + 0.3 * clamp(this.p.y / 12, 0, 1));
     const reach = this.world ? WORLD_FOG : 1;
-    fog.near = Q.fogNear * reach * (1 - MIST.near * mist);
-    fog.far = Q.fogFar * reach * (1 - MIST.far * mist);
+    fog.near = Q.fogNear * reach * (1 - MIST.near * mist) * (L?.fogMul ?? 1);
+    fog.far = Q.fogFar * reach * (1 - MIST.far * mist) * (L?.fogMul ?? 1);
     if (!e && mist > 0) fog.color.lerp(FOG_MIST, mist * 0.75);
     // gloom (a cave, a night level): dim the sun and sky fill, shorten the fog and darken it
     const gloom = this.def.gloom ?? 0;

@@ -3,7 +3,7 @@
 import type { ChatHud, Game } from "@/game/engine";
 import type { Lang } from "@/game/i18n";
 import { trMsg } from "@/game/hudMsg";
-import { ITEMS, ITEM_IDS, type ItemId } from "@/game/trade";
+import { BAG_CAP, ITEMS, ITEM_IDS, type ItemId } from "@/game/trade";
 import { WEAPON_IDS, type ArmId, type WeaponId } from "@/game/weapons";
 import { useT } from "./useT";
 
@@ -78,8 +78,10 @@ export function ChatPanel({ view, game, lang }: { view: ChatHud; game: Game | nu
 
       {p?.kind === "store" && (
         <div className="chat-trade">
-          <h4>{t("chat.store.title")}</h4>
+          <h4>{t(`chat.store.title.${p.store}`)}</h4>
+          <p className="dim small">{t("chat.store.load", { bag: p.bagLoad, bagCap: BAG_CAP, held: p.heldLoad, cap: p.heldCap })}</p>
           <ul className="chat-rows">
+            {p.store === "peti" && (
             <li>
               <span>{t("item.pitis")}</span>
               <b>
@@ -94,17 +96,18 @@ export function ChatPanel({ view, game, lang }: { view: ChatHud; game: Game | nu
                 </button>
               </span>
             </li>
-            {ITEM_IDS.filter((id) => ITEMS[id].kind !== "tool" && ((p.bag[id] ?? 0) > 0 || (p.peti[id] ?? 0) > 0)).map((id: ItemId) => (
+            )}
+            {ITEM_IDS.filter((id) => ITEMS[id].kind !== "tool" && ((p.bag[id] ?? 0) > 0 || (p.held[id] ?? 0) > 0)).map((id: ItemId) => (
               <li key={id}>
                 <span>{t(`item.${id}`)}</span>
                 <b>
-                  {p.bag[id] ?? 0} · {p.peti[id] ?? 0}
+                  {p.bag[id] ?? 0} · {p.held[id] ?? 0}
                 </b>
                 <span className="chat-pair">
-                  <button className="btn sm" disabled={!(p.bag[id] ?? 0)} onClick={() => game?.stashItem(id, true)}>
+                  <button className="btn sm" disabled={!(p.bag[id] ?? 0) || p.heldLoad >= p.heldCap} onClick={() => game?.stashItem(id, true)}>
                     {t("chat.store.put")}
                   </button>
-                  <button className="btn sm" disabled={!(p.peti[id] ?? 0)} onClick={() => game?.stashItem(id, false)}>
+                  <button className="btn sm" disabled={!(p.held[id] ?? 0) || p.bagLoad >= BAG_CAP} onClick={() => game?.stashItem(id, false)}>
                     {t("chat.store.take")}
                   </button>
                 </span>
@@ -112,7 +115,7 @@ export function ChatPanel({ view, game, lang }: { view: ChatHud; game: Game | nu
             ))}
           </ul>
           <p className="dim small">
-            {t("chat.store.bag")} · {t("chat.store.peti")}
+            {t("chat.store.bag")} · {t(`chat.store.in.${p.store}`)}
           </p>
           <button className="btn ghost" onClick={() => game?.chatBack()}>
             {t("chat.store.close")} <kbd>X</kbd>

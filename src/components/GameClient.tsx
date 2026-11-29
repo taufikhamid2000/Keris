@@ -134,6 +134,7 @@ const CONTROLS: [string, string][] = [
   ["T", "hud.ctl.talk"],
   ["H", "hud.ctl.callHorse"],
   ["B", "hud.ctl.weapon"],
+  ["T", "hud.ctl.pack"],
   ["E", "hud.ctl.house"],
   ["hud.ctl.k.horse", "hud.ctl.horse"],
   ["hud.ctl.k.sampan", "hud.ctl.sampan"],

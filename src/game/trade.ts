@@ -62,6 +62,13 @@ export const GREET_OFF = 0.1;
 /** most of one thing in the bag, and in the peti */
 export const BAG_MAX = 20;
 export const PETI_MAX = 99;
+/** the most a body carries on foot, all goods and food together (tools ride the belt) */
+export const BAG_CAP = 24;
+/** a store away from the bag: the peti at home, the saddlebags (on whatever is ridden), the sampan's hold */
+export type Store = "peti" | "pelana" | "petak";
+export const STORES: readonly Store[] = ["peti", "pelana", "petak"];
+/** how much each holds, all things together */
+export const STORE_CAP: Record<Store, number> = { peti: 999, pelana: 30, petak: 60 };
 export const PITIS_MAX = 99999;
 
 export interface Wallet {
@@ -72,11 +79,14 @@ export interface Wallet {
   bag: Partial<Record<ItemId, number>>;
   /** the peti at home, and the coins kept in it */
   peti: Partial<Record<ItemId, number>>;
+  /** the saddlebags (on the horse or the elephant ridden) and the sampan's hold */
+  pelana: Partial<Record<ItemId, number>>;
+  petak: Partial<Record<ItemId, number>>;
   petiPitis: number;
 }
 
 export function defaultWallet(): Wallet {
-  return { pitis: 10, arms: [], wield: "keris", bag: {}, peti: {}, petiPitis: 0 };
+  return { pitis: 10, arms: [], wield: "keris", bag: {}, peti: {}, pelana: {}, petak: {}, petiPitis: 0 };
 }
 
 const isItem = (k: string): k is ItemId => (ITEM_IDS as readonly string[]).includes(k);
@@ -97,10 +107,14 @@ export function cleanWallet(v: unknown): Wallet {
   const o = v as Record<string, unknown>;
   const arms = Array.isArray(o.arms) ? [...new Set(o.arms.filter((a): a is ArmId => isArm(a) && a !== "keris"))] : [];
   const wield = isWeapon(o.wield) && (o.wield === "keris" || arms.includes(o.wield)) ? o.wield : "keris";
-  return { pitis: count(o.pitis, PITIS_MAX), arms, wield, bag: cleanItems(o.bag, BAG_MAX), peti: cleanItems(o.peti, PETI_MAX), petiPitis: count(o.petiPitis, PITIS_MAX) };
+  return { pitis: count(o.pitis, PITIS_MAX), arms, wield, bag: cleanItems(o.bag, BAG_MAX), peti: cleanItems(o.peti, PETI_MAX), pelana: cleanItems(o.pelana, PETI_MAX), petak: cleanItems(o.petak, PETI_MAX), petiPitis: count(o.petiPitis, PITIS_MAX) };
 }
 
 export const have = (w: Wallet, id: ItemId) => w.bag[id] ?? 0;
+/** everything in a bag or store, counted together */
+export const load = (m: Partial<Record<ItemId, number>>) => Object.values(m).reduce<number>((a, n) => a + (n ?? 0), 0);
+/** room left in the bag */
+export const bagRoom = (w: Wallet) => Math.max(0, BAG_CAP - load(w.bag));
 
 function add(m: Partial<Record<ItemId, number>>, id: ItemId, n: number, max: number) {
   const c = Math.max(0, Math.min(max, (m[id] ?? 0) + n));
@@ -136,7 +150,7 @@ export function buy(w: Wallet, shop: string, id: ItemId, greeted = false, room =
     if (room <= 0) return { ok: false, why: "full" };
     return { ok: true, w: { ...w, pitis: w.pitis - price } };
   }
-  if (have(w, id) >= BAG_MAX) return { ok: false, why: "full" };
+  if (have(w, id) >= BAG_MAX || bagRoom(w) <= 0) return { ok: false, why: "full" };
   return { ok: true, w: { ...w, pitis: w.pitis - price, bag: add(w.bag, id, 1, BAG_MAX) } };
 }
 
@@ -155,14 +169,20 @@ export function eat(w: Wallet, id: ItemId): { heal: number; w: Wallet } | null {
   return { heal: d.heal ?? 0, w: { ...w, bag: add(w.bag, id, -1, BAG_MAX) } };
 }
 
-/** Put one (or all the coins: id "pitis") into the peti at home, or take it back out. */
-export function stash(w: Wallet, id: ItemId | "pitis", into: boolean): Wallet {
+/** Put one (or all the coins: id "pitis", the peti only) into a store, or take it back out into the bag. */
+export function stash(w: Wallet, id: ItemId | "pitis", into: boolean, store: Store = "peti"): Wallet {
+  if (store !== "peti") {
+    if (id === "pitis") return w;
+    const st = w[store];
+    if (into ? (w.bag[id] ?? 0) <= 0 || load(st) >= STORE_CAP[store] || (st[id] ?? 0) >= PETI_MAX : (st[id] ?? 0) <= 0 || bagRoom(w) <= 0 || (w.bag[id] ?? 0) >= BAG_MAX) return w;
+    return { ...w, bag: add(w.bag, id, into ? -1 : 1, BAG_MAX), [store]: add(st, id, into ? 1 : -1, PETI_MAX) };
+  }
   if (id === "pitis") {
     return into ? { ...w, pitis: 0, petiPitis: Math.min(PITIS_MAX, w.petiPitis + w.pitis) } : { ...w, petiPitis: 0, pitis: Math.min(PITIS_MAX, w.pitis + w.petiPitis) };
   }
   const from = into ? w.bag : w.peti;
   const to = into ? w.peti : w.bag;
-  if ((from[id] ?? 0) <= 0 || (to[id] ?? 0) >= (into ? PETI_MAX : BAG_MAX)) return w;
+  if ((from[id] ?? 0) <= 0 || (to[id] ?? 0) >= (into ? PETI_MAX : BAG_MAX) || (!into && bagRoom(w) <= 0)) return w;
   const a = add(from, id, -1, into ? BAG_MAX : PETI_MAX);
   const b = add(to, id, 1, into ? PETI_MAX : BAG_MAX);
   return into ? { ...w, bag: a, peti: b } : { ...w, peti: a, bag: b };
@@ -199,7 +219,7 @@ export function lootOf(asset: string, r: () => number): { pitis: number; items: 
 /** a rummage's finds into the wallet (what the bag has no room for is left behind) */
 export function takeLoot(w: Wallet, l: { pitis: number; items: ItemId[] }): Wallet {
   let bag = w.bag;
-  for (const id of l.items) bag = add(bag, id, 1, BAG_MAX);
+  for (const id of l.items) if (load(bag) < BAG_CAP) bag = add(bag, id, 1, BAG_MAX);
   return { ...w, pitis: Math.min(PITIS_MAX, w.pitis + l.pitis), bag };
 }
 

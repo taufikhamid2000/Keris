@@ -16,6 +16,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Vec2 } from "./logic";
+import type { HorseRig } from "./horse";
 
 export type Kind = "ayam" | "kambing" | "kerbau" | "kera" | "kancil" | "gajah" | "gajah_raja";
 
@@ -759,4 +760,41 @@ void main() {
     this.pts.geometry.dispose();
     this.mat.dispose();
   }
+}
+
+/**
+ * A tame elephant to ride (the Sultan's, with the cloth and the howdah): the same figure as the fauna's, walking by
+ * the rider's speed. Faces +z, feet on y = 0, the howdah's floor about 3 m up.
+ */
+export function gajahRig(): HorseRig {
+  const m = elephant(true);
+  const material = mat();
+  const object = new THREE.Group();
+  const body = new THREE.Mesh(m.body, material);
+  const head = new THREE.Mesh(m.head, material);
+  head.position.copy(m.neck);
+  const legs = m.legs.map(([x, y, z]) => {
+    const l = new THREE.Mesh(m.leg, material);
+    l.position.set(x, y, z);
+    return l;
+  });
+  for (const o of [body, head, ...legs]) o.castShadow = true;
+  object.add(body, head, ...legs);
+  let step = 0;
+  let t = 0;
+  return {
+    object,
+    update(dt, speed, walk, gallop) {
+      t += dt;
+      const v = Math.abs(speed);
+      step += dt * v * 0.9;
+      const k = Math.min(1, v / Math.max(0.1, walk));
+      const swing = Math.sin(step * 1.6) * (v > walk + 0.5 ? 0.55 : 0.35) * k;
+      legs.forEach((l, i) => (l.rotation.x = (i % 2 === (i >> 1) % 2 ? 1 : -1) * swing));
+      // the head sways as it walks and swings slowly standing; a hurry throws it up
+      head.rotation.x = v > (walk + gallop) / 2 ? -0.2 : Math.sin(t * 0.6) * 0.06;
+      head.rotation.y = Math.sin(step * 0.8) * 0.08 * k;
+      body.position.y = Math.abs(Math.sin(step * 1.6)) * 0.05 * k;
+    },
+  };
 }

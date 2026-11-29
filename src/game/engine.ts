@@ -10,7 +10,7 @@ import { loadProp, loadRigs, MODELS_URL, Rig, type Anim, type RigTemplate, type 
 import { World } from "./world";
 import { Crowd, CrowdView, LANE, lanesIn, seeded } from "./folk";
 import { DoorView, HOMES, HOUSE_NAMES, Homes, dayPart, type LiveDoor } from "./homes";
-import { ITEMS, SHOPS, buy, buyPrice, cleanWallet, compass, defaultWallet, eat, lootOf, sell, sellPrice, stash, takeLoot, type ItemId, type Wallet } from "./trade";
+import { ITEMS, SHOPS, buy, buyPrice, cleanWallet, compass, defaultWallet, eat, lootOf, sell, sellPrice, stash, takeLoot, load, STORE_CAP, type ItemId, type Store, type Wallet } from "./trade";
 import type { Person } from "./folk";
 import { roads } from "./roads";
 import { PASAR, PASAR_R, pasarPlacements } from "./pasar";
@@ -18,7 +18,7 @@ import { BRIDGE, bridgeHeads, melakaGuards } from "./melaka";
 import { ROUTE, RouteGrid } from "./route";
 import { DAY, REST, Weather, clock, dayFraction, skyAt, wakeFrom, type SkyLook } from "./daycycle";
 import { RainView } from "./rain";
-import { FAUNA, Fauna, FaunaView, KINDS } from "./fauna";
+import { FAUNA, Fauna, FaunaView, KINDS, gajahRig } from "./fauna";
 import {
   BODY,
   bodyReaction,
@@ -102,7 +102,7 @@ export interface ChatHud {
   panel:
     | null
     | { kind: "trade"; shop: string; greeted: boolean; pitis: number; sells: { id: ItemId; price: number; ok: boolean }[]; buys: { id: ItemId; price: number; n: number }[] }
-    | { kind: "store"; pitis: number; petiPitis: number; bag: Partial<Record<ItemId, number>>; peti: Partial<Record<ItemId, number>> };
+    | { kind: "store"; store: Store; pitis: number; petiPitis: number; bag: Partial<Record<ItemId, number>>; held: Partial<Record<ItemId, number>>; bagLoad: number; heldLoad: number; heldCap: number };
 }
 
 export interface HudState {
@@ -318,6 +318,11 @@ const BOAT = { speed: 3.2, fast: 5, accel: 2.5, drag: 1.5, turn: 1.4, board: 2.6
 const JUNGLE_TREE_H = 11;
 /** horse handling: walk and gallop speeds (m/s), acceleration, braking, turn rate (rad/s), reach to mount, saddle height, body radius */
 const HORSE = { walk: 3.6, gallop: 9, accel: 5, drag: 6, turn: 2.6, mount: 2.4, saddleY: 0.7, r: 0.6, modelLength: 2.4 };
+type MountSpec = typeof HORSE;
+/** a tame elephant: slow, heavy to turn, the howdah high up; at a hurry it bowls guards over (TRAMPLE) */
+const GAJAH_RIDE: MountSpec = { walk: 2.0, gallop: 4.8, accel: 1.6, drag: 2.4, turn: 1.0, mount: 3.6, saddleY: 2.95, r: 1.5, modelLength: 4.2 };
+/** an elephant moving faster than speed knocks a guard within reach in front of it down for stun seconds */
+const TRAMPLE = { speed: 1.5, reach: 2.4, stun: 4, shove: 2.5 };
 /**
  * Calling your horse (H, d-pad down, Panggil kuda): further than `far` it is brought round out of sight to `lead` m
  * behind the player first; it gallops in and walks the last `slow` m, stopping `stop` m off. Guards within
@@ -335,6 +340,9 @@ interface Horse {
   speed: number;
   home: { x: number; z: number; yaw: number };
   rig: HorseRig | null;
+  /** a horse, or a tame elephant */
+  kind: "kuda" | "gajah";
+  spec: MountSpec;
 }
 
 interface Boat {
@@ -578,7 +586,7 @@ export class Game {
   /** money, the bag and the peti at home (from the save) */
   private wallet: Wallet = defaultWallet();
   /** the conversation (or the trade, or the peti) open now */
-  private chat: { who: Person | null; kind: "folk" | "shop" | "ulama" | "peti"; shop: string | null; house: number; opts: ChatOpt[]; sel: number; line: string[]; panel: "trade" | "store" | null } | null = null;
+  private chat: { who: Person | null; kind: "folk" | "shop" | "ulama" | "peti"; shop: string | null; house: number; opts: ChatOpt[]; sel: number; line: string[]; panel: "trade" | "store" | null; store?: Store } | null = null;
   /** shops greeted (a little off) and taunted (will not trade), by house, for this visit */
   private greetedShops = new Set<number>();
   private tauntedShops = new Set<number>();
@@ -1568,7 +1576,7 @@ void main() {
     }
     const yaw = Math.atan2(to.x - h.x, to.z - h.z);
     const bend = Math.abs(wrapAngle(yaw - h.yaw));
-    const speed = bend > 0.7 || left < 25 ? HORSE.walk : HORSE.gallop;
+    const speed = bend > 0.7 || left < 25 ? h.spec.walk : h.spec.gallop;
     // held up: plan again from here, and give up after a few tries
     a.slow = h.speed < 0.6 ? a.slow + dt : 0;
     if (a.slow > 2.5) {
@@ -2217,7 +2225,7 @@ void main() {
   }
   /** Pick each character's animation from what it is doing, and advance the mixers. */
   private animateRigs(dt: number) {
-    for (const h of this.horses) h.rig?.update(dt, h.speed, HORSE.walk, HORSE.gallop);
+    for (const h of this.horses) h.rig?.update(dt, h.speed, h.spec.walk, h.spec.gallop);
     const p = this.p;
     const pr = this.playerRig;
     if (pr) {
@@ -2454,7 +2462,7 @@ void main() {
       const sprint = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") || (touchActive && tm.run);
       this.ride(dt, fwd, str, len, sprint);
       // a gallop is as loud as a sprint
-      p.running = this.horse.speed > HORSE.walk + 1;
+      p.running = this.horse.speed > this.horse.spec.walk + 1;
     } else if (this.swim) {
       this.swimMove(dt, fwd, str, len);
     } else if (this.leap) {
@@ -3037,11 +3045,14 @@ void main() {
     return !!this.world && !this.chat && !this.swim && !this.horse && !this.boat && !this.carrying && !this.climb && !this.leap && !this.roll && !this.hostileNear(8);
   }
 
-  /** T / d-pad up near someone: speak to them. */
+  /** T / d-pad up near someone: speak to them; with no one near, the saddlebags or the hold. */
   private tryTalk() {
-    if (!this.canTalk()) return;
-    const q = this.talkTarget();
-    if (!q) return;
+    const q = this.canTalk() ? this.talkTarget() : null;
+    if (!q) {
+      const pk = this.packHere();
+      if (pk) this.openStore(pk);
+      return;
+    }
     const f = dayFraction(this.dayT);
     const shopOpen = !!q.asset && q.asset in SHOPS && dayPart(f) === "day";
     const kind: "folk" | "shop" | "ulama" = shopOpen ? "shop" : q.asset === "rumah_ulama" ? "ulama" : "folk";
@@ -3057,10 +3068,19 @@ void main() {
     this.hudTimer = 0;
   }
 
-  /** E in one's own rumah: the peti. */
-  private openStore() {
-    this.chat = { who: null, kind: "peti", shop: null, house: this.homes?.own ?? -1, opts: [], sel: 0, line: [], panel: "store" };
+  /** E in one's own rumah: the peti; T on (or beside) the mount: the saddlebags; T in the sampan: its hold. */
+  private openStore(store: Store = "peti") {
+    this.chat = { who: null, kind: "peti", shop: null, house: this.homes?.own ?? -1, opts: [], sel: 0, line: [], panel: "store", store };
     this.hudTimer = 0;
+  }
+  /** the saddlebags or the hold within reach: riding and stood still, or on foot beside one's own mount */
+  private packHere(): "pelana" | "petak" | null {
+    if (!this.world || this.chat || this.swim || this.carrying || this.climb || this.leap || this.hostileNear(8)) return null;
+    if (this.horse) return Math.abs(this.horse.speed) < 0.6 ? "pelana" : null;
+    if (this.boat) return Math.abs(this.boat.speed) < 0.6 ? "petak" : null;
+    const h = this.myHorse;
+    if (h && h !== this.called?.h && dist2D(h, this.p) < h.spec.mount + 0.6) return "pelana";
+    return null;
   }
 
   /** E inside someone else's house: go through it (once). A sleeping house may stir. */
@@ -3192,7 +3212,7 @@ void main() {
   /** Put one into the peti at home (into = true) or take one out; "pitis": all the coins. */
   stashItem(id: ItemId | "pitis", into: boolean) {
     if (this.chat?.panel !== "store") return;
-    this.setW(stash(this.wallet, id, into));
+    this.setW(stash(this.wallet, id, into, this.chat.store ?? "peti"));
   }
   /** Eat one from the bag (from the pause menu or a panel). */
   eatItem(id: ItemId) {
@@ -3227,8 +3247,11 @@ void main() {
         sells: sh.sells.map((id) => ({ id, price: buyPrice(id, greeted), ok: w.pitis >= buyPrice(id, greeted) && this.beltRoom(id) > 0 })),
         buys: sh.buys.map((id) => ({ id, price: sellPrice(id), n: w.bag[id] ?? 0 })),
       };
-    } else if (c.panel === "store") panel = { kind: "store", pitis: w.pitis, petiPitis: w.petiPitis, bag: w.bag, peti: w.peti };
-    const who = c.kind === "peti" ? "chat.who.peti" : c.kind === "shop" && c.shop ? `chat.who.${c.shop}` : `chat.who.${c.kind}`;
+    } else if (c.panel === "store") {
+      const st = c.store ?? "peti";
+      panel = { kind: "store", store: st, pitis: w.pitis, petiPitis: w.petiPitis, bag: w.bag, held: w[st], bagLoad: load(w.bag), heldLoad: load(w[st]), heldCap: STORE_CAP[st] };
+    }
+    const who = c.kind === "peti" ? `chat.who.${c.store ?? "peti"}` : c.kind === "shop" && c.shop ? `chat.who.${c.shop}` : `chat.who.${c.kind}`;
     return { who: hudMsg(who), line: c.line, opts: c.opts, sel: c.sel, panel };
   }
 
@@ -3271,23 +3294,25 @@ void main() {
     if (this.def.world !== "melaka") return;
     const ist = w.placesNear(-406.7, -366.7, 30, new Set(["istana"]))[0];
     const ben = w.placesNear(-646.7, -100, 60, new Set(["rumah_bendahara", "rumah_bendahara_1511"]))[0];
-    const want: Vec2[] = [{ x: this.level.start.x + 9, z: this.level.start.z + 5 }];
-    if (ist) want.push({ x: ist.x + 40, z: ist.z + 22 });
+    const want: (Vec2 & { kind?: "gajah" })[] = [{ x: this.level.start.x + 9, z: this.level.start.z + 5 }];
+    if (ist) want.push({ x: ist.x + 40, z: ist.z + 22 }, { x: ist.x - 38, z: ist.z + 26, kind: "gajah" }); // the Sultan's riding elephant, saddled by the Istana
     if (ben) want.push({ x: ben.x + 18, z: ben.z - 14 }, { x: ben.x + 21, z: ben.z - 11 });
     for (const at of want) {
+      const big = at.kind === "gajah";
       let spot: Vec2 | null = null;
       for (let r = 0; r < 40 && !spot; r += 2)
         for (let k = 0; k < 12 && !spot; k++) {
           const x = at.x + Math.sin(k * 0.5236) * r;
           const z = at.z + Math.cos(k * 0.5236) * r;
           const g = terrainAt(x, z);
-          if (w.waterLevel(x, z) === null && w.clear(x, z, 2) && Math.abs(terrainAt(x + 1.5, z) - g) < 0.5 && Math.abs(terrainAt(x, z + 1.5) - g) < 0.5) spot = { x, z };
+          const e = big ? 2.5 : 1.5;
+          if (w.waterLevel(x, z) === null && w.clear(x, z, big ? 3.5 : 2) && Math.abs(terrainAt(x + e, z) - g) < 0.5 && Math.abs(terrainAt(x, z + e) - g) < 0.5) spot = { x, z };
         }
       if (!spot) continue;
       const group = new THREE.Group();
       this.level.root.add(group);
       const yaw = Math.atan2(at.x - spot.x, at.z - spot.z) || 0.6;
-      const h: Horse = { group, x: spot.x, y: terrainAt(spot.x, spot.z), z: spot.z, yaw, speed: 0, home: { x: spot.x, z: spot.z, yaw }, rig: null };
+      const h: Horse = { group, x: spot.x, y: terrainAt(spot.x, spot.z), z: spot.z, yaw, speed: 0, home: { x: spot.x, z: spot.z, yaw }, rig: null, kind: big ? "gajah" : "kuda", spec: big ? GAJAH_RIDE : HORSE };
       this.dressHorse(h);
       this.horses.push(h);
       if (!this.myHorse) this.myHorse = h;
@@ -3977,14 +4002,14 @@ void main() {
   }
 
   /** A clear dry spot beside something the player sits on (a sampan, a horse), near ground level `groundY`. */
-  private stepOffSpot(b: { x: number; z: number; yaw: number }, groundY: number): { x: number; y: number; z: number } | null {
+  private stepOffSpot(b: { x: number; z: number; yaw: number }, groundY: number, wide = 0): { x: number; y: number; z: number } | null {
     const C = this.level.colliders;
     const B = this.level.bounds;
     const fx = Math.sin(b.yaw);
     const fz = Math.cos(b.yaw);
     const cands: [number, number][] = [];
-    for (const d of [1.4, 2.0, 2.6]) for (const t of [0, -1, 1]) for (const s of [-1, 1]) cands.push([s * d, t]);
-    for (const t of [3, -3]) cands.push([0, t]);
+    for (const d of [1.4, 2.0, 2.6]) for (const t of [0, -1, 1]) for (const s of [-1, 1]) cands.push([s * (d + wide), t]);
+    for (const t of [3, -3]) cands.push([0, t * (1 + wide)]);
     for (const [side, along] of cands) {
       const x = b.x + fz * side + fx * along;
       const z = b.z - fx * side + fz * along;
@@ -4048,7 +4073,7 @@ void main() {
     this.horses = (this.def.horses ?? []).map((d) => {
       const group = new THREE.Group();
       this.level.root.add(group);
-      const h: Horse = { group, x: d.x, y: 0, z: d.z, yaw: d.rotY, speed: 0, home: { x: d.x, z: d.z, yaw: d.rotY }, rig: null };
+      const h: Horse = { group, x: d.x, y: 0, z: d.z, yaw: d.rotY, speed: 0, home: { x: d.x, z: d.z, yaw: d.rotY }, rig: null, kind: "kuda", spec: HORSE };
       this.dressHorse(h);
       return h;
     });
@@ -4056,7 +4081,7 @@ void main() {
 
   private dressHorse(h: Horse) {
     h.group.clear();
-    h.rig = buildHorse();
+    h.rig = h.kind === "gajah" ? gajahRig() : buildHorse();
     h.group.add(h.rig.object);
   }
 
@@ -4071,6 +4096,7 @@ void main() {
   /** Like walking, the stick or WASD points where to go; the horse turns toward it, walks, or gallops with Shift. */
   private ride(dt: number, fwd: number, str: number, len: number, sprint: boolean) {
     const h = this.horse!;
+    const M = h.spec;
     const p = this.p;
     const C = this.level.colliders;
     const B = this.level.bounds;
@@ -4078,20 +4104,20 @@ void main() {
     const auto = this.autoRide ? this.autoSteer(h, dt) : null;
     if (auto) {
       const diff = wrapAngle(auto.yaw - h.yaw);
-      h.yaw += clamp(diff, -HORSE.turn * dt, HORSE.turn * dt);
+      h.yaw += clamp(diff, -M.turn * dt, M.turn * dt);
       const want = auto.speed * Math.max(0.25, Math.cos(diff));
-      h.speed += clamp(want - h.speed, -HORSE.drag * dt, HORSE.accel * dt);
+      h.speed += clamp(want - h.speed, -M.drag * dt, M.accel * dt);
     } else if (len > 0) {
       const mx = Math.sin(this.camYaw) * fwd - Math.cos(this.camYaw) * str;
       const mz = Math.cos(this.camYaw) * fwd + Math.sin(this.camYaw) * str;
       const diff = wrapAngle(Math.atan2(mx, mz) - h.yaw);
-      h.yaw += clamp(diff, -HORSE.turn * dt, HORSE.turn * dt);
-      const want = (sprint ? HORSE.gallop : HORSE.walk) * Math.max(0.2, Math.cos(diff));
-      h.speed += clamp(want - h.speed, -HORSE.drag * dt, HORSE.accel * dt);
-    } else h.speed += clamp(-h.speed, -HORSE.drag * dt, HORSE.drag * dt);
+      h.yaw += clamp(diff, -M.turn * dt, M.turn * dt);
+      const want = (sprint ? M.gallop : M.walk) * Math.max(0.2, Math.cos(diff));
+      h.speed += clamp(want - h.speed, -M.drag * dt, M.accel * dt);
+    } else h.speed += clamp(-h.speed, -M.drag * dt, M.drag * dt);
     const step = h.speed * dt;
     const q = { x: h.x + Math.sin(h.yaw) * step, z: h.z + Math.cos(h.yaw) * step };
-    pushOut(q, HORSE.r, C, h.y);
+    pushOut(q, M.r, C, h.y);
     q.x = clamp(q.x, B.minX, B.maxX);
     q.z = clamp(q.z, B.minZ, B.maxZ);
     if (q.z < B.jettyZ) q.x = clamp(q.x, -B.jettyHalf, B.jettyHalf);
@@ -4109,7 +4135,42 @@ void main() {
     h.x = q.x;
     h.z = q.z;
     h.y = groundHeight(h.x, h.z, h.y, C);
-    Object.assign(p, { x: h.x, y: h.y + HORSE.saddleY, z: h.z, vy: 0, grounded: true, yaw: h.yaw, moving: Math.abs(h.speed) > 0.3 });
+    Object.assign(p, { x: h.x, y: h.y + M.saddleY, z: h.z, vy: 0, grounded: true, yaw: h.yaw, moving: Math.abs(h.speed) > 0.3 });
+    if (h.kind === "gajah") this.trample(h);
+  }
+
+  /** An elephant in a hurry bowls over the guards in its way: down and dazed, and alert after. */
+  private trample(h: Horse) {
+    if (h.speed < TRAMPLE.speed) return;
+    const fx = Math.sin(h.yaw);
+    const fz = Math.cos(h.yaw);
+    for (const g of this.guards) {
+      if (g.dead || g.stun > 0 || Math.abs(g.y - h.y) > 1.5) continue;
+      const dx = g.x - h.x;
+      const dz = g.z - h.z;
+      const along = dx * fx + dz * fz;
+      if (along < 0 || along > h.spec.r + TRAMPLE.reach || Math.abs(dx * fz - dz * fx) > h.spec.r + 0.4) continue;
+      const side = dx * fz - dz * fx >= 0 ? 1 : -1;
+      const nx = g.x + fz * side * TRAMPLE.shove;
+      const nz = g.z - fx * side * TRAMPLE.shove;
+      if (!this.wet(nx, nz)) {
+        g.x = nx;
+        g.z = nz;
+        pushOut(g, PLAYER_R, this.level.colliders, g.y);
+      }
+      g.stun = TRAMPLE.stun;
+      this.ghaib.onStun(g.id);
+      g.atk = null;
+      g.animKick = "hit";
+      if (g.brain.state !== "alert") {
+        g.brain = forceAlert();
+        g.meter = 1;
+        this.run.alerts++;
+      }
+      g.lastKnown = { x: this.p.x, z: this.p.z };
+      this.feel.kick(KICK.strike);
+      this.toast(hudMsg("play.toast.trample"));
+    }
   }
 
   /** your horse is there to be called (the open map, on foot, it is not already beside you) */
@@ -4169,7 +4230,7 @@ void main() {
     }
     c.t += dt;
     const d = dist2D(h, p);
-    if (d <= CALL.stop) {
+    if (d <= CALL.stop + (h.kind === "gajah" ? 1.5 : 0)) {
       h.speed = 0;
       this.called = null;
       this.toast(hudMsg("play.toast.horseCame"));
@@ -4177,12 +4238,12 @@ void main() {
     }
     const want = Math.atan2(p.x - h.x, p.z - h.z);
     const diff = wrapAngle(want - h.yaw);
-    h.yaw += clamp(diff, -HORSE.turn * 1.5 * dt, HORSE.turn * 1.5 * dt);
-    const target = (d > CALL.slow ? HORSE.gallop : HORSE.walk) * Math.max(0.2, Math.cos(diff));
-    h.speed += clamp(target - h.speed, -HORSE.drag * dt, HORSE.accel * dt);
+    h.yaw += clamp(diff, -h.spec.turn * 1.5 * dt, h.spec.turn * 1.5 * dt);
+    const target = (d > CALL.slow ? h.spec.gallop : h.spec.walk) * Math.max(0.2, Math.cos(diff));
+    h.speed += clamp(target - h.speed, -h.spec.drag * dt, h.spec.accel * dt);
     const step = h.speed * dt;
     const q = { x: h.x + Math.sin(h.yaw) * step, z: h.z + Math.cos(h.yaw) * step };
-    pushOut(q, HORSE.r, this.level.colliders, h.y);
+    pushOut(q, h.spec.r, this.level.colliders, h.y);
     if (this.wet(q.x, q.z)) {
       q.x = h.x;
       q.z = h.z;
@@ -4211,7 +4272,7 @@ void main() {
     const p = this.p;
     if (this.carrying || this.mounted || !p.grounded) return null;
     let best: Horse | null = null;
-    for (const h of this.horses) if (Math.abs(h.y - p.y) < 0.8 && dist2D(h, p) < HORSE.mount && (!best || dist2D(h, p) < dist2D(best, p))) best = h;
+    for (const h of this.horses) if (Math.abs(h.y - p.y) < 0.8 && dist2D(h, p) < h.spec.mount && (!best || dist2D(h, p) < dist2D(best, p))) best = h;
     return best;
   }
 
@@ -4223,11 +4284,11 @@ void main() {
     this.crouchToggle = false;
     this.swing = null;
     this.charge = null;
-    this.toast(hudMsg("play.toast.horseOn"));
+    this.toast(hudMsg(h.kind === "gajah" ? "play.toast.gajahOn" : "play.toast.horseOn"));
   }
 
   private horseSpot() {
-    return this.horse ? this.stepOffSpot(this.horse, this.horse.y) : null;
+    return this.horse ? this.stepOffSpot(this.horse, this.horse.y, this.horse.kind === "gajah" ? 1.0 : 0) : null;
   }
 
   private dismount() {
@@ -4611,6 +4672,7 @@ void main() {
     else if (this.nearHorse()) prompt = hudMsg("play.prompt.mount");
     else if (this.nearestBody()) prompt = hudMsg("play.prompt.carryBody");
     else if (talkTo) prompt = hudMsg("play.prompt.talk");
+    else if (this.packHere()) prompt = hudMsg(`play.prompt.${this.packHere()}`);
     else if (this.hidden) prompt = hudMsg("play.prompt.hidden");
     else if (this.world && !p.moving && this.underRoof()) prompt = hudMsg("play.prompt.sleep");
 
@@ -4640,6 +4702,10 @@ void main() {
       }
     }
     if (talkTo) use.push("talk");
+    else {
+      const pk = this.packHere();
+      if (pk) use.push(pk);
+    }
     if (onFoot && !foe && this.canCall()) use.push("callHorse");
     const mode: Mode = this.swim ? "swim" : this.boat ? "boat" : this.horse ? "horse" : "foot";
     const guardsNear = this.guards.some((g) => !g.dead && dist2D(g, p) < GUARDS_NEAR);

@@ -229,6 +229,10 @@ const D: Record<string, readonly [string, string]> = {
   "touch.use.callHorse": ["Panggil kuda", "Call horse"],
   "touch.use.store": ["Peti", "Chest"],
   "touch.use.loot": ["Selongkar", "Rummage"],
+  "touch.use.pelana": ["Pelana", "Saddlebags"],
+  "touch.use.petak": ["Petak", "Hold"],
+  "play.prompt.pelana": ["T  Kantung pelana", "T  Saddlebags"],
+  "play.prompt.petak": ["T  Petak sampan", "T  The sampan's hold"],
 
   // ---- tools (names live in tools.ts; descriptions here)
   "play.tool.knife.desc": [
@@ -255,6 +259,7 @@ const D: Record<string, readonly [string, string]> = {
   "play.toast.weapon.tombak": ["Tombak di tangan: jangkauan panjang, perlahan", "Tombak in hand: long reach, slow"],
   "play.toast.weapon.parang": ["Parang di tangan: tetakan berat dan bising", "Parang in hand: heavy, loud cuts"],
   "hud.ctl.weapon": ["Tukar senjata", "Switch blade"],
+  "hud.ctl.pack": ["Kantung pelana / petak sampan (di atas kuda, gajah atau sampan)", "Saddlebags / the sampan hold (on a horse, elephant or sampan)"],
 
   // ---- prompts (the engine sends the key; the key caps stay in both languages)
   "play.prompt.gate": ["Masuk: {label}", "Enter: {label}"],
@@ -369,6 +374,8 @@ const D: Record<string, readonly [string, string]> = {
     "In the sampan. Paddle to a bank or jetty and press E to go ashore.",
   ],
   "play.toast.sampanFar": ["Dayung lebih dekat ke tebing atau jeti.", "Paddle closer to a bank or jetty."],
+  "play.toast.gajahOn": ["Di atas gajah. Shift untuk bergegas: pengawal di hadapan akan tumbang.", "On the elephant. Shift to hurry: guards in its way go down."],
+  "play.toast.trample": ["Gajah merempuh pengawal!", "The elephant bowls a guard over!"],
   "play.toast.horseOn": [
     "Menunggang kuda. Shift untuk memecut, tetapi pengawal akan mendengarnya. E untuk turun.",
     "On horseback. Shift gallops, but guards hear it. E to dismount.",

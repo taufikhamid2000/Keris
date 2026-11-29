@@ -40,7 +40,7 @@ import { GhaibLayer } from "./ghaibLayer";
 import { advanceIntro, cameraAt, captionAt, fadeAt, isSkipKey, skipIntro, startIntro, type IntroState } from "./intro";
 import type { Checkpoint } from "./save";
 import { QUALITY, pixelRatioFor, type Quality } from "./touch";
-import { harbourDrift } from "./menuCamera";
+import { harbourDrift, hillOrbit } from "./menuCamera";
 import { BASE_MODS, type SkillMods } from "./skills";
 import { amuletForLevel, amuletSpot } from "./amulets";
 import { packFog, unpackFog } from "./fog";
@@ -1952,6 +1952,15 @@ export class Game {
   }
 
   private attractCamera() {
+    const w = this.world;
+    if (w?.ready) {
+      // the open map: a slow high circle round Bukit Melaka, looking down over the Istana, the town and the river
+      const { pos, look } = hillOrbit(this.time);
+      const y = Math.max(pos.y, w.ground(pos.x, pos.z) + 30);
+      this.camera.position.set(pos.x, y, pos.z);
+      this.camera.lookAt(look.x, w.ground(look.x, look.z) + look.y, look.z);
+      return;
+    }
     const { pos, look } = harbourDrift(this.time);
     this.camera.position.set(pos.x, pos.y, pos.z);
     this.camera.lookAt(look.x, look.y, look.z);
@@ -2293,7 +2302,7 @@ export class Game {
     if (!this.worldAt || Math.hypot(p.x - this.worldAt.x, p.z - this.worldAt.z) > 8 || this.worldAt.v !== w.version) {
       this.worldAt = { x: p.x, z: p.z, v: w.version };
       C.length = 0;
-      w.collidersNear(p.x, p.z, 48, C);
+      w.collidersNear(p.x, p.z, 36, C);
     }
     if (!this.worldPlaced) {
       this.worldPlaced = true;

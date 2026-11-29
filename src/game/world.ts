@@ -46,7 +46,10 @@ const TRUNK: Record<string, number> = { pokok_mempelam: 0.5, pokok_durian: 0.4, 
 /** walked through */
 const SOFT = new Set(["paku_pakis", "bush_small", "bush_wide", "bush_flower", "banana_clump", "banana_single", "palm_young", "nipah", "bakau"]);
 const SMALL = new Set(["paku_pakis", "bush_small", "bush_wide", "bush_flower", "banana_clump", "banana_single", "palm_young", "nipah", "rock_cluster"]);
-const range = (a: string) => (LANDMARK.has(a) ? 3000 : SMALL.has(a) ? 220 : a in TRUNK || a === "bakau" ? 650 : 900);
+const range = (a: string) => (LANDMARK.has(a) ? 3000 : SMALL.has(a) ? 160 : a in TRUNK || a === "bakau" ? 520 : 900);
+/** past this share of its range a square thins out, down to THIN of its instances at the edge (landmarks never) */
+const THIN_FROM = 0.35;
+const THIN = 0.3;
 
 export interface WorldPlacement {
   asset: string;
@@ -74,6 +77,12 @@ interface Placed {
   yaw: number;
   boxes: Box[] | null;
 }
+
+/** 0..1 from a position, the same every load */
+const hash = (x: number, y: number) => {
+  const h = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+  return h - Math.floor(h);
+};
 
 const bilinear = (A: Float32Array, c: number, r: number) => {
   const c0 = Math.max(0, Math.min(N - 2, Math.floor(c)));
@@ -140,57 +149,58 @@ function mergeAsset(scene: THREE.Object3D): THREE.BufferGeometry | null {
   return out;
 }
 
+/** collider cells are this many metres a side */
+const CELL = 0.5;
+/** two surfaces in a cell this far apart or more leave room to walk between them (a floor and the roof over it) */
+const GAP = 1.8;
+
 /**
- * The solid shape of an asset as 1 m columns, each from the lowest to the highest surface found in it. A floor on
- * stilts leaves room underneath (the column starts at the floor), a roof slope steps up cell by cell, and posts and
- * walls are caught by walking every edge. Cells whose top is within 15 cm of the origin are left out (paths, mats).
+ * The solid shape of an asset as half-metre columns, split where they are hollow. Every triangle is sampled over
+ * its face (walls and posts included), each cell's heights are sorted, and a gap of GAP or more between two of them
+ * starts a new span: a stilt house becomes posts, a floor, walls with doorways and a roof, and the room inside stays
+ * open to walk in. Spans whose top is within 15 cm of the origin are left out (paths, mats).
  */
 function rasterise(geo: THREE.BufferGeometry): Float32Array {
   const pos = geo.attributes.position.array as Float32Array;
-  const lo = new Map<number, number>();
-  const hi = new Map<number, number>();
+  const ys = new Map<number, number[]>();
   const put = (x: number, z: number, y: number) => {
-    const k = (Math.floor(x) + 2048) * 4096 + (Math.floor(z) + 2048);
-    const a = lo.get(k);
-    if (a === undefined || y < a) lo.set(k, y);
-    const b = hi.get(k);
-    if (b === undefined || y > b) hi.set(k, y);
+    const k = (Math.floor(x / CELL) + 4096) * 8192 + (Math.floor(z / CELL) + 4096);
+    const l = ys.get(k);
+    if (l) l.push(y);
+    else ys.set(k, [y]);
   };
+  const D = CELL * 0.45;
   for (let t = 0; t < pos.length; t += 9) {
     const ax = pos[t], ay = pos[t + 1], az = pos[t + 2];
     const bx = pos[t + 3], by = pos[t + 4], bz = pos[t + 5];
     const cx = pos[t + 6], cy = pos[t + 7], cz = pos[t + 8];
-    const area = (bx - ax) * (cz - az) - (cx - ax) * (bz - az);
-    if (Math.abs(area) > 1e-3) {
-      for (let ix = Math.floor(Math.min(ax, bx, cx)); ix <= Math.floor(Math.max(ax, bx, cx)); ix++)
-        for (let iz = Math.floor(Math.min(az, bz, cz)); iz <= Math.floor(Math.max(az, bz, cz)); iz++) {
-          const px = ix + 0.5;
-          const pz = iz + 0.5;
-          const w0 = ((bx - px) * (cz - pz) - (cx - px) * (bz - pz)) / area;
-          const w1 = ((cx - px) * (az - pz) - (ax - px) * (cz - pz)) / area;
-          const w2 = 1 - w0 - w1;
-          if (w0 < -1e-4 || w1 < -1e-4 || w2 < -1e-4) continue;
-          put(px, pz, w0 * ay + w1 * by + w2 * cy);
-        }
-    }
-    const edge = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => {
-      const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.5);
-      for (let i = 0; i <= n; i++) {
-        const f = n ? i / n : 0;
-        put(x0 + (x1 - x0) * f, z0 + (z1 - z0) * f, y0 + (y1 - y0) * f);
+    const n = Math.max(1, Math.ceil(Math.max(Math.hypot(bx - ax, by - ay, bz - az), Math.hypot(cx - bx, cy - by, cz - bz), Math.hypot(ax - cx, ay - cy, az - cz)) / D));
+    for (let i = 0; i <= n; i++)
+      for (let j = 0; i + j <= n; j++) {
+        const u = i / n;
+        const v = j / n;
+        const w = 1 - u - v;
+        put(ax * w + bx * u + cx * v, az * w + bz * u + cz * v, ay * w + by * u + cy * v);
       }
-      if (!n) put(x1, z1, y1);
-    };
-    edge(ax, ay, az, bx, by, bz);
-    edge(bx, by, bz, cx, cy, cz);
-    edge(cx, cy, cz, ax, ay, az);
   }
   const out: number[] = [];
-  for (const [k, top] of hi) {
-    if (top < 0.15) continue;
-    const x = Math.floor(k / 4096) - 2048 + 0.5;
-    const z = (k % 4096) - 2048 + 0.5;
-    out.push(x, z, lo.get(k)!, top);
+  for (const [k, l] of ys) {
+    const x = (Math.floor(k / 8192) - 4096 + 0.5) * CELL;
+    const z = ((k % 8192) - 4096 + 0.5) * CELL;
+    l.sort((a, b) => a - b);
+    let lo = l[0];
+    let prev = l[0];
+    const flush = (top: number) => {
+      if (top >= 0.15) out.push(x, z, lo, top);
+    };
+    for (let i = 1; i < l.length; i++) {
+      if (l[i] - prev >= GAP) {
+        flush(prev);
+        lo = l[i];
+      }
+      prev = l[i];
+    }
+    flush(prev);
   }
   return new Float32Array(out);
 }
@@ -208,7 +218,7 @@ export class World {
   private W: Float32Array | null = null;
   private chunks: { mesh: THREE.Mesh; x: number; z: number; lod: number }[] = [];
   private lodIndex: THREE.BufferAttribute[] = [];
-  private squares: { mesh: THREE.InstancedMesh; x: number; z: number; range: number; small: boolean }[] = [];
+  private squares: { mesh: THREE.InstancedMesh; x: number; z: number; range: number; small: boolean; n: number; thin: boolean }[] = [];
   private placed: Placed[] = [];
   private assets = new Map<string, Asset>();
   private buckets = new Map<number, number[]>();
@@ -255,6 +265,7 @@ export class World {
   /** Solid columns of every placed asset within r metres of game (x, z), appended to out. */
   collidersNear(x: number, z: number, r: number, out: Box[]) {
     const reach = r + 70;
+    const touched = new Set<number>();
     const b0x = Math.floor((x - reach) / BUCKET);
     const b1x = Math.floor((x + reach) / BUCKET);
     const b0z = Math.floor((z - reach) / BUCKET);
@@ -265,11 +276,16 @@ export class World {
         if (!list) continue;
         for (const i of list) {
           const q = this.placed[i];
+          touched.add(i);
           const boxes = this.boxesOf(q);
           for (const b of boxes) if (b.maxX > x - r && b.minX < x + r && b.maxZ > z - r && b.minZ < z + r) out.push(b);
         }
       }
+    // a house is hundreds of boxes: keep them only for what is near, so walking the town does not fill memory
+    for (const i of this.cached) if (!touched.has(i)) this.placed[i].boxes = null;
+    this.cached = touched;
   }
+  private cached = new Set<number>();
 
   private boxesOf(q: Placed): Box[] {
     if (q.boxes) return q.boxes;
@@ -285,14 +301,15 @@ export class World {
       // local (x, z) turned by yaw (three.js about +y), then half a turn into the game frame
       const c = Math.cos(q.yaw);
       const s = Math.sin(q.yaw);
-      const half = 0.5 * (Math.abs(c) + Math.abs(s));
+      const half = 0.5 * CELL * (Math.abs(c) + Math.abs(s));
       const cl = a.cells;
       for (let i = 0; i < cl.length; i += 4) {
         const lx = cl[i];
         const lz = cl[i + 1];
         const gx = q.x - (lx * c + lz * s);
         const gz = q.z - (-lx * s + lz * c);
-        const bottom = cl[i + 2] > 0.5 ? q.y + cl[i + 2] : q.y - 4;
+        // a span that reaches the ground goes on down into it; a floor (one thin layer) gets some thickness
+        const bottom = cl[i + 2] > 0.5 ? q.y + Math.min(cl[i + 2], cl[i + 3] - 0.3) : q.y - 4;
         boxes.push({ minX: gx - half, maxX: gx + half, minZ: gz - half, maxZ: gz + half, minY: bottom, maxY: q.y + cl[i + 3] });
       }
     }
@@ -324,6 +341,10 @@ export class World {
     for (const s of this.squares) {
       const d = Math.max(0, Math.hypot(s.x - cam.x, s.z - cam.z) - sq);
       s.mesh.visible = d < Math.min(s.range, far);
+      if (s.thin && s.mesh.visible) {
+        const f = Math.min(1, Math.max(0, (d / s.range - THIN_FROM) / (1 - THIN_FROM)));
+        s.mesh.count = Math.max(1, Math.round(s.n * (1 - (1 - THIN) * f)));
+      }
       if (shadows) s.mesh.castShadow = !s.small && d < 60;
     }
   }
@@ -520,6 +541,11 @@ export class World {
     const one = new THREE.Vector3(1, 1, 1);
     const up = new THREE.Vector3(0, 1, 0);
     for (const items of squares.values()) {
+      // shuffled, so drawing only the first part of a far square thins it evenly
+      for (let i = items.length - 1; i > 0; i--) {
+        const j = Math.floor(hash(items[i].x, items[i].y) * (i + 1));
+        [items[i], items[j]] = [items[j], items[i]];
+      }
       const mesh = new THREE.InstancedMesh(geo, this.assetMat, items.length);
       let cx = 0;
       let cz = 0;
@@ -535,7 +561,7 @@ export class World {
       mesh.visible = false;
       this.root.add(mesh);
       const g = toGame(cx / items.length, cz / items.length);
-      this.squares.push({ mesh, x: g.x, z: g.z, range: range(name), small: SMALL.has(name) });
+      this.squares.push({ mesh, x: g.x, z: g.z, range: range(name), small: SMALL.has(name), n: items.length, thin: !LANDMARK.has(name) && items.length > 3 });
     }
     this.version++;
   }

@@ -95,8 +95,9 @@ def tiers(c, cx, cy, length, hw, z0, pitches, along_y=False, ends=(True, True), 
 # ---------------------------------------------------------------- walls, posts, floors
 
 
-def wall(c, a0, a1, fixed, z0, z1, out, along_y=False):
-    """Plank wall in bays with dark window openings and a carved panel above each."""
+def wall(c, a0, a1, fixed, z0, z1, out, along_y=False, door=None):
+    """Plank wall in bays with dark window openings and a carved panel above each; bay `door` is an open doorway
+    (1.8 m wide, 2.7 m high, as the balairung's) with a gilded frame and a carved transom."""
     n = max(1, round((a1 - a0) / BAY))
     bw = (a1 - a0) / n
     for i in range(n):
@@ -107,6 +108,17 @@ def wall(c, a0, a1, fixed, z0, z1, out, along_y=False):
         else:
             P = lambda d, z: (m, fixed + d, z)  # noqa: E731
             S = lambda w, d, h: (w, d, h)  # noqa: E731
+        if i == door:
+            ow, hi = 1.8, z0 + 2.7
+            side = (bw - 0.04 - ow) / 2
+            for k in (-1, 1):
+                o = k * (ow + side) / 2
+                box(S(side, 0.12, z1 - z0), (P(0, (z0 + z1) / 2)[0] + (0 if along_y else o), P(0, 0)[1] + (o if along_y else 0), (z0 + z1) / 2), mat=M["plank"], coll=c, name="dinding")
+                box(S(0.12, 0.2, hi - z0), (P(0, 0)[0] + (0 if along_y else k * (ow / 2 + 0.06)), P(0, 0)[1] + (k * (ow / 2 + 0.06) if along_y else 0), (z0 + hi) / 2), mat=GOLD, coll=c, name="jenang")
+            box(S(ow, 0.12, z1 - hi), P(0, (hi + z1) / 2), mat=M["plank"], coll=c, name="dinding")
+            box(S(ow, 0.16, 0.5), P(out * 0.04, hi + 0.3), mat=M["trim"], coll=c, name="kerawang")
+            box(S(bw, 0.08, 0.12), P(out * 0.1, z1 - 0.1), mat=GOLD, coll=c, name="lis_emas")
+            continue
         box(S(bw - 0.04, 0.12, z1 - z0), P(0, (z0 + z1) / 2), mat=M["plank"], coll=c, name="dinding")
         box(S(1.1, 0.06, 1.5), P(out * 0.08, z0 + 1.35), mat=M["dark"], coll=c, name="tingkap")
         box(S(1.3, 0.06, 0.5), P(out * 0.08, z0 + 2.55), mat=M["trim"], coll=c, name="ukiran")
@@ -142,7 +154,7 @@ box((2 * HALF_L + 0.4, 2 * HD + 0.4, 0.25), (0, 0, FLOOR - 0.12), mat=M["floor"]
 for s in (-1, 1):
     wall(c, -HALF_L, -MID, s * HD, FLOOR, EAVE_WING, s)
     wall(c, MID, HALF_L, s * HD, FLOOR, EAVE_WING, s)
-    wall(c, -MID, MID, s * HD, FLOOR, EAVE_MID, s)
+    wall(c, -MID, MID, s * HD, FLOOR, EAVE_MID, s, door=2 if s < 0 else None)  # the front door onto the anjung
     wall(c, -HD, HD, s * HALF_L, FLOOR, EAVE_WING, s, along_y=True)
 # the central block rises above the wings: a band of wall where they meet
 for s in (-1, 1):

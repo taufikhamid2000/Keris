@@ -37,8 +37,17 @@ const BUCKET = 32;
 /** water deeper than this is swum, shallower is waded */
 export const SWIM_DEPTH = 1.0;
 
-/** never loaded: the rice tiles are thousands of big flat meshes, and the balairung interior shares the Istana origin */
-const SKIP = new Set(["sawah", "balairung"]);
+/** never loaded: the rice tiles are thousands of big flat meshes */
+const SKIP = new Set(["sawah"]);
+/**
+ * Interiors that share a shell's origin (scripts/blender/balairung.py inside istana.py). Drawn only while the camera
+ * is within `near` metres of `room` (in the shell's own frame: |x| < hx, |z| < hz, y0 < y < y1 above its origin), so
+ * the hall is already there when you look in through the shell's door. The shell stays drawn: the interior's walls
+ * sit a centimetre inside its own and the floors match. The interior's colliders are always on.
+ */
+const INTERIORS: Record<string, { shell: string; hx: number; hz: number; y0: number; y1: number; near: number }> = {
+  balairung: { shell: "istana", hx: 14.5, hz: 7.1, y0: 2.2, y1: 12.5, near: 9 },
+};
 /** seen from far off */
 const LANDMARK = new Set(["istana", "masjid", "rumah_bendahara", "rumah_bendahara_1511", "jambatan", "jambatan_1511", "gua", "jong", "jong_berlabuh", "kapal_gujerat", "kapal_gujerat_berlabuh", "junk", "junk_furled", "junk_small", "pokok_tualang"]);
 /** solid only at the trunk (half-width in metres) */
@@ -220,6 +229,8 @@ export class World {
   private lodIndex: THREE.BufferAttribute[] = [];
   private squares: { mesh: THREE.InstancedMesh; x: number; z: number; range: number; small: boolean; n: number; thin: boolean }[] = [];
   private placed: Placed[] = [];
+  /** each asset's instanced squares, for the interiors */
+  private meshesOf = new Map<string, THREE.InstancedMesh[]>();
   private assets = new Map<string, Asset>();
   private buckets = new Map<number, number[]>();
   private disposed = false;
@@ -346,6 +357,25 @@ export class World {
         s.mesh.count = Math.max(1, Math.round(s.n * (1 - (1 - THIN) * f)));
       }
       if (shadows) s.mesh.castShadow = !s.small && d < 60;
+    }
+    for (const [inner, room] of Object.entries(INTERIORS)) {
+      const meshes = this.meshesOf.get(inner);
+      if (!meshes) continue;
+      const shell = this.placed.find((q) => q.p.asset === room.shell);
+      let near = false;
+      if (shell) {
+        // the camera in the shell's own frame (the inverse of boxesOf's turn)
+        const dx = shell.x - cam.x;
+        const dz = shell.z - cam.z;
+        const c = Math.cos(shell.yaw);
+        const s = Math.sin(shell.yaw);
+        const lx = dx * c - dz * s;
+        const lz = dx * s + dz * c;
+        const ly = cam.y - shell.y;
+        const n = room.near;
+        near = Math.abs(lx) < room.hx + n && Math.abs(lz) < room.hz + n && ly > room.y0 - n && ly < room.y1 + n;
+      }
+      for (const m of meshes) m.visible = near;
     }
   }
 
@@ -560,6 +590,9 @@ export class World {
       mesh.receiveShadow = true;
       mesh.visible = false;
       this.root.add(mesh);
+      const own = this.meshesOf.get(name);
+      if (own) own.push(mesh);
+      else this.meshesOf.set(name, [mesh]);
       const g = toGame(cx / items.length, cz / items.length);
       this.squares.push({ mesh, x: g.x, z: g.z, range: range(name), small: SMALL.has(name), n: items.length, thin: !LANDMARK.has(name) && items.length > 3 });
     }

@@ -29,3 +29,19 @@ describe("the Pasar", () => {
   });
   it("is named on the map", () => expect(REGIONS.some((r) => r.name[0] === "Pasar")).toBe(true));
 });
+
+describe("village stalls", () => {
+  it("gives the fruit stalls out of town a mix of trades, the same every time", async () => {
+    const { stallTrade } = await import("./pasar");
+    const got = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const p = { asset: "gerai", x: i * 37.1, y: i * -91.3, z: 1, yaw_deg: 0 };
+      const a = stallTrade(p).asset;
+      expect(stallTrade(p).asset).toBe(a);
+      expect(["gerai", "gerai_ikan", "gerai_sirih", "gerai_beras"]).toContain(a);
+      got.add(a);
+    }
+    expect(got.size).toBeGreaterThan(2);
+    expect(stallTrade({ asset: "kedai_kecil", x: 1, y: 2, z: 0, yaw_deg: 0 }).asset).toBe("kedai_kecil");
+  });
+});

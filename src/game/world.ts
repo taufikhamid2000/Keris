@@ -15,6 +15,7 @@ import { makeWater, waterData, type Water } from "./water";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Box } from "./logic";
+import { stallTrade } from "./pasar";
 
 const SIZE = 8000;
 const N = 1025;
@@ -772,7 +773,7 @@ export class World {
     this.ready = true;
 
     const byAsset = new Map<string, WorldPlacement[]>();
-    for (const p of [...placements, ...this.extra]) {
+    for (const p of [...placements.map(stallTrade), ...this.extra]) {
       if (SKIP.has(p.asset)) continue;
       const list = byAsset.get(p.asset);
       if (list) list.push(p);

@@ -45,3 +45,13 @@ export function pasarPlacements(): WorldPlacement[] {
     return { asset, x, y, z, yaw_deg: (Math.atan2(dX, -dY) * 180) / Math.PI };
   });
 }
+
+/** the village stalls' trades: mostly fruit and sirih pinang, then dried fish and rice; spice is a town trade */
+const VILLAGE_TRADES = ["gerai", "gerai", "gerai_sirih", "gerai_ikan", "gerai_sirih", "gerai_beras", "gerai", "gerai_ikan"];
+
+/** A fruit stall out of placements.json given its trade, fixed by where it stands (the same every visit). */
+export function stallTrade(p: WorldPlacement): WorldPlacement {
+  if (p.asset !== "gerai") return p;
+  const h = Math.abs(Math.sin(p.x * 12.9898 + p.y * 78.233) * 43758.5453) % 1;
+  return { ...p, asset: VILLAGE_TRADES[Math.floor(h * VILLAGE_TRADES.length)] };
+}

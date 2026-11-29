@@ -167,8 +167,18 @@ PLACES.push(
 );
 MISSION_LORE.kota = loreText("ms", "kota");
 
+// Jelajah Melaka (the open map): the founding tale, told where it is set, at the foot of the hill by the river
+PLACES.push({
+  id: "pokok-melaka",
+  level: "melaka",
+  ...txt("pokok-melaka"),
+  sumber: [{ label: "Sejarah Melayu (Sulalatus Salatin), the founding of Melaka" }],
+  // Bukit Melaka: the Istana's hill (game -407, -367)
+  at: near({ x: -406.7, z: -366.7 }, 140),
+});
+
 /** Entries that retell a tradition rather than invent: everything else in the journal is in-world fiction (rekaan). */
-const LEGENDA_PLACES = new Set(["ledang"]);
+const LEGENDA_PLACES = new Set(["ledang", "pokok-melaka"]);
 for (const p of PLACES) p.kind ??= LEGENDA_PLACES.has(p.id) ? "legenda" : "rekaan";
 for (const l of Object.values(MISSION_LORE)) l.kind ??= "rekaan";
 /** Reliability of each tangkal page (all invented), with its sources. */

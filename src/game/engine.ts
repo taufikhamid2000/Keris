@@ -13,7 +13,7 @@ import { roads } from "./roads";
 import { melakaGuards } from "./melaka";
 import { DAY, REST, Weather, clock, dayFraction, skyAt, wakeFrom, type SkyLook } from "./daycycle";
 import { RainView } from "./rain";
-import { FAUNA, Fauna, FaunaView } from "./fauna";
+import { FAUNA, Fauna, FaunaView, KINDS } from "./fauna";
 import {
   BODY,
   bodyReaction,
@@ -480,6 +480,8 @@ export class Game {
   private fauna: Fauna | null = null;
   private faunaView: FaunaView | null = null;
   private squawkT = 0;
+  /** the open map's horses are out (once every asset is in, so they stand clear of the houses) */
+  private horsesLaid = false;
   /** town cells (LANE.cell squares) whose lanes have been laid */
   private laneCells = new Set<number>();
   /** the open map's walking grid round the player (ground only), where it was built and when */
@@ -2400,6 +2402,7 @@ void main() {
     this.crowd = null;
     this.worldPeople = false;
     this.laneCells.clear();
+    this.horsesLaid = false;
     this.worldNav = null;
     if (!this.world) return;
     this.world.dispose();
@@ -2431,6 +2434,10 @@ void main() {
       p.vy = 0;
     }
     if (!this.worldPeople) this.peopleTheWorld(w);
+    if (!this.horsesLaid && w.loaded) {
+      this.horsesLaid = true;
+      this.worldHorses(w);
+    }
     this.worldNavTick(w);
     return true;
   }
@@ -2503,6 +2510,8 @@ void main() {
         clear: (x, z, r) => w.clear(x, z, r),
         dry: (x, z) => w.waterLevel(x, z) === null,
         ground: terrainAt,
+        swim: (x, z) => w.swimmable(x, z),
+        water: (x, z) => w.waterLevel(x, z) ?? 0,
       },
       seeded(this.def.seed + 7),
     );
@@ -2544,12 +2553,81 @@ void main() {
     }
   }
 
+  /**
+   * Horses for the open map: one by the start, and at the Istana's and the Bendahara's gates, each on the nearest
+   * clear, dry, level spot to where it is meant to stand.
+   */
+  private worldHorses(w: World) {
+    if (this.def.world !== "melaka") return;
+    const ist = w.placesNear(-406.7, -366.7, 30, new Set(["istana"]))[0];
+    const ben = w.placesNear(-646.7, -100, 60, new Set(["rumah_bendahara", "rumah_bendahara_1511"]))[0];
+    const want: Vec2[] = [{ x: this.level.start.x + 9, z: this.level.start.z + 5 }];
+    if (ist) want.push({ x: ist.x + 40, z: ist.z + 22 });
+    if (ben) want.push({ x: ben.x + 18, z: ben.z - 14 }, { x: ben.x + 21, z: ben.z - 11 });
+    for (const at of want) {
+      let spot: Vec2 | null = null;
+      for (let r = 0; r < 40 && !spot; r += 2)
+        for (let k = 0; k < 12 && !spot; k++) {
+          const x = at.x + Math.sin(k * 0.5236) * r;
+          const z = at.z + Math.cos(k * 0.5236) * r;
+          const g = terrainAt(x, z);
+          if (w.waterLevel(x, z) === null && w.clear(x, z, 2) && Math.abs(terrainAt(x + 1.5, z) - g) < 0.5 && Math.abs(terrainAt(x, z + 1.5) - g) < 0.5) spot = { x, z };
+        }
+      if (!spot) continue;
+      const group = new THREE.Group();
+      this.level.root.add(group);
+      const yaw = Math.atan2(at.x - spot.x, at.z - spot.z) || 0.6;
+      const h: Horse = { group, x: spot.x, y: terrainAt(spot.x, spot.z), z: spot.z, yaw, speed: 0, home: { x: spot.x, z: spot.z, yaw }, rig: null };
+      this.dressHorse(h);
+      this.horses.push(h);
+    }
+  }
+
+  /** An animal's bite or charge: like a guard's blow, a heart lost and a knock back, unless the player rolls. */
+  private animalHit(by: "buaya" | "gajah", from: Vec2) {
+    if (this.roll || this.hurtT < 0.6) return;
+    const p = this.p;
+    this.hp = Math.max(0, this.hp - 1);
+    this.feel.kick(KICK.hurt);
+    this.hurtT = 0;
+    this.hurtAnimT = 0.4;
+    this.playerKick = "hit";
+    this.rest = null;
+    const d = dist2D(from, p) || 1;
+    const k = by === "gajah" ? 2.5 : 0.8;
+    const kx = p.x + ((p.x - from.x) / d) * k;
+    const kz = p.z + ((p.z - from.z) / d) * k;
+    if (by === "buaya" || !this.wet(kx, kz)) {
+      p.x = kx;
+      p.z = kz;
+      pushOut(p, PLAYER_R, this.level.colliders, p.y);
+    }
+    this.toast(hudMsg(by === "buaya" ? "play.toast.buaya" : "play.toast.gajah"));
+  }
+
   /** The animals: hens scattered by a running player squawk, and the guards near them come to look. */
   private stepFauna(dt: number) {
     if (!this.fauna) return;
     const p = this.p;
+    // idle horses stand on the open map's ground (they were laid before it loaded, or stepped off by a rider)
+    for (const h of this.horses) if (h !== this.horse) h.y = groundHeight(h.x, h.z, terrainAt(h.x, h.z) + 0.5, this.level.colliders);
     this.squawkT = Math.max(0, this.squawkT - dt);
-    for (const at of this.fauna.update(dt, p, p.running && p.moving)) {
+    const ev = this.fauna.update(dt, p, p.running && p.moving, !!this.swim);
+    for (const hit of ev.hits) this.animalHit(hit.by, hit);
+    // elephants and buffalo are solid: the player is pushed off them
+    if (!this.horse)
+      for (const a of this.fauna.animals) {
+        const r = KINDS[a.kind].solid;
+        if (!r) continue;
+        const dx = p.x - a.x;
+        const dz = p.z - a.z;
+        const d = Math.hypot(dx, dz);
+        if (d < r + PLAYER_R && d > 1e-3) {
+          p.x = a.x + (dx / d) * (r + PLAYER_R);
+          p.z = a.z + (dz / d) * (r + PLAYER_R);
+        }
+      }
+    for (const at of ev.squawks) {
       let heard = false;
       for (const g of this.guards)
         if (!g.dead && dist2D(g, at) < FAUNA.squawkRange) {
@@ -3926,7 +4004,7 @@ void main() {
     const w = this.world;
     if (w && this.fauna && this.faunaView) {
       const cam = this.camera.position;
-      this.faunaView.sync(this.fauna.animals, this.time, cam, this.skyLook?.dark ?? 0, terrainAt, () => w.placesNear(cam.x, cam.z, 70, MANGROVE));
+      this.faunaView.sync(this.fauna.animals, this.time, cam, this.skyLook?.dark ?? 0, terrainAt, () => w.placesNear(cam.x, cam.z, 70, MANGROVE), this.fauna.crocs);
     }
     // the built-in figure squashes and bobs; a model has crouch and walk clips instead
     const rigged = !!this.playerRig;

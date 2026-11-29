@@ -49,8 +49,8 @@ describe("animals", () => {
     f.update(0.1, { x: 0, z: 0 }, false);
     const hens = f.herds.find((h) => h.kind === "ayam")!;
     const at = { x: hens.animals[0].x + 1, z: hens.animals[0].z };
-    expect(f.update(0.1, at, false)).toEqual([]);
-    const heard = f.update(0.1, at, true);
+    expect(f.update(0.1, at, false).squawks).toEqual([]);
+    const heard = f.update(0.1, at, true).squawks;
     expect(heard.length).toBeGreaterThan(0);
     expect(hens.animals.some((a) => a.act === "run")).toBe(true);
     const d0 = Math.hypot(hens.animals[0].x - at.x, hens.animals[0].z - at.z);
@@ -64,5 +64,42 @@ describe("animals", () => {
     f.update(0.1, { x: -20, z: 0 }, false);
     for (let i = 0; i < 400; i++) f.update(0.1, { x: -20, z: 0 }, i % 50 === 0);
     for (const a of f.animals) expect(a.x).toBeLessThan(0.05);
+  });
+});
+
+describe("crocodiles and elephants", () => {
+  // a river: deep water for x > 0, the bank at x = 0
+  const river = world({ dry: (x) => x <= 0, swim: (x) => x > 0, water: () => 1 });
+
+  it("lie in the water by the bank, and go for a swimmer", () => {
+    const f = new Fauna(river, seeded(5));
+    for (let i = 0; i < 30; i++) f.update(0.1, { x: 0, z: 0 }, false);
+    expect(f.crocs.length).toBeGreaterThan(0);
+    for (const c of f.crocs) expect(c.x).toBeGreaterThan(0);
+    const c = f.crocs[0];
+    const swimmer = { x: c.x + 6, z: c.z };
+    let bitten = false;
+    for (let i = 0; i < 100 && !bitten; i++) bitten = f.update(0.1, swimmer, false, true).hits.some((h) => h.by === "buaya");
+    expect(bitten).toBe(true);
+  });
+
+  it("leave someone on dry land alone, away from the edge", () => {
+    const f = new Fauna(river, seeded(6));
+    f.update(0.1, { x: -20, z: 0 }, false);
+    for (let i = 0; i < 200; i++) expect(f.update(0.1, { x: -20, z: 0 }, false, false).hits).toEqual([]);
+  });
+
+  it("a wild elephant charges a player who comes close, and gives them a rest after", () => {
+    const tusk = world({ places: (x, z, r, n) => (n.has("pokok_tualang") ? trees.slice(0, 40) : []).filter((p) => Math.hypot(p.x - x, p.z - z) < r) });
+    const f = new Fauna(tusk, seeded(7));
+    f.update(0.1, { x: -60, z: 50 }, false);
+    const herd = f.herds.find((h) => h.kind === "gajah");
+    expect(herd).toBeDefined();
+    if (!herd) return;
+    const g = herd.animals[0];
+    const at = { x: g.x + 8, z: g.z };
+    let hits = 0;
+    for (let i = 0; i < 60; i++) hits += f.update(0.1, at, false).hits.length;
+    expect(hits).toBe(1);
   });
 });

@@ -6,13 +6,18 @@
 // and runs from the player when they come too close (closer when walking slowly, further when running); a scattered
 // flock of hens squawks, which the engine lets nearby guards hear. Buffalo only turn to look.
 //
+// Kancil (mouse-deer) dart off at the jungle edge. Wild elephants (gajah) roam the deep jungle round the great
+// tualang trees and charge a player who comes too close; the Sultan's two war elephants stand by the Istana, tame.
+// Crocodiles (buaya) lurk in the rivers and mangroves with their eyes at the surface, and go for a swimmer, or for
+// someone standing right at the water's edge.
+//
 // Overhead, flocks of birds wheel by day and bats flit at dusk; at night fireflies blink over the mangroves and
 // nipah. The models are a few merged low-poly shapes each, with legs, heads and wings swung in code.
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Vec2 } from "./logic";
 
-export type Kind = "ayam" | "kambing" | "kerbau" | "kera";
+export type Kind = "ayam" | "kambing" | "kerbau" | "kera" | "kancil" | "gajah" | "gajah_raja";
 
 interface KindDef {
   /** the placed assets a herd lives by */
@@ -29,6 +34,10 @@ interface KindDef {
   shy: [number, number];
   /** at most this many herds round the player */
   max: number;
+  /** charges a player who comes this close (wild elephants) */
+  charge?: number;
+  /** the player cannot walk through it: its radius */
+  solid?: number;
 }
 
 const HOUSES = new Set(["rumah_bujang", "rumah_serambi", "teratak", "rumah_nelayan", "rumah_ulama"]);
@@ -37,7 +46,15 @@ export const KINDS: Record<Kind, KindDef> = {
   kambing: { near: HOUSES, chance: 0.12, herd: [1, 3], roam: 8, out: [6, 11], walk: 0.6, run: 2.6, shy: [2, 5], max: 3 },
   kerbau: { near: new Set(["dangau"]), chance: 0.6, herd: [1, 2], roam: 14, out: [6, 14], walk: 0.5, run: 0, shy: [0, 0], max: 3 },
   kera: { near: new Set(["pokok_hutan", "pokok_bukit", "pokok_tualang"]), chance: 0.04, herd: [2, 5], roam: 9, out: [3, 8], walk: 0.9, run: 4.5, shy: [9, 14], max: 2 },
+  kancil: { near: new Set(["pokok_hutan", "pokok_bukit", "buluh"]), chance: 0.03, herd: [1, 2], roam: 8, out: [2, 6], walk: 0.6, run: 6.5, shy: [6, 12], max: 3 },
+  gajah: { near: new Set(["pokok_tualang"]), chance: 0.18, herd: [3, 5], roam: 26, out: [10, 22], walk: 0.8, run: 0, shy: [0, 0], max: 1, charge: 14, solid: 1.7 },
+  gajah_raja: { near: new Set(["istana"]), chance: 1, herd: [2, 2], roam: 5, out: [34, 48], walk: 0.4, run: 0, shy: [0, 0], max: 1, solid: 1.7 },
 };
+/** kerbau are solid too */
+KINDS.kerbau.solid = 0.9;
+
+export const BUAYA = { max: 3, radius: 80, sense: 15, swim: 2.9, lunge: 1.7, bank: 3, cooldown: 2.5, depth: 0.22 };
+export const GAJAH = { speed: 5.2, time: 4, hit: 2.6, rest: 8 };
 
 export const FAUNA = { radius: 90, refresh: 15, squawkRange: 14 };
 
@@ -46,6 +63,29 @@ export interface FaunaWorld {
   clear(x: number, z: number, r: number): boolean;
   dry(x: number, z: number): boolean;
   ground(x: number, z: number): number;
+  /** deep enough to swim, and the water's surface there (the crocodiles) */
+  swim?(x: number, z: number): boolean;
+  water?(x: number, z: number): number;
+}
+
+/** A crocodile: lying low by its home, after a swimmer, or backing off after a bite. */
+export interface Buaya {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  home: Vec2;
+  act: "lurk" | "stalk" | "back";
+  t: number;
+  step: number;
+}
+
+/** what the animals did to the player this frame */
+export interface FaunaEvents {
+  /** hens scattered squawking here */
+  squawks: Vec2[];
+  /** bitten or trampled, by what and from where */
+  hits: { by: "buaya" | "gajah"; x: number; z: number }[];
 }
 
 export interface Animal {
@@ -55,7 +95,7 @@ export interface Animal {
   z: number;
   yaw: number;
   /** what it is doing and for how long more */
-  act: "stand" | "graze" | "walk" | "run";
+  act: "stand" | "graze" | "walk" | "run" | "charge";
   t: number;
   to: Vec2 | null;
   speed: number;
@@ -79,7 +119,10 @@ const hash = (x: number, z: number, k: number) => {
 
 export class Fauna {
   herds: Herd[] = [];
+  crocs: Buaya[] = [];
   private at: Vec2 | null = null;
+  /** seconds before a wild elephant charges again, and before a crocodile can bite again */
+  private calm = 0;
 
   constructor(
     private w: FaunaWorld,
@@ -91,18 +134,35 @@ export class Fauna {
   }
 
   /**
-   * Advance by dt. `p` is the player, `running` whether they run. Returns where hens scattered with a squawk this
-   * frame (for the guards to hear).
+   * Advance by dt. `p` is the player, `running` whether they run, `swimming` whether they are in the water.
+   * Returns where hens scattered with a squawk (for the guards to hear) and any bite or trampling.
    */
-  update(dt: number, p: Vec2, running: boolean): Vec2[] {
+  update(dt: number, p: Vec2, running: boolean, swimming = false): FaunaEvents {
     if (!this.at || Math.hypot(p.x - this.at.x, p.z - this.at.z) > FAUNA.refresh) this.refresh(p);
-    const out: Vec2[] = [];
+    const ev: FaunaEvents = { squawks: [], hits: [] };
+    const out = ev.squawks;
+    this.calm = Math.max(0, this.calm - dt);
+    this.stepCrocs(dt, p, swimming, ev);
     for (const h of this.herds) {
       const d = KINDS[h.kind];
       h.squawked = Math.max(0, h.squawked - dt);
       let fled = false;
       for (const a of h.animals) {
         const pd = Math.hypot(a.x - p.x, a.z - p.z);
+        // a wild elephant that has the player too close comes at them
+        if (d.charge && pd < d.charge && a.act !== "charge" && this.calm <= 0) {
+          a.act = "charge";
+          a.t = GAJAH.time;
+          a.speed = GAJAH.speed;
+        }
+        if (a.act === "charge") {
+          a.to = { x: p.x, z: p.z };
+          if (pd < GAJAH.hit && this.calm <= 0) {
+            ev.hits.push({ by: "gajah", x: a.x, z: a.z });
+            this.calm = GAJAH.rest;
+            a.t = 0;
+          }
+        }
         const shy = running ? d.shy[1] : d.shy[0];
         if (d.run > 0 && pd < shy && a.act !== "run") {
           // away from the player, a little to one side, to somewhere it can stand
@@ -122,28 +182,88 @@ export class Fauna {
         out.push({ x: h.home.x, z: h.home.z });
       }
     }
-    return out;
+    return ev;
+  }
+
+  /** The crocodiles: kept up to BUAYA.max round the player, each by a stretch of deep water near a bank. */
+  private stepCrocs(dt: number, p: Vec2, swimming: boolean, ev: FaunaEvents) {
+    const { swim, water } = this.w;
+    if (!swim || !water) return;
+    this.crocs = this.crocs.filter((c) => Math.hypot(c.home.x - p.x, c.home.z - p.z) < BUAYA.radius + 30);
+    for (let tries = 0; this.crocs.length < BUAYA.max && tries < 6; tries++) {
+      const a = this.rand() * Math.PI * 2;
+      const r = 25 + this.rand() * (BUAYA.radius - 25);
+      const x = p.x + Math.sin(a) * r;
+      const z = p.z + Math.cos(a) * r;
+      if (!swim(x, z)) continue;
+      // a bank within 10 m: they keep to the edges of the river, not the middle of the strait
+      let bank = false;
+      for (let k = 0; k < 8 && !bank; k++) bank = this.w.dry(x + Math.sin(k * 0.785) * 10, z + Math.cos(k * 0.785) * 10);
+      if (!bank) continue;
+      this.crocs.push({ x, y: water(x, z) - BUAYA.depth, z, yaw: this.rand() * 6.28, home: { x, z }, act: "lurk", t: 0, step: 0 });
+    }
+    for (const c of this.crocs) {
+      const pd = Math.hypot(c.x - p.x, c.z - p.z);
+      // a swimmer near, or someone right at the edge of the water by it
+      const prey = (swimming && pd < BUAYA.sense) || pd < BUAYA.bank;
+      c.t = Math.max(0, c.t - dt);
+      if (c.act === "back" && c.t <= 0) c.act = "lurk";
+      if (c.act !== "back") c.act = prey ? "stalk" : "lurk";
+      let to: Vec2;
+      let sp: number;
+      if (c.act === "stalk") {
+        to = p;
+        sp = BUAYA.swim;
+        if (pd < BUAYA.lunge && this.calm <= 0) {
+          ev.hits.push({ by: "buaya", x: c.x, z: c.z });
+          this.calm = BUAYA.cooldown;
+          c.act = "back";
+          c.t = BUAYA.cooldown;
+        }
+      } else if (c.act === "back") {
+        to = { x: c.x + (c.x - p.x), z: c.z + (c.z - p.z) };
+        sp = 1.5;
+      } else {
+        // drifting about home, slowly
+        to = { x: c.home.x + Math.sin(c.step * 0.05) * 4, z: c.home.z + Math.cos(c.step * 0.04) * 4 };
+        sp = 0.3;
+      }
+      const dx = to.x - c.x;
+      const dz = to.z - c.z;
+      const d = Math.hypot(dx, dz);
+      c.yaw = turn(c.yaw, Math.atan2(dx, dz), dt * (c.act === "stalk" ? 3 : 0.8));
+      const st = Math.min(d, sp * dt);
+      const nx = c.x + Math.sin(c.yaw) * st;
+      const nz = c.z + Math.cos(c.yaw) * st;
+      // in the water only (it may lunge a body length onto the bank at the end of a stalk)
+      if (swim(nx, nz) || (c.act === "stalk" && pd < BUAYA.bank)) {
+        c.x = nx;
+        c.z = nz;
+      }
+      c.step += Math.max(st, dt);
+      c.y = (swim(c.x, c.z) ? water(c.x, c.z) : this.w.ground(c.x, c.z)) - (c.act === "stalk" ? BUAYA.depth * 0.5 : BUAYA.depth);
+    }
   }
 
   private move(a: Animal, h: Herd, dt: number, p: Vec2, pd: number) {
     const d = KINDS[a.kind];
     a.t -= dt;
-    if (a.act === "walk" || a.act === "run") {
+    if (a.act === "walk" || a.act === "run" || a.act === "charge") {
       const to = a.to!;
       const dx = to.x - a.x;
       const dz = to.z - a.z;
       const dist = Math.hypot(dx, dz);
       const want = Math.atan2(dx, dz);
-      a.yaw = turn(a.yaw, want, dt * (a.act === "run" ? 9 : 3));
+      a.yaw = turn(a.yaw, want, dt * (a.act === "run" ? 9 : a.act === "charge" ? 2 : 3));
       const stepLen = Math.min(dist, a.speed * dt);
       const nx = a.x + Math.sin(a.yaw) * stepLen;
       const nz = a.z + Math.cos(a.yaw) * stepLen;
-      if (this.w.dry(nx, nz) && (a.kind === "ayam" || this.w.clear(nx, nz, 0.3))) {
+      if (this.w.dry(nx, nz) && (a.kind === "ayam" || a.act === "charge" || this.w.clear(nx, nz, 0.3))) {
         a.x = nx;
         a.z = nz;
         a.step += stepLen;
       } else a.t = 0;
-      if (dist < 0.3 || a.t <= 0) this.idle(a);
+      if ((dist < 0.3 && a.act !== "charge") || a.t <= 0) this.idle(a);
       return;
     }
     // a buffalo turns its head to watch you pass
@@ -185,10 +305,14 @@ export class Fauna {
         const key = Math.round(s.x * 10) * 100003 + Math.round(s.z * 10) + ki;
         if (this.herds.some((h) => h.key === key)) continue;
         // home: a clear, dry spot a few metres out from the house or tree
-        const a0 = hash(s.x, s.z, ki + 7) * Math.PI * 2;
         const r0 = d.out[0] + hash(s.z, s.x, ki) * (d.out[1] - d.out[0]);
-        const home = { x: s.x + Math.sin(a0) * r0, z: s.z + Math.cos(a0) * r0 };
-        if (!this.w.dry(home.x, home.z)) continue;
+        let home: Vec2 | null = null;
+        for (let k = 0; k < 8 && !home; k++) {
+          const a0 = (hash(s.x, s.z, ki + 7) + k / 8) * Math.PI * 2;
+          const h0 = { x: s.x + Math.sin(a0) * r0, z: s.z + Math.cos(a0) * r0 };
+          if (this.w.dry(h0.x, h0.z) && (!d.solid || this.w.clear(h0.x, h0.z, d.solid + 1))) home = h0;
+        }
+        if (!home) continue;
         const count = d.herd[0] + Math.floor(hash(s.x + 1, s.z, ki) * (d.herd[1] - d.herd[0] + 1));
         const animals: Animal[] = [];
         for (let i = 0; i < count; i++) {
@@ -312,7 +436,77 @@ function models(): Record<Kind, Model> {
       ],
       dip: 0.6,
     },
+    kancil: {
+      body: mergeGeometries([blob(0.1, 0.11, 0.2, 0, 0.3, 0, 0x8a5a32), blob(0.06, 0.05, 0.1, 0, 0.26, 0.1, 0xe8dcc8)]),
+      head: mergeGeometries([blob(0.05, 0.05, 0.08, 0, 0.02, 0.06, 0x7a4a2a), cone(0.02, 0.05, -0.03, 0.07, 0.02, 0x5a3a22), cone(0.02, 0.05, 0.03, 0.07, 0.02, 0x5a3a22)]),
+      neck: new THREE.Vector3(0, 0.38, 0.16),
+      leg: legGeo(0.012, 0.22, 0x5a3a22),
+      legs: [
+        [-0.05, 0.22, 0.12],
+        [0.05, 0.22, 0.12],
+        [-0.05, 0.22, -0.12],
+        [0.05, 0.22, -0.12],
+      ],
+      dip: 0.8,
+    },
+    gajah: elephant(false),
+    gajah_raja: elephant(true),
   };
+}
+
+/** a ~2.8 m elephant; the Sultan's wear a red and gold cloth and a howdah */
+function elephant(royal: boolean): Model {
+  const GREY = 0x6e6866;
+  const parts = [blob(0.95, 1.0, 1.45, 0, 1.95, 0, GREY), blob(0.08, 0.5, 0.08, 0, 1.6, -1.45, 0x5e5856)];
+  if (royal)
+    parts.push(
+      part(new THREE.BoxGeometry(1.9, 0.08, 1.7).translate(0, 2.92, 0.05), 0x9a1c18),
+      part(new THREE.BoxGeometry(2.0, 0.5, 0.05).translate(0, 2.65, 0.9), 0xd8a838),
+      part(new THREE.BoxGeometry(1.2, 0.55, 1.1).translate(0, 3.25, 0), 0x6a3a1c),
+      part(new THREE.ConeGeometry(0.85, 0.6, 4).rotateY(Math.PI / 4).translate(0, 3.85, 0), 0xc89a3a),
+    );
+  return {
+    body: mergeGeometries(parts),
+    head: mergeGeometries([
+      blob(0.6, 0.65, 0.55, 0, 0.1, 0.25, GREY),
+      // the trunk, hanging in three tapering pieces
+      part(new THREE.CylinderGeometry(0.16, 0.2, 0.8, 6).translate(0, -0.35, 0.72), GREY),
+      part(new THREE.CylinderGeometry(0.11, 0.16, 0.7, 6).rotateX(0.25).translate(0, -1.05, 0.8), GREY),
+      part(new THREE.CylinderGeometry(0.07, 0.11, 0.5, 6).rotateX(0.5).translate(0, -1.55, 0.95), GREY),
+      // ears and tusks
+      part(new THREE.CylinderGeometry(0.55, 0.55, 0.05, 8).rotateZ(Math.PI / 2).rotateY(0.35).translate(-0.62, 0.05, 0.05), 0x7a7270),
+      part(new THREE.CylinderGeometry(0.55, 0.55, 0.05, 8).rotateZ(Math.PI / 2).rotateY(-0.35).translate(0.62, 0.05, 0.05), 0x7a7270),
+      cone(0.06, 0.7, -0.25, -0.45, 0.85, 0xeee6d4, 1.9),
+      cone(0.06, 0.7, 0.25, -0.45, 0.85, 0xeee6d4, 1.9),
+    ]),
+    neck: new THREE.Vector3(0, 2.25, 1.35),
+    leg: legGeo(0.28, 1.35, 0x625c5a),
+    legs: [
+      [-0.55, 1.35, 0.85],
+      [0.55, 1.35, 0.85],
+      [-0.55, 1.35, -0.85],
+      [0.55, 1.35, -0.85],
+    ],
+    dip: 0.35,
+  };
+}
+
+/** a crocodile, flat to the water: about 4 m nose to tail */
+function buayaModel(): THREE.BufferGeometry {
+  const O = 0x3e4a2e;
+  return mergeGeometries([
+    blob(0.42, 0.2, 1.1, 0, 0.12, 0, O),
+    part(new THREE.ConeGeometry(0.3, 1.9, 6).rotateX(-Math.PI / 2).translate(0, 0.08, -1.95), O),
+    blob(0.24, 0.13, 0.62, 0, 0.12, 1.4, 0x4a5636),
+    blob(0.06, 0.05, 0.06, -0.12, 0.26, 1.15, 0xc8b040),
+    blob(0.06, 0.05, 0.06, 0.12, 0.26, 1.15, 0xc8b040),
+    ...[
+      [-0.45, 0.6],
+      [0.45, 0.6],
+      [-0.45, -0.55],
+      [0.45, -0.55],
+    ].map(([x, z]) => blob(0.12, 0.06, 0.2, x, 0.02, z, O)),
+  ]);
 }
 
 interface Figure {
@@ -329,6 +523,8 @@ export class FaunaView {
   private figs = new Map<Animal, Figure>();
   private birds: Birds;
   private flies: Fireflies;
+  private crocGeo = buayaModel();
+  private crocs = new Map<Buaya, THREE.Mesh>();
 
   constructor() {
     this.root.name = "fauna";
@@ -342,12 +538,13 @@ export class FaunaView {
     const body = new THREE.Mesh(m.body, this.mat);
     const head = new THREE.Mesh(m.head, this.mat);
     head.position.copy(m.neck);
+    const solid = a.kind === "kerbau" || a.kind === "kambing" || a.kind === "gajah" || a.kind === "gajah_raja";
     const legs = m.legs.map(([x, y, z]) => {
       const l = new THREE.Mesh(m.leg, this.mat);
       l.position.set(x, y, z);
       return l;
     });
-    for (const o of [body, head, ...legs]) o.castShadow = a.kind === "kerbau" || a.kind === "kambing";
+    for (const o of [body, head, ...legs]) o.castShadow = solid;
     group.add(body, head, ...legs);
     this.root.add(group);
     return { group, head, legs };
@@ -357,7 +554,24 @@ export class FaunaView {
    * Draw the animals; `time` drives the birds and fireflies, `dark` (0..1) brings out the bats and fireflies,
    * `places` finds the mangroves for the fireflies.
    */
-  sync(animals: Animal[], time: number, eye: THREE.Vector3, dark: number, ground: (x: number, z: number) => number, fliesAt: () => Vec2[]) {
+  sync(animals: Animal[], time: number, eye: THREE.Vector3, dark: number, ground: (x: number, z: number) => number, fliesAt: () => Vec2[], crocs: Buaya[] = []) {
+    const liveC = new Set(crocs);
+    for (const [c, m] of this.crocs)
+      if (!liveC.has(c)) {
+        this.root.remove(m);
+        this.crocs.delete(c);
+      }
+    for (const c of crocs) {
+      let m = this.crocs.get(c);
+      if (!m) {
+        m = new THREE.Mesh(this.crocGeo, this.mat);
+        this.root.add(m);
+        this.crocs.set(c, m);
+      }
+      m.position.set(c.x, c.y, c.z);
+      // the tail sweeps as it swims
+      m.rotation.set(0, c.yaw + Math.sin(c.step * (c.act === "stalk" ? 3 : 0.8)) * 0.08, 0);
+    }
     const live = new Set(animals);
     for (const [a, f] of this.figs)
       if (!live.has(a)) {
@@ -373,13 +587,15 @@ export class FaunaView {
       const m = this.m[a.kind];
       f.group.position.set(a.x, a.y, a.z);
       f.group.rotation.y = a.yaw;
-      const moving = a.act === "walk" || a.act === "run";
+      const moving = a.act === "walk" || a.act === "run" || a.act === "charge";
       const stride = a.kind === "ayam" ? 9 : a.kind === "kerbau" ? 2.2 : 4;
-      const swing = moving ? Math.sin(a.step * stride) * (a.act === "run" ? 0.7 : 0.45) : 0;
+      const fast = a.act === "run" || a.act === "charge";
+      const swing = moving ? Math.sin(a.step * (a.kind.startsWith("gajah") ? 1.6 : stride)) * (fast ? 0.7 : 0.45) : 0;
       f.legs.forEach((l, i) => (l.rotation.x = (i % 2 === (i >> 1) % 2 ? 1 : -1) * swing));
       // grazing: the head goes down and comes up now and then; a hen pecks quickly
       const graze = a.act === "graze" ? (a.kind === "ayam" ? Math.max(0, Math.sin(time * 7 + a.step)) : 0.6 + 0.4 * Math.sin(time * 0.7 + a.step)) : 0;
-      f.head.rotation.x = graze * m.dip;
+      // a charging elephant throws its head up
+      f.head.rotation.x = a.act === "charge" ? -0.35 : graze * m.dip;
       f.group.position.y += moving && a.act === "run" ? Math.abs(Math.sin(a.step * stride)) * 0.04 : 0;
     }
     this.birds.update(time, eye, dark, ground);
@@ -388,6 +604,7 @@ export class FaunaView {
 
   dispose() {
     for (const m of Object.values(this.m)) for (const g of [m.body, m.head, m.leg]) g.dispose();
+    this.crocGeo.dispose();
     this.mat.dispose();
     this.birds.dispose();
     this.flies.dispose();

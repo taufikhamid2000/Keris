@@ -409,6 +409,16 @@ place(
   ],
 );
 place(
+  "pokok-melaka",
+  ["Pokok Melaka dan pelanduk", "The melaka tree and the mouse-deer"],
+  ["Di kaki Bukit Melaka, tepi sungai", "At the foot of Bukit Melaka, by the river"],
+  [
+    "Kata Sejarah Melayu, Raja Iskandar Syah berburu di sini dan berehat di bawah sepohon pokok. Seekor pelanduk putih, diserang anjing perburuannya, berpaling lalu menendang anjing itu hingga jatuh ke dalam sungai. Baginda berkata tempat yang pelanduknya pun berani begini elok dibuat negeri, lalu bertanya nama pokok itu. Pokok melaka, jawab orang. Maka negeri itu dinamakan Melaka. Pelanduk masih berlari di pinggir hutan ini.",
+    "The Sejarah Melayu tells that Raja Iskandar Syah was hunting here and rested under a tree. A white mouse-deer, set upon by his hounds, turned and kicked one of the dogs into the river. A place where even the mouse-deer are this bold, he said, would make a fine kingdom, and asked the tree's name. A melaka tree, he was told, and so the town was named Melaka. Mouse-deer still dart about the edge of the forest here.",
+  ],
+);
+
+place(
   "gua-lanun",
   ["Gua Lanun", "Gua Lanun"],
   ["Di bawah bukit, tempat laut masuk", "Under the hills, where the sea comes in"],
@@ -838,6 +848,7 @@ pw("puncak", ["tempat persembahan di puncak", "the summit shrine"]);
 pw("halaman-penjara", ["halaman penjara", "the yard of the penjara"]);
 pw("sel", ["sel yang menitis air", "the dripping cells"]);
 pw("masjid", ["halaman masjid yang tenang", "the quiet yard of the masjid"]);
+pw("pokok-melaka", ["kaki Bukit Melaka", "the foot of Bukit Melaka"]);
 pw("kolam-masjid", ["kolam yang tenang di tepi pintu", "the still pond by the gate"]);
 pw("kota-bukit", ["batu-batan di bawah Kota", "the rocks below the Kota"]);
 pw("kota-halaman", ["halaman Kota", "the courtyard of the Kota"]);

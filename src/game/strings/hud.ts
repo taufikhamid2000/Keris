@@ -283,6 +283,8 @@ const D: Record<string, readonly [string, string]> = {
   "play.toast.rainEnd": ["Hujan sudah reda.", "The rain has stopped."],
   "play.prompt.resting": ["Berehat · {time} · Z bangun", "Resting · {time} · Z to get up"],
   "play.prompt.sleep": ["Z  Tidur hingga fajar atau senja", "Z  Sleep until dawn or dusk"],
+  "play.toast.buaya": ["Buaya! Keluar dari air!", "Buaya! Get out of the water!"],
+  "play.toast.gajah": ["Gajah liar menyerbu! Jauhkan diri dari kawanannya.", "A wild elephant charges! Keep clear of the herd."],
   "play.toast.squawk": ["Ayam bertempiaran dan berkokok! Pengawal berdekatan terdengar.", "The hens scatter, squawking! Nearby guards heard it."],
   "play.toast.folkScream": ["Orang kampung menjerit! Pengawal datang ke sini.", "The townsfolk scream! The guards are coming."],
   "play.toast.worldReady": ["Peta Melaka sudah dimuatkan sepenuhnya.", "The Melaka map has finished loading."],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DAY, KEYS, WEATHER, Weather, clock, dayFraction, skyAt } from "./daycycle";
+import { DAY, KEYS, REST, WEATHER, Weather, clock, dayFraction, skyAt, wakeFrom } from "./daycycle";
 
 describe("the day", () => {
   it("starts mid-afternoon and comes round in DAY.length seconds", () => {
@@ -65,5 +65,31 @@ describe("the weather", () => {
     w.step(5);
     expect(w.cloud).toBeGreaterThan(0);
     expect(w.rain).toBe(0);
+  });
+});
+
+describe("resting", () => {
+  it("sleeps a night through to dawn, and a day through to dusk", () => {
+    const night = wakeFrom(0.95);
+    expect(night.to).toBe(REST.dawn);
+    expect(night.seconds).toBeCloseTo((1 - 0.95 + REST.dawn) * DAY.length);
+    const day = wakeFrom(0.4);
+    expect(day.to).toBe(REST.dusk);
+    expect(day.seconds).toBeCloseTo((REST.dusk - 0.4) * DAY.length);
+    expect(clock(REST.dawn)).toBe("06:28");
+    expect(clock(REST.dusk)).toBe("19:12");
+  });
+  it("wakes to a lit day, and to the dark", () => {
+    expect(skyAt(REST.dawn).dark).toBeLessThan(0.3);
+    expect(skyAt(REST.dusk).dark).toBeGreaterThan(0.5);
+  });
+  it("runs the weather on over a long skip", () => {
+    const w = new Weather(5);
+    let wet = 0;
+    for (let i = 0; i < 20; i++) {
+      w.skip(120);
+      if (w.rain > 0.3) wet++;
+    }
+    expect(wet).toBeGreaterThan(0);
   });
 });

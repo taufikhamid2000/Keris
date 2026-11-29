@@ -11,7 +11,7 @@ import { World } from "./world";
 import { Crowd, CrowdView, LANE, lanesIn, seeded } from "./folk";
 import { roads } from "./roads";
 import { melakaGuards } from "./melaka";
-import { Weather, clock, dayFraction, skyAt, type SkyLook } from "./daycycle";
+import { DAY, REST, Weather, clock, dayFraction, skyAt, wakeFrom, type SkyLook } from "./daycycle";
 import { RainView } from "./rain";
 import {
   BODY,
@@ -541,6 +541,8 @@ export class Game {
   private nightSaid: boolean | null = null;
   private rainSaid = false;
   private sunDisc!: THREE.Mesh;
+  /** resting (Z): sitting out with time running fast, or asleep under a roof (t: seconds since lying down) */
+  private rest: { sleep: boolean; t: number; slept: boolean; heal: number } | null = null;
   private boats: Boat[] = [];
   /** the sampan the player sits in, or null on foot */
   private boat: Boat | null = null;
@@ -930,6 +932,7 @@ void main() {
     this.swim = null;
     for (const h of this.horses) Object.assign(h, { ...h.home, y: 0, speed: 0 });
     this.crouchToggle = false;
+    this.rest = null;
     this.lowCeiling = false;
     this.toastText = "";
     this.pantun.reset();
@@ -1489,6 +1492,9 @@ void main() {
       return;
     }
     this.keys.add(code);
+    // any other key stands a resting player up (a sleeper sleeps on)
+    if (this.rest && !this.rest.sleep && code !== "KeyZ") this.rest = null;
+    if (code === "KeyZ") this.tryRest();
     if (code === "KeyE" || code === "Mouse0") this.tryTakedown();
     if (code === "KeyR" || code === "Mouse2") this.tryParry();
     if (code === "KeyX") this.tryRoll();
@@ -1875,7 +1881,7 @@ void main() {
       this.stabT = Math.max(0, this.stabT - dt);
       this.hurtAnimT = Math.max(0, this.hurtAnimT - dt);
       let a: Anim;
-      if (this.boat || this.horse) a = "sit";
+      if (this.boat || this.horse || this.rest) a = "sit";
       else if (this.swim) a = p.moving || this.swim.under ? "swim" : "swimIdle";
       else if (this.roll) a = "roll";
       else if (this.hurtAnimT > 0 && pr.has("hit")) a = "hit";
@@ -2207,6 +2213,7 @@ void main() {
     this.stepKapitan();
     for (const g of this.guards) this.updateGuard(g, dt, stance);
     this.stepCrowd(dt);
+    this.stepRest(dt);
 
     // ---- fighting
     this.stepCombat(dt);
@@ -2244,7 +2251,7 @@ void main() {
       this.gateDwell = 0;
       this.gateNow = null;
     }
-    if (this.gateNow || this.gateFade > 0) this.hudTimer = 0;
+    if (this.gateNow || this.gateFade > 0 || this.rest?.sleep) this.hudTimer = 0;
 
     this.hudTimer -= dt;
     if (this.hudTimer <= 0) {
@@ -3617,6 +3624,7 @@ void main() {
     const incoming = this.guards.some((g) => g.atk !== null && g.atk < GUARD_ATK.windup && !g.dead && dist2D(g, p) < GUARD_ATK.reach + 0.5);
     const foe = sanc ? null : this.hostileNear(SWING.reach + 0.6);
     if (this.climb || this.leap) prompt = "";
+    else if (this.rest) prompt = this.rest.sleep ? "" : hudMsg("play.prompt.resting", { time: clock(dayFraction(this.dayT)) });
     else if (this.gateNow) prompt = hudMsg("play.prompt.gate", { label: gateLabel(this.lang, this.gateNow) });
     else if (this.swim)
       prompt = this.nearBoat()
@@ -3640,6 +3648,7 @@ void main() {
     else if (this.nearHorse()) prompt = hudMsg("play.prompt.mount");
     else if (this.nearestBody()) prompt = hudMsg("play.prompt.carryBody");
     else if (this.hidden) prompt = hudMsg("play.prompt.hidden");
+    else if (this.world && !p.moving && this.underRoof()) prompt = hudMsg("play.prompt.sleep");
 
     const o = this.def.objective;
     const tgt: Vec2 | null | undefined =
@@ -3674,7 +3683,7 @@ void main() {
       shadow: this.shade,
       pantun: this.pantun.hud(),
       tide: this.tide,
-      fade: this.gateNow ? Math.max(0, (this.gateDwell - 0.3) / 0.3) : this.gateFade,
+      fade: Math.max(this.gateNow ? Math.max(0, (this.gateDwell - 0.3) / 0.3) : this.gateFade, this.sleepFade()),
     };
   }
 
@@ -3741,6 +3750,75 @@ void main() {
     const wet = wx.rain > 0.3;
     if (wet !== this.rainSaid) this.toast(hudMsg(wet ? "play.toast.rain" : "play.toast.rainEnd"));
     this.rainSaid = wet;
+  }
+
+  /** Under a house's roof on the open map: something solid 1.6 to 7 m over the player's head. */
+  private underRoof() {
+    const p = this.p;
+    return this.level.colliders.some((b) => b.minY > p.y + 1.6 && b.minY < p.y + 7 && p.x > b.minX && p.x < b.maxX && p.z > b.minZ && p.z < b.maxZ);
+  }
+
+  /**
+   * Z on the open map: sit and rest (time runs REST.rate times as fast), or under a roof sleep to the next dawn or
+   * dusk. Only when no guard is near (REST.safe m) or hunting within REST.wary m; Z again, or any move, stands up.
+   */
+  private tryRest() {
+    if (this.rest) {
+      if (!this.rest.sleep) this.rest = null;
+      return;
+    }
+    if (!this.world) return;
+    const p = this.p;
+    if (this.swim || this.boat || this.horse || this.climb || this.leap || this.carrying || !p.grounded) return;
+    if (this.guards.some((g) => !g.dead && (dist2D(g, p) < REST.safe || (g.brain.state !== "patrol" && dist2D(g, p) < REST.wary)))) {
+      this.toast(hudMsg("play.toast.restUnsafe"));
+      return;
+    }
+    const sleep = this.underRoof();
+    this.rest = { sleep, t: 0, slept: false, heal: 0 };
+    this.crouchToggle = false;
+    this.toast(hudMsg(sleep ? "play.toast.sleep" : "play.toast.rest"));
+  }
+
+  private stepRest(dt: number) {
+    const r = this.rest;
+    if (!r) return;
+    const p = this.p;
+    r.t += dt;
+    if (r.sleep) {
+      // fade out, the hours pass, fade back in at the waking hour, rested
+      if (r.t >= 0.8 && !r.slept) {
+        r.slept = true;
+        const w = wakeFrom(dayFraction(this.dayT));
+        this.dayT += w.seconds;
+        this.weather.skip(w.seconds);
+        this.hp = this.maxHp;
+        this.toast(hudMsg("play.toast.woke", { time: clock(w.to) }));
+      }
+      if (r.t >= 2.4) this.rest = null;
+      return;
+    }
+    // sitting out: a guard coming to look, a hit or a move ends it
+    if (p.moving || this.hurtT < 0.2 || this.guards.some((g) => !g.dead && g.brain.state !== "patrol" && dist2D(g, p) < REST.wary)) {
+      this.rest = null;
+      return;
+    }
+    const fast = dt * (REST.rate - 1);
+    this.dayT += fast;
+    this.weather.skip(fast);
+    r.heal += dt * REST.rate;
+    const per = (DAY.length / 24) * REST.healHours;
+    if (r.heal >= per) {
+      r.heal -= per;
+      if (this.hp < this.maxHp) this.hp++;
+    }
+  }
+
+  /** the black a sleeper's eyes close into and open from */
+  private sleepFade() {
+    const r = this.rest;
+    if (!r?.sleep) return 0;
+    return r.t < 0.8 ? r.t / 0.8 : r.t < 1.6 ? 1 : Math.max(0, 1 - (r.t - 1.6) / 0.8);
   }
 
   /** the district maps' fixed dusk sky */

@@ -98,6 +98,19 @@ export interface SkyLook {
 /** the fraction of the day (0..1) at `seconds` of play */
 export const dayFraction = (seconds: number) => (((DAY.start + seconds / DAY.length) % 1) + 1) % 1;
 
+/**
+ * Resting (engine: Z). Sitting out in the open, time runs REST.rate times as fast and a heart comes back every
+ * REST.healHours of it; sleeping under a roof skips to the next waking hour: day breaks (REST.dawn) after a night,
+ * or dusk (REST.dusk) after a day, so you can wait for the dark to move in.
+ */
+export const REST = { rate: 40, healHours: 2, dawn: 0.27, dusk: 0.8, safe: 18, wary: 80 };
+
+/** The hour a sleeper wakes at after falling asleep at day fraction f, and how many seconds of play that skips. */
+export function wakeFrom(f: number): { to: number; seconds: number } {
+  const to = skyAt(f).dark > 0.5 ? REST.dawn : REST.dusk;
+  return { to, seconds: (((to - f) % 1) + 1) % 1 * DAY.length };
+}
+
 /** "HH:MM" for a day fraction */
 export function clock(f: number): string {
   const m = Math.floor(f * 24 * 60) % (24 * 60);
@@ -199,6 +212,11 @@ export class Weather {
 
   private span([lo, hi]: readonly [number, number]) {
     return lo + this.rand() * (hi - lo);
+  }
+
+  /** Run the weather on by a long stretch (a rest, a night's sleep), a few seconds at a time. */
+  skip(seconds: number) {
+    for (let left = seconds; left > 0; left -= 5) this.step(Math.min(5, left));
   }
 
   step(dt: number) {

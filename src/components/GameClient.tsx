@@ -695,6 +695,12 @@ export default function GameClient() {
                 </ChapterSelect>
                 <h3>{missionText(lang, level, "name") ?? level.name}</h3>
                 <p className="story">{missionText(lang, level, "story") ?? level.story}</p>
+                {/* the open map (?level=melaka) is off the mission list, so it gets its own start button */}
+                {level.world && (
+                  <button className="btn" onClick={() => begin("start", level)} disabled={!game}>
+                    {t("title.explore")}
+                  </button>
+                )}
                 {savedHere && (
                   <p className="dim small">{checkpointHere === "target" ? t("title.checkpoint", { label: missionText(lang, level, "checkpoint") ?? level.checkpointLabel }) : t("title.checkpointStart")}</p>
                 )}

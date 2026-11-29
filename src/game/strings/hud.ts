@@ -273,6 +273,7 @@ const D: Record<string, readonly [string, string]> = {
     "Swimming. Hold Ctrl (or press C) to dive out of sight; swim to a bank to climb out.",
   ],
   "play.toast.breathOut": ["Kehabisan nafas!", "Out of breath!"],
+  "play.toast.folkScream": ["Orang kampung menjerit! Pengawal datang ke sini.", "The townsfolk scream! The guards are coming."],
   "play.toast.worldReady": ["Peta Melaka sudah dimuatkan sepenuhnya.", "The Melaka map has finished loading."],
   "play.toast.worldFailed": ["Peta Melaka gagal dimuatkan. Jalankan npm run world:data dahulu.", "The Melaka map failed to load. Run npm run world:data first."],
   "play.toast.surut": [

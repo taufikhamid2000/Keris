@@ -367,11 +367,11 @@ level(
   {
     name: "Jelajah Melaka",
     story:
-      "Melaka, 1511: bandar di muara sungai, dengan kampung, sawah dan hutan hingga ke kaki Gunung Ledang. Belum ada rondaan di peta ini. " +
-      "Berjalanlah dari masjid ke Perigi Raja di kaki Bukit Cina, timba air, dan bawa pulang ke masjid. (Rekaan)",
+      "Melaka, 1511: bandar di muara sungai, dengan kampung, sawah dan hutan hingga ke kaki Gunung Ledang. Orang Portugis sudah mendarat: rondaan mereka menjaga jalan, jambatan dan Perigi Raja. " +
+      "Berjalanlah dari masjid ke Perigi Raja di kaki Bukit Cina, timba air, dan bawa pulang ke masjid. Jangan membunuh di depan orang kampung: mereka akan menjerit. (Rekaan)",
     checkpoint: "air perigi sudah ditimba",
     winTitle: "Pulang ke masjid",
-    winBody: "Kamu sudah merentas bandar dua kali. Peta ini akan diisi dengan orang, rondaan dan cerita.",
+    winBody: "Kamu sudah merentas bandar dua kali, melepasi rondaan Portugis. Peta ini akan diisi dengan lebih banyak cerita.",
     objective: "Pergi ke Perigi Raja di kaki Bukit Cina, kira-kira 2 km ke timur",
     escape: "Bawa air pulang ke masjid",
     targetDown: "Air sudah ditimba. Pulang ke masjid.",
@@ -380,11 +380,11 @@ level(
   {
     name: "Explore Melaka",
     story:
-      "Melaka, 1511: a town at the river mouth, with kampung, rice fields and jungle out to the foot of Gunung Ledang. There are no patrols on this map yet. " +
-      "Walk from the masjid to the Perigi Raja below Bukit Cina, draw water, and carry it back to the masjid. (Rekaan)",
+      "Melaka, 1511: a town at the river mouth, with kampung, rice fields and jungle out to the foot of Gunung Ledang. The Portuguese have landed: their patrols hold the roads, the bridge and the Perigi Raja. " +
+      "Walk from the masjid to the Perigi Raja below Bukit Cina, draw water, and carry it back to the masjid. Don't kill in front of the townsfolk: they will scream. (Rekaan)",
     checkpoint: "the water is drawn",
     winTitle: "Back at the masjid",
-    winBody: "You have crossed the town twice. This map will fill with people, patrols and stories.",
+    winBody: "You have crossed the town twice, past the Portuguese patrols. This map will fill with more stories.",
     objective: "Go to the Perigi Raja below Bukit Cina, about 2 km east",
     escape: "Carry the water back to the masjid",
     targetDown: "The water is drawn. Back to the masjid.",

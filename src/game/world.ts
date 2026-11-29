@@ -75,6 +75,8 @@ interface Asset {
   name: string;
   /** solid spans in the asset's own frame: centre x, z, half-width x, z, bottom and top, 6 numbers each */
   cells: Float32Array | null;
+  /** how far its solid parts reach from its origin, any way round (0: walked through) */
+  foot: number;
 }
 
 interface Placed {
@@ -310,6 +312,29 @@ export class World {
     return w !== null && w - this.ground(x, z) > SWIM_DEPTH;
   }
 
+  /**
+   * Nothing solid within r metres of game (x, z), going by each placed asset's reach from its origin (a circle round
+   * the whole thing, so it errs on the clear side). Only as good as what has loaded.
+   */
+  clear(x: number, z: number, r: number): boolean {
+    const reach = r + 70;
+    const b0x = Math.floor((x - reach) / BUCKET);
+    const b1x = Math.floor((x + reach) / BUCKET);
+    const b0z = Math.floor((z - reach) / BUCKET);
+    const b1z = Math.floor((z + reach) / BUCKET);
+    for (let bx = b0x; bx <= b1x; bx++)
+      for (let bz = b0z; bz <= b1z; bz++) {
+        const list = this.buckets.get(bx * 100000 + bz);
+        if (!list) continue;
+        for (const i of list) {
+          const q = this.placed[i];
+          const foot = this.assets.get(q.p.asset)?.foot ?? 0;
+          if (foot > 0 && Math.hypot(q.x - x, q.z - z) < foot + r) return false;
+        }
+      }
+    return true;
+  }
+
   /** Solid columns of every placed asset within r metres of game (x, z), appended to out. */
   collidersNear(x: number, z: number, r: number, out: Box[]) {
     const reach = r + 70;
@@ -463,7 +488,10 @@ export class World {
         const geo = mergeAsset(gltf.scene);
         if (geo) {
           const solid = !SOFT.has(name) && !(name in TRUNK);
-          this.assets.set(name, { name, cells: solid ? rasterise(geo) : null });
+          const cells = solid ? rasterise(geo) : null;
+          let foot = name in TRUNK ? TRUNK[name] : 0;
+          if (cells) for (let i = 0; i < cells.length; i += 6) foot = Math.max(foot, Math.hypot(Math.abs(cells[i]) + cells[i + 2], Math.abs(cells[i + 1]) + cells[i + 3]));
+          this.assets.set(name, { name, cells, foot });
           this.place(name, geo, byAsset.get(name)!);
         }
       } catch (e) {

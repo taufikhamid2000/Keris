@@ -1,0 +1,396 @@
+// Orang kampung: townsfolk walking the open map's roads (roads.ts) round the player.
+//
+// Only a bubble of people is ever simulated: up to `want` of them within RADIUS metres of the player, each walking
+// a road at an easy pace and stopping now and then to stand and talk. Whoever drifts out of the bubble is set down
+// again on a road out of the player's way (SPAWN_MIN metres or more). People who see a killing or a fight run from it
+// (scare) and then crouch where they stopped; the engine has the guards near them hear the scream.
+import * as THREE from "three";
+import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
+import type { Vec2 } from "./logic";
+import { Rig, type Anim, type RigTemplate } from "./models";
+import { along, road, type Road } from "./roads";
+
+export const FOLK = {
+  /** people are kept within this many metres of the player */
+  radius: 110,
+  /** and set down at least this far from them (the first fill: NEAR_MIN) */
+  spawnMin: 55,
+  nearMin: 12,
+  walk: [0.9, 1.35] as const,
+  flee: 3.8,
+  /** seconds a scared person runs before crouching */
+  fear: 6,
+  /** how far either side of the road's centre people walk */
+  side: 2.0,
+};
+
+/** the lanes between the houses: straight walks checked clear of everything solid, a few to each cell of the town */
+export const LANE = { cell: 160, tries: 40, keep: 10, step: 2, min: 20, max: 70, clearance: 0.8, climb: 0.5 };
+
+export interface LaneWorld {
+  clear(x: number, z: number, r: number): boolean;
+  dry(x: number, z: number): boolean;
+  ground(x: number, z: number): number;
+}
+
+/**
+ * Lanes in the LANE.cell square at (cx, cz) (cell numbers): straight walks from random spots in random directions,
+ * cut short at the first step that is not clear, not dry or too steep (LANE.climb metres a step), kept if LANE.min
+ * metres or longer.
+ */
+export function lanesIn(cx: number, cz: number, w: LaneWorld, rand: () => number): Road[] {
+  const out: Road[] = [];
+  const C = LANE.cell;
+  for (let t = 0; t < LANE.tries && out.length < LANE.keep; t++) {
+    const x0 = (cx + rand()) * C;
+    const z0 = (cz + rand()) * C;
+    const a = rand() * Math.PI * 2;
+    const dx = Math.sin(a);
+    const dz = Math.cos(a);
+    const len = LANE.min + rand() * (LANE.max - LANE.min);
+    const pts: Vec2[] = [];
+    let h = w.ground(x0, z0);
+    for (let s = 0; s <= len; s += LANE.step) {
+      const x = x0 + dx * s;
+      const z = z0 + dz * s;
+      const g = w.ground(x, z);
+      if (Math.abs(g - h) > LANE.climb || !w.dry(x, z) || !w.clear(x, z, LANE.clearance)) break;
+      h = g;
+      pts.push({ x, z });
+    }
+    if ((pts.length - 1) * LANE.step >= LANE.min) out.push({ ...road(pts), side: LANE.clearance / 2 });
+  }
+  return out;
+}
+
+export interface Person {
+  road: number;
+  s: number;
+  dir: 1 | -1;
+  side: number;
+  speed: number;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  /** seconds left standing still */
+  idle: number;
+  /** seconds left running from `from`; then `cower` for good */
+  fear: number;
+  from: Vec2 | null;
+  cower: boolean;
+  /** metres moved last step / dt */
+  pace: number;
+}
+
+/** A small seeded random source (mulberry32), so tests are repeatable. */
+export function seeded(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export class Crowd {
+  /** one slot per figure: a slot keeps its figure while its person is replaced, so no one changes clothes in view */
+  people: (Person | null)[] = [];
+  /** road points within the bubble: [road, s, x, z] per point, refreshed as the player moves */
+  private near: number[] = [];
+  private nearAt: Vec2 | null = null;
+
+  constructor(
+    private roads: Road[],
+    private rand: () => number = Math.random,
+    private step = 4,
+  ) {}
+
+  /**
+   * Advance everyone by dt; keep `want` people in the bubble round `p`. `ground` gives the height to stand them on.
+   */
+  update(dt: number, p: Vec2, want: number, ground: (x: number, z: number) => number) {
+    this.refreshNear(p);
+    const R = FOLK.radius;
+    // whoever left the bubble (or is over the count) is replaced in the same slot, out of the player's way
+    while (this.people.length < want) this.people.push(null);
+    const first = this.people.every((q) => !q);
+    for (let i = 0; i < this.people.length; i++) {
+      const q = this.people[i];
+      if (i >= want) this.people[i] = null;
+      else if (!q || Math.hypot(q.x - p.x, q.z - p.z) > R + 20) this.people[i] = this.spawn(p, first ? FOLK.nearMin : FOLK.spawnMin);
+    }
+    for (const q of this.people) {
+      if (!q) continue;
+      this.walk(q, dt, p);
+      q.y = ground(q.x, q.z);
+    }
+  }
+
+  /** more walks (the lanes of a newly reached part of town) */
+  addRoads(rs: Road[]) {
+    if (!rs.length) return;
+    this.roads.push(...rs);
+    this.nearAt = null;
+  }
+
+  /** the people in the bubble now */
+  get live(): Person[] {
+    return this.people.filter((q): q is Person => !!q);
+  }
+
+  /** People within r of `at` run from it. Returns those who saw it (and were not already running). */
+  scare(at: Vec2, r: number): Person[] {
+    const out: Person[] = [];
+    for (const q of this.live) {
+      if (q.fear > 0 || Math.hypot(q.x - at.x, q.z - at.z) > r) continue;
+      q.fear = FOLK.fear * (0.8 + this.rand() * 0.5);
+      q.from = { x: at.x, z: at.z };
+      q.cower = false;
+      out.push(q);
+    }
+    return out;
+  }
+
+  private refreshNear(p: Vec2) {
+    if (this.nearAt && Math.hypot(p.x - this.nearAt.x, p.z - this.nearAt.z) < 10) return;
+    this.nearAt = { x: p.x, z: p.z };
+    const R2 = FOLK.radius * FOLK.radius;
+    const out: number[] = [];
+    this.roads.forEach((r, ri) => {
+      for (let s = 0; s <= r.length; s += this.step) {
+        const a = along(r, s);
+        const dx = a.x - p.x;
+        const dz = a.z - p.z;
+        if (dx * dx + dz * dz < R2) out.push(ri, s, a.x, a.z);
+      }
+    });
+    this.near = out;
+  }
+
+  private spawn(p: Vec2, min: number): Person | null {
+    const n = this.near.length / 4;
+    if (!n) return null;
+    for (let tries = 0; tries < 12; tries++) {
+      const i = Math.floor(this.rand() * n) * 4;
+      const x = this.near[i + 2];
+      const z = this.near[i + 3];
+      if (Math.hypot(x - p.x, z - p.z) < min) continue;
+      const lo = FOLK.walk[0];
+      const hi = FOLK.walk[1];
+      const q: Person = {
+        road: this.near[i],
+        s: this.near[i + 1],
+        dir: this.rand() < 0.5 ? 1 : -1,
+        side: (this.rand() * 2 - 1) * (this.roads[this.near[i]].side ?? FOLK.side),
+        speed: lo + this.rand() * (hi - lo),
+        x,
+        y: 0,
+        z,
+        yaw: 0,
+        idle: this.rand() < 0.25 ? 2 + this.rand() * 8 : 0,
+        fear: 0,
+        from: null,
+        cower: false,
+        pace: 0,
+      };
+      this.place(q);
+      return q;
+    }
+    return null;
+  }
+
+  /** Stand q on its road at s, `side` metres off the centre, facing the way it walks. */
+  private place(q: Person) {
+    const a = along(this.roads[q.road], q.s);
+    const ox = q.x;
+    const oz = q.z;
+    // the road's left-hand normal (dz, -dx) carries the side offset
+    q.x = a.x + a.dz * q.side;
+    q.z = a.z - a.dx * q.side;
+    if (q.idle <= 0) q.yaw = Math.atan2(a.dx * q.dir, a.dz * q.dir);
+    q.pace = Math.hypot(q.x - ox, q.z - oz);
+  }
+
+  private walk(q: Person, dt: number, p: Vec2) {
+    if (q.fear > 0) {
+      q.fear -= dt;
+      const f = q.from!;
+      let dx = q.x - f.x;
+      let dz = q.z - f.z;
+      const d = Math.hypot(dx, dz) || 1;
+      dx /= d;
+      dz /= d;
+      q.x += dx * FOLK.flee * dt;
+      q.z += dz * FOLK.flee * dt;
+      q.yaw = Math.atan2(dx, dz);
+      q.pace = FOLK.flee * dt;
+      if (q.fear <= 0) {
+        q.cower = true;
+        q.yaw = Math.atan2(-dx, -dz); // turns to look back at what they ran from
+      }
+      return;
+    }
+    if (q.cower) {
+      q.pace = 0;
+      return;
+    }
+    // stepping round the player: slide toward the far side of the road
+    const pd = Math.hypot(q.x - p.x, q.z - p.z);
+    if (pd < 1.4) {
+      const r = this.roads[q.road];
+      const a = along(r, q.s);
+      const sideOfPlayer = (p.x - a.x) * a.dz - (p.z - a.z) * a.dx;
+      const room = (r.side ?? FOLK.side) + (r.side === undefined ? 1 : 0.4);
+      q.side = Math.max(-room, Math.min(room, q.side - Math.sign(sideOfPlayer || 1) * dt * 1.5));
+    }
+    if (q.idle > 0) {
+      q.idle -= dt;
+      q.pace = 0;
+      if (pd < 6) q.yaw = turnToward(q.yaw, Math.atan2(p.x - q.x, p.z - q.z), 2 * dt); // they watch you pass
+      return;
+    }
+    const r = this.roads[q.road];
+    q.s += q.dir * q.speed * dt;
+    if (q.s <= 0 || q.s >= r.length) {
+      q.s = Math.max(0, Math.min(r.length, q.s));
+      q.dir = q.dir === 1 ? -1 : 1;
+      q.idle = 1 + this.rand() * 3;
+    } else if (this.rand() < dt * 0.025) q.idle = 3 + this.rand() * 8;
+    this.place(q);
+    q.pace = q.speed * dt;
+  }
+}
+
+function turnToward(a: number, b: number, rate: number) {
+  let d = b - a;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  return a + Math.max(-rate, Math.min(rate, d));
+}
+
+// ---------------------------------------------------------------- the figures
+
+/** muted multipliers for the shared character's texture (skin and cloth together), and the kain worn over it */
+const TINTS = [0xe6d6bc, 0xc9cfe0, 0xd8c0b0, 0xc8d4b4, 0xeae4dc, 0xd4b89c];
+const KAIN = [0x2d3f7a, 0x7a2a2a, 0x3f5a32, 0x8a6a2a, 0x5a2d5a, 0x6a4a32, 0x2a5a5a, 0xa04a2a];
+
+interface Figure {
+  group: THREE.Group;
+  rig: Rig | null;
+  hat: THREE.Object3D | null;
+}
+
+/** The meshes for a crowd: one figure per person slot, the shared model when it has loaded, else a plain one. */
+export class CrowdView {
+  readonly root = new THREE.Group();
+  private figs: Figure[] = [];
+  private mats = new Map<number, THREE.Material>();
+  private tick = 0;
+
+  constructor(private template: RigTemplate | null) {
+    this.root.name = "folk";
+  }
+
+  /** The model arrived after the crowd was built: rebuild the figures with it. */
+  setTemplate(t: RigTemplate | null) {
+    if (t === this.template) return;
+    this.template = t;
+    for (const f of this.figs) {
+      f.rig?.dispose();
+      this.root.remove(f.group);
+    }
+    this.figs = [];
+  }
+
+  sync(people: (Person | null)[], dt: number, eye: Vec2) {
+    while (this.figs.length < people.length) this.figs.push(this.make(this.figs.length));
+    this.tick++;
+    this.figs.forEach((f, i) => {
+      const q = people[i];
+      f.group.visible = !!q;
+      if (!q) return;
+      f.group.position.set(q.x, q.y, q.z);
+      f.group.rotation.y = q.yaw;
+      if (!f.rig) return;
+      const v = dt > 0 ? q.pace / dt : 0;
+      const a: Anim = q.cower ? "crouchIdle" : v > 2.5 ? "run" : v > 0.2 ? "walk" : "idle";
+      f.rig.play(a, 0.25);
+      // the near ones every frame, the rest every third (with three frames' time)
+      const near = Math.hypot(q.x - eye.x, q.z - eye.z) < 45;
+      if (near || (this.tick + i) % 3 === 0) f.rig.update(near ? dt : dt * 3);
+    });
+  }
+
+  private mat(color: number): THREE.Material {
+    let m = this.mats.get(color);
+    if (!m) {
+      m = new THREE.MeshStandardMaterial({ color, roughness: 0.95, flatShading: true });
+      this.mats.set(color, m);
+    }
+    return m;
+  }
+
+  private make(i: number): Figure {
+    const g = new THREE.Group();
+    const k = (i * 7 + 3) % KAIN.length;
+    const kain = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.7, 8, 1, true), this.mat(KAIN[k]));
+    kain.position.y = 0.55;
+    kain.castShadow = true;
+    g.add(kain);
+    let rig: Rig | null = null;
+    const t = this.template;
+    if (t) {
+      rig = new Rig(t, cloneSkinned);
+      const tint = new THREE.Color(TINTS[i % TINTS.length]);
+      rig.object.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const tintOne = (m: THREE.Material) => {
+          if (/eye/i.test(m.name)) return m;
+          const c = m.clone() as THREE.MeshStandardMaterial;
+          c.color?.multiply(tint);
+          return c;
+        };
+        mesh.material = Array.isArray(mesh.material) ? mesh.material.map(tintOne) : tintOne(mesh.material);
+      });
+      g.add(rig.object);
+      rig.play("idle", 0);
+    } else {
+      const baju = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.65, 8), this.mat(TINTS[i % TINTS.length]));
+      baju.position.y = 1.2;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), this.mat(0xc89a72));
+      head.position.y = 1.66;
+      baju.castShadow = head.castShadow = true;
+      g.add(baju, head);
+    }
+    // every third wears a terendak (a wide conical sun hat), every fifth carries a bundle on the head
+    let hat: THREE.Object3D | null = null;
+    if (i % 3 === 0) {
+      hat = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.18, 10), this.mat(0xc8a868));
+      hat.position.y = 1.8;
+    } else if (i % 5 === 0) {
+      hat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.32), this.mat(KAIN[(k + 3) % KAIN.length]));
+      hat.position.y = 1.86;
+    }
+    if (hat) {
+      hat.castShadow = true;
+      g.add(hat);
+    }
+    g.scale.setScalar(0.9 + ((i * 37) % 10) / 100);
+    this.root.add(g);
+    return { group: g, rig, hat };
+  }
+
+  dispose() {
+    for (const f of this.figs) f.rig?.dispose();
+    this.root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh && !(m as THREE.SkinnedMesh).isSkinnedMesh) m.geometry.dispose();
+    });
+    for (const m of this.mats.values()) m.dispose();
+    this.root.removeFromParent();
+  }
+}

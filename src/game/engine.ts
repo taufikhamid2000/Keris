@@ -8,6 +8,9 @@ import { buildHorse, type HorseRig } from "./horse";
 import { buildFern, buildJungleTrees } from "./trees";
 import { loadProp, loadRigs, MODELS_URL, Rig, type Anim, type RigTemplate, type Role } from "./models";
 import { World } from "./world";
+import { Crowd, CrowdView, LANE, lanesIn, seeded } from "./folk";
+import { roads } from "./roads";
+import { melakaGuards } from "./melaka";
 import {
   BODY,
   bodyReaction,
@@ -186,6 +189,14 @@ export interface IntroView {
 }
 
 const VIS = { range: 16, halfAngle: 0.6 };
+/** on the open map, a patrolling guard this far from the player only walks his beat: no senses, no nav, no colliders */
+const FAR_AI = 90;
+/** and is not drawn past this */
+const FAR_DRAW = 300;
+/** townsfolk kept round the player in town, thinning to FOLK_FEW out in the country (FOLK_TOWN metres from the middle) */
+const FOLK_MANY = 26;
+const FOLK_FEW = 6;
+const FOLK_TOWN = { x: -270, z: -140, r: 1800, fade: 1700 };
 const PLAYER_R = 0.4;
 const FOG_DUSK = 0xc98259;
 const FOG_EAGLE = 0x4a5878;
@@ -447,6 +458,13 @@ export class Game {
   /** where the world's colliders were last gathered round the player, and the world's asset count then */
   private worldAt: { x: number; z: number; v: number } | null = null;
   private worldPlaced = false;
+  /** the open map's townsfolk and patrols are out (they wait for the terrain, to know where the water is) */
+  private worldPeople = false;
+  private crowd: Crowd | null = null;
+  private crowdView: CrowdView | null = null;
+  private scareT = 0;
+  /** town cells (LANE.cell squares) whose lanes have been laid */
+  private laneCells = new Set<number>();
   private guards: Guard[] = [];
   private keys = new Set<string>();
   private raf = 0;
@@ -1786,6 +1804,7 @@ export class Game {
       this.playerRig.play("idle", 0);
     }
     for (const g of this.guards) this.attachGuardRig(g);
+    this.crowdView?.setTemplate(this.rigs.pendekar ?? null);
   }
   private attachGuardRig(g: Guard) {
     const t = g.isTarget ? this.rigs.target : this.rigs.guard;
@@ -1823,7 +1842,7 @@ export class Game {
       const speed = dt > 0 ? Math.hypot(g.x - g.px, g.z - g.pz) / dt : 0;
       g.px = g.x;
       g.pz = g.z;
-      if (!g.rig) continue;
+      if (!g.rig || !g.group.visible) continue;
       const a: Anim = g.dead
         ? "death"
         : g.stagger > 0 || g.flinch > 0
@@ -2135,6 +2154,7 @@ export class Game {
     // ---- guards
     this.stepKapitan();
     for (const g of this.guards) this.updateGuard(g, dt, stance);
+    this.stepCrowd(dt);
 
     // ---- fighting
     this.stepCombat(dt);
@@ -2283,6 +2303,11 @@ export class Game {
     });
   }
   private detachWorld() {
+    this.crowdView?.dispose();
+    this.crowdView = null;
+    this.crowd = null;
+    this.worldPeople = false;
+    this.laneCells.clear();
     if (!this.world) return;
     this.world.dispose();
     this.world = null;
@@ -2303,13 +2328,78 @@ export class Game {
       this.worldAt = { x: p.x, z: p.z, v: w.version };
       C.length = 0;
       w.collidersNear(p.x, p.z, 28, C);
+      const O = this.level.occluders;
+      O.length = 0;
+      for (const b of C) if (b.maxY - b.minY >= 1.5) O.push(b);
     }
     if (!this.worldPlaced) {
       this.worldPlaced = true;
       p.y = groundHeight(p.x, p.z, 99, C);
       p.vy = 0;
     }
+    if (!this.worldPeople) this.peopleTheWorld(w);
     return true;
+  }
+
+  /** Put the townsfolk on the roads and, on Jelajah Melaka, the Portuguese patrols on their beats. */
+  private peopleTheWorld(w: World) {
+    this.worldPeople = true;
+    const dry = (x: number, z: number) => w.waterLevel(x, z) === null;
+    const rs = roads(dry);
+    if (this.def.world === "melaka")
+      for (const d of melakaGuards(rs, dry)) {
+        const g = this.makeGuard(d.waypoints, false, this.guards.length);
+        g.y = w.ground(g.x, g.z);
+        g.yaw = yawTo(g, d.waypoints[1 % d.waypoints.length]);
+        this.guards.push(g);
+      }
+    this.crowd = new Crowd(rs, seeded(this.def.seed));
+    this.crowdView = new CrowdView(this.rigs.pendekar ?? null);
+    this.scene.add(this.crowdView.root);
+  }
+
+  /** Walk the townsfolk; while a fight goes on near the player, the folk round it scatter. */
+  private stepCrowd(dt: number) {
+    const c = this.crowd;
+    if (!c) return;
+    const p = this.p;
+    const w = this.world;
+    // lanes between the houses round the player, once every asset is in (so none runs through a house still loading)
+    if (w?.loaded) {
+      const lw = { clear: (x: number, z: number, r: number) => w.clear(x, z, r), dry: (x: number, z: number) => w.waterLevel(x, z) === null, ground: terrainAt };
+      const cx = Math.floor(p.x / LANE.cell);
+      const cz = Math.floor(p.z / LANE.cell);
+      for (let i = -1; i <= 1; i++)
+        for (let j = -1; j <= 1; j++) {
+          const key = (cx + i + 1000) * 4000 + (cz + j + 1000);
+          if (this.laneCells.has(key)) continue;
+          this.laneCells.add(key);
+          const mx = (cx + i + 0.5) * LANE.cell;
+          const mz = (cz + j + 0.5) * LANE.cell;
+          if (Math.hypot(mx - FOLK_TOWN.x, mz - FOLK_TOWN.z) < FOLK_TOWN.r + FOLK_TOWN.fade / 2) c.addRoads(lanesIn(cx + i, cz + j, lw, seeded(key)));
+        }
+    }
+    const d = Math.hypot(p.x - FOLK_TOWN.x, p.z - FOLK_TOWN.z);
+    const k = clamp((d - FOLK_TOWN.r) / FOLK_TOWN.fade, 0, 1);
+    c.update(dt, p, Math.round(FOLK_MANY + (FOLK_FEW - FOLK_MANY) * k), terrainAt);
+    this.scareT -= dt;
+    if (this.scareT <= 0) {
+      this.scareT = 0.5;
+      if (this.guards.some((g) => !g.dead && g.brain.state === "alert" && dist2D(g, p) < 30)) c.scare(p, 14);
+    }
+  }
+
+  /** A killing seen by the townsfolk: they run, and the guards near any of them hear the scream. */
+  private witness(at: Vec2) {
+    const seen = this.crowd?.scare(at, 22) ?? [];
+    if (!seen.length) return false;
+    let heard = false;
+    for (const g of this.guards)
+      if (!g.dead && seen.some((q) => dist2D(g, q) < 40)) {
+        this.hear(g, at);
+        heard = true;
+      }
+    return heard;
   }
 
   /**
@@ -2318,7 +2408,7 @@ export class Game {
    */
   private navBounds() {
     const b = this.level.bounds;
-    // the open map has no patrols yet: a small grid round the start keeps buildNav cheap
+    // the open map's patrols walk straight (navMove), so a small grid round the start keeps buildNav cheap
     if (this.def.world) {
       const s = this.level.start;
       return { ...b, minX: s.x - 20, maxX: s.x + 20, minZ: s.z - 20, maxZ: s.z + 20, water: [] };
@@ -2462,6 +2552,10 @@ export class Game {
     }
     const p = this.p;
     const L = this.level;
+    if (this.world && g.brain.state === "patrol" && !g.climb && g.stun <= 0 && dist2D(g, p) > FAR_AI) {
+      this.farPatrol(g, dt);
+      return;
+    }
 
     // gravity: guards that walk off a roof drop to the ground
     if (!g.climb) {
@@ -2609,6 +2703,20 @@ export class Game {
     }
   }
 
+  /** A guard far from the player on the open map: round his waypoints on the terrain, seeing and hearing nothing. */
+  private farPatrol(g: Guard, dt: number) {
+    g.seesPlayer = false;
+    g.atk = null;
+    const w = g.waypoints[g.wp];
+    if (g.wait > 0) g.wait -= dt;
+    else if (this.moveToward(g, w, 1.7, dt, 4) < 0.5) {
+      g.wp = (g.wp + 1) % g.waypoints.length;
+      g.wait = 1.2;
+    }
+    g.y = terrainAt(g.x, g.z);
+    g.vy = 0;
+  }
+
   /** Pursue a point (possibly on a roof) along the nav graph, climbing links where the path says so. */
   private chase(g: Guard, pt: Vec2, ptY: number, speed: number, dt: number, turn: number) {
     return this.navMove(g, pt, ptY, speed, dt, turn);
@@ -2619,6 +2727,8 @@ export class Game {
    * movement if navigation has nothing to offer. Returns the remaining distance.
    */
   private navMove(g: Guard, pt: Vec2, ptY: number, speed: number, dt: number, turn: number): number {
+    // the open map has no nav grid worth the name: straight at it, sliding round walls
+    if (this.world) return this.moveToward(g, pt, speed, dt, turn);
     const cmd = g.agent.update({ x: g.x, y: g.y, z: g.z }, { x: pt.x, y: ptY, z: pt.z }, dt);
     const d = dist2D(g, pt);
     switch (cmd.kind) {
@@ -2706,7 +2816,7 @@ export class Game {
       g.z += Math.cos(g.yaw) * step;
       pushOut(g, 0.45, this.level.colliders, g.y);
       // guards never wade or swim: a step off a deck, a jetty or a bank into the water is refused
-      if (this.waterAt(g.x, g.z) && groundHeight(g.x, g.z, g.y, this.level.colliders) < 0.05) {
+      if (this.waterAt(g.x, g.z) && groundHeight(g.x, g.z, g.y, this.level.colliders) < this.waterY(g.x, g.z) + 0.05) {
         g.x = ox;
         g.z = oz;
       }
@@ -3241,7 +3351,9 @@ export class Game {
     this.p.yaw = yawTo(this.p, guard);
     this.chron.kill(how, guard.isTarget, !!cover);
     for (const o of this.guards) if (!o.dead && o !== guard && dist2D(o, guard) < 5) this.hear(o, guard);
+    const screamed = !cover && this.witness(guard);
     if (guard.isTarget && this.def.objective.kind === "kill") this.completeObjective();
+    else if (screamed) this.toast(hudMsg("play.toast.folkScream"));
     else this.toast(hudMsg(cover ? `play.toast.kill.${how}.cover` : `play.toast.kill.${how}`));
     if (!guard.isTarget) this.dalang.cue("kill");
   }
@@ -3421,7 +3533,9 @@ export class Game {
       b.group.position.set(b.x, Math.sin(this.time * 1.4 + b.home.x) * 0.03, b.z);
       b.group.rotation.set(0, b.yaw, Math.sin(this.time * 1.1 + b.home.z) * 0.035);
     }
+    const far = this.world ? FAR_DRAW : Infinity;
     for (const g of this.guards) {
+      g.group.visible = g.carried || dist2D(g, p) < far;
       const tip = g.dead && !g.rig?.has("death");
       g.group.position.set(g.x, g.y + (tip && !g.carried ? 0.25 * g.fall : 0), g.z);
       g.group.rotation.y = g.yaw;
@@ -3456,6 +3570,7 @@ export class Game {
     const crouch = this.phase !== "title" && this.crouched;
     const bob = p.moving && p.grounded ? Math.sin(this.time * (p.running ? 13 : 8)) * 0.04 : 0;
     this.animateRigs(dt);
+    if (this.crowd && this.crowdView) this.crowdView.sync(this.crowd.people, dt, p);
     // the built-in figure squashes and bobs; a model has crouch and walk clips instead
     const rigged = !!this.playerRig;
     this.player.group.scale.y = crouch && !rigged ? 0.72 : 1;

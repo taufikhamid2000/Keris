@@ -7,6 +7,7 @@
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { Vec2 } from "./logic";
+import { dressFor, dressed, isCast } from "./cloth";
 import { Rig, type Anim, type RigTemplate } from "./models";
 import { along, road, type Road } from "./roads";
 
@@ -412,20 +413,30 @@ export class CrowdView {
     const g = new THREE.Group();
     g.rotation.order = "YXZ"; // turned, then laid down on its back (a sleeper)
     const k = (i * 7 + 3) % KAIN.length;
-    const kain = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.7, 8, 1, true), this.mat(KAIN[k]));
-    kain.position.y = 0.55;
-    kain.castShadow = true;
-    g.add(kain);
     let rig: Rig | null = null;
     const t = this.template;
+    // our own cast figure already wears a samping, and is dressed in other colours; the base body gets a kain
+    let cast = false;
+    t?.object.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (mesh.isMesh) for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) cast ||= isCast(m);
+    });
+    if (!cast) {
+      const kain = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.7, 8, 1, true), this.mat(KAIN[k]));
+      kain.position.y = 0.55;
+      kain.castShadow = true;
+      g.add(kain);
+    }
     if (t) {
       rig = new Rig(t, cloneSkinned);
       const tint = new THREE.Color(TINTS[i % TINTS.length]);
+      const dress = dressFor(i);
       rig.object.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;
         const tintOne = (m: THREE.Material) => {
           if (/eye/i.test(m.name)) return m;
+          if (isCast(m)) return dressed(m, dress);
           const c = m.clone() as THREE.MeshStandardMaterial;
           c.color?.multiply(tint);
           return c;
@@ -446,10 +457,10 @@ export class CrowdView {
     let hat: THREE.Object3D | null = null;
     if (i % 3 === 0) {
       hat = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.18, 10), this.mat(0xc8a868));
-      hat.position.y = 1.8;
+      hat.position.y = cast ? 1.86 : 1.8;
     } else if (i % 5 === 0) {
       hat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.32), this.mat(KAIN[(k + 3) % KAIN.length]));
-      hat.position.y = 1.86;
+      hat.position.y = cast ? 1.94 : 1.86;
     }
     if (hat) {
       hat.castShadow = true;

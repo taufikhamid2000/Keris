@@ -34,7 +34,8 @@ const FALLBACK: Partial<Record<Anim, Anim>> = { run: "walk", crouchIdle: "idle",
 /** the target uses the guard files when it has none of its own */
 const ROLE_FALLBACK: Partial<Record<Role, Role>> = { target: "guard" };
 /** characters are scaled to this height (metres), whatever size the file was exported at */
-const HEIGHT: Record<Role, number> = { pendekar: 1.8, guard: 1.85, target: 1.8 };
+/** to the top of the model: the pendekar's includes his tengkolok (the body under it is 1.8) */
+const HEIGHT: Record<Role, number> = { pendekar: 1.89, guard: 1.85, target: 1.8 };
 /** colour multiplied into a role's materials, so guards sharing the player's model still read as guards */
 const TINT: Partial<Record<Role, number>> = { guard: 0xc8705a };
 

@@ -1,0 +1,881 @@
+# The cast: our own people for 1511 Melaka, built over Quaternius's CC0 Universal Base Character so they keep its
+# skeleton and the shared animation library (docs/CAST.md).
+#
+#   blender -b -P scripts/blender/cast.py -- <outdir>          (FIGURE=pendekar by default)
+#
+# Writes assets-src/models/<figure>/<figure>.glb: the armature, one skinned mesh with one material (a 2048 atlas:
+# skin top-left, baju and seluar top-right, samping bottom-left, headcloth bottom-right; the game recolours the folk by
+# quadrant), and the eyes and brows. scripts/optimize-models.mjs then ships it as public/models/<figure>/character.glb.
+#
+# How a figure is made:
+#   - the baju and seluar are the body's own surface lifted off it: copied, smoothed (no muscles through the cloth),
+#     pushed out from each bone (loose, wider at the cuffs and ankles), creased, and given a turned-in hem. Being the
+#     body's copy they keep its bone weights, so they move with it;
+#   - the samping is a lathe that falls straight from the waist over the hips and thighs, measured round the clothed
+#     body, weighted from the pelvis into the thighs; a rolled sash at the top;
+#   - the tengkolok is a lathe fitted round the skull, with its folded peak, all on the Head bone;
+#   - the body under the cloth is cut away (no skin poking through, fewer triangles);
+#   - the cloth patterns are painted with numpy (songket: a diamond lattice of gold flowers, a pucuk rebung panel and
+#     gold bands), the plain cloth is shaded procedurally, and Cycles bakes it all, with the body's own textures, into
+#     the atlas (colour, normal, roughness).
+import math
+import os
+import sys
+
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Vector, noise
+
+argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+OUT = os.path.abspath(argv[0] if argv else ".")
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+FIGURE = os.environ.get("FIGURE", "pendekar")
+BASE = os.path.join(REPO, "assets-src", "models", "pendekar", "character.gltf")
+ATLAS = int(os.environ.get("ATLAS", "2048"))
+
+# ---------------------------------------------------------------- the figures
+
+FIGURES = {
+    # a pendekar: a dark baju and seluar, a maroon songket samping with gold, a dark red tengkolok; brown skin
+    "pendekar": {
+        "skin": (0.80, 0.62, 0.48),  # multiplied into the base texture
+        "brow": (0.06, 0.045, 0.04),
+        "baju": (0.016, 0.018, 0.032),  # linear: hitam, an indigo near black
+        "samping": {"base": (92, 18, 22), "gold": (214, 168, 74), "sash": (40, 30, 26)},  # sRGB
+        "kepala": {"base": (70, 20, 16), "gold": (196, 150, 70)},
+    },
+}
+F = FIGURES[FIGURE]
+
+# the body's heights (metres, Blender Z up; the figure faces -Y, its left is +X)
+HEM = 0.9  # the baju's lower edge, under the samping
+WRIST = 0.69  # |x| where the sleeve ends
+ANKLE = 0.13  # where the seluar ends
+WAIST = 1.04  # the samping's top
+KNEE = 0.46  # the samping's lower edge
+
+TORSO = {"pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r"}
+ARMS = {"upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r"}
+LEGS = {"thigh_l", "thigh_r", "calf_l", "calf_r"}
+
+
+def say(*a):
+    print("[cast]", *a, flush=True)
+
+
+# ---------------------------------------------------------------- the base
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=BASE)
+for o in list(bpy.data.objects):
+    if o.type == "MESH" and o.name == "Icosphere":
+        bpy.data.objects.remove(o)
+ARM = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+BODY = bpy.data.objects["SuperHero_Male"]
+BROWS = bpy.data.objects["Eyebrows"]
+EYES = bpy.data.objects["Eyes"]
+
+BONES = {b.name: (ARM.matrix_world @ b.head_local, ARM.matrix_world @ b.tail_local) for b in ARM.data.bones}
+
+
+def dominant(obj):
+    """each vertex's strongest bone"""
+    names = {g.index: g.name for g in obj.vertex_groups}
+    out = []
+    for v in obj.data.vertices:
+        best = max(v.groups, key=lambda g: g.weight, default=None)
+        out.append(names.get(best.group) if best else None)
+    return out
+
+
+def on_bone(p, bone):
+    """the closest point on a bone to p, and how far along it (0..1)"""
+    a, b = BONES[bone]
+    ab = b - a
+    t = max(0.0, min(1.0, (p - a).dot(ab) / max(ab.length_squared, 1e-9)))
+    return a + ab * t, t
+
+
+def smoothstep(a, b, x):
+    t = max(0.0, min(1.0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+BODY_DOM = dominant(BODY)
+BODY_CO = [v.co.copy() for v in BODY.data.vertices]
+
+
+def in_baju(i):
+    d, p = BODY_DOM[i], BODY_CO[i]
+    if d in TORSO:
+        return p.z >= HEM
+    if d in ARMS:
+        return abs(p.x) <= WRIST
+    if d == "neck_01":
+        return p.z < 1.545  # the standing collar
+    return False
+
+
+def in_seluar(i):
+    d, p = BODY_DOM[i], BODY_CO[i]
+    if d == "pelvis":
+        return p.z < 1.02
+    if d in LEGS:
+        return p.z >= ANKLE
+    return False
+
+
+def garment(name, keep):
+    """a copy of the body holding only the faces whose corners all pass keep(i)"""
+    ob = BODY.copy()
+    ob.data = BODY.data.copy()
+    ob.name = ob.data.name = name
+    bpy.context.scene.collection.objects.link(ob)
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.verts.ensure_lookup_table()
+    gone = [f for f in bm.faces if not all(keep(v.index) for v in f.verts)]
+    bmesh.ops.delete(bm, geom=gone, context="FACES")
+    loose = [v for v in bm.verts if not v.link_faces]
+    bmesh.ops.delete(bm, geom=loose, context="VERTS")
+    # the import split the body at its UV seams: weld them, or the cloth opens along them
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bm.to_mesh(ob.data)
+    bm.free()
+    return ob
+
+
+def loosen(ob, how, smooth=6, hem=0.012):
+    """
+    Lift a garment off the body: smooth the muscles out, push each vertex out from its bone by how(bone, t, p),
+    crease it, and turn its open edges in as a hem.
+    """
+    dom = dominant(ob)
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.verts.ensure_lookup_table()
+    inner = [v for v in bm.verts if not v.is_boundary]
+    for _ in range(smooth):
+        bmesh.ops.smooth_vert(bm, verts=inner, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    bm.normal_update()
+    for v in bm.verts:
+        bone = dom[v.index]
+        if bone is None:
+            continue
+        if bone in TORSO or bone == "neck_01":
+            # round the spine's vertical line
+            axis = Vector((0.0, 0.0, v.co.z))
+            axis.y = 0.0
+            t = 0.0
+            out = Vector((v.co.x, v.co.y, 0.0))
+        else:
+            q, t = on_bone(v.co, bone)
+            out = v.co - q
+        if out.length < 1e-6:
+            out = v.normal.copy()
+        out.normalize()
+        d = out.lerp(v.normal, 0.35).normalized()
+        amount = how(bone, t, v.co)
+        # creases: long soft folds plus a little crumple
+        n = noise.noise(v.co * 9.0) * 0.006 + noise.noise(v.co * 23.0) * 0.002
+        v.co += d * (amount + n)
+    for _ in range(2):
+        bmesh.ops.smooth_vert(bm, verts=inner, factor=0.35, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    # the open edges run smooth (the body's triangles left them ragged)
+    rim = [v for v in bm.verts if v.is_boundary]
+    for _ in range(8):
+        new = {}
+        for v in rim:
+            ns = [e.other_vert(v) for e in v.link_edges if e.is_boundary]
+            if len(ns) == 2:
+                new[v] = v.co * 0.5 + (ns[0].co + ns[1].co) * 0.25
+        for v, c in new.items():
+            v.co = c
+    # the hem: the open edges turned in towards the body
+    edges = [e for e in bm.edges if e.is_boundary]
+    if edges and hem > 0:
+        ret = bmesh.ops.extrude_edge_only(bm, edges=edges)
+        new = [g for g in ret["geom"] if isinstance(g, bmesh.types.BMVert)]
+        bm.normal_update()
+        for v in new:
+            n = Vector((0, 0, 0))
+            for f in v.link_faces:
+                n += f.normal
+            if n.length > 0:
+                v.co -= n.normalized() * hem
+    bm.normal_update()
+    bm.to_mesh(ob.data)
+    bm.free()
+    ob.data.update()
+
+
+def baju_loose(bone, t, p):
+    if bone in ("upperarm_l", "upperarm_r"):
+        return 0.024 + 0.006 * t
+    if bone in ("lowerarm_l", "lowerarm_r"):
+        return 0.03 + 0.022 * t  # wider to the cuff
+    if bone == "neck_01":
+        return 0.012
+    # the body of the baju hangs loose, more so low down
+    return 0.026 + 0.008 * smoothstep(1.3, 0.95, p.z)
+
+
+def seluar_loose(bone, t, p):
+    if bone in ("thigh_l", "thigh_r"):
+        return 0.04 + 0.01 * t
+    if bone in ("calf_l", "calf_r"):
+        return 0.05 + 0.02 * t  # wide at the ankle
+    return 0.045
+
+
+say("cutting the cloth")
+baju = garment("baju", in_baju)
+loosen(baju, baju_loose)
+seluar = garment("seluar", in_seluar)
+loosen(seluar, seluar_loose, hem=0.016)
+
+# ---------------------------------------------------------------- the samping
+
+
+def ring_radii(obs, z, n, cy, slab=0.035, pick=None):
+    """the farthest the given meshes reach from the vertical axis (0, cy) in each of n directions, at height z"""
+    r = [0.0] * n
+    for ob in obs:
+        mw = ob.matrix_world
+        for v in ob.data.vertices:
+            p = mw @ v.co
+            if abs(p.z - z) > slab or (pick and not pick(p)):
+                continue
+            dx, dy = p.x, p.y - cy
+            a = math.atan2(dx, -dy) % (2 * math.pi)  # 0 at the front (-Y), turning to the figure's left (+X)
+            k = int(a / (2 * math.pi) * n) % n
+            d = math.hypot(dx, dy)
+            for j in (k - 1, k, k + 1):
+                r[j % n] = max(r[j % n], d)
+    return r
+
+
+def lathe_mesh(name, rings, uv_v, cy, close_top=False):
+    """a tube through rings[i] = (z, [radius per direction]); u runs round from the front, v as given"""
+    n = len(rings[0][1])
+    me = bpy.data.meshes.new(name)
+    verts, faces, uvs = [], [], []
+    for z, rad in rings:
+        for k in range(n + 1):
+            a = 2 * math.pi * k / n
+            r = rad[k % n]
+            verts.append((r * math.sin(a), cy - r * math.cos(a), z))
+    w = n + 1
+    for i in range(len(rings) - 1):
+        for k in range(n):
+            faces.append((i * w + k, i * w + k + 1, (i + 1) * w + k + 1, (i + 1) * w + k))
+            uvs.append([(k / n, uv_v[i]), ((k + 1) / n, uv_v[i]), ((k + 1) / n, uv_v[i + 1]), (k / n, uv_v[i + 1])])
+    if close_top:
+        top = len(verts)
+        verts.append((0.0, cy, rings[-1][0]))
+        i = len(rings) - 1
+        for k in range(n):
+            faces.append((i * w + k, i * w + k + 1, top))
+            uvs.append([(k / n, uv_v[i]), ((k + 1) / n, uv_v[i]), ((k + 0.5) / n, 1.0)])
+    me.from_pydata(verts, [], faces)
+    uv = me.uv_layers.new(name="UVMap")
+    li = 0
+    for f, fu in zip(me.polygons, uvs):
+        for j, li in enumerate(f.loop_indices):
+            uv.data[li].uv = fu[j]
+    me.update()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    for p in me.polygons:
+        p.use_smooth = True
+    return ob
+
+
+def fix_normals_out(ob):
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
+def hem_in(ob, depth, edge_pick):
+    """turn the chosen open edges in (a hem), so the cloth doesn't look paper thin"""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    edges = [e for e in bm.edges if e.is_boundary and edge_pick(e)]
+    ret = bmesh.ops.extrude_edge_only(bm, edges=edges)
+    for v in [g for g in ret["geom"] if isinstance(g, bmesh.types.BMVert)]:
+        d = Vector((v.co.x, v.co.y - CY, 0.0))
+        if d.length > 1e-6:
+            v.co -= d.normalized() * depth
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
+CY = BONES["pelvis"][0].y
+say("wrapping the samping")
+NS = 56
+rows = 24
+rings = []
+last = None
+for i in range(rows + 1):
+    t = i / rows  # 0 at the knee, 1 at the waist
+    z = KNEE + (WAIST - KNEE) * t
+    r = ring_radii([baju, seluar], z, NS, CY, slab=0.03)
+    r = [max(r[k], r[k - 1] * 0.97, r[(k + 1) % NS] * 0.97) for k in range(NS)]
+    rings.append([z, r])
+# the cloth falls straight: going down from the waist, a ring is never narrower than the one above it
+for i in range(rows - 1, -1, -1):
+    above = rings[i + 1][1]
+    rings[i][1] = [max(a, b) for a, b in zip(rings[i][1], above)]
+for i, (z, r) in enumerate(rings):
+    t = i / rows
+    down = 1 - t
+    out = []
+    for k in range(NS):
+        a = 2 * math.pi * k / NS
+        rr = r[k] + 0.012 + 0.03 * down * down
+        # soft pleats towards the hem, and the overlap of the wrap at the front left
+        rr *= 1 + 0.03 * down * math.sin(a * 7 + 0.6) + 0.012 * down * math.sin(a * 13)
+        if 0.25 < a < 0.45:
+            rr += 0.006
+        out.append(rr)
+    # the rolled sash at the top
+    if t > 0.9:
+        out = [x + 0.012 * math.sin((t - 0.9) / 0.1 * math.pi) for x in out]
+    rings[i][1] = out
+samping = lathe_mesh("samping", rings, [i / rows for i in range(rows + 1)], CY)
+hem_in(samping, 0.014, lambda e: all(v.co.z < KNEE + 0.01 for v in e.verts))
+hem_in(samping, 0.02, lambda e: all(v.co.z > WAIST - 0.01 for v in e.verts))
+fix_normals_out(samping)
+
+
+def weigh_samping(ob, legs):
+    """
+    From the pelvis at the waist to the legs at the hem: low down each vertex takes the weights of the nearest point
+    of the seluar (so a striding thigh carries the cloth in front of it instead of pushing through)
+    """
+    from mathutils.kdtree import KDTree
+    lv = legs.data.vertices
+    names = {g.index: g.name for g in legs.vertex_groups}
+    kd = KDTree(len(lv))
+    for v in lv:
+        kd.insert(v.co, v.index)
+    kd.balance()
+    groups = {}
+
+    def grp(n):
+        if n not in groups:
+            groups[n] = ob.vertex_groups.get(n) or ob.vertex_groups.new(name=n)
+        return groups[n]
+
+    for v in ob.data.vertices:
+        down = 1 - max(0.0, min(1.0, (v.co.z - KNEE) / (WAIST - KNEE)))
+        s = smoothstep(0.0, 0.5, down)
+        acc = {"pelvis": 1 - s}
+        near = kd.find_n(v.co, 6)
+        tot = sum(1 / (d + 1e-3) for _, _, d in near)
+        for _, i, d in near:
+            k = (1 / (d + 1e-3)) / tot
+            for g in lv[i].groups:
+                acc[names[g.group]] = acc.get(names[g.group], 0) + s * k * g.weight
+        top = sorted(acc.items(), key=lambda kv: -kv[1])[:4]
+        tw = sum(w for _, w in top)
+        for n, w in top:
+            if w > 1e-4:
+                grp(n).add([v.index], w / tw, "REPLACE")
+
+
+weigh_samping(samping, seluar)
+
+# ---------------------------------------------------------------- the tengkolok
+
+say("tying the tengkolok")
+head_verts = [BODY_CO[i] for i, d in enumerate(BODY_DOM) if d == "Head"]
+TOP = max(p.z for p in head_verts)
+eye_z = sum(v.co.z for v in EYES.data.vertices) / len(EYES.data.vertices)
+HCY = sum(p.y for p in head_verts) / len(head_verts)
+NT = 48
+krows = 14
+front_z = eye_z + 0.05  # across the brow
+back_z = eye_z - 0.025  # lower behind, over the nape
+cap = []
+for i in range(krows + 1):
+    t = i / krows
+    rad = []
+    zs = []
+    for k in range(NT):
+        a = 2 * math.pi * k / NT
+        zb = back_z + (front_z - back_z) * (1 + math.cos(a)) / 2
+        zs.append(zb + (TOP + 0.03 - zb) * (t ** 0.85))
+    cap.append((t, zs))
+# radii: the skull's reach at each height and direction, plus the cloth; built ring by ring
+NTK = NT
+kv, kf, kuv = [], [], []
+rad_grid = {}
+for i, (t, zs) in enumerate(cap):
+    for k in range(NTK + 1):
+        kk = k % NTK
+        a = 2 * math.pi * kk / NTK
+        z = zs[kk]
+        best = 0.0
+        for p in head_verts:
+            if abs(p.z - z) > 0.012:
+                continue
+            dx, dy = p.x, p.y - HCY
+            pa = math.atan2(dx, -dy) % (2 * math.pi)
+            da = abs((pa - a + math.pi) % (2 * math.pi) - math.pi)
+            if da < 2 * math.pi / NTK:
+                best = max(best, math.hypot(dx, dy))
+        if best == 0.0:
+            best = None
+        rad_grid.setdefault(i, []).append(best)
+for i in rad_grid:
+    row = rad_grid[i][:NTK]
+    known = [r for r in row if r]
+    row = [r if r else (sum(known) / len(known) if known else 0.02) for r in row]
+    for _ in range(4):  # smooth round the ring
+        row = [(row[k - 1] + 2 * row[k] + row[(k + 1) % NTK]) / 4 for k in range(NTK)]
+    rad_grid[i] = row
+for _ in range(2):  # and from ring to ring
+    rad_grid = {i: [(rad_grid[max(i - 1, 0)][k] + 2 * rad_grid[i][k] + rad_grid[min(i + 1, krows)][k]) / 4 for k in range(NTK)] for i in rad_grid}
+# a cap never narrows going down
+for i in range(krows - 1, -1, -1):
+    rad_grid[i] = [max(a, b) for a, b in zip(rad_grid[i], rad_grid[i + 1])]
+for i, (t, zs) in enumerate(cap):
+    for k in range(NTK + 1):
+        kk = k % NTK
+        a = 2 * math.pi * kk / NTK
+        z = zs[kk]
+        best = rad_grid[i][kk]
+        # the wrapped band is thick at the bottom, thinner over the crown; the top tapers in
+        r = best + 0.012 + 0.006 * (1 - smoothstep(0.0, 0.3, t)) + 0.003 * math.sin(a * 5 + t * 9)
+        r *= 1 - 0.15 * smoothstep(0.82, 1.0, t)
+        kv.append((r * math.sin(a), HCY - r * math.cos(a), z))
+w = NTK + 1
+for i in range(krows):
+    for k in range(NTK):
+        kf.append((i * w + k, i * w + k + 1, (i + 1) * w + k + 1, (i + 1) * w + k))
+        kuv.append([(k / NTK, i / krows * 0.8), ((k + 1) / NTK, i / krows * 0.8), ((k + 1) / NTK, (i + 1) / krows * 0.8), (k / NTK, (i + 1) / krows * 0.8)])
+top = len(kv)
+kv.append((0.0, HCY, TOP + 0.032))
+for k in range(NTK):
+    i = krows
+    kf.append((i * w + k, i * w + k + 1, top))
+    kuv.append([(k / NTK, 0.8), ((k + 1) / NTK, 0.8), ((k + 0.5) / NTK, 0.82)])
+# the folded peak (the solok): a thick crescent rising off the crown, leaning forward and to the right
+peak_base = len(kv)
+P = 9
+for j in range(P + 1):
+    s = j / P
+    a = -0.6 + 1.9 * s  # across the crown, front-right to back-left
+    x = 0.07 * math.sin(a) - 0.02
+    y = HCY - 0.07 * math.cos(a) * 0.9
+    h = math.sin(math.pi * s) ** 0.8 * 0.085
+    zb = TOP + 0.01
+    lean = Vector((0.0, -0.03, 0.0)) * (h / 0.085)
+    for side in (-1, 1):
+        nx, ny = math.cos(a) * 0.011 * side, math.sin(a) * 0.011 * side
+        kv.append((x + nx, y + ny, zb))
+        kv.append((x + nx * 0.4 + lean.x, y + ny * 0.4 + lean.y, zb + h))
+for j in range(P):
+    b0 = peak_base + j * 4
+    b1 = b0 + 4
+    # outer, inner and top faces of each slice
+    kf.append((b0, b1, b1 + 1, b0 + 1))
+    kf.append((b0 + 3, b1 + 3, b1 + 2, b0 + 2))
+    kf.append((b0 + 1, b1 + 1, b1 + 3, b0 + 3))
+    for _ in range(3):
+        kuv.append([(0.05, 0.86), (0.2, 0.86), (0.2, 0.97), (0.05, 0.97)])
+kme = bpy.data.meshes.new("tengkolok")
+kme.from_pydata(kv, [], kf)
+kuvl = kme.uv_layers.new(name="UVMap")
+for f, fu in zip(kme.polygons, kuv):
+    for j, li in enumerate(f.loop_indices):
+        kuvl.data[li].uv = fu[j]
+    f.use_smooth = True
+kme.update()
+tengkolok = bpy.data.objects.new("tengkolok", kme)
+bpy.context.scene.collection.objects.link(tengkolok)
+fix_normals_out(tengkolok)
+hem_in_head = True
+tengkolok.vertex_groups.new(name="Head").add(list(range(len(kme.vertices))), 1.0, "REPLACE")
+FIG_TOP = max(v[2] for v in kv)
+
+# ---------------------------------------------------------------- the body under the cloth goes
+
+say("cutting the body away under the cloth")
+cover = [((in_baju(i) and BODY_DOM[i] != "neck_01" and abs(BODY_CO[i].x) < WRIST - 0.05) or (in_seluar(i) and BODY_CO[i].z > ANKLE + 0.06)) for i in range(len(BODY_CO))]
+bm = bmesh.new()
+bm.from_mesh(BODY.data)
+gone = [f for f in bm.faces if all(cover[v.index] for v in f.verts)]
+bmesh.ops.delete(bm, geom=gone, context="FACES")
+bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+bm.to_mesh(BODY.data)
+bm.free()
+
+# ---------------------------------------------------------------- the cloth: patterns and materials
+
+
+def to_image(name, rgb, size, non_color=False):
+    img = bpy.data.images.new(name, size, size, alpha=False)
+    if non_color:
+        img.colorspace_settings.name = "Non-Color"
+    h, w = rgb.shape[:2]
+    a = np.ones((h, w, 4), np.float32)
+    a[..., :3] = rgb
+    img.pixels.foreach_set(a.ravel())
+    img.pack()
+    return img
+
+
+def songket(size, base, gold, sash, around=1.45, tall=0.58, seed=3):
+    """the samping's cloth, u round the body from the front, v up from the hem: colour and gold mask"""
+    v, u = np.mgrid[0:size, 0:size].astype(np.float32) / size
+    X, Y = u * around, v * tall
+    rng = np.random.default_rng(seed)
+    base = np.array(base, np.float32) / 255
+    gold_c = np.array(gold, np.float32) / 255
+    sash = np.array(sash, np.float32) / 255
+    # the body of the cloth: bunga tabur, small gold diamonds on a half-drop lattice
+    cell = 0.05
+    cx, cy = X / cell, Y / cell
+    row = np.floor(cy)
+    fx = (cx + 0.5 * (row % 2)) % 1 - 0.5
+    fy = cy % 1 - 0.5
+    flower = (np.abs(fx) + np.abs(fy)) < 0.16
+    flower |= ((np.abs(fx) + np.abs(fy)) < 0.24) & ((np.abs(fx) < 0.03) | (np.abs(fy) < 0.03))
+    g = flower.astype(np.float32)
+    # the kepala at the back: a panel of gold lattice between rows of pucuk rebung
+    s = (u - 0.38) / 0.24
+    panel = (s > 0) & (s < 1)
+    lat = (np.abs(((X - Y) / 0.025) % 1 - 0.5) < 0.12) | (np.abs(((X + Y) / 0.025) % 1 - 0.5) < 0.12)
+    tri_y = (Y / 0.07) % 1
+    for edge, sign in ((0.0, 1), (1.0, -1)):
+        d = (s - edge) * sign  # 0 at the panel's edge, growing inward
+        tri = (d > 0.02) & (d < 0.2) & (np.abs(tri_y - 0.5) * 2 < 1 - (d - 0.02) / 0.18)
+        g = np.where(panel & tri, 1.0, g)
+    mid = panel & (s > 0.24) & (s < 0.76)
+    g = np.where(mid, lat.astype(np.float32), g)
+    g = np.where(panel & ((np.abs(s - 0.22) < 0.012) | (np.abs(s - 0.78) < 0.012)), 1.0, g)
+    # gold bands along the hem (the kaki)
+    for y0, w in ((0.025, 0.006), (0.045, 0.012), (0.068, 0.006)):
+        g = np.where(np.abs(Y - y0) < w / 2, 1.0, g)
+    # the weave: fine weft lines and slubs
+    weft = 0.92 + 0.08 * np.sin(Y * 2 * np.pi / 0.0016)
+    slub = 1 + 0.06 * (rng.random((size // 8, size // 8)).repeat(8, 0).repeat(8, 1)[:size, :size] - 0.5)
+    shade = (weft * slub)[..., None]
+    col = base * shade * (1 - g[..., None]) + gold_c * (0.85 + 0.15 * weft[..., None]) * g[..., None]
+    # the sash rolled at the top
+    sash_band = (v > 0.9)[..., None]
+    col = np.where(sash_band, sash * shade, col)
+    g = np.where(v > 0.9, 0.0, g)
+    return np.clip(col, 0, 1), g
+
+
+def kepala_cloth(size, base, gold):
+    """the tengkolok's cloth: folds wound round it, a gold border at the lower edge, plain on the peak"""
+    v, u = np.mgrid[0:size, 0:size].astype(np.float32) / size
+    base = np.array(base, np.float32) / 255
+    gold_c = np.array(gold, np.float32) / 255
+    fold = 0.82 + 0.18 * np.abs(np.sin((u * 18 + v * 6) * np.pi)) ** 0.5
+    g = ((np.abs(v - 0.06) < 0.02) | (np.abs(v - 0.11) < 0.006)).astype(np.float32)
+    g = np.where(v > 0.82, 0.0, g)
+    dots = ((np.abs(((u * 40) % 1) - 0.5) + np.abs(((v * 30) % 1) - 0.5)) < 0.12) & (v > 0.15) & (v < 0.8)
+    g = np.maximum(g, dots.astype(np.float32) * 0.8)
+    col = base * fold[..., None] * (1 - g[..., None]) + gold_c * g[..., None]
+    return np.clip(col, 0, 1), g
+
+
+def node_mat(name):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    for n in list(nt.nodes):
+        if n.type != "OUTPUT_MATERIAL":
+            nt.nodes.remove(n)
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    nt.links.new(bsdf.outputs[0], nt.nodes["Material Output"].inputs[0])
+    return m, nt, bsdf
+
+
+def image_cloth(name, col, gmask, rough_cloth=0.88, rough_gold=0.4, bump=0.35):
+    m, nt, bsdf = node_mat(name)
+    uvn = nt.nodes.new("ShaderNodeUVMap")
+    uvn.uv_map = "UVMap"
+    size = col.shape[0]
+    ci = nt.nodes.new("ShaderNodeTexImage")
+    ci.image = to_image(name + "_col", col, size)
+    gi = nt.nodes.new("ShaderNodeTexImage")
+    gi.image = to_image(name + "_gold", np.repeat(gmask[..., None], 3, 2), size, non_color=True)
+    for n in (ci, gi):
+        nt.links.new(uvn.outputs[0], n.inputs[0])
+    nt.links.new(ci.outputs[0], bsdf.inputs["Base Color"])
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.inputs[3].default_value = rough_cloth
+    mr.inputs[4].default_value = rough_gold
+    nt.links.new(gi.outputs[0], mr.inputs[0])
+    nt.links.new(mr.outputs[0], bsdf.inputs["Roughness"])
+    bp = nt.nodes.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value = bump
+    bp.inputs["Distance"].default_value = 0.002
+    nt.links.new(gi.outputs[0], bp.inputs["Height"])
+    nt.links.new(bp.outputs[0], bsdf.inputs["Normal"])
+    return m
+
+
+def plain_cloth(name, color):
+    """cotton: a dyed colour, uneven, with a weave and soft folds (in the object's space, so seamless)"""
+    m, nt, bsdf = node_mat(name)
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 7.0
+    nz.inputs["Detail"].default_value = 4.0
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    c0 = [c * 0.75 for c in color] + [1.0]
+    c1 = [min(1.0, c * 1.35) for c in color] + [1.0]
+    ramp.color_ramp.elements[0].color = c0
+    ramp.color_ramp.elements[1].color = c1
+    nt.links.new(nz.outputs["Fac"], ramp.inputs[0])
+    nt.links.new(ramp.outputs[0], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.9
+    weave = nt.nodes.new("ShaderNodeTexWave")
+    weave.inputs["Scale"].default_value = 220.0
+    weave.inputs["Distortion"].default_value = 2.0
+    nt.links.new(tc.outputs["Object"], weave.inputs["Vector"])
+    folds = nt.nodes.new("ShaderNodeTexNoise")
+    folds.inputs["Scale"].default_value = 14.0
+    folds.inputs["Detail"].default_value = 2.0
+    nt.links.new(tc.outputs["Object"], folds.inputs["Vector"])
+    add = nt.nodes.new("ShaderNodeMath")
+    add.operation = "MULTIPLY_ADD"
+    add.inputs[1].default_value = 0.15
+    nt.links.new(weave.outputs["Fac"], add.inputs[0])
+    nt.links.new(folds.outputs["Fac"], add.inputs[2])
+    bp = nt.nodes.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value = 0.25
+    bp.inputs["Distance"].default_value = 0.004
+    nt.links.new(add.outputs[0], bp.inputs["Height"])
+    nt.links.new(bp.outputs[0], bsdf.inputs["Normal"])
+    return m
+
+
+def tone_body():
+    """the skin a warmer brown: the base texture multiplied, every image texture reading the body's UVs"""
+    for ob in (BODY,):
+        for m in ob.data.materials:
+            nt = m.node_tree
+            bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+            link = next((l for l in nt.links if l.to_socket == bsdf.inputs["Base Color"]), None)
+            if link:
+                mul = nt.nodes.new("ShaderNodeMix")
+                mul.data_type = "RGBA"
+                mul.blend_type = "MULTIPLY"
+                mul.inputs["Factor"].default_value = 1.0
+                mul.inputs[7].default_value = (*F["skin"], 1.0)
+                nt.links.new(link.from_socket, mul.inputs[6])
+                nt.links.new(mul.outputs[2], bsdf.inputs["Base Color"])
+
+
+tone_body()
+for m in BODY.data.materials:
+    nt = m.node_tree
+    for n in nt.nodes:
+        if n.type == "NORMAL_MAP":
+            n.uv_map = "UVMap"
+        if n.type == "TEX_IMAGE" and not n.inputs[0].is_linked:
+            uvn = nt.nodes.new("ShaderNodeUVMap")
+            uvn.uv_map = "UVMap"
+            nt.links.new(uvn.outputs[0], n.inputs[0])
+# the brows dark, as they are
+for m in BROWS.data.materials:
+    bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    link = next((l for l in m.node_tree.links if l.to_socket == bsdf.inputs["Base Color"]), None)
+    if link:
+        m.node_tree.links.remove(link)
+    bsdf.inputs["Base Color"].default_value = (*F["brow"], 1.0)
+
+sp = F["samping"]
+col, g = songket(1024, sp["base"], sp["gold"], sp["sash"])
+samping.data.materials.append(image_cloth("samping", col, g))
+kp = F["kepala"]
+col, g = kepala_cloth(512, kp["base"], kp["gold"])
+tengkolok.data.materials.append(image_cloth("kepala", col, g, bump=0.25))
+cloth = plain_cloth("baju", F["baju"])
+for ob in (baju, seluar):
+    ob.data.materials.clear()
+    ob.data.materials.append(cloth)
+
+# ---------------------------------------------------------------- the atlas
+
+
+def select_only(*obs):
+    bpy.ops.object.mode_set(mode="OBJECT") if bpy.context.object and bpy.context.object.mode != "OBJECT" else None
+    for o in bpy.context.view_layer.objects:
+        o.select_set(False)
+    for o in obs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = obs[0]
+
+
+def join(*obs):
+    select_only(*obs)
+    bpy.ops.object.join()
+    return obs[0]
+
+
+def atlas_quadrant(ob, qx, qy, unwrap=True):
+    """the object's atlas UVs: unwrapped and packed into 0..1 (or its own UVs), then into a quarter of the atlas"""
+    me = ob.data
+    src = me.uv_layers["UVMap"]
+    at = me.uv_layers.get("atlas") or me.uv_layers.new(name="atlas")
+    if not unwrap:
+        for i, d in enumerate(src.data):
+            at.data[i].uv = d.uv
+    me.uv_layers.active = at
+    if unwrap:
+        select_only(ob)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.004)
+        bpy.ops.uv.pack_islands(margin=0.003)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        at = me.uv_layers["atlas"]  # edit mode rebuilt the mesh: the old reference is stale
+    m = 0.004
+    for d in at.data:
+        d.uv = (qx * 0.5 + m + d.uv.x * (0.5 - 2 * m), qy * 0.5 + m + d.uv.y * (0.5 - 2 * m))
+
+
+say("unwrapping the atlas")
+cloth_ob = join(baju, seluar)
+hat = tengkolok
+atlas_quadrant(BODY, 0, 1, unwrap=False)
+atlas_quadrant(cloth_ob, 1, 1)
+atlas_quadrant(samping, 0, 0)
+atlas_quadrant(hat, 1, 0)
+for ob in (samping, hat):
+    # match the body's UV layer order (UVMap, atlas) so the join keeps both
+    pass
+fig = join(BODY, cloth_ob, samping, hat)
+fig.name = fig.data.name = FIGURE
+# the cloth objects were made in the body's frame and parented nowhere: the joined mesh keeps the body's modifier
+for ob in (fig,):
+    if not any(m.type == "ARMATURE" for m in ob.modifiers):
+        mod = ob.modifiers.new("Armature", "ARMATURE")
+        mod.object = ARM
+
+
+def mend_weights(ob):
+    """any vertex left without bones (the turned-in hems) takes its nearest weighted neighbour's"""
+    from mathutils.kdtree import KDTree
+    vs = ob.data.vertices
+    good = [v for v in vs if sum(g.weight for g in v.groups) > 0.01]
+    bad = [v for v in vs if sum(g.weight for g in v.groups) <= 0.01]
+    kd = KDTree(len(good))
+    for i, v in enumerate(good):
+        kd.insert(v.co, i)
+    kd.balance()
+    for v in bad:
+        _, i, _ = kd.find(v.co)
+        for g in good[i].groups:
+            ob.vertex_groups[g.group].add([v.index], g.weight, "REPLACE")
+    say("mended weights", len(bad), "of", len(vs))
+
+
+mend_weights(fig)
+say("tris", sum(len(p.vertices) - 2 for p in fig.data.polygons))
+
+# ---------------------------------------------------------------- the bake
+
+say("baking")
+sc = bpy.context.scene
+sc.render.engine = "CYCLES"
+sc.cycles.device = "CPU"
+sc.cycles.samples = 4
+sc.render.bake.margin = 6
+sc.render.bake.use_clear = True
+me = fig.data
+me.uv_layers.active = me.uv_layers["atlas"]
+# the bake writes along the render UV map; every source texture names its own map (UVMap) explicitly
+me.uv_layers["atlas"].active_render = True
+targets = {k: bpy.data.images.new(f"{FIGURE}_{k}", ATLAS, ATLAS, alpha=False) for k in ("col", "nrm", "rgh")}
+targets["nrm"].colorspace_settings.name = "Non-Color"
+targets["rgh"].colorspace_settings.name = "Non-Color"
+bake_nodes = []
+for m in me.materials:
+    n = m.node_tree.nodes.new("ShaderNodeTexImage")
+    m.node_tree.nodes.active = n
+    bake_nodes.append(n)
+select_only(fig)
+for key, kind, kw in (("col", "DIFFUSE", {"pass_filter": {"COLOR"}}), ("rgh", "ROUGHNESS", {}), ("nrm", "NORMAL", {"normal_space": "TANGENT"})):
+    for n in bake_nodes:
+        n.image = targets[key]
+    bpy.ops.object.bake(type=kind, uv_layer="atlas", **kw)
+    say("baked", key)
+
+# one material for the whole figure, reading the atlas
+mat, nt, bsdf = node_mat(FIGURE)
+uvn = nt.nodes.new("ShaderNodeUVMap")
+uvn.uv_map = "atlas"
+tex = {}
+for key in ("col", "rgh", "nrm"):
+    n = nt.nodes.new("ShaderNodeTexImage")
+    n.image = targets[key]
+    nt.links.new(uvn.outputs[0], n.inputs[0])
+    tex[key] = n
+nt.links.new(tex["col"].outputs[0], bsdf.inputs["Base Color"])
+nt.links.new(tex["rgh"].outputs[0], bsdf.inputs["Roughness"])
+nm = nt.nodes.new("ShaderNodeNormalMap")
+nm.uv_map = "atlas"
+nt.links.new(tex["nrm"].outputs[0], nm.inputs["Color"])
+nt.links.new(nm.outputs[0], bsdf.inputs["Normal"])
+me.materials.clear()
+me.materials.append(mat)
+me.uv_layers.remove(me.uv_layers["UVMap"])
+me.uv_layers["atlas"].active = True
+me.uv_layers["atlas"].active_render = True
+for a in list(me.color_attributes):
+    me.color_attributes.remove(a)
+
+# the average colour of each quarter's cloth, for the game's recolouring of the folk
+arr = np.empty(ATLAS * ATLAS * 4, np.float32)
+targets["col"].pixels.foreach_get(arr)
+arr = arr.reshape(ATLAS, ATLAS, 4)[..., :3]
+arr = np.where(arr <= 0.04045, arr / 12.92, ((arr + 0.055) / 1.055) ** 2.4)  # the image is sRGB: to linear
+h = ATLAS // 2
+avg = {}
+for name, (qx, qy) in (("skin", (0, 1)), ("baju", (1, 1)), ("samping", (0, 0)), ("kepala", (1, 0))):
+    q = arr[qy * h:(qy + 1) * h, qx * h:(qx + 1) * h].reshape(-1, 3)
+    q = q[q.sum(1) > 0.003]
+    q = q[q.sum(1) > 0.0005]
+    avg[name] = [round(float(x), 4) for x in q.mean(0)]
+    say("avg", name, avg[name])
+# glTF extras on the material: the game dresses the folk from these (src/game/cloth.ts)
+mat["avg"] = avg
+
+for img in targets.values():
+    img.filepath_raw = os.path.join(OUT, img.name + ".png")
+    img.file_format = "PNG"
+    img.save()
+
+# ---------------------------------------------------------------- export
+
+dest = os.path.join(REPO, "assets-src", "models", FIGURE, f"{FIGURE}.glb")
+os.makedirs(os.path.dirname(dest), exist_ok=True)
+select_only(ARM, fig, EYES, BROWS)
+bpy.ops.export_scene.gltf(
+    filepath=dest,
+    export_format="GLB",
+    use_selection=True,
+    export_animations=False,
+    export_skins=True,
+    export_morph=False,
+    export_image_format="JPEG",
+    export_jpeg_quality=92,
+    export_extras=True,
+)
+say("top", round(FIG_TOP, 3), "base top", round(TOP, 3))
+say("wrote", dest, os.path.getsize(dest))

@@ -33,8 +33,9 @@ const JOBS = [
   { in: "props/rock_a.glb", out: "props/rock_a.glb", maxTex: 1024 },
   { in: "props/rock_b.glb", out: "props/rock_b.glb", maxTex: 1024 },
   { in: "props/sampan.glb", out: "props/sampan.glb", maxTex: 1024 },
-  // the main character keeps its 1024 textures; the guard shares the pendekar files, so it gets its own .glb
-  { in: "pendekar/character.gltf", out: "pendekar/character.glb", maxTex: 1024, loose: "pendekar" },
+  // the guard is still the base character (its .gltf reads the files in assets-src/models/pendekar)
+  // the player: our own figure (scripts/blender/cast.py) on the base character's skeleton, one 2048 atlas
+  { in: "pendekar/pendekar.glb", out: "pendekar/character.glb", maxTex: 2048 },
   { in: "guard/character.gltf", out: "guard/character.glb", maxTex: 1024, loose: "guard" },
 ];
 

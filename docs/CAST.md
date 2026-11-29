@@ -66,9 +66,12 @@ These replace the stand-and-sit stand-ins now used at prayer and silat.
 5. **Merchants, ulama and headman (5–8), and the prayer, silat and talking poses.** Shopkeepers are matched to their
    shop: kedai cina → the Chinese merchant, cloth → the Gujarati merchant.
 
-## For you to decide
+## Decided (2026-11-29)
 
-1. **Style:** low-poly and stylised like the buildings (recommended, matches the world), or more realistic?
-2. **Start with figure 1 as above,** or with the soldier or the pendekar first?
-3. **The female base:** fetch it now, or build the townswoman later from the male base with changed proportions
-   (weaker result)?
+1. **Style: realistic.** Cloth is the body's own surface lifted off it (it keeps the bone weights), with woven,
+   creased textures and songket painted in numpy and baked by Cycles into one 2048 atlas per figure.
+2. **The pendekar first** (done: `scripts/blender/cast.py`). Since the folk are Malays of the same town, they share
+   his figure for now, each dressed in other colours by `src/game/cloth.ts` (skin tone, baju, samping, headcloth
+   recoloured per atlas quarter, the songket's figures kept). The foreigners (Chinese, Gujarati, Portuguese) get
+   their own figures, since they did look different.
+3. **The townswoman from the male base,** with changed proportions, no download.

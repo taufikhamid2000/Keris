@@ -42,7 +42,7 @@ const SKIP = new Set(["sawah", "balairung"]);
 /** seen from far off */
 const LANDMARK = new Set(["istana", "masjid", "rumah_bendahara", "rumah_bendahara_1511", "jambatan", "jambatan_1511", "gua", "jong", "jong_berlabuh", "kapal_gujerat", "kapal_gujerat_berlabuh", "junk", "junk_furled", "junk_small", "pokok_tualang"]);
 /** solid only at the trunk (half-width in metres) */
-const TRUNK: Record<string, number> = { pokok_hutan: 0.4, pokok_bukit: 0.35, pokok_tualang: 1.6, palm_tall: 0.25, palm_lean: 0.25, buluh: 0.8 };
+const TRUNK: Record<string, number> = { pokok_mempelam: 0.5, pokok_durian: 0.4, pokok_rambutan: 0.3, pokok_hutan: 0.4, pokok_bukit: 0.35, pokok_tualang: 1.6, palm_tall: 0.25, palm_lean: 0.25, buluh: 0.8 };
 /** walked through */
 const SOFT = new Set(["paku_pakis", "bush_small", "bush_wide", "bush_flower", "banana_clump", "banana_single", "palm_young", "nipah", "bakau"]);
 const SMALL = new Set(["paku_pakis", "bush_small", "bush_wide", "bush_flower", "banana_clump", "banana_single", "palm_young", "nipah", "rock_cluster"]);

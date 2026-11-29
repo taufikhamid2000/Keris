@@ -31,7 +31,7 @@ import terrain as T  # noqa: E402
 rnd = random.Random(1511)
 LIGHT = bool(kit.env("SAVE", ""))  # the saved .blend is for live fly-through, so keep it light
 TOWN_C = (-250.0, 0.0)
-TREES = {"pokok_hutan", "pokok_bukit", "pokok_tualang", "buluh", "paku_pakis", "bakau", "nipah", "palm_tall", "palm_lean", "palm_young",
+TREES = {"pokok_hutan", "pokok_bukit", "pokok_tualang", "pokok_mempelam", "pokok_durian", "pokok_rambutan", "buluh", "paku_pakis", "bakau", "nipah", "palm_tall", "palm_lean", "palm_young",
          "banana_clump", "banana_single", "bush_wide", "bush_small", "bush_flower", "rock_cluster"}
 PLACED = []          # (asset, x, y, z, yaw)
 OCC = {}             # 10 m occupancy grid for buildings
@@ -238,19 +238,138 @@ def town(t):
     print("town", counts)
 
 
+HOUSES = {"rumah_bujang", "rumah_serambi", "teratak", "rumah_nelayan", "rumah_ulama"}
+WATERLINE = {"jong_berlabuh": 3.2, "jong": 3.2, "kapal_gujerat_berlabuh": 1.8, "kapal_gujerat": 1.8, "junk_furled": 1.2,
+             "junk_small": 0.8, "perahu": 0.55, "perahu_furled": 0.55, "sampan": 0.16}
+
+
+class Spacing:
+    """Points already taken (12 m hash), to keep new things a given distance from them."""
+
+    def __init__(self, pts=()):
+        self.cells = {}
+        for x, y in pts:
+            self.add(x, y)
+
+    def add(self, x, y):
+        self.cells.setdefault((int(x // 12), int(y // 12)), []).append((x, y))
+
+    def clear(self, x, y, r):
+        n = int(r // 12) + 1
+        cx, cy = int(x // 12), int(y // 12)
+        return not any(math.hypot(px - x, py - y) < r for i in range(cx - n, cx + n + 1) for j in range(cy - n, cy + n + 1)
+                       for px, py in self.cells.get((i, j), ()))
+
+
+def dry(t, x, y):
+    u, v = to_plan(x, y)
+    if not (0 < u < 1200 and 0 < v < 1200):
+        return False
+    i, j = int(v * T.PX), int(u * T.PX)
+    return not (t["sea"][i, j] or t["wet"][i, j])
+
+
+def yards(t):
+    """Fruit trees, bananas and coconuts round the houses: what a kampung yard grows."""
+    h, path, town_m = t["h"], t["path"], t["town"]
+    taken = Spacing((x, y) for a, x, y, z, r in PLACED)
+    counts = {}
+    for a, x, y, z, r in [p for p in PLACED if p[0] in HOUSES]:
+        coast = a == "rumah_nelayan"
+        n = rnd.choice((1, 2, 2, 3))
+        for _ in range(n * 5):
+            ang, d = rnd.uniform(0, 2 * math.pi), rnd.uniform(7.0, 11.0)
+            tx, ty = x + math.cos(ang) * d, y + math.sin(ang) * d
+            if not dry(t, tx, ty) or at(path, tx, ty) > 0.2 or not taken.clear(tx, ty, 6.5):
+                continue
+            if coast:
+                kind = rnd.choice(("palm_tall", "palm_lean", "palm_lean"))
+            else:
+                outskirts = at(town_m, tx, ty) < 0.4
+                kind = rnd.choices(("pokok_mempelam", "pokok_rambutan", "banana_clump", "banana_single", "palm_tall", "palm_young", "pokok_durian"),
+                                   weights=(3, 3, 3, 1, 2, 1, 2 if outskirts else 0.3))[0]
+            put(kind, tx, ty, at(h, tx, ty), rnd.uniform(0, 6.28))
+            taken.add(tx, ty)
+            counts[kind] = counts.get(kind, 0) + 1
+            n -= 1
+            if not n:
+                break
+    print("yards", counts)
+
+
+def hill(t):
+    """Bukit Melaka's flanks, too steep for houses: palms, fruit and shade trees in grass below the Istana."""
+    h, path = t["h"], t["path"]
+    taken = Spacing((x, y) for a, x, y, z, r in PLACED)
+    counts = {}
+    for _ in range(6000):
+        u, v = rnd.uniform(580, 740), rnd.uniform(600, 720)
+        e = math.hypot((u - 660) / 70, (v - 660) / 50)
+        if not 0.38 < e < 0.85:
+            continue
+        x, y = T.world(u, v)
+        if not dry(t, x, y) or at(path, x, y) > 0.2 or not taken.clear(x, y, 9.0):
+            continue
+        kind = rnd.choices(("palm_tall", "palm_lean", "pokok_mempelam", "pokok_bukit", "pokok_durian", "bush_wide", "bush_flower"),
+                           weights=(4, 2, 3, 3, 1, 2, 1))[0]
+        put(kind, x, y, at(h, x, y), rnd.uniform(0, 6.28))
+        taken.add(x, y)
+        counts[kind] = counts.get(kind, 0) + 1
+    print("hill", counts)
+
+
+def mouth(t):
+    """Mangrove (bakau) fringing the river mouth and the shore either side of it, nipah up the tidal banks."""
+    h, s = t["h"], t["s"]
+    riv = t["rivers"]["sungai_melaka"]
+    mx, my = T.world(545, 585)
+    taken = Spacing((x, y) for a, x, y, z, r in PLACED)
+    counts = {}
+    for _ in range(40000):
+        x, y = mx + rnd.uniform(-1600, 1600), my + rnd.uniform(-1600, 1600)
+        u, v = to_plan(x, y)
+        if not (0 < u < 1200 and 0 < v < 1200):
+            continue
+        dm = math.hypot(x - mx, y - my)
+        bank = at(riv["dist"], x, y) - at(riv["w"], x, y)
+        sd = at(s, x, y)
+        if -2 < bank < 9 and dm < 1600:
+            # the river's banks: bakau near the sea, nipah further up where the water is less salt
+            kind = "bakau" if dm < 500 or (dm < 900 and rnd.random() < 0.5) else "nipah"
+            gap = 5.5 if kind == "bakau" else 4.5
+        elif -6 < sd < 25 and dm < 700 and at(h, x, y) < 2.5:
+            kind, gap = "bakau", 6.0
+        else:
+            continue
+        if not taken.clear(x, y, gap):
+            continue
+        put(kind, x, y, max(at(h, x, y), -0.6) - 0.3, rnd.uniform(0, 6.28))
+        taken.add(x, y)
+        counts[kind] = counts.get(kind, 0) + 1
+    print("mouth", counts)
+
+
 def anchorage(t):
+    ships = []
     for (u, v), kind in zip(T.SHIPS, ("jong_berlabuh", "kapal_gujerat_berlabuh", "junk_furled", "jong_berlabuh", "kapal_gujerat_berlabuh", "junk_furled")):
         x, y = T.world(u, v)
-        z = {"jong_berlabuh": 3.2, "kapal_gujerat_berlabuh": 1.8, "junk_furled": 1.2}[kind]
-        put(kind, x, y, z, rnd.uniform(0, 6.28))
-    for kind, z, n in (("jong", 3.2, 1), ("kapal_gujerat", 1.8, 1), ("junk_small", 0.8, 2), ("perahu", 0.55, 8), ("perahu_furled", 0.55, 6), ("sampan", 0.16, 10)):
+        put(kind, x, y, WATERLINE[kind], rnd.uniform(0, 6.28))
+        ships.append((x, y))
+    taken = Spacing(ships)
+    # a crowded roadstead: more ships at anchor in deep water, small craft between them and toward the shore
+    fleet = (("jong_berlabuh", 5, 70, -300), ("kapal_gujerat_berlabuh", 6, 60, -250), ("junk_furled", 6, 55, -250),
+             ("jong", 1, 70, -300), ("kapal_gujerat", 2, 60, -250), ("junk_small", 5, 35, -150),
+             ("perahu", 18, 18, -60), ("perahu_furled", 14, 18, -60), ("sampan", 26, 10, -30))
+    for kind, n, gap, deep in fleet:
         for _ in range(n):
-            while True:
-                u, v = rnd.uniform(300, 640), rnd.uniform(600, 880)
-                if T.sample(t["s"], u, v) < -60:
+            for _ in range(400):
+                u, v = rnd.uniform(280, 720), rnd.uniform(580, 920)
+                sd = T.sample(t["s"], u, v)
+                x, y = T.world(u, v)
+                if sd < deep and sd > -1000 and taken.clear(x, y, gap):
+                    put(kind, x, y, WATERLINE[kind], rnd.uniform(0, 6.28))
+                    taken.add(x, y)
                     break
-            x, y = T.world(u, v)
-            put(kind, x, y, z, rnd.uniform(0, 6.28))
 
 
 def vegetation(t):
@@ -369,7 +488,10 @@ if __name__ == "__main__":
     landmarks(terrain)
     river_front(terrain)
     town(terrain)
+    yards(terrain)
+    hill(terrain)
     anchorage(terrain)
+    mouth(terrain)
     vegetation(terrain)
     with open(os.path.join(kit.OUT, "placements.json"), "w") as f:
         json.dump([{"asset": a, "x": round(x, 2), "y": round(y, 2), "z": round(z, 2), "yaw_deg": round(math.degrees(r), 1)}

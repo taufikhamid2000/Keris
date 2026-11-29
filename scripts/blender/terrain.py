@@ -240,7 +240,8 @@ def build():
 
     # hills (smooth tops so the Istana and Bukit China sit on a level)
     shore = smooth(0, 60, s)  # Bukit Melaka ends in a bluff at the shore
-    h += 32 * smooth(1.0, 0.35, ellipse(660, 660, 70, 50)) * shore
+    # steep flanks round a flat top (about 170 x 120 m) for the Istana and its enclosure
+    h += 40 * smooth(0.72, 0.36, ellipse(660, 660, 70, 50)) * shore
     h += 26 * smooth(1.0, 0.25, ellipse(800, 580, 48, 34))
     h += (90 + 25 * fbm(30, 3, 11)) * smooth(1.0, 0.1, ellipse(1040, 190, 90, 62))
     h = np.where(sea, np.minimum(h, -0.6), h)  # nothing but the island breaks the waterline
@@ -330,7 +331,8 @@ def layers(t):
         ("rock", np.maximum(smooth(0.9, 1.4, slope), smooth(1150, 1250, h))),
         ("mud", np.maximum.reduce([t["mangrove"], lower_bank, t["wet"].astype(np.float32)])),
         ("sand", np.maximum.reduce([smooth(70, 25, s), t["beach_n"], (h < 1.6) * smooth(400, 300, np.abs(s))]) * smooth(3.0, 1.8, h)),
-        ("town", t["town"] * 0.55),
+        # Bukit Melaka is grass on its flanks; only its top (the Istana enclosure) is bare beaten earth
+        ("town", t["town"] * 0.55 * (1 - smooth(0.4, 0.5, ellipse(660, 660, 70, 50)) * smooth(0.8, 0.72, ellipse(660, 660, 70, 50)))),
         ("padi", t["padi"]),
         ("jungle", t["jungle"] * smooth(0.05, 0.3, h / 30 + 0.1)),
     ]
@@ -387,7 +389,7 @@ def export(t, w):
     sv = max(1, (N - 1) // 1024)
     h[::sv, ::sv].astype("<f4").tofile(os.path.join(kit.OUT, "terrain_h.f32"))
     np.nan_to_num(t["water_z"][::sv, ::sv], nan=-9999.0).astype("<f4").tofile(os.path.join(kit.OUT, "terrain_w.f32"))
-    alb = albedo({k: v[::sv, ::sv] for k, v in w.items()})
+    alb = albedo(w)  # full resolution (about 4 m a pixel): the game samples it close up
     png("terrain_albedo.png", u8(*(alb[..., i] ** (1 / 2.2) for i in range(3))))
     # shaded top view
     st = max(1, (N - 1) // 1024)

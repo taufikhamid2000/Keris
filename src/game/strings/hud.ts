@@ -219,6 +219,7 @@ const D: Record<string, readonly [string, string]> = {
   "touch.use.ashore": ["Ke darat", "Ashore"],
   "touch.use.take": ["Ambil", "Take"],
   "touch.use.climbUp": ["Panjat", "Climb"],
+  "touch.use.force": ["Umpil", "Force"],
 
   // ---- tools (names live in tools.ts; descriptions here)
   "play.tool.knife.desc": [
@@ -293,6 +294,8 @@ const D: Record<string, readonly [string, string]> = {
   "play.toast.rain": ["Hujan turun. Bunyi langkahmu tenggelam dan pandangan pengawal kabur.", "Rain. It drowns your footsteps and blurs the guards' sight."],
   "play.toast.rainEnd": ["Hujan sudah reda.", "The rain has stopped."],
   "play.prompt.resting": ["Berehat · {time} · Z bangun", "Resting · {time} · Z to get up"],
+  "play.prompt.barred": ["Berpalang dari dalam · tahan E untuk mengumpil (bising)", "Barred from inside · hold E to force it (loud)"],
+  "play.prompt.forcing": ["Mengumpil palang... {pct}%", "Forcing the palang... {pct}%"],
   "play.prompt.sleep": ["Z  Tidur hingga fajar atau senja", "Z  Sleep until dawn or dusk"],
   "play.prompt.autoRide": ["G  Tunggang ke tanda · E turun", "G  Ride to the marker · E dismount"],
   "play.prompt.autoRiding": ["Menunggang ke tanda · G atau gerak untuk berhenti", "Riding to the marker · G or steer to stop"],
@@ -306,6 +309,8 @@ const D: Record<string, readonly [string, string]> = {
   "play.toast.buaya": ["Buaya! Keluar dari air!", "Buaya! Get out of the water!"],
   "play.toast.gajah": ["Gajah liar menyerbu! Jauhkan diri dari kawanannya.", "A wild elephant charges! Keep clear of the herd."],
   "play.toast.squawk": ["Ayam bertempiaran dan berkokok! Pengawal berdekatan terdengar.", "The hens scatter, squawking! Nearby guards heard it."],
+  "play.toast.homeShout": ["Tuan rumah menjerit! Pengawal berdekatan mendengarnya.", "The household cries out! The guards nearby heard it."],
+  "play.toast.forced": ["Palang patah. Pintu terbuka.", "The palang snaps. The door is open."],
   "play.toast.folkScream": ["Orang kampung menjerit! Pengawal datang ke sini.", "The townsfolk scream! The guards are coming."],
   "play.toast.worldReady": ["Peta Melaka sudah dimuatkan sepenuhnya.", "The Melaka map has finished loading."],
   "play.toast.worldFailed": ["Peta Melaka gagal dimuatkan. Jalankan npm run world:data dahulu.", "The Melaka map failed to load. Run npm run world:data first."],

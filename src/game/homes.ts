@@ -1,0 +1,454 @@
+// Rumah berpenghuni: the kampung houses' doors and the families in them, on the open map.
+//
+// Like the lamps and the townsfolk, only a bubble round the player is real: the doors of the nearest houses (a leaf
+// each that swings open as someone walks up), and the people at home in the nearest few. A house is occupied or not
+// by a hash of where it stands, so it is the same family every visit. By day some of them are about the house (on the
+// serambi, under the floor, by the tempayan) and the rest are out; at dusk they sit indoors; at night they sleep, and
+// the door is barred from inside with a palang. A barred door can be forced with the keris (held E): slow and loud.
+// Walk in on a household that is awake, or stand up in one that sleeps, and they cry out for the guards; crouch and
+// a sleeping house may never know.
+import * as THREE from "three";
+import type { Box, Vec2 } from "./logic";
+import type { Anim } from "./models";
+import type { Person } from "./folk";
+
+export const HOMES = {
+  /** houses this close have their doors and people made */
+  near: 40,
+  /** at most this many houses at once */
+  houses: 10,
+  /** at most this many people at home drawn */
+  people: 12,
+  /** share of houses with a family */
+  occupied: 0.75,
+  /** a door opens for anyone this close to its middle (m) */
+  open: 1.5,
+  /** swing speed (rad/s) and how far it opens */
+  swing: 4,
+  wide: 1.75,
+  /** seconds of held E to break a palang, guards this close hear each heave, and how often */
+  force: 2.6,
+  forceHear: 14,
+  forceBeat: 0.7,
+  /** forcing wakes a sleeping household this often */
+  wake: 0.4,
+  /** a barred door is offered to force within this reach */
+  reach: 1.6,
+};
+
+/** a spot in the house's Blender frame (x, y, height above its origin), what the person does there, facing (Blender dir) */
+type Spot = [bx: number, by: number, z: number, pose: Anim | "lie", fx?: number, fy?: number];
+interface Door {
+  /** the doorway's middle in the Blender frame, its floor, width and height; S doors face -y, N doors +y */
+  bx: number;
+  by: number;
+  z: number;
+  w: number;
+  h: number;
+  side: "S" | "N";
+}
+export interface HouseKind {
+  doors: Door[];
+  /** rooms: x0, x1, y0, y1, floor height (Blender frame) */
+  rooms: [number, number, number, number, number][];
+  /** most people in the household */
+  max: number;
+  sleep: Spot[];
+  sit: Spot[];
+  day: Spot[];
+}
+
+/** the four kampung houses of scripts/blender/kampung.py (sizes and doorways from there) */
+export const HOUSES: Record<string, HouseKind> = {
+  rumah_bujang: {
+    doors: [{ bx: 0, by: -2.3, z: 1.6, w: 0.95, h: 2.0, side: "S" }],
+    rooms: [[-3, 3, -2.3, 2.3, 1.6]],
+    max: 3,
+    sleep: [[-1.6, 0.4, 1.6, "lie"], [0.1, 0.5, 1.6, "lie"], [1.5, 0.3, 1.6, "lie"]],
+    sit: [[-1.0, 0.2, 1.6, "sit", 1, 0], [0.9, -0.2, 1.6, "sit", -1, 0], [1.8, 0.9, 1.6, "sit", -1, -1]],
+    day: [[0.2, -2.75, 1.6, "sit"], [1.2, 0.5, 0, "crouchIdle", 0, -1], [1.7, -4.6, 0, "idle"]],
+  },
+  rumah_serambi: {
+    doors: [
+      { bx: 0, by: -3, z: 1.8, w: 0.95, h: 2.0, side: "S" },
+      { bx: 1.8, by: 8.2, z: 1.5, w: 0.95, h: 2.0, side: "N" },
+    ],
+    rooms: [
+      [-4, 4, -3, 3, 1.8],
+      [-0.4, 4, 4.6, 8.2, 1.5],
+    ],
+    max: 3,
+    sleep: [[-2.2, 1.1, 1.8, "lie"], [-0.6, 1.2, 1.8, "lie"], [1.0, 1.0, 1.8, "lie"]],
+    sit: [[-1.5, 0, 1.8, "sit", 1, 0], [0.6, 0.6, 1.8, "sit", -1, 0], [1.6, 6.4, 1.5, "sit", 0, -1]],
+    day: [[-1.8, -4.3, 1.45, "sit"], [-2.7, -4.7, 1.45, "sit", 1, 0], [1.2, 6.4, 1.5, "crouchIdle", 1, 0], [1.7, -7.3, 0, "idle"]],
+  },
+  rumah_nelayan: {
+    doors: [{ bx: 0, by: -2.5, z: 2.4, w: 0.95, h: 2.0, side: "S" }],
+    rooms: [[-3, 3, -2.5, 2.5, 2.4]],
+    max: 3,
+    sleep: [[-1.5, 0.6, 2.4, "lie"], [0.2, 0.7, 2.4, "lie"], [1.5, 0.5, 2.4, "lie"]],
+    sit: [[-1.0, 0, 2.4, "sit", 1, 0], [1.0, 0.4, 2.4, "sit", -1, 0], [0, -0.9, 2.4, "sit", 0, 1]],
+    day: [[1.0, -3.3, 2.4, "sit"], [5.2, -1.6, 0, "idle", 0, 1], [0.9, -0.4, 0, "crouchIdle", 0, 1]],
+  },
+  teratak: {
+    doors: [{ bx: 0, by: -1.5, z: 0.8, w: 0.95, h: 1.85, side: "S" }],
+    rooms: [[-1.8, 1.8, -1.5, 1.5, 0.8]],
+    max: 2,
+    sleep: [[-0.6, -0.3, 0.8, "lie"], [0.7, -0.4, 0.8, "lie"]],
+    sit: [[-0.5, 0, 0.8, "sit", 1, 0], [0.6, 0.3, 0.8, "sit", -1, 0]],
+    day: [[1.2, -2.4, 0, "idle"], [-2.0, -0.5, 0, "crouchIdle", 1, 0]],
+  },
+};
+export const HOUSE_NAMES: ReadonlySet<string> = new Set(Object.keys(HOUSES));
+
+/** a placed house, in game coordinates (World.housesNear) */
+export interface HouseAt {
+  /** the placement's index: the key for its state */
+  i: number;
+  asset: string;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+}
+
+export type DayPart = "day" | "evening" | "night";
+/** f: the day's fraction, 0 at midnight */
+export function dayPart(f: number): DayPart {
+  if (f < 0.24 || f >= 0.875) return "night";
+  if (f >= 0.77) return "evening";
+  return "day";
+}
+
+/** 0..1 from a house's spot and a salt: the same answer every visit */
+export function hash01(x: number, z: number, salt = 0): number {
+  let h = Math.imul(Math.round(x * 10) ^ 0x9e3779b1, 0x85ebca6b) ^ Math.imul(Math.round(z * 10) + salt * 7919, 0xc2b2ae35);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x27d4eb2d);
+  h ^= h >>> 13;
+  return (h >>> 0) / 4294967296;
+}
+
+/** how many live in the house (0: empty) */
+export function household(h: HouseAt): number {
+  const k = HOUSES[h.asset];
+  if (!k || hash01(h.x, h.z, 1) >= HOMES.occupied) return 0;
+  return 1 + Math.floor(hash01(h.x, h.z, 2) * k.max);
+}
+
+/** of those, is person n at home by day (the rest are out about the town) */
+export function homeByDay(h: HouseAt, n: number): boolean {
+  return hash01(h.x, h.z, 10 + n) < 0.6;
+}
+
+/** how many are at home now */
+export function atHome(h: HouseAt, part: DayPart): number {
+  const n = household(h);
+  if (part !== "day") return n;
+  let k = 0;
+  for (let j = 0; j < n; j++) if (homeByDay(h, j)) k++;
+  return k;
+}
+
+/** the door is barred from inside: someone home, and it is night */
+export function isBarred(h: HouseAt, part: DayPart, forced: boolean): boolean {
+  return !forced && part === "night" && household(h) > 0;
+}
+
+/** a point of the house's Blender frame (bx, by, height) in game coordinates (as World.boxesOf turns its cells) */
+export function toWorld(h: HouseAt, bx: number, by: number, bz: number): { x: number; y: number; z: number } {
+  const lx = bx;
+  const lz = -by;
+  const c = Math.cos(h.yaw);
+  const s = Math.sin(h.yaw);
+  return { x: h.x - (lx * c + lz * s), y: h.y + bz, z: h.z - (-lx * s + lz * c) };
+}
+/** a game point in the house's Blender frame */
+export function toHouse(h: HouseAt, x: number, z: number): { bx: number; by: number } {
+  const dx = h.x - x;
+  const dz = h.z - z;
+  const c = Math.cos(h.yaw);
+  const s = Math.sin(h.yaw);
+  const lx = dx * c - dz * s;
+  const lz = dx * s + dz * c;
+  return { bx: lx, by: -lz };
+}
+/** a Blender-frame direction as a game facing (atan2 of the game direction, as the figures use) */
+function facing(h: HouseAt, fx: number, fy: number): number {
+  const a = toWorld(h, 0, 0, 0);
+  const b = toWorld(h, fx, fy, 0);
+  return Math.atan2(b.x - a.x, b.z - a.z);
+}
+
+/** the room of house h the game point is in (its index), or -1 */
+export function roomAt(h: HouseAt, x: number, y: number, z: number): number {
+  const k = HOUSES[h.asset];
+  if (!k) return -1;
+  const { bx, by } = toHouse(h, x, z);
+  return k.rooms.findIndex(([x0, x1, y0, y1, f]) => bx > x0 && bx < x1 && by > y0 && by < y1 && y > h.y + f - 0.4 && y < h.y + f + 2.2);
+}
+
+interface HouseState {
+  forced: boolean;
+  /** woken by a forced door (a sleeping house otherwise sleeps on) */
+  woke: boolean;
+  /** cried out: they crouch where they are, afraid, for the rest of the visit */
+  shouted: boolean;
+}
+
+export interface LiveDoor {
+  key: string;
+  house: HouseAt;
+  door: Door;
+  /** 0 shut .. HOMES.wide */
+  angle: number;
+  barred: boolean;
+  /** the hinge in game coordinates and the leaf's game facing when shut */
+  hinge: { x: number; y: number; z: number };
+  yaw: number;
+  mid: Vec2;
+  /** the shut leaf's solid parts (in the level's colliders while the door is live); squashed out of the way when open */
+  boxes: Box[];
+}
+
+export interface HomeEvents {
+  /** a household cried out here */
+  shout: Vec2 | null;
+  /** the live doors changed: the colliders want gathering again */
+  doorsChanged: boolean;
+}
+
+const OUT = -1e4;
+
+export class Homes {
+  private state = new Map<number, HouseState>();
+  houses: HouseAt[] = [];
+  doors: LiveDoor[] = [];
+  /** one slot per figure, as the crowd's */
+  people: (Person | null)[] = [];
+
+  private st(i: number): HouseState {
+    let s = this.state.get(i);
+    if (!s) this.state.set(i, (s = { forced: false, woke: false, shouted: false }));
+    return s;
+  }
+
+  /** the nearest houses changed (World.housesNear round the player): make their doors */
+  setHouses(list: HouseAt[]): boolean {
+    const next = list.filter((h) => h.asset in HOUSES).slice(0, HOMES.houses);
+    const same = next.length === this.houses.length && next.every((h, i) => h.i === this.houses[i].i);
+    if (same) return false;
+    this.houses = next;
+    const old = new Map(this.doors.map((d) => [d.key, d]));
+    this.doors = [];
+    for (const h of next)
+      HOUSES[h.asset].doors.forEach((d, j) => {
+        const key = `${h.i}:${j}`;
+        const keep = old.get(key);
+        if (keep) {
+          this.doors.push(keep);
+          return;
+        }
+        // the hinge at the doorway's left (seen from outside); an N door's leaf runs the other way
+        const hx = d.side === "S" ? d.bx - d.w / 2 : d.bx + d.w / 2;
+        const hinge = toWorld(h, hx, d.by, d.z);
+        const m = toWorld(h, d.bx, d.by, d.z);
+        const live: LiveDoor = {
+          key,
+          house: h,
+          door: d,
+          angle: 0,
+          barred: false,
+          hinge,
+          yaw: h.yaw + Math.PI + (d.side === "S" ? 0 : Math.PI),
+          mid: { x: m.x, z: m.z },
+          boxes: [],
+        };
+        // the shut leaf as four short boxes, so a turned house's door is not one wide square
+        for (let k = 0; k < 4; k++) {
+          const t = (k + 0.5) / 4;
+          const q = toWorld(h, d.side === "S" ? hx + d.w * t : hx - d.w * t, d.by, d.z);
+          const r = d.w / 8 + 0.03;
+          live.boxes.push({ minX: q.x - r, maxX: q.x + r, minZ: q.z - r, maxZ: q.z + r, minY: q.y, maxY: q.y + d.h });
+        }
+        this.doors.push(live);
+      });
+    return true;
+  }
+
+  /**
+   * Once a frame. f: the day's fraction; p: the player (y their feet), crouched; others: anyone else a door opens for.
+   */
+  update(dt: number, f: number, p: { x: number; y: number; z: number }, crouched: boolean, others: Vec2[]): HomeEvents {
+    const part = dayPart(f);
+    const ev: HomeEvents = { shout: null, doorsChanged: false };
+    // doors: barred at night where someone sleeps; otherwise they swing open for whoever walks up
+    for (const d of this.doors) {
+      const s = this.st(d.house.i);
+      d.barred = isBarred(d.house, part, s.forced);
+      const near = (q: Vec2) => Math.hypot(q.x - d.mid.x, q.z - d.mid.z) < HOMES.open;
+      const want = s.forced ? HOMES.wide : d.barred ? 0 : near(p) || others.some(near) ? HOMES.wide : 0;
+      const step = HOMES.swing * dt;
+      d.angle = want > d.angle ? Math.min(want, d.angle + step) : Math.max(want, d.angle - step);
+      const shut = d.angle < 0.45;
+      for (let k = 0; k < d.boxes.length; k++) {
+        const b = d.boxes[k];
+        const top = shut ? d.hinge.y + d.door.h : OUT;
+        const bottom = shut ? d.hinge.y : OUT;
+        if (b.maxY !== top) {
+          b.maxY = top;
+          b.minY = bottom;
+        }
+      }
+    }
+    // walking in on a household
+    for (const h of this.houses) {
+      const n = atHome(h, part);
+      if (!n) continue;
+      const s = this.st(h.i);
+      if (s.shouted || roomAt(h, p.x, p.y, p.z) < 0) continue;
+      const asleep = part === "night" && !s.woke;
+      if (asleep && crouched) continue;
+      s.shouted = true;
+      s.woke = true;
+      ev.shout = { x: h.x, z: h.z };
+    }
+    this.placePeople(part);
+    return ev;
+  }
+
+  /** the barred door within reach of p (from outside), if any */
+  barredNear(p: Vec2): LiveDoor | null {
+    let best: LiveDoor | null = null;
+    let bd: number = HOMES.reach;
+    for (const d of this.doors) {
+      if (!d.barred) continue;
+      const k = Math.hypot(p.x - d.mid.x, p.z - d.mid.z);
+      if (k < bd) {
+        bd = k;
+        best = d;
+      }
+    }
+    return best;
+  }
+
+  /** the palang broke: the door stays open, and the sleepers may have woken */
+  force(d: LiveDoor, rand: () => number = Math.random) {
+    const s = this.st(d.house.i);
+    s.forced = true;
+    if (rand() < HOMES.wake) s.woke = true;
+  }
+
+  /** a household that cried out (for tests and the HUD) */
+  shouted(i: number): boolean {
+    return this.state.get(i)?.shouted ?? false;
+  }
+
+  private placePeople(part: DayPart) {
+    const out: Person[] = [];
+    for (const h of this.houses) {
+      const k = HOUSES[h.asset];
+      const n = household(h);
+      const s = this.st(h.i);
+      const spots = part === "night" ? (s.woke ? k.sit : k.sleep) : part === "evening" ? k.sit : k.day;
+      let used = 0;
+      for (let j = 0; j < n && out.length < HOMES.people; j++) {
+        if (part === "day" && !homeByDay(h, j)) continue;
+        const sp = spots[used++ % spots.length];
+        const at = toWorld(h, sp[0], sp[1], sp[2]);
+        const lie = sp[3] === "lie" && !s.shouted;
+        const pose: Anim = s.shouted ? "crouchIdle" : sp[3] === "lie" ? "idle" : sp[3];
+        out.push({
+          road: -1,
+          s: 0,
+          dir: 1,
+          side: 0,
+          speed: 0,
+          x: at.x,
+          y: at.y + (lie ? 0.12 : 0),
+          z: at.z,
+          yaw: facing(h, sp[4] ?? 0, sp[5] ?? -1),
+          idle: 0,
+          fear: 0,
+          from: null,
+          cower: false,
+          pace: 0,
+          pose,
+          lie,
+        });
+      }
+    }
+    while (this.people.length < HOMES.people) this.people.push(null);
+    for (let i = 0; i < this.people.length; i++) this.people[i] = out[i] ?? null;
+  }
+}
+
+// ---------------------------------------------------------------- the doors' meshes
+
+/** A leaf for each live door: planks on two battens, hung at its hinge, and the palang across inside while barred. */
+export class DoorView {
+  readonly root = new THREE.Group();
+  private made = new Map<string, { g: THREE.Group; bar: THREE.Object3D }>();
+  private wood = new THREE.MeshLambertMaterial({ color: 0x6e4a2c });
+  private dark = new THREE.MeshLambertMaterial({ color: 0x3e2a18 });
+  private geos: THREE.BufferGeometry[] = [];
+
+  constructor() {
+    this.root.name = "doors";
+  }
+
+  sync(doors: LiveDoor[]) {
+    const live = new Set<string>();
+    for (const d of doors) {
+      live.add(d.key);
+      let m = this.made.get(d.key);
+      if (!m) {
+        m = this.make(d);
+        this.made.set(d.key, m);
+      }
+      m.g.rotation.y = d.yaw + d.angle;
+      m.bar.visible = d.barred;
+    }
+    for (const [k, m] of this.made)
+      if (!live.has(k)) {
+        this.root.remove(m.g);
+        this.made.delete(k);
+      }
+  }
+
+  private geo(g: THREE.BufferGeometry) {
+    this.geos.push(g);
+    return g;
+  }
+
+  private make(d: LiveDoor) {
+    const { w, h } = d.door;
+    const g = new THREE.Group();
+    g.position.set(d.hinge.x, d.hinge.y, d.hinge.z);
+    // the leaf runs along the group's +x from the hinge; three planks with a gap of shadow between
+    const pw = (w - 0.02) / 3;
+    for (let k = 0; k < 3; k++) {
+      const plank = new THREE.Mesh(this.geo(new THREE.BoxGeometry(pw - 0.012, h - 0.04, 0.045)), this.wood);
+      plank.position.set(0.01 + pw * (k + 0.5), h / 2, 0);
+      plank.castShadow = plank.receiveShadow = true;
+      g.add(plank);
+    }
+    for (const y of [0.35, h - 0.35]) {
+      const batten = new THREE.Mesh(this.geo(new THREE.BoxGeometry(w - 0.1, 0.1, 0.03)), this.dark);
+      batten.position.set(w / 2, y, -0.035); // on the inner face (the leaf swings in toward -z)
+      g.add(batten);
+    }
+    const bar = new THREE.Mesh(this.geo(new THREE.BoxGeometry(w + 0.25, 0.09, 0.08)), this.dark);
+    bar.position.set(w / 2, h * 0.5, -0.1);
+    g.add(bar);
+    this.root.add(g);
+    return { g, bar };
+  }
+
+  dispose() {
+    for (const g of this.geos) g.dispose();
+    this.wood.dispose();
+    this.dark.dispose();
+    this.root.removeFromParent();
+  }
+}

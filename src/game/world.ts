@@ -595,6 +595,20 @@ export class World {
     return out.sort((a, b) => a.d - b.d);
   }
 
+  /** Placed houses (by asset name) within r of game (x, z), nearest first, with their turn and their index as a key. */
+  housesNear(x: number, z: number, r: number, names: ReadonlySet<string>): { i: number; asset: string; x: number; y: number; z: number; yaw: number }[] {
+    const out: { i: number; asset: string; x: number; y: number; z: number; yaw: number; d: number }[] = [];
+    for (let bx = Math.floor((x - r) / BUCKET); bx <= Math.floor((x + r) / BUCKET); bx++)
+      for (let bz = Math.floor((z - r) / BUCKET); bz <= Math.floor((z + r) / BUCKET); bz++)
+        for (const i of this.buckets.get(bx * 100000 + bz) ?? []) {
+          const q = this.placed[i];
+          if (!names.has(q.p.asset) || !this.assets.has(q.p.asset)) continue;
+          const d = Math.hypot(q.x - x, q.z - z);
+          if (d < r) out.push({ i, asset: q.p.asset, x: q.x, y: q.y, z: q.z, yaw: q.yaw, d });
+        }
+    return out.sort((a, b) => a.d - b.d);
+  }
+
   /**
    * Nothing solid within r metres of game (x, z), going by each placed asset's reach from its origin (a circle round
    * the whole thing, so it errs on the clear side). Only as good as what has loaded.

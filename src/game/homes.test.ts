@@ -1,0 +1,137 @@
+import { describe, expect, it } from "vitest";
+import { HOMES, HOUSES, Homes, atHome, dayPart, household, isBarred, roomAt, toHouse, toWorld, type HouseAt } from "./homes";
+
+const NOON = 0.5;
+const NIGHT = 0.05;
+const DUSK = 0.8;
+
+/** the first spot (searching a line) whose house of this kind has a family of at least n, or is empty (n = 0) */
+function house(asset: string, n: number, yaw = 0.7): HouseAt {
+  for (let k = 0; k < 2000; k++) {
+    const h: HouseAt = { i: k, asset, x: 100 + k * 13.7, y: 5, z: -40 + k * 3.1, yaw };
+    const m = household(h);
+    if (n === 0 ? m === 0 : m >= n) return h;
+  }
+  throw new Error("none");
+}
+
+describe("frames", () => {
+  it("game and house frames round-trip", () => {
+    const h = house("rumah_bujang", 1, 2.1);
+    const w = toWorld(h, 1.3, -0.8, 1.6);
+    const b = toHouse(h, w.x, w.z);
+    expect(b.bx).toBeCloseTo(1.3);
+    expect(b.by).toBeCloseTo(-0.8);
+    expect(w.y).toBeCloseTo(6.6);
+  });
+  it("knows when the player is in the room (on its floor, not under it)", () => {
+    const h = house("rumah_bujang", 1);
+    const w = toWorld(h, 0, 0, 1.6);
+    expect(roomAt(h, w.x, w.y, w.z)).toBe(0);
+    expect(roomAt(h, w.x, h.y, w.z)).toBe(-1); // under the stilts
+    const out = toWorld(h, 0, -5, 0);
+    expect(roomAt(h, out.x, out.y, out.z)).toBe(-1);
+  });
+});
+
+describe("households", () => {
+  it("a share of houses are empty, the rest hold 1..max", () => {
+    let empty = 0;
+    for (let k = 0; k < 400; k++) {
+      const n = household({ i: k, asset: "rumah_serambi", x: k * 9.3, y: 0, z: k * -4.1, yaw: 0 });
+      if (n === 0) empty++;
+      else expect(n).toBeLessThanOrEqual(HOUSES.rumah_serambi.max);
+    }
+    expect(empty / 400).toBeGreaterThan(0.15);
+    expect(empty / 400).toBeLessThan(0.35);
+  });
+  it("everyone is home at night and dusk, some are out by day", () => {
+    const h = house("rumah_serambi", 3);
+    expect(atHome(h, "night")).toBe(household(h));
+    expect(atHome(h, "evening")).toBe(household(h));
+    expect(atHome(h, "day")).toBeLessThanOrEqual(household(h));
+  });
+  it("day parts", () => {
+    expect(dayPart(NOON)).toBe("day");
+    expect(dayPart(DUSK)).toBe("evening");
+    expect(dayPart(NIGHT)).toBe("night");
+  });
+  it("barred only at night, only with someone home, never once forced", () => {
+    const full = house("rumah_bujang", 1);
+    const empty = house("rumah_bujang", 0);
+    expect(isBarred(full, "night", false)).toBe(true);
+    expect(isBarred(full, "day", false)).toBe(false);
+    expect(isBarred(empty, "night", false)).toBe(false);
+    expect(isBarred(full, "night", true)).toBe(false);
+  });
+});
+
+describe("Homes", () => {
+  const far = { x: 1e4, y: 0, z: 1e4 };
+  it("a day door swings open for someone walking up and its collider goes", () => {
+    const h = house("rumah_bujang", 1);
+    const m = new Homes();
+    m.setHouses([h]);
+    const d = m.doors[0];
+    m.update(0.1, NOON, far, false, []);
+    expect(d.boxes[0].maxY).toBeGreaterThan(h.y);
+    for (let k = 0; k < 10; k++) m.update(0.1, NOON, { x: d.mid.x, y: h.y + 1.6, z: d.mid.z }, false, []);
+    expect(d.angle).toBeCloseTo(HOMES.wide);
+    expect(d.boxes[0].maxY).toBeLessThan(-1000);
+  });
+  it("a barred door stays shut; forced, it opens for good", () => {
+    const h = house("rumah_bujang", 1);
+    const m = new Homes();
+    m.setHouses([h]);
+    const d = m.doors[0];
+    const at = { x: d.mid.x, y: h.y + 1.6, z: d.mid.z };
+    for (let k = 0; k < 10; k++) m.update(0.1, NIGHT, at, false, []);
+    expect(d.angle).toBe(0);
+    expect(m.barredNear(at)).toBe(d);
+    m.force(d, () => 0.99);
+    for (let k = 0; k < 10; k++) m.update(0.1, NIGHT, far, false, []);
+    expect(d.angle).toBeCloseTo(HOMES.wide);
+    expect(m.barredNear(at)).toBeNull();
+  });
+  it("crouching past sleepers is quiet; standing up in their room makes them cry out", () => {
+    const h = house("rumah_bujang", 1);
+    const m = new Homes();
+    m.setHouses([h]);
+    const inside = toWorld(h, 0, 0, 1.6);
+    expect(m.update(0.1, NIGHT, inside, true, []).shout).toBeNull();
+    expect(m.update(0.1, NIGHT, inside, false, []).shout).not.toBeNull();
+    expect(m.shouted(h.i)).toBe(true);
+  });
+  it("a sleeper woken by the forced door cries out even at a crouch", () => {
+    const h = house("rumah_bujang", 1);
+    const m = new Homes();
+    m.setHouses([h]);
+    m.force(m.doors[0], () => 0);
+    const inside = toWorld(h, 0, 0, 1.6);
+    expect(m.update(0.1, NIGHT, inside, true, []).shout).not.toBeNull();
+  });
+  it("an empty house is free to walk into and sleep in", () => {
+    const h = house("teratak", 0);
+    const m = new Homes();
+    m.setHouses([h]);
+    const inside = toWorld(h, 0, 0, 0.8);
+    expect(m.update(0.1, NIGHT, inside, false, []).shout).toBeNull();
+    expect(m.people.every((q) => !q)).toBe(true);
+  });
+  it("sleepers lie in the room at night, sit indoors at dusk", () => {
+    const h = house("rumah_nelayan", 2);
+    const m = new Homes();
+    m.setHouses([h]);
+    m.update(0.1, NIGHT, far, false, []);
+    const night = m.people.filter((q) => q);
+    expect(night.length).toBe(household(h));
+    expect(night.every((q) => q!.lie && roomAt(h, q!.x, q!.y, q!.z) === 0)).toBe(true);
+    m.update(0.1, DUSK, far, false, []);
+    expect(m.people.filter((q) => q).every((q) => q!.pose === "sit" && !q!.lie)).toBe(true);
+  });
+  it("the serambi house has its kitchen door too", () => {
+    const m = new Homes();
+    m.setHouses([house("rumah_serambi", 1)]);
+    expect(m.doors.length).toBe(2);
+  });
+});

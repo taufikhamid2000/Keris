@@ -9,6 +9,7 @@ import { buildFern, buildJungleTrees } from "./trees";
 import { loadProp, loadRigs, MODELS_URL, Rig, type Anim, type RigTemplate, type Role } from "./models";
 import { World } from "./world";
 import { Crowd, CrowdView, LANE, lanesIn, seeded } from "./folk";
+import { DoorView, HOMES, HOUSE_NAMES, Homes, type LiveDoor } from "./homes";
 import { roads } from "./roads";
 import { BRIDGE, bridgeHeads, melakaGuards } from "./melaka";
 import { ROUTE, RouteGrid } from "./route";
@@ -223,6 +224,8 @@ const NAV_MOVE = 20;
 /** townsfolk kept round the player in town, thinning to FOLK_FEW out in the country (FOLK_TOWN metres from the middle) */
 const FOLK_MANY = 26;
 const FOLK_FEW = 6;
+/** out in the country, a village brings it up to this many (0.8 a house within 120 m) */
+const FOLK_VILLAGE = 18;
 const FOLK_TOWN = { x: -270, z: -140, r: 1800, fade: 1700 };
 /** the open map's lamps at night: this many point lights, moved to the houses nearest the player */
 const WORLD_LAMPS = { high: 8, low: 3, reach: 70, glow: 9, range: 14 };
@@ -499,6 +502,15 @@ export class Game {
   private crowd: Crowd | null = null;
   private crowdView: CrowdView | null = null;
   private scareT = 0;
+  /** the families in the kampung houses round the player and their doors (homes.ts) */
+  private homes: Homes | null = null;
+  private homeView: CrowdView | null = null;
+  private doorView: DoorView | null = null;
+  private homesAt: { x: number; z: number; v: number } | null = null;
+  /** breaking a palang with the keris (held E) */
+  private forcing: { door: LiveDoor; t: number; beat: number; at: Vec2 } | null = null;
+  /** kampung houses within 120 m (counted once a second): a village brings out more people */
+  private village = { n: 0, t: 0 };
   /** the open map's animals (fauna.ts) */
   private fauna: Fauna | null = null;
   private faunaView: FaunaView | null = null;
@@ -2050,6 +2062,7 @@ void main() {
     }
     for (const g of this.guards) this.attachGuardRig(g);
     this.crowdView?.setTemplate(this.rigs.pendekar ?? null);
+    this.homeView?.setTemplate(this.rigs.pendekar ?? null);
   }
   private attachGuardRig(g: Guard) {
     const t = g.isTarget ? this.rigs.target : this.rigs.guard;
@@ -2400,6 +2413,7 @@ void main() {
     this.stepKapitan();
     for (const g of this.guards) this.updateGuard(g, dt, stance);
     this.stepCrowd(dt);
+    this.stepHomes(dt);
     this.stepFauna(dt);
     this.stepRest(dt);
 
@@ -2577,6 +2591,13 @@ void main() {
     this.resetSky();
     this.crowdView?.dispose();
     this.crowdView = null;
+    this.homeView?.dispose();
+    this.homeView = null;
+    this.doorView?.dispose();
+    this.doorView = null;
+    this.homes = null;
+    this.homesAt = null;
+    this.forcing = null;
     this.faunaView?.dispose();
     this.faunaView = null;
     this.fauna = null;
@@ -2615,6 +2636,7 @@ void main() {
       const O = this.level.occluders;
       O.length = 0;
       for (const b of C) if (b.maxY - b.minY >= 1.5) O.push(b);
+      if (this.homes) for (const d of this.homes.doors) C.push(...d.boxes);
     }
     if (!this.worldPlaced) {
       this.worldPlaced = true;
@@ -2708,6 +2730,11 @@ void main() {
     this.crowd = new Crowd(rs, seeded(this.def.seed));
     this.crowdView = new CrowdView(this.rigs.pendekar ?? null);
     this.scene.add(this.crowdView.root);
+    this.homes = new Homes();
+    this.homeView = new CrowdView(this.rigs.pendekar ?? null, 11);
+    this.scene.add(this.homeView.root);
+    this.doorView = new DoorView();
+    this.scene.add(this.doorView.root);
   }
 
   /** Walk the townsfolk; while a fight goes on near the player, the folk round it scatter. */
@@ -2728,16 +2755,76 @@ void main() {
           this.laneCells.add(key);
           const mx = (cx + i + 0.5) * LANE.cell;
           const mz = (cz + j + 0.5) * LANE.cell;
-          if (Math.hypot(mx - FOLK_TOWN.x, mz - FOLK_TOWN.z) < FOLK_TOWN.r + FOLK_TOWN.fade / 2) c.addRoads(lanesIn(cx + i, cz + j, lw, seeded(key)));
+          const town = Math.hypot(mx - FOLK_TOWN.x, mz - FOLK_TOWN.z) < FOLK_TOWN.r + FOLK_TOWN.fade / 2;
+          if (town || w.placesNear(mx, mz, LANE.cell * 0.6, HOUSE_NAMES).length >= 3) c.addRoads(lanesIn(cx + i, cz + j, lw, seeded(key)));
         }
     }
     const d = Math.hypot(p.x - FOLK_TOWN.x, p.z - FOLK_TOWN.z);
     const k = clamp((d - FOLK_TOWN.r) / FOLK_TOWN.fade, 0, 1);
-    c.update(dt, p, Math.round(FOLK_MANY + (FOLK_FEW - FOLK_MANY) * k), terrainAt);
+    this.village.t -= dt;
+    if (w && this.village.t <= 0) {
+      this.village.t = 1;
+      this.village.n = w.placesNear(p.x, p.z, 120, HOUSE_NAMES).length;
+    }
+    const town = Math.round(FOLK_MANY + (FOLK_FEW - FOLK_MANY) * k);
+    c.update(dt, p, Math.max(town, Math.min(FOLK_VILLAGE, FOLK_FEW + Math.round(this.village.n * 0.8))), terrainAt);
     this.scareT -= dt;
     if (this.scareT <= 0) {
       this.scareT = 0.5;
       if (this.guards.some((g) => !g.dead && g.brain.state === "alert" && dist2D(g, p) < 30)) c.scare(p, 14);
+    }
+  }
+
+  /** The houses round the player: their doors, the families in them, and a palang being forced. */
+  private stepHomes(dt: number) {
+    const w = this.world;
+    const hm = this.homes;
+    if (!w || !hm) return;
+    const p = this.p;
+    if (!this.homesAt || Math.hypot(p.x - this.homesAt.x, p.z - this.homesAt.z) > 3 || this.homesAt.v !== w.version) {
+      this.homesAt = { x: p.x, z: p.z, v: w.version };
+      if (hm.setHouses(w.housesNear(p.x, p.z, HOMES.near, HOUSE_NAMES))) this.worldAt = null; // gather the colliders again, doors and all
+    }
+    const others: Vec2[] = [];
+    for (const g of this.guards) if (!g.dead && dist2D(g, p) < HOMES.near + 5) others.push(g);
+    for (const q of this.crowd?.live ?? []) if (Math.hypot(q.x - p.x, q.z - p.z) < HOMES.near + 5) others.push(q);
+    const ev = hm.update(dt, dayFraction(this.dayT), p, this.crouched, others);
+    if (ev.shout) {
+      this.toast(hudMsg("play.toast.homeShout"));
+      this.crowd?.scare(ev.shout, 16);
+      for (const g of this.guards) if (!g.dead && dist2D(g, ev.shout) < 40) this.hear(g, p);
+    }
+    this.stepForce(dt);
+  }
+
+  /** E held at a barred door, no fight on: start breaking its palang. */
+  private startForce(): boolean {
+    const d = this.homes?.barredNear(this.p);
+    if (!d || this.carrying || !this.p.grounded || this.hostileNear(SWING.reach + 0.6)) return false;
+    this.forcing = { door: d, t: 0, beat: 0, at: { x: this.p.x, z: this.p.z } };
+    return true;
+  }
+
+  /** Each heave is loud (the guards near hear it); held long enough the palang snaps and the door is open for good. */
+  private stepForce(dt: number) {
+    const fz = this.forcing;
+    if (!fz) return;
+    const p = this.p;
+    if (!(this.keys.has("KeyE") || this.keys.has("Mouse0")) || Math.hypot(p.x - fz.at.x, p.z - fz.at.z) > 0.8 || !fz.door.barred) {
+      this.forcing = null;
+      return;
+    }
+    fz.t += dt;
+    fz.beat -= dt;
+    p.yaw = yawTo(p, fz.door.mid);
+    if (fz.beat <= 0) {
+      fz.beat = HOMES.forceBeat;
+      for (const g of this.guards) if (!g.dead && dist2D(g, p) < HOMES.forceHear) this.hear(g, p);
+    }
+    if (fz.t >= HOMES.force) {
+      this.homes?.force(fz.door);
+      this.forcing = null;
+      this.toast(hudMsg("play.toast.forced"));
     }
   }
 
@@ -3366,7 +3453,7 @@ void main() {
       const h = b ? null : this.nearHorse();
       if (b) this.board(b);
       else if (h) this.mountHorse(h);
-      else this.startCharge();
+      else if (!this.startForce()) this.startCharge();
       return;
     }
     if (air) {
@@ -3938,6 +4025,7 @@ void main() {
     const sanc = this.inSanctuary();
     const tg = sanc ? { guard: null, near: false, air: false } : this.takedownTarget();
     let prompt = "";
+    const barredDoor = !this.horse && !this.boat && !this.swim ? this.homes?.barredNear(p) : null;
     const incoming = this.guards.some((g) => g.atk !== null && g.atk < GUARD_ATK.windup && !g.dead && dist2D(g, p) < GUARD_ATK.reach + 0.5);
     const foe = sanc ? null : this.hostileNear(SWING.reach + 0.6);
     if (this.climb || this.leap) prompt = "";
@@ -3963,6 +4051,8 @@ void main() {
     else if (this.carrying) prompt = hudMsg("play.prompt.dropBody");
     else if (tg.near) prompt = hudMsg("play.prompt.behind");
     else if (this.pantun.prompt(p)) prompt = this.pantun.prompt(p);
+    else if (this.forcing) prompt = hudMsg("play.prompt.forcing", { pct: Math.round((this.forcing.t / HOMES.force) * 100) });
+    else if (barredDoor) prompt = hudMsg("play.prompt.barred");
     else if (this.nearBoat()) prompt = hudMsg("play.prompt.board");
     else if (this.nearHorse()) prompt = hudMsg("play.prompt.mount");
     else if (this.nearestBody()) prompt = hudMsg("play.prompt.carryBody");
@@ -3988,6 +4078,7 @@ void main() {
         if ((this.nearCharm() && this.charm) || this.nearLoot()) use.push("take");
         else if (this.nearBoat()) use.push("board");
         else if (this.nearHorse()) use.push("mount");
+        else if (this.forcing || barredDoor) use.push("force");
         else if (this.world && !foe && this.underRoof()) use.push("sleep");
       }
     }
@@ -4230,6 +4321,8 @@ void main() {
     const bob = p.moving && p.grounded ? Math.sin(this.time * (p.running ? 13 : 8)) * 0.04 : 0;
     this.animateRigs(dt);
     if (this.crowd && this.crowdView) this.crowdView.sync(this.crowd.people, dt, p);
+    if (this.homes && this.homeView) this.homeView.sync(this.homes.people, dt, p);
+    if (this.homes && this.doorView) this.doorView.sync(this.homes.doors);
     const w = this.world;
     if (w && this.fauna && this.faunaView) {
       const cam = this.camera.position;

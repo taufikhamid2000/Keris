@@ -81,6 +81,9 @@ export interface Person {
   cower: boolean;
   /** metres moved last step / dt */
   pace: number;
+  /** people at home (homes.ts): the clip they hold, and lying down asleep */
+  pose?: Anim;
+  lie?: boolean;
 }
 
 /** A small seeded random source (mulberry32), so tests are repeatable. */
@@ -290,7 +293,11 @@ export class CrowdView {
   private mats = new Map<number, THREE.Material>();
   private tick = 0;
 
-  constructor(private template: RigTemplate | null) {
+  constructor(
+    private template: RigTemplate | null,
+    /** a different set of clothes (the people at home are not the people on the road) */
+    private salt = 0,
+  ) {
     this.root.name = "folk";
   }
 
@@ -306,17 +313,17 @@ export class CrowdView {
   }
 
   sync(people: (Person | null)[], dt: number, eye: Vec2) {
-    while (this.figs.length < people.length) this.figs.push(this.make(this.figs.length));
+    while (this.figs.length < people.length) this.figs.push(this.make(this.figs.length + this.salt));
     this.tick++;
     this.figs.forEach((f, i) => {
       const q = people[i];
       f.group.visible = !!q;
       if (!q) return;
       f.group.position.set(q.x, q.y, q.z);
-      f.group.rotation.y = q.yaw;
+      f.group.rotation.set(q.lie ? -Math.PI / 2 : 0, q.yaw, 0);
       if (!f.rig) return;
       const v = dt > 0 ? q.pace / dt : 0;
-      const a: Anim = q.cower ? "crouchIdle" : v > 2.5 ? "run" : v > 0.2 ? "walk" : "idle";
+      const a: Anim = q.pose ?? (q.cower ? "crouchIdle" : v > 2.5 ? "run" : v > 0.2 ? "walk" : "idle");
       f.rig.play(a, 0.25);
       // the near ones every frame, the rest every third (with three frames' time)
       const near = Math.hypot(q.x - eye.x, q.z - eye.z) < 45;
@@ -335,6 +342,7 @@ export class CrowdView {
 
   private make(i: number): Figure {
     const g = new THREE.Group();
+    g.rotation.order = "YXZ"; // turned, then laid down on its back (a sleeper)
     const k = (i * 7 + 3) % KAIN.length;
     const kain = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.7, 8, 1, true), this.mat(KAIN[k]));
     kain.position.y = 0.55;

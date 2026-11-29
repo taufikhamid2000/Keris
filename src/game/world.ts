@@ -323,6 +323,8 @@ export class World {
   constructor(
     private url: string,
     private onProgress: (done: number, total: number) => void = () => {},
+    /** placements kept in code rather than in placements.json (the Pasar, pasar.ts) */
+    private extra: WorldPlacement[] = [],
   ) {
     this.root.rotation.y = Math.PI;
     this.root.name = "world";
@@ -770,7 +772,7 @@ export class World {
     this.ready = true;
 
     const byAsset = new Map<string, WorldPlacement[]>();
-    for (const p of placements) {
+    for (const p of [...placements, ...this.extra]) {
       if (SKIP.has(p.asset)) continue;
       const list = byAsset.get(p.asset);
       if (list) list.push(p);

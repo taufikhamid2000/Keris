@@ -163,6 +163,7 @@ const P: Record<string, [string, string]> = {
   "chat.news.5": ["Orang kaya di rumah berserambi simpan kain dan tembikar dalam peti.", "The well-off in the verandah houses keep cloth and porcelain in their chests."],
   "chat.news.6": ["Kedai-kedai tutup dan berpalang sebaik senja.", "The shops shut and bar their shutters at dusk."],
   "chat.news.7": ["Pengawal yang terdengar jeritan akan datang menyiasat.", "A guard who hears a scream will come to look."],
+  "chat.news.8": ["Pergilah ke Pasar di hilir jambatan. Segala dagangan ada di situ waktu siang.", "Go to the Pasar below the bridge. Every kind of goods is there by day."],
   "chat.ulama.0": ["Yang dicuri tidak membawa berkat, anak muda.", "What is stolen brings no blessing, young man."],
   "chat.ulama.1": ["Raja pun datang menuntut ilmu di rumah guru. Ilmu tidak memandang darjat.", "Even the raja comes to a teacher's house to learn. Knowledge knows no rank."],
   "chat.ulama.2": ["Kesabaran itu senjata yang tidak tumpul.", "Patience is a blade that never dulls."],

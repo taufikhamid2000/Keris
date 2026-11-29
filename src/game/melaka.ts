@@ -163,4 +163,5 @@ export const REGIONS: { name: [string, string]; u: number; v: number; big?: bool
   { name: ["Paya Bakau", "The Mangroves"], u: 515, v: 582 },
   { name: ["Sawah", "Rice Fields"], u: 860, v: 405 },
   { name: ["Kampung Hulu", "Kampung Hulu"], u: 790, v: 590 },
+  { name: ["Pasar", "Market"], u: 625, v: 531 },
 ];

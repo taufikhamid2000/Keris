@@ -13,6 +13,7 @@ import { DoorView, HOMES, HOUSE_NAMES, Homes, dayPart, type LiveDoor } from "./h
 import { ITEMS, SHOPS, buy, buyPrice, cleanWallet, compass, defaultWallet, eat, lootOf, sell, sellPrice, stash, takeLoot, type ItemId, type Wallet } from "./trade";
 import type { Person } from "./folk";
 import { roads } from "./roads";
+import { PASAR, PASAR_R, pasarPlacements } from "./pasar";
 import { BRIDGE, bridgeHeads, melakaGuards } from "./melaka";
 import { ROUTE, RouteGrid } from "./route";
 import { DAY, REST, Weather, clock, dayFraction, skyAt, wakeFrom, type SkyLook } from "./daycycle";
@@ -251,6 +252,8 @@ const NAV_MOVE = 20;
 /** townsfolk kept round the player in town, thinning to FOLK_FEW out in the country (FOLK_TOWN metres from the middle) */
 const FOLK_MANY = 26;
 const FOLK_FEW = 6;
+/** the Pasar by day */
+const FOLK_MARKET = 40;
 /** out in the country, a village brings it up to this many (0.8 a house within 120 m) */
 const FOLK_VILLAGE = 18;
 const FOLK_TOWN = { x: -270, z: -140, r: 1800, fade: 1700 };
@@ -2607,9 +2610,13 @@ void main() {
   // ---- the open map (world.ts)
   private attachWorld() {
     if (!this.def.world) return;
-    const w = new World(`${MODELS_URL}/world`, (done, total) => {
-      if (done === total) this.toast(hudMsg("play.toast.worldReady"));
-    });
+    const w = new World(
+      `${MODELS_URL}/world`,
+      (done, total) => {
+        if (done === total) this.toast(hudMsg("play.toast.worldReady"));
+      },
+      this.def.world === "melaka" ? pasarPlacements() : [],
+    );
     this.world = w;
     TERRAIN = w;
     this.dayT = 0;
@@ -2822,7 +2829,7 @@ void main() {
           const mx = (cx + i + 0.5) * LANE.cell;
           const mz = (cz + j + 0.5) * LANE.cell;
           const town = Math.hypot(mx - FOLK_TOWN.x, mz - FOLK_TOWN.z) < FOLK_TOWN.r + FOLK_TOWN.fade / 2;
-          if (town || w.placesNear(mx, mz, LANE.cell * 0.6, HOUSE_NAMES).length >= 3) c.addRoads(lanesIn(cx + i, cz + j, lw, seeded(key)));
+          if (town || Math.hypot(mx - PASAR.x, mz - PASAR.z) < LANE.cell || w.placesNear(mx, mz, LANE.cell * 0.6, HOUSE_NAMES).length >= 3) c.addRoads(lanesIn(cx + i, cz + j, lw, seeded(key)));
         }
     }
     const d = Math.hypot(p.x - FOLK_TOWN.x, p.z - FOLK_TOWN.z);
@@ -2833,7 +2840,9 @@ void main() {
       this.village.n = w.placesNear(p.x, p.z, 120, HOUSE_NAMES).length;
     }
     const town = Math.round(FOLK_MANY + (FOLK_FEW - FOLK_MANY) * k);
-    c.update(dt, p, Math.max(town, Math.min(FOLK_VILLAGE, FOLK_FEW + Math.round(this.village.n * 0.8))), terrainAt);
+    // the Pasar by day: a market crowd
+    const market = this.def.world === "melaka" && dayPart(dayFraction(this.dayT)) === "day" && Math.hypot(p.x - PASAR.x, p.z - PASAR.z) < PASAR_R ? FOLK_MARKET : 0;
+    c.update(dt, p, Math.max(town, market, Math.min(FOLK_VILLAGE, FOLK_FEW + Math.round(this.village.n * 0.8))), terrainAt);
     this.scareT -= dt;
     if (this.scareT <= 0) {
       this.scareT = 0.5;
@@ -3008,7 +3017,7 @@ void main() {
       c.sel = 0;
       c.line = [hudMsg(`chat.taunt.${n % 4}`)];
     } else if (o === "way") c.line = this.wayLine();
-    else if (o === "news") c.line = [hudMsg(c.kind === "ulama" ? `chat.ulama.${n % 4}` : `chat.news.${n % 8}`)];
+    else if (o === "news") c.line = [hudMsg(c.kind === "ulama" ? `chat.ulama.${n % 4}` : `chat.news.${n % 9}`)];
     else if (o === "trade") c.panel = "trade";
     this.hudTimer = 0;
   }

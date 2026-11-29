@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { variants } from "./tx";
 import { buildLevel, cullFoliage, disposeLevel, instanced, type Level } from "./level";
 import { HARBOUR, LEVELS, missionText, type GuardDef, type LevelDef, type Placed } from "./levels";
 import { exitAt, exitsOf, gateLabel, type ExitDef } from "./worldgraph";
@@ -82,6 +83,9 @@ export type LoseReason = "slain" | "detected" | null;
 
 /** most handfuls of lada the belt holds (bought ones top it up past the TOOL.pepper an attempt starts with) */
 const PEPPER_MAX = 5;
+
+/** townsfolk talking within this of the player are overheard (m) */
+const FOLK_HEAR = 7;
 
 /** the map marker clears itself once the player is this close (m) */
 const DEST_ARRIVE = 12;
@@ -739,6 +743,9 @@ export class Game {
   private talk = { text: "", t: 0, pri: -1 };
   private idleT = 6;
   private lastLine = "";
+  /** a townsfolk talk being overheard: the pair, its lines and which is spoken now */
+  private overheard: { a: Person; b: Person; lines: string[]; i: number } | null = null;
+  private lastTalk = -1;
   private charmFound = false;
   /** set when an alarm is raised on an undetected mission; the mission ends after this frame's guards */
   private detected = false;
@@ -1361,9 +1368,45 @@ void main() {
     this.talk = { text: line, t: 2.2 + line.length * 0.035, pri };
     g.talkCd = kind === "idle" ? 12 : 4;
   }
+  /**
+   * Townsfolk talking in pairs: near enough (FOLK_HEAR m) the player overhears them, line by line, each speaking in
+   * turn. A guard's bark talks over them.
+   */
+  private overhear() {
+    const o = this.overheard;
+    if (o) {
+      const gone = o.a.with !== o.b || dist2D(o.a, this.p) > FOLK_HEAR + 4;
+      if (gone || (this.talk.t <= 0 && o.i >= o.lines.length)) {
+        o.a.speaking = o.b.speaking = false;
+        this.overheard = null;
+        return;
+      }
+      if (this.talk.t > 0) return;
+      const line = o.lines[o.i];
+      const sp = o.i % 2 === 0;
+      o.a.speaking = sp;
+      o.b.speaking = !sp;
+      o.i++;
+      this.talk = { text: line, t: 1.8 + line.length * 0.045, pri: 0 };
+      // they keep talking while there is more to say
+      o.a.idle = o.b.idle = Math.max(o.a.idle, 2.5);
+      return;
+    }
+    if (this.talk.t > 0 || !this.crowd) return;
+    const pair = this.crowd.talking.find(([a, b]) => Math.min(dist2D(a, this.p), dist2D(b, this.p)) < FOLK_HEAR);
+    if (!pair) return;
+    const all = variants(this.lang, "folk.talk");
+    if (!all.length) return;
+    let k = Math.floor(Math.random() * all.length);
+    if (k === this.lastTalk) k = (k + 1) % all.length;
+    this.lastTalk = k;
+    this.overheard = { a: pair[0], b: pair[1], lines: all[k].split(" | "), i: 0 };
+  }
+
   /** Patrolling guards near the player grumble now and then. */
   private chatter(dt: number) {
     this.talk.t = Math.max(0, this.talk.t - dt);
+    this.overhear();
     for (const g of this.guards) if (g.talkCd) g.talkCd = Math.max(0, g.talkCd - dt);
     this.idleT -= dt;
     if (this.idleT > 0 || this.talk.t > 0) return;

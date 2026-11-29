@@ -22,6 +22,12 @@ export const FOLK = {
   fear: 6,
   /** how far either side of the road's centre people walk */
   side: 2.0,
+  /** two walkers who pass this close may stop to talk (chance), for talk seconds (and talk+talkRand), then not again for again s */
+  meet: 2.2,
+  chance: 0.55,
+  talk: 9,
+  talkRand: 12,
+  again: 45,
 };
 
 /** the lanes between the houses: straight walks checked clear of everything solid, a few to each cell of the town */
@@ -87,6 +93,11 @@ export interface Person {
   /** people at home: the house they belong to (its placement index) and what kind of house it is */
   house?: number;
   asset?: string;
+  /** stopped to talk with this one (both point at each other), and seconds before stopping to talk again */
+  with?: Person | null;
+  chatCd?: number;
+  /** the one of a pair speaking now (the engine sets it as the overheard lines go) */
+  speaking?: boolean;
 }
 
 /** A small seeded random source (mulberry32), so tests are repeatable. */
@@ -133,6 +144,55 @@ export class Crowd {
       this.walk(q, dt, p);
       q.y = ground(q.x, q.z);
     }
+    this.meetings(dt);
+  }
+
+  /** Two walkers who pass close may stop and talk a while, face to face; a fright or a lost partner ends it. */
+  private meetings(dt: number) {
+    const live = this.live;
+    const here = new Set(live);
+    for (const q of live) {
+      q.chatCd = Math.max(0, (q.chatCd ?? 0) - dt);
+      if (q.with && (!here.has(q.with) || q.with.with !== q || q.fear > 0 || q.with.fear > 0 || q.cower)) this.part(q);
+    }
+    const free = (q: Person) => !q.with && q.fear <= 0 && !q.cower && q.idle <= 0 && (q.chatCd ?? 0) <= 0;
+    for (let i = 0; i < live.length; i++) {
+      const a = live[i];
+      if (!free(a)) continue;
+      for (let j = i + 1; j < live.length; j++) {
+        const b = live[j];
+        if (!free(b) || Math.hypot(a.x - b.x, a.z - b.z) > FOLK.meet) continue;
+        if (this.rand() >= FOLK.chance) {
+          // not this time: no asking again straight away
+          a.chatCd = b.chatCd = 6;
+          break;
+        }
+        const t = FOLK.talk + this.rand() * FOLK.talkRand;
+        a.with = b;
+        b.with = a;
+        a.idle = b.idle = t;
+        a.yaw = Math.atan2(b.x - a.x, b.z - a.z);
+        b.yaw = Math.atan2(a.x - b.x, a.z - b.z);
+        break;
+      }
+    }
+  }
+
+  /** a talk ends: both go on their way */
+  private part(q: Person) {
+    const o = q.with;
+    q.with = null;
+    q.speaking = false;
+    q.chatCd = FOLK.again;
+    if (q.fear <= 0) q.idle = Math.min(q.idle, 0.5);
+    if (o && o.with === q) this.part(o);
+  }
+
+  /** the pairs talking now */
+  get talking(): [Person, Person][] {
+    const out: [Person, Person][] = [];
+    for (const q of this.live) if (q.with && q.with.with === q && this.people.indexOf(q) < this.people.indexOf(q.with)) out.push([q, q.with]);
+    return out;
   }
 
   /** more walks (the lanes of a newly reached part of town) */
@@ -255,7 +315,12 @@ export class Crowd {
     if (q.idle > 0) {
       q.idle -= dt;
       q.pace = 0;
-      if (pd < 6) q.yaw = turnToward(q.yaw, Math.atan2(p.x - q.x, p.z - q.z), 2 * dt); // they watch you pass
+      if (q.with) {
+        // face the one they talk with; a glance at a stranger who comes very close
+        const at = pd < 1.8 ? p : q.with;
+        q.yaw = turnToward(q.yaw, Math.atan2(at.x - q.x, at.z - q.z), 3 * dt);
+        if (q.idle <= 0) this.part(q);
+      } else if (pd < 6) q.yaw = turnToward(q.yaw, Math.atan2(p.x - q.x, p.z - q.z), 2 * dt); // they watch you pass
       return;
     }
     const r = this.roads[q.road];
@@ -323,7 +388,7 @@ export class CrowdView {
       f.group.visible = !!q;
       if (!q) return;
       f.group.position.set(q.x, q.y, q.z);
-      f.group.rotation.set(q.lie ? -Math.PI / 2 : 0, q.yaw, 0);
+      f.group.rotation.set(q.lie ? -Math.PI / 2 : 0, q.yaw + (q.speaking ? Math.sin(this.tick * 0.09 + i) * 0.12 : 0), q.speaking ? Math.sin(this.tick * 0.13 + i) * 0.03 : 0);
       if (!f.rig) return;
       const v = dt > 0 ? q.pace / dt : 0;
       const a: Anim = q.pose ?? (q.cower ? "crouchIdle" : v > 2.5 ? "run" : v > 0.2 ? "walk" : "idle");

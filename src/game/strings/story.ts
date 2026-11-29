@@ -26,6 +26,42 @@ many(
   ["Ali! Di sana!", "Alarme! Penceroboh!", "Itu dia! Tangkap dia!", "Angkat senjata! Angkat senjata!", "Orang Melayu bersenjata! Ke sini!"],
   ["Ali! There!", "Alarme! Intruder!", "There he is! Take him!", "To arms! To arms!", "A Malay with a blade! Here!"],
 );
+// townsfolk talking together (engine.ts overhears a pair): the lines of one talk, joined by " | ", spoken in turn
+many(
+  "folk.talk",
+  [
+    "Harga beras naik lagi. | Kapal dari Jawa lambat tahun ini, angin tak menentu. | Habislah kita kalau begini.",
+    "Kau dengar? Orang Feringgi itu ada di kuala lagi. | Biar mereka. Bendahara tahu apa yang dibuat. | Aku tak sedap hati.",
+    "Anak kau sudah pandai mengaji? | Sudah khatam juz amma. Tok Imam memujinya. | Alhamdulillah.",
+    "Dari mana kau? | Dari Pasar. Saudagar Gujerat membawa kain halus. | Mahal? | Lebih mahal dari kain Keling, tapi cantik.",
+    "Malam tadi ada orang menyelongkar rumah di hujung kampung. | Ya Allah. Ada yang hilang? | Pitis sekampit dan sepasang kain.",
+    "Bila musim angin barat daya? | Sebulan dua lagi. Kapal Cina akan pulang. | Banyaklah yang perlu disiapkan.",
+    "Kau nampak gajah Sultan semalam? | Nampak. Besar macam rumah, berkain merah. | Hanya Sultan dan pembesar boleh menunggangnya.",
+    "Ikan kering di gerai itu sudah berbau. | Beli di gerai dekat jambatan, lebih baru. | Terima kasih.",
+    "Tuan Laksamana sudah turun ke laut? | Kata orang, ke Selat memburu lanun. | Moga selamat dia.",
+    "Hujan lagi petang ini, agaknya. | Baguslah untuk sawah. | Tapi jalan ke Hulu jadi lecak.",
+    "Siapa yang menang laga ayam semalam? | Ayam Si Daud, tentulah. | Dia memang bertuah.",
+    "Kenduri di rumah Penghulu esok. | Aku dengar dia menyembelih kerbau. | Jangan lupa bawa pulut.",
+    "Lada dari Pasai baik tahun ini. | Saudagar Cina membeli semuanya. | Untunglah orang Pasai.",
+    "Jangan berjalan seorang di hutan malam-malam. | Kenapa? | Orang kata ada harimau di kaki Bukit Cina."
+  ],
+  [
+    "Rice is dear again. | The Java ships are late this year, the winds are wrong. | We're done for if it goes on.",
+    "You heard? The Feringgi are at the river mouth again. | Let them be. The Bendahara knows what he's doing. | I don't like it.",
+    "Can your boy read the Quran yet? | He's finished juz amma. The Imam praised him. | Alhamdulillah.",
+    "Where've you been? | The Pasar. The Gujarati merchants brought fine cloth. | Dear? | Dearer than the Keling cloth, but lovely.",
+    "Last night someone went through a house at the end of the kampung. | Ya Allah. Anything gone? | A bag of pitis and a length of cloth.",
+    "When do the south-west winds come? | A month or two. The China ships will sail home. | So much to get ready.",
+    "Did you see the Sultan's elephant yesterday? | I did. Big as a house, dressed in red. | Only the Sultan and his chiefs may ride it.",
+    "The dried fish at that stall has gone off. | Buy by the bridge, it's fresher. | My thanks.",
+    "Has the Laksamana gone to sea? | They say to the Strait, hunting lanun. | God keep him.",
+    "Rain again this afternoon, I'd say. | Good for the rice. | But the road up to Hulu turns to mud.",
+    "Who won the cockfight last night? | Daud's bird, of course. | He's a lucky one.",
+    "There's a kenduri at the Penghulu's tomorrow. | I hear he's slaughtering a buffalo. | Don't forget to bring pulut.",
+    "The pepper from Pasai is good this year. | The Chinese merchants are buying all of it. | Lucky Pasai.",
+    "Don't walk the jungle alone at night. | Why not? | They say there's a tiger at the foot of Bukit Cina."
+  ],
+);
 many(
   "bark.search",
   ["Dia ada di sini tadi.", "Berpecah. Dia tak mungkin pergi jauh.", "Periksa bayang-bayang.", "Cari di bawah rumah-rumah.", "Ke mana dia pergi?"],

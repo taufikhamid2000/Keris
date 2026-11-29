@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Crowd, FOLK, LANE, lanesIn, seeded } from "./folk";
+import { Crowd, FOLK, LANE, lanesIn, seeded, type Person } from "./folk";
 import { along, nearestOnRoads, planToGame, roads, samplePath } from "./roads";
 import { BRIDGE, MELAKA, PATROL, bridgeHeads, melakaGuards } from "./melaka";
 
@@ -141,5 +141,26 @@ describe("lanes between the houses", () => {
       const hi = l.pts.map((p) => p.x > 80);
       expect(hi.every((v) => v === hi[0])).toBe(true);
     }
+  });
+});
+
+describe("folk talking together", () => {
+  it("two walkers who pass close stop face to face, talk a while, and go on", async () => {
+    const { road } = await import("./roads");
+    const r = road([{ x: 0, z: 0 }, { x: 0, z: 100 }]);
+    const c = new Crowd([r], () => 0.1);
+    const mk = (s: number, dir: 1 | -1): Person => ({ road: 0, s, dir, side: 0, speed: 1, x: 0, y: 0, z: s, yaw: 0, idle: 0, fear: 0, from: null, cower: false, pace: 0 });
+    const a = mk(50, 1);
+    const b = mk(51.5, -1);
+    c.people = [a, b];
+    c.update(0.1, { x: 30, z: 50 }, 2, () => 0);
+    expect(a.with).toBe(b);
+    expect(b.with).toBe(a);
+    expect(c.talking).toHaveLength(1);
+    expect(Math.abs(a.yaw - b.yaw)).toBeCloseTo(Math.PI, 1);
+    for (let i = 0; i < 300; i++) c.update(0.1, { x: 30, z: 50 }, 2, () => 0);
+    expect(a.with ?? null).toBeNull();
+    expect(c.talking).toHaveLength(0);
+    expect(a.chatCd).toBeGreaterThan(0);
   });
 });

@@ -121,7 +121,7 @@ export default function PetaMap({
       if (at) out.push({ text: p.title, ...at });
     }
     return out;
-  }, [visited, b, def.id]);
+  }, [visited, b, def.id, def.world]);
 
   const gates = mapExits(s).map((e) => ({ id: e.id, x: e.x, z: e.z, text: gateText(e, known, lang) }));
 

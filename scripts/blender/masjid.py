@@ -251,6 +251,35 @@ for i in range(6):
         k = 1.0 if s < 0 else 0.8
         ob = kit.prism([(y * k, z * k + 0.3) for y, z in NISAN], 0.14, 0.0, STONE, c, name="batu_aceh")
         ob.location = (gx + s * 0.8, gy, 0)
+# the makam diraja: the royal tombs on the east side of the yard, apart from the common graves. A raised laterite
+# terrace inside its own low wall; each tomb a two-stepped laterite base with a tall winged batu Aceh at the head and
+# foot (graves lie across the qibla, like the others), the three under a shingled cungkup on carved posts. These
+# carved stones are the kind the Portuguese broke up for A Famosa in 1511.
+MX, MY = 16.0, 7.5
+box((7.0, 8.0, 0.6), (MX, MY, 0.3), mat=LATERITE, coll=c, name="tapak_makam")
+box((7.2, 8.2, 0.08), (MX, MY, 0.56), mat=STONE, coll=c, name="bibir_makam")
+for s in (-1, 1):
+    box((7.0, 0.3, 0.55), (MX, MY + s * 3.85, 0.87), mat=LATERITE, coll=c, name="pagar_makam")
+    box((0.3, 2.6, 0.55), (MX + s * 3.35, MY + s * 2.55, 0.87), mat=LATERITE, coll=c, name="pagar_makam")
+    box((0.3, 2.6, 0.55), (MX + s * 3.35, MY - s * 2.55, 0.87), mat=LATERITE, coll=c, name="pagar_makam")
+for k in range(2):  # steps up on the west, from the yard
+    box((0.5, 2.0, 0.6 - k * 0.2), (MX - 3.8 - k * 0.5, MY, (0.6 - k * 0.2) / 2), mat=LATERITE, coll=c, name="tangga_makam")
+WING = [(-0.3, 0.0), (0.3, 0.0), (0.3, 0.45), (0.5, 0.62), (0.42, 0.8), (0.24, 0.86), (0.2, 1.2), (0.1, 1.42), (0.0, 1.6), (-0.1, 1.42), (-0.2, 1.2), (-0.24, 0.86), (-0.42, 0.8), (-0.5, 0.62), (-0.3, 0.45)]
+for i, gy in enumerate((MY - 2.2, MY, MY + 2.2)):
+    big = 1.0 if i == 1 else 0.85
+    box((2.8 * big, 1.3, 0.35), (MX, gy, 0.78), mat=LATERITE, coll=c, name="jirat")
+    box((2.3 * big, 0.95, 0.3), (MX, gy, 1.1), mat=STONE, coll=c, name="jirat_atas")
+    for s in (-1, 1):
+        kk = big * (1.0 if s < 0 else 0.85)
+        ob = kit.prism([(y * kk, z * kk + 1.25) for y, z in WING], 0.18, 0.0, STONE, c, name="batu_aceh_diraja")
+        ob.location = (MX + s * 1.0 * big, gy, 0)
+# the cungkup over them
+for sx in (-1, 1):
+    for sy in (-1, 1):
+        cyl(0.14, 3.0, (MX + sx * 2.7, MY + sy * 3.3, 2.1), mat=M["post"], coll=c, verts=8, name="tiang_cungkup")
+hip(MX, MY, 3.6, 4.2, 0.6, 1.1, 3.6, 5.6, name="atap_cungkup")
+lathe([(0.0, 0.0), (0.22, 0.0), (0.28, 0.18), (0.14, 0.4), (0.0, 0.7)], (MX, MY, 5.55), M["clay"], c, segs=10, name="mustaka_cungkup")
+
 for tx, ty in ((-13.0, 7.0), (-18.5, 13.0)):
     for a in range(3):
         ang = a * 2.1

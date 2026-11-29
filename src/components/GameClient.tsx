@@ -322,7 +322,11 @@ export default function GameClient() {
                 store.set(recordJudgement(d, w));
                 setWhisper(w);
               }
-              if (p === "paused" && inst) setMapState(inst.mapState());
+              if (p === "paused" && inst) {
+                // the pause screen opens on the map, as the map screen
+                setMapState(inst.mapState());
+                setPauseTab(0);
+              }
               setPhase(p);
               setReason(r);
             },
@@ -754,6 +758,12 @@ export default function GameClient() {
             game.setDestination(x, z);
             setMapState(game.mapState());
           }}
+          onPin={(x, z, r) => {
+            if (!game) return;
+            game.togglePin(x, z, r);
+            setMapState(game.mapState());
+          }}
+          keysOff={showSettings}
           tab={pauseTab}
           setTab={setPauseTab}
           touch={touch}
@@ -766,18 +776,10 @@ export default function GameClient() {
           places={save.kitab}
           charms={{ found: save.amulets, worn: save.amulet, wear: (id) => store.update((d) => wearAmulet(d, id)) }}
           lastTale={save.tales[level.missionId] ? <HikayatScroll text={save.tales[level.missionId]} title={t("menu.hikayat.last")} lang={save.settings.lang} /> : null}
-          actions={
-            <>
-              <button className="btn" onClick={resume}>
-                {t("pause.resume")}
-              </button>
-              <button className="btn ghost" onClick={() => begin("start")}>
-                {t("pause.restart")}
-              </button>
-              {settingsBtn}
-              {menuBtn}
-            </>
-          }
+          onResume={resume}
+          onRestart={() => begin("start")}
+          onSettings={() => setShowSettings(true)}
+          onMainMenu={() => g()?.showTitle()}
         />
       )}
 

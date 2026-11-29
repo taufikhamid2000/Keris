@@ -164,6 +164,10 @@ export interface MapState {
   /** the open map: the marker the player set, and the way there (route.ts) */
   dest?: { x: number; z: number } | null;
   route?: { x: number; z: number }[] | null;
+  /** the open map: plain pins the player dropped (no route), its flat picture (World.mapImage), and the hour */
+  pins?: { x: number; z: number }[];
+  mapImage?: string | null;
+  day?: { f: number; clock: string; rain: boolean };
   /** the target or the item while the objective is open, null once it is done */
   objective: { x: number; z: number } | null;
   exit: { x: number; z: number };
@@ -186,6 +190,8 @@ export interface MapState {
 
 /** Map reveal: ground within FOG.r metres of the player is marked explored, in FOG.cell-metre squares. */
 const FOG = { cell: 4, r: 18 };
+/** pins the pause map keeps on the open map */
+const PINS = 12;
 
 export interface IntroView {
   text: string;
@@ -493,6 +499,7 @@ export class Game {
   /** the planner was built after every asset had loaded (before that, it is built again next time) */
   private routeFull = false;
   private dest: Vec2 | null = null;
+  private pins: Vec2[] = [];
   private route: Vec2[] | null = null;
   private autoRide: { i: number; slow: number; replans: number } | null = null;
   private destBeam: THREE.Mesh | null = null;
@@ -1318,7 +1325,20 @@ void main() {
       fog: { minX: this.def.bounds.minX, minZ: this.def.bounds.minZ, cell: FOG.cell, cols: this.fog.cols, rows: this.fog.rows, seen: this.fog.seen.slice() },
       dest: this.dest,
       route: this.route,
+      pins: this.pins.slice(),
+      mapImage: this.world?.mapImage() ?? null,
+      day: this.world ? { f: dayFraction(this.dayT), clock: clock(dayFraction(this.dayT)), rain: this.weather.rain > 0.2 } : undefined,
     };
+  }
+
+  /** The open map: drop a pin at (x, z), or lift the one within `r` metres of it. At most PINS of them. */
+  togglePin(x: number, z: number, r: number) {
+    const i = this.pins.findIndex((p) => Math.hypot(p.x - x, p.z - z) < r);
+    if (i >= 0) this.pins.splice(i, 1);
+    else {
+      this.pins.push({ x, z });
+      if (this.pins.length > PINS) this.pins.shift();
+    }
   }
 
   /**
@@ -2545,6 +2565,7 @@ void main() {
     this.laneCells.clear();
     this.horsesLaid = false;
     this.routeGrid = null;
+    this.pins = [];
     this.dest = null;
     this.route = null;
     this.autoRide = null;

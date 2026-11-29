@@ -145,3 +145,22 @@ export function melakaGuards(rs: Road[], dry: (x: number, z: number) => boolean)
   }
   return out;
 }
+
+/**
+ * Names over the pause map (plan units, as terrain.py's plan): the big ones while the map is zoomed out, the small
+ * ones once it is zoomed in. [Malay, English].
+ */
+export const REGIONS: { name: [string, string]; u: number; v: number; big?: boolean; water?: boolean }[] = [
+  { name: ["Selat Melaka", "Strait of Melaka"], u: 250, v: 860, big: true, water: true },
+  { name: ["Kota Melaka", "Kota Melaka"], u: 640, v: 610, big: true },
+  { name: ["Gunung Ledang", "Gunung Ledang"], u: 1085, v: 115, big: true },
+  { name: ["Hutan Belantara", "The Deep Jungle"], u: 430, v: 70, big: true },
+  { name: ["Kampung Upeh", "Kampung Upeh"], u: 548, v: 488 },
+  { name: ["Bukit Melaka", "Bukit Melaka"], u: 672, v: 676 },
+  { name: ["Bukit Cina", "Bukit Cina"], u: 912, v: 540 },
+  { name: ["Sungai Melaka", "Sungai Melaka"], u: 700, v: 452, water: true },
+  { name: ["Pulau Upeh", "Pulau Upeh"], u: 300, v: 664, water: true },
+  { name: ["Paya Bakau", "The Mangroves"], u: 515, v: 582 },
+  { name: ["Sawah", "Rice Fields"], u: 860, v: 405 },
+  { name: ["Kampung Hulu", "Kampung Hulu"], u: 790, v: 590 },
+];

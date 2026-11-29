@@ -90,6 +90,41 @@ interface Placed {
   boxes: Box[] | null;
 }
 
+/** the pause map's picture: pixels a side, and its colours (sRGB 0..255) */
+const MAP_PX = 1024;
+const MAP_COL = {
+  deep: [14, 38, 58],
+  shallow: [44, 98, 112],
+  river: [52, 112, 128],
+  sand: [176, 156, 112],
+  jungle: [42, 64, 42],
+  building: "#e6d3a3",
+  buildingEdge: "#5a4528",
+};
+/** land colour by height (m): low plain, rising ground, hills, the mountain */
+const BANDS: [number, number[]][] = [
+  [1.2, [104, 122, 80]],
+  [10, [110, 126, 82]],
+  [30, [120, 128, 86]],
+  [80, [132, 128, 92]],
+  [200, [142, 132, 104]],
+  [500, [160, 152, 130]],
+  [1200, [196, 190, 176]],
+];
+const mix = (a: number[], b: number[], t: number) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+function band(h: number): number[] {
+  if (h <= BANDS[0][0]) return BANDS[0][1];
+  for (let i = 1; i < BANDS.length; i++)
+    if (h < BANDS[i][0]) {
+      const [h0, c0] = BANDS[i - 1];
+      const [h1, c1] = BANDS[i];
+      // stepped like a printed map: hold each band, blend only the last fifth into the next
+      const t = (h - h0) / (h1 - h0);
+      return mix(c0, c1, Math.max(0, (t - 0.8) / 0.2));
+    }
+  return BANDS[BANDS.length - 1][1];
+}
+
 /** 0..1 from a position, the same every load */
 const hash = (x: number, y: number) => {
   const h = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
@@ -340,6 +375,117 @@ export class World {
     }
     return out;
   }
+
+  /**
+   * The pause map's picture of the whole 8 km (pausemenu MapView lays it from screen -4000 to 4000 both ways, which is
+   * game x and z flipped): flat colours like a printed map, not the terrain texture. Water by depth, land in height
+   * bands with a little hill shade, the jungle darker where its trees stand thick, and every building and ship as a
+   * pale block. Worked out again only when more assets have come in; a data URL (webp where the browser has it).
+   */
+  mapImage(px = MAP_PX): string | null {
+    if (!this.H || !this.W || typeof document === "undefined") return null;
+    if (this.mapArt && this.mapArt.version === this.version) return this.mapArt.url;
+    const H = this.H;
+    const W = this.W;
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = px;
+    const ctx = cv.getContext("2d");
+    if (!ctx) return null;
+    const img = ctx.createImageData(px, px);
+    const d = img.data;
+    // grid units a pixel (the grid has N - 1 cells over the 8 km)
+    const g = (N - 1) / px;
+    // trees a pixel, on a coarser grid
+    const TD = 512;
+    const trees = new Float32Array(TD * TD);
+    for (const q of this.placed) {
+      const a = q.p.asset;
+      if (!(a in TRUNK) && a !== "bakau" && a !== "nipah") continue;
+      const i = Math.floor(((HALF - q.x) / SIZE) * TD);
+      const j = Math.floor(((HALF - q.z) / SIZE) * TD);
+      if (i >= 0 && j >= 0 && i < TD && j < TD) trees[j * TD + i]++;
+    }
+    const at = (c: number, r: number) => bilinear(H, c, r);
+    for (let py = 0; py < px; py++)
+      for (let pxi = 0; pxi < px; pxi++) {
+        const c = (pxi + 0.5) * g;
+        const r = (py + 0.5) * g;
+        const h = at(c, r);
+        const c0 = Math.max(0, Math.min(N - 2, Math.floor(c)));
+        const r0 = Math.max(0, Math.min(N - 2, Math.floor(r)));
+        const k = r0 * N + c0;
+        const river = W[k] > DRY && W[k + 1] > DRY && W[k + N] > DRY && W[k + N + 1] > DRY;
+        let col: number[];
+        if (river || h < 0) {
+          const depth = (river ? Math.max(0, bilinear(W, c, r)) : 0) - h;
+          col = mix(MAP_COL.shallow, MAP_COL.deep, Math.min(1, Math.max(0, depth) / 18));
+          if (river) col = mix(col, MAP_COL.river, 0.35);
+        } else {
+          col = h < 1.2 ? MAP_COL.sand : band(h);
+          // the jungle: darker where its trees stand thick
+          const ti = Math.min(TD - 1, Math.floor((pxi / px) * TD));
+          const tj = Math.min(TD - 1, Math.floor((py / px) * TD));
+          const n = trees[tj * TD + ti];
+          if (n > 0 && h >= 1.2) col = mix(col, MAP_COL.jungle, Math.min(0.75, n / 6));
+          // hill shade: lit from the north-west (screen up-left)
+          const e = 1.2 * g;
+          const dx = at(c + e, r) - at(c - e, r);
+          const dz = at(c, r + e) - at(c, r - e);
+          const slope = (-dx - dz) / (2 * e * STEP);
+          const sh = 1 + Math.max(-0.28, Math.min(0.2, slope * 0.9));
+          col = [col[0] * sh, col[1] * sh, col[2] * sh];
+        }
+        const o = (py * px + pxi) * 4;
+        d[o] = col[0];
+        d[o + 1] = col[1];
+        d[o + 2] = col[2];
+        d[o + 3] = 255;
+      }
+    ctx.putImageData(img, 0, 0);
+    // buildings, bridges and ships: each asset's solid extent, turned with it
+    const ppm = px / SIZE;
+    ctx.fillStyle = MAP_COL.building;
+    ctx.strokeStyle = MAP_COL.buildingEdge;
+    ctx.lineWidth = Math.max(0.5, ppm * 0.8);
+    const ext = new Map<string, number[] | null>();
+    for (const q of this.placed) {
+      const a = this.assets.get(q.p.asset);
+      if (!a || !a.cells || a.name in TRUNK || SOFT.has(a.name) || SMALL.has(a.name)) continue;
+      let e = ext.get(a.name);
+      if (e === undefined) {
+        e = null;
+        const cl = a.cells;
+        if (cl.length) {
+          e = [Infinity, -Infinity, Infinity, -Infinity];
+          for (let i = 0; i < cl.length; i += 6) {
+            e[0] = Math.min(e[0], cl[i] - cl[i + 2]);
+            e[1] = Math.max(e[1], cl[i] + cl[i + 2]);
+            e[2] = Math.min(e[2], cl[i + 1] - cl[i + 3]);
+            e[3] = Math.max(e[3], cl[i + 1] + cl[i + 3]);
+          }
+        }
+        ext.set(a.name, e);
+      }
+      if (!e) continue;
+      // local (x, z) to screen, as boxesOf turns it into the game frame (screen is game flipped)
+      const cs = Math.cos(q.yaw);
+      const sn = Math.sin(q.yaw);
+      const pt = (lx: number, lz: number): [number, number] => [(-q.x + lx * cs + lz * sn + HALF) * ppm, (-q.z - lx * sn + lz * cs + HALF) * ppm];
+      ctx.beginPath();
+      ctx.moveTo(...pt(e[0], e[2]));
+      ctx.lineTo(...pt(e[1], e[2]));
+      ctx.lineTo(...pt(e[1], e[3]));
+      ctx.lineTo(...pt(e[0], e[3]));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    let url = cv.toDataURL("image/webp", 0.9);
+    if (!url.startsWith("data:image/webp")) url = cv.toDataURL("image/png");
+    this.mapArt = { version: this.version, url };
+    return url;
+  }
+  private mapArt: { version: number; url: string } | null = null;
 
   /** Where the placed `names` stand within r metres of game (x, z), nearest first (origins: x, ground y, z). */
   placesNear(x: number, z: number, r: number, names: ReadonlySet<string>): { x: number; y: number; z: number }[] {

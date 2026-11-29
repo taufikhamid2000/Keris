@@ -298,6 +298,9 @@ const D: Record<string, readonly [string, string]> = {
   "play.toast.folkScream": ["Orang kampung menjerit! Pengawal datang ke sini.", "The townsfolk scream! The guards are coming."],
   "play.toast.worldReady": ["Peta Melaka sudah dimuatkan sepenuhnya.", "The Melaka map has finished loading."],
   "play.toast.worldFailed": ["Peta Melaka gagal dimuatkan. Jalankan npm run world:data dahulu.", "The Melaka map failed to load. Run npm run world:data first."],
+  "play.world.loading": ["Memuatkan Melaka...", "Loading Melaka..."],
+  "play.world.failed": ["Peta Melaka tidak dapat dimuat turun. Semak sambungan anda dan muat semula halaman.", "The Melaka map could not be downloaded. Check your connection and reload the page."],
+  "play.world.reload": ["Muat semula", "Reload"],
   "play.toast.surut": [
     "Air surut: lumpur terdedah di sepanjang pantai dan tebing sungai.",
     "Air surut: the mud is bare along the shore and the river banks.",

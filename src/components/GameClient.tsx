@@ -693,6 +693,26 @@ export default function GameClient() {
         </div>
       )}
 
+      {phase === "playing" && hud.worldLoad && (
+        <div className="overlay world-load" role="status" aria-live="polite">
+          <div className="panel">
+            {hud.worldLoad === "loading" ? (
+              <>
+                <KerisEmblem />
+                <p>{t("play.world.loading")}</p>
+              </>
+            ) : (
+              <>
+                <p>{t("play.world.failed")}</p>
+                <button className="btn" onClick={() => window.location.reload()}>
+                  {t("play.world.reload")}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
       {phase === "intro" && (
         <div className="intro" onPointerDown={skipIntro} role="region" aria-label={t("hud.intro.aria")}>
           <div className="intro-bar top" />

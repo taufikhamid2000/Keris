@@ -79,6 +79,8 @@ const TOOL = { stones: 8, pepper: 2, pepperR: 4.5, pepperBlind: 3.5, stoneHear: 
 
 export interface HudState {
   meter: number;
+  /** the open map's terrain is still coming in, or could not be fetched: the player is held until it is in */
+  worldLoad?: "loading" | "failed" | null;
   /** the tool in hand, how many of each are left, and the wheel (open: the highlighted tool) */
   tool: ToolId;
   ammo: Record<ToolId, number>;
@@ -2548,11 +2550,14 @@ void main() {
     this.level.root.add(w.root);
     this.camera.far = QUALITY[this.quality].fogFar * WORLD_FOG * 1.1;
     this.camera.updateProjectionMatrix();
+    this.worldFailed = false;
     w.load(this.level.start).catch((e) => {
       console.warn("[world] map failed to load", e);
+      if (this.world === w) this.worldFailed = true;
       this.toast(hudMsg("play.toast.worldFailed"));
     });
   }
+  private worldFailed = false;
   private detachWorld() {
     this.rain?.dispose();
     this.rain = null;
@@ -3962,6 +3967,7 @@ void main() {
     const rel = wrapAngle(yawTo(p, obj) - this.camYaw);
     return {
       meter,
+      worldLoad: this.world && !this.world.ready ? (this.worldFailed ? "failed" : "loading") : null,
       breath: this.swim ? this.swim.breath / (SWIM.breath * this.mods.breath) : null,
       alert,
       objective: (this.objective === "main" ? missionText(this.lang, this.def, "objective") : missionText(this.lang, this.def, "escape")) ?? "",

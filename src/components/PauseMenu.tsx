@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { MapState } from "@/game/engine";
 import { AMULETS, amuletById, amuletDesc, amuletForLevel } from "@/game/amulets";
 import { missionText, type LevelDef, type Rect } from "@/game/levels";
@@ -257,6 +257,8 @@ export default function PauseMenu({
   onRestart,
   onSettings,
   onMainMenu,
+  bab,
+  credits,
   skills,
   kitab,
   places = [],
@@ -288,6 +290,9 @@ export default function PauseMenu({
   onRestart: () => void;
   onSettings: () => void;
   onMainMenu: () => void;
+  /** the chapters and missions to start, and the credits: panels beside the pause list */
+  bab?: ReactNode;
+  credits?: ReactNode;
   skills: ReactNode;
   kitab: ReactNode;
   /** Kitab place ids written so far (save.kitab) */
@@ -304,6 +309,7 @@ export default function PauseMenu({
 }) {
   const t = useT(lang);
   const [home, setHome] = useState(false);
+  const [panel, setPanel] = useState<"bab" | "credits" | null>(null);
   const cur = PAUSE_TABS[tab]?.id ?? "peta";
   const worn = amuletById(charms.found.includes(charms.worn ?? "") ? charms.worn : null);
   const here = amuletForLevel(def.id);
@@ -312,14 +318,21 @@ export default function PauseMenu({
   const open = (i: number) => {
     setTab(i);
     setHome(false);
+    setPanel(null);
   };
 
+  const panelRef = useRef(panel);
+  useEffect(() => {
+    panelRef.current = panel;
+  }, [panel]);
   useEffect(() => {
     if (keysOff) return;
     const on = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.repeat) return;
       e.preventDefault();
-      setHome((h) => !h);
+      // a panel beside the list closes first; then Esc goes between the list and the map
+      if (panelRef.current) setPanel(null);
+      else setHome((h) => !h);
     };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
@@ -343,20 +356,41 @@ export default function PauseMenu({
           <button className="ph-item" onClick={() => open(1)}>
             {t("pause.tab.hikayat")}
           </button>
+          {bab && (
+            <button className={`ph-item${panel === "bab" ? " on" : ""}`} onClick={() => setPanel(panel === "bab" ? null : "bab")}>
+              {t("chapters.title")}
+            </button>
+          )}
           <button className="ph-item" onClick={onSettings}>
             {t("pause.settings")}
           </button>
           <button className="ph-item" onClick={onRestart}>
             {t("pause.restart")}
           </button>
+          {credits && (
+            <button className={`ph-item${panel === "credits" ? " on" : ""}`} onClick={() => setPanel(panel === "credits" ? null : "credits")}>
+              {t("title.credits")}
+            </button>
+          )}
           <button className="ph-item" onClick={onMainMenu}>
             {t("pause.mainMenu")}
           </button>
         </nav>
+        {panel && (
+          <section className="songket menu-pane ph-panel" aria-live="polite">
+            {panel === "bab" ? bab : credits}
+          </section>
+        )}
         <footer className="pause-keys">
-          <button type="button" onClick={() => setHome(false)}>
-            {t("pause.backToMap")} {!touch && <kbd>Esc</kbd>}
-          </button>
+          {panel ? (
+            <button type="button" onClick={() => setPanel(null)}>
+              {t("common.back")} {!touch && <kbd>Esc</kbd>}
+            </button>
+          ) : (
+            <button type="button" onClick={() => setHome(false)}>
+              {t("pause.backToMap")} {!touch && <kbd>Esc</kbd>}
+            </button>
+          )}
         </footer>
       </div>
     );

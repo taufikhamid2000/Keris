@@ -6,7 +6,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import type { Game, HudState, IntroView, LoseReason, MapState, Phase } from "@/game/engine";
 import { TOOLS, toolName } from "@/game/tools";
 import { isTouchDevice, pickQuality, qualityFromUrl } from "@/game/touch";
-import { LEVELS, initialLevel, missionText, type LevelDef } from "@/game/levels";
+import { LEVELS, initialLevel, levelFromSearch, missionText, type LevelDef } from "@/game/levels";
+import { MELAKA } from "@/game/melaka";
 import {
   checkpointFor,
   defaultSave,
@@ -246,6 +247,14 @@ function padConfirm() {
 
 type MenuView = "main" | "ilmu" | "kitab" | "controls" | "credits";
 
+/**
+ * ?menu=classic keeps the old title screen (mission list, Ilmu, Kitab, credits) as it was. Without it the game boots
+ * the way an open-world game does: the splash, then straight into Jelajah Melaka; missions, chapters and the rest are
+ * in the pause list.
+ */
+const classicMenu = () => new URLSearchParams(window.location.search).get("menu") === "classic";
+const noSub = () => () => {};
+
 export default function GameClient() {
   const mount = useRef<HTMLDivElement>(null);
   const [game, setGame] = useState<Game | null>(null);
@@ -266,6 +275,9 @@ export default function GameClient() {
   const [started, setStarted] = useState(false);
   const startedRef = useRef(false);
   const [view, setView] = useState<MenuView>("main");
+  const classic = useSyncExternalStore(noSub, classicMenu, () => false);
+  /** the open-world boot has started its first map (?level= or Jelajah Melaka); later splashes always go to Melaka */
+  const booted = useRef(false);
   /** pause menu: open tab, and the map and run numbers read when the game paused */
   const [pauseTab, setPauseTab] = useState(0);
   const [mapState, setMapState] = useState<MapState | null>(null);
@@ -284,7 +296,8 @@ export default function GameClient() {
     let disposed = false;
     let inst: Game | null = null;
     // first load: ?level=<id> or the mission with a saved attempt; a rebuilt engine (quality change) keeps the pick
-    const lv = levelRef.current ?? initialLevel(window.location.search, resumeMissionId(store.get()));
+    const search = window.location.search;
+    const lv = levelRef.current ?? (classicMenu() ? initialLevel(search, resumeMissionId(store.get())) : new URLSearchParams(search).has("level") ? levelFromSearch(search) : MELAKA);
     levelRef.current = lv;
     setLevel(lv);
     const missionId = () => (levelRef.current ?? lv).missionId;
@@ -511,8 +524,14 @@ export default function GameClient() {
       {t("pause.settings")}
     </button>
   );
+  const toTitle = () => {
+    g()?.showTitle();
+    if (classic) return;
+    startedRef.current = false;
+    setStarted(false);
+  };
   const menuBtn = (
-    <button className="btn ghost" onClick={() => g()?.showTitle()}>
+    <button className="btn ghost" onClick={toTitle}>
       {t("pause.mainMenu")}
     </button>
   );
@@ -520,6 +539,64 @@ export default function GameClient() {
     if (touch) enterFullscreenLandscape();
     g()?.resume();
   };
+  const credits = (
+    <>
+      <h2>{t("title.credits")}</h2>
+      <p>{t("title.credits.1")}</p>
+      <p>{t("title.credits.2")}</p>
+      <p>{t("title.credits.3")}</p>
+      <p>{t("title.credits.4")}</p>
+      <p className="dim small">{t("title.credits.5")}</p>
+    </>
+  );
+  // the pause list's Bab: carry on the story, start it again, any mission once its chapter is done, the open map
+  const storyAt = continueLevel ?? firstLevel;
+  const babChapter = CHAPTERS.find((c) => c.levels.includes(storyAt.id));
+  const babFree = !babChapter || chapterComplete(babChapter, save);
+  const bab = (
+    <>
+      <div className="bab-actions">
+        {canContinue && continueLevel && (
+          <button className="btn" onClick={() => begin(checkpointFor(save, continueLevel.missionId), continueLevel)} disabled={!game}>
+            {t("title.continueNamed", { name: missionText(lang, continueLevel, "name") ?? continueLevel.name })}
+          </button>
+        )}
+        <button className={`btn${canContinue ? " ghost" : ""}`} onClick={() => begin("start", firstLevel)} disabled={!game}>
+          {t("title.newGame")}
+        </button>
+        {!level.world && (
+          <button className="btn ghost" onClick={() => begin("start", MELAKA)} disabled={!game}>
+            {t("title.explore")}
+          </button>
+        )}
+        <DuaPemainButton disabled={!game} />
+      </div>
+      <ChapterSelect missions={save.missions} lang={lang}>
+        {babFree ? (
+          <div className="missions">
+            {LEVELS.map((l) => (
+              <button key={l.id} className={`btn ghost${l === level ? " on" : ""}`} onClick={() => begin(checkpointFor(save, l.missionId), l)} disabled={!game}>
+                {missionText(lang, l, "name") ?? l.name}
+                {save.missions[l.missionId]?.completed ? " ✓" : ""}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="dim small">{t("chapters.locked")}</p>
+        )}
+      </ChapterSelect>
+    </>
+  );
+
+  // the open-world boot: past the splash, into the map (the first time ?level= or Melaka, after that always Melaka)
+  useEffect(() => {
+    if (classic || !started || phase !== "title" || !game) return;
+    const first = !booted.current;
+    booted.current = true;
+    begin("start", first ? (levelRef.current ?? MELAKA) : MELAKA);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [classic, started, phase, game]);
+
   const skillTree = (
     <SkillTree save={save} onLearn={learn} onReset={unlearnAll} />
   );
@@ -644,7 +721,7 @@ export default function GameClient() {
         </div>
       )}
 
-      {phase === "title" && started && (
+      {phase === "title" && started && classic && (
         <div className="overlay title menu-screen">
           <nav className="menu" aria-label={t("title.menu.aria")}>
             <div className="brand">
@@ -730,14 +807,7 @@ export default function GameClient() {
               </>
             )}
             {view === "credits" && (
-              <>
-                <h2>{t("title.credits")}</h2>
-                <p>{t("title.credits.1")}</p>
-                <p>{t("title.credits.2")}</p>
-                <p>{t("title.credits.3")}</p>
-                <p>{t("title.credits.4")}</p>
-                <p className="dim small">{t("title.credits.5")}</p>
-              </>
+              credits
             )}
             {view !== "main" && (
               <button className="btn ghost back" onClick={() => setView("main")}>
@@ -780,7 +850,10 @@ export default function GameClient() {
           onResume={resume}
           onRestart={() => begin("start")}
           onSettings={() => setShowSettings(true)}
-          onMainMenu={() => g()?.showTitle()}
+          onMainMenu={toTitle}
+
+          credits={credits}
+          bab={bab}
         />
       )}
 

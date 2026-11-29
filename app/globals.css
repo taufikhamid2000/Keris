@@ -531,3 +531,11 @@ kbd { white-space: nowrap; background: #3a2a40; border: 1px solid #6a5470; borde
   .ph-list .kicker { margin-bottom: 14px; }
   .overlay.pause-home { background: rgba(22, 14, 30, .9); }
 }
+/* a panel beside the pause list (Bab, Penghargaan) */
+.ph-panel { position: absolute; left: calc(min(420px, 38vw) + 24px); right: 24px; top: 40px; bottom: 80px; max-height: none; overflow-y: auto; }
+.ph-item.on { color: var(--gold); }
+.bab-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.bab-actions .btn { width: auto; margin: 0; }
+@media (max-width: 760px), (max-height: 480px) {
+  .ph-panel { left: 10px; right: 10px; top: 10px; bottom: 50px; z-index: 2; }
+}

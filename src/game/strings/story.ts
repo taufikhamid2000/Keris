@@ -624,6 +624,11 @@ D["tool.sumpit.desc"] = [
   "Damak senyap dari jauh: pengawal yang terkena tertidur 14 s; jika tersasar, tiada bunyi. Perlu sumpit (dijual penjual rempah)",
   "A silent dart from afar: the guard it hits sleeps for 14 s; a miss makes no sound. Needs a sumpit (the spice seller has them)",
 ];
+D["tool.obor.name"] = ["Obor", "Obor"];
+D["tool.obor.desc"] = [
+  "Obor: pada waktu malam, di tangan ia menerangi jalan (tetapi anda dilihat dari jauh); dilontar, ia menyala 30 s dan pengawal dalam 16 m datang melihat",
+  "A torch: at night, in hand it lights the way (but you are seen from afar); thrown, it burns 30 s and guards within 16 m come to look",
+];
 D["tool.pepper.name"] = ["Serbuk lada", "Serbuk lada"];
 D["tool.pepper.desc"] = [
   "Serbuk lada ke muka: membutakan setiap pengawal dalam jarak 4.5 m, malah dalam pertarungan",

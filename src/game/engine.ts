@@ -85,6 +85,14 @@ export type LoseReason = "slain" | "detected" | null;
 /** most handfuls of lada the belt holds (bought ones top it up past the TOOL.pepper an attempt starts with) */
 const PEPPER_MAX = 5;
 
+/**
+ * Obor (torches), on the open map at night. carry: torches each time out, max: the most on the belt; burn: seconds a
+ * thrown one burns; hear: guards this near where it lands go to look; lit: within this of a burning torch (held,
+ * thrown or a guard's) the player is seen as by day; see: a guard sees this far by his own torch's light;
+ * lights: the point lights kept for them (made once, like the lamps).
+ */
+const TORCH = { carry: 2, max: 4, burn: 30, hear: 16, lit: 6, see: 9, lights: { high: 4, low: 2 }, range: 13, glow: 6, night: 0.45, thrown: 4 };
+
 /** townsfolk talking within this of the player are overheard (m) */
 const FOLK_HEAR = 7;
 
@@ -421,6 +429,8 @@ interface Guard {
   /** marker pop after a state change (feel.ts): seconds in, and whether he noticed (true) or gave up */
   pop?: { t: number; gain: boolean };
   bodyTarget: Guard | null;
+  /** a patrol's torch, carried at night on the open map (null: he carries none) */
+  torch?: THREE.Object3D | null;
   carried: boolean;
   discovered: boolean;
   lastKnown: Vec2 | null;
@@ -501,6 +511,22 @@ function makePendekar() {
   tanjak.rotation.z = 0.15;
   add(g, shadowMesh(new THREE.CylinderGeometry(0.035, 0.05, 0.42, 5), std(0xd9a93a)), 0.34, 0.9).rotation.z = 0.5;
   return { group: g, body, figure: [...g.children] };
+}
+
+/** an obor: a bamboo stick, the resin bound at its head, a flame (named "api") that flickers */
+function makeTorch(k: number): THREE.Group {
+  const g = new THREE.Group();
+  add(g, shadowMesh(new THREE.CylinderGeometry(0.022 * k, 0.028 * k, 0.75 * k, 6), std(0x8a6a32)), 0, 0);
+  add(g, shadowMesh(new THREE.CylinderGeometry(0.045 * k, 0.04 * k, 0.14 * k, 6), std(0x3a2612)), 0, 0.4 * k);
+  const fire = new THREE.Group();
+  fire.name = "api";
+  const flame = new THREE.MeshBasicMaterial({ color: 0xffb040, transparent: true, opacity: 0.9, depthWrite: false });
+  const core = new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0.95, depthWrite: false });
+  add(fire, new THREE.Mesh(new THREE.ConeGeometry(0.09 * k, 0.3 * k, 7), flame), 0, 0.15 * k);
+  add(fire, new THREE.Mesh(new THREE.ConeGeometry(0.045 * k, 0.17 * k, 6), core), 0, 0.1 * k);
+  fire.position.y = 0.47 * k;
+  g.add(fire);
+  return g;
 }
 
 /** a rider on the road: a horse and a seated figure, dressed by `look` (a merchant's, a messenger's, a chief's man's) */
@@ -689,6 +715,11 @@ export class Game {
   private pepper = TOOL.pepper;
   /** sumpit darts on the belt; filled once each time out when a sumpit is owned */
   private darts = 0;
+  /** torches on the belt, those thrown and burning, the player's own in hand, and the lights for them */
+  private torches = TORCH.carry;
+  private burning: { x: number; y: number; z: number; t: number; mesh: THREE.Object3D }[] = [];
+  private heldTorch = makeTorch(0.9);
+  private torchLights: THREE.PointLight[] = [];
   /** travel stops reached, and when next to look for new ones */
   private stops: string[] = [];
   private stopT = 0;
@@ -922,6 +953,10 @@ void main() {
     this.scene.add(this.level.root);
     this.scene.add(this.player.group);
     this.player.group.add(this.armsView.group);
+    this.heldTorch.position.set(-0.34, 1.05, 0.32);
+    this.heldTorch.rotation.x = 0.35;
+    this.heldTorch.visible = false;
+    this.player.group.add(this.heldTorch);
     this.showArms();
     loadRigs()
       .then((r) => {
@@ -1098,6 +1133,9 @@ void main() {
     this.pepper = TOOL.pepper;
     this.darts = 0;
     this.dartsFilled = false;
+    this.torches = TORCH.carry;
+    for (const b of this.burning) b.mesh.removeFromParent();
+    this.burning = [];
     this.fillDarts();
     this.wheel = null;
     this.hp = this.maxHp;
@@ -1961,7 +1999,7 @@ void main() {
     if (code === "KeyX") this.tryRoll();
     if (code === "KeyQ") this.useTool();
     if (code === "Tab") this.wheel = { x: 0, y: 0, sel: this.tool };
-    if (code === "Digit1" || code === "Digit2" || code === "Digit3" || code === "Digit4") this.pickTool(TOOLS[Number(code.slice(5)) - 1].id);
+    if (code === "Digit1" || code === "Digit2" || code === "Digit3" || code === "Digit4" || code === "Digit5") this.pickTool(TOOLS[Number(code.slice(5)) - 1].id);
     if (code === "ToolPrev" || code === "ToolNext") {
       const i = TOOLS.findIndex((t) => t.id === this.tool);
       this.pickTool(TOOLS[(i + (code === "ToolNext" ? 1 : TOOLS.length - 1)) % TOOLS.length].id);
@@ -1997,6 +2035,7 @@ void main() {
     if (this.tool === "knife") this.tryThrow();
     else if (this.tool === "stone") this.throwStone();
     else if (this.tool === "sumpit") this.shootDart();
+    else if (this.tool === "obor") this.throwTorch();
     else this.throwPepper();
   }
   /** Camera aim point: the first wall or roof along the view, else the ground, at most 40 m out. */
@@ -2025,6 +2064,72 @@ void main() {
     this.chron.add({ k: "tool", tool: "stone", hit: n });
     this.toast(hudMsg(n ? "play.toast.stoneHit" : "play.toast.stone"));
   }
+  /** An obor thrown where the camera looks: it burns there a while, lighting the ground, and the guards near come to look. */
+  private throwTorch() {
+    if (this.torches <= 0 || this.knifeCd > 0 || this.climb || this.leap || this.swim) return;
+    this.torches--;
+    this.knifeCd = 0.8;
+    const hit = this.aimPoint();
+    this.knifeFly = { t: 0, from: new THREE.Vector3(this.p.x, this.p.y + 1.3, this.p.z), to: hit };
+    const mesh = makeTorch(1);
+    mesh.rotation.z = Math.PI / 2 - 0.25;
+    mesh.position.set(hit.x, hit.y + 0.06, hit.z);
+    this.scene.add(mesh);
+    this.burning.push({ x: hit.x, y: hit.y, z: hit.z, t: TORCH.burn, mesh });
+    if (this.burning.length > TORCH.thrown) this.burning.shift()!.mesh.removeFromParent();
+    let n = 0;
+    for (const g of this.guards) {
+      if (g.dead || dist2D(g, hit) >= TORCH.hear) continue;
+      this.hear(g, { x: hit.x, z: hit.z, y: hit.y });
+      n++;
+    }
+    this.chron.add({ k: "tool", tool: "obor", hit: n });
+    this.toast(hudMsg(n ? "play.toast.torchSeen" : "play.toast.torch"));
+  }
+
+  /** night on the open map: torches are lit */
+  private get torchNight() {
+    return !!this.world && (this.skyLook?.dark ?? 0) > TORCH.night;
+  }
+  /** the player in a torch's light (their own, a thrown one, a guard's): seen as by day */
+  private inTorchLight(): boolean {
+    const p = this.p;
+    if (this.heldTorch.visible) return true;
+    if (this.burning.some((b) => Math.hypot(b.x - p.x, b.z - p.z) < TORCH.lit)) return true;
+    return this.guards.some((g) => !!g.torch?.visible && dist2D(g, p) < TORCH.lit);
+  }
+  /** Torches lit by night: the player's in hand (the obor picked), the thrown ones burning down, the patrols'. */
+  private stepTorches(dt: number) {
+    const night = this.torchNight;
+    this.heldTorch.visible = night && this.tool === "obor" && this.torches > 0 && !this.swim && !this.boat && this.phase === "playing";
+    for (const g of this.guards) if (g.torch) g.torch.visible = night && !g.dead && g.stun <= 0;
+    for (const b of this.burning) b.t -= dt;
+    for (const b of this.burning.filter((o) => o.t <= 0)) b.mesh.removeFromParent();
+    this.burning = this.burning.filter((o) => o.t > 0);
+    if (!this.torchLights.length) return;
+    // the lights to the nearest flames
+    const p = this.p;
+    const src: { x: number; y: number; z: number; d: number }[] = [];
+    if (this.heldTorch.visible) src.push({ x: p.x, y: p.y + 1.7, z: p.z, d: 0 });
+    for (const b of this.burning) src.push({ x: b.x, y: b.y + 0.4, z: b.z, d: Math.hypot(b.x - p.x, b.z - p.z) });
+    for (const g of this.guards) if (g.torch?.visible) src.push({ x: g.x, y: g.y + 1.8, z: g.z, d: dist2D(g, p) });
+    src.sort((a, b) => a.d - b.d);
+    this.torchLights.forEach((l, i) => {
+      const s0 = src[i];
+      if (!s0 || s0.d > 70) {
+        l.intensity = 0;
+        return;
+      }
+      l.position.set(s0.x, s0.y, s0.z);
+      l.intensity = TORCH.glow * (0.85 + 0.15 * Math.sin(this.time * 17 + i * 2.3) * Math.sin(this.time * 7.1 + i));
+    });
+    const flick = 1 + 0.12 * Math.sin(this.time * 19);
+    for (const o of [this.heldTorch, ...this.burning.map((b) => b.mesh)]) {
+      const fl = o.getObjectByName("api");
+      if (fl) fl.scale.setScalar(flick);
+    }
+  }
+
   /** The sumpit: a silent dart along the view. The guard it finds sleeps; a miss makes no sound. */
   private shootDart() {
     if (this.knifeCd > 0 || this.climb || this.leap || this.swim) return;
@@ -2725,6 +2830,7 @@ void main() {
     this.stepFauna(dt);
     this.stepCalled(dt);
     this.stepStops(dt);
+    this.stepTorches(dt);
     if (this.dest && dist2D(this.p, this.dest) < DEST_ARRIVE) {
       this.setDestination(null);
       this.toast(hudMsg("play.toast.arrived"));
@@ -2885,6 +2991,13 @@ void main() {
         this.scene.add(l);
         this.worldLamps.push(l);
       }
+    if (!this.torchLights.length)
+      for (let i = 0; i < (this.quality === "low" ? TORCH.lights.low : TORCH.lights.high); i++) {
+        const l = new THREE.PointLight(0xff9a3a, 0, TORCH.range, 1.6);
+        l.position.set(0, -50, 0);
+        this.scene.add(l);
+        this.torchLights.push(l);
+      }
     this.sunDisc.visible = false;
     this.worldAt = null;
     this.worldPlaced = false;
@@ -2905,6 +3018,7 @@ void main() {
     this.skyLook = null;
     this.sightMul = this.hearMul = 1;
     for (const l of this.worldLamps) l.intensity = 0;
+    for (const l of this.torchLights) l.intensity = 0;
     this.sunDisc.visible = true;
     this.resetSky();
     this.crowdView?.dispose();
@@ -3041,6 +3155,13 @@ void main() {
       for (const d of melakaGuards(rs, dry)) {
         const g = this.makeGuard(d.waypoints, false, this.guards.length);
         g.y = w.ground(g.x, g.z);
+        if (this.guards.length % 2 === 0) {
+          g.torch = makeTorch(1);
+          g.torch.position.set(-0.36, 1.2, 0.28);
+          g.torch.rotation.x = 0.3;
+          g.torch.visible = false;
+          g.group.add(g.torch);
+        }
         g.yaw = yawTo(g, d.waypoints[1 % d.waypoints.length]);
         this.guards.push(g);
       }
@@ -3414,6 +3535,7 @@ void main() {
   private beltRoom(id: ItemId) {
     const t = ITEMS[id].tool;
     if (t === "dart") return this.wallet.arms.includes("sumpit") ? DARTS_MAX - this.darts : 0;
+    if (t === "torch") return TORCH.max - this.torches;
     return t === "knife" ? this.maxKnives - this.knives : t === "pepper" ? PEPPER_MAX - this.pepper : Infinity;
   }
 
@@ -3431,6 +3553,7 @@ void main() {
     if (t === "knife") this.knives++;
     else if (t === "pepper") this.pepper++;
     else if (t === "dart") this.darts++;
+    else if (t === "torch") this.torches++;
     c.line = [hudMsg("chat.trade.bought")];
     this.setW(r.w);
   }
@@ -3818,7 +3941,9 @@ void main() {
     const chest = { x: p.x, y: p.y + (stance.crouched ? 0.6 : 1.1), z: p.z };
     // wayang: a shadow on the screen is seen from further and sooner (VIS itself when there is none)
     const vis0 = shadowVision(VIS, this.shade);
-    const vis = this.sightMul < 1 ? { ...vis0, range: vis0.range * this.sightMul } : vis0;
+    // a guard's own torch: he sees by its light as by day
+    const byTorch = !!g.torch?.visible && dist2D(g, p) < TORCH.see;
+    const vis = this.sightMul < 1 && !byTorch ? { ...vis0, range: vis0.range * this.sightMul } : vis0;
     const seen = canSee(eye, g.yaw, chest, vis, L.occluders, this.hidden);
     g.seesPlayer = seen;
     if (seen) {
@@ -4976,7 +5101,7 @@ void main() {
       hidden: this.hidden,
       knives: this.knives,
       tool: this.tool,
-      ammo: { knife: this.knives, stone: this.stones, pepper: this.pepper, sumpit: this.darts },
+      ammo: { knife: this.knives, stone: this.stones, pepper: this.pepper, sumpit: this.darts, obor: this.torches },
       weapon: this.wallet.wield,
       wheel: this.wheel?.sel ?? null,
       prompt,
@@ -5049,7 +5174,7 @@ void main() {
     this.rain?.update(this.time, this.camera.position, wx.rain, L.fog);
     // near a lit house at night the guards see as well as by day
     const p = this.p;
-    const lit = this.worldLamps.some((l) => l.intensity > 1 && Math.hypot(l.position.x - p.x, l.position.z - p.z) < 7);
+    const lit = this.worldLamps.some((l) => l.intensity > 1 && Math.hypot(l.position.x - p.x, l.position.z - p.z) < 7) || this.inTorchLight();
     this.sightMul = lit ? Math.max(L.sight, 0.95 - 0.25 * wx.rain) : L.sight;
     this.hearMul = L.hearing;
     if (this.phase !== "playing") return;

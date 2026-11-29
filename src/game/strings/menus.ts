@@ -224,6 +224,7 @@ const P: Record<string, [string, string]> = {
   "item.tombak": ["Tombak", "Tombak (spear)"],
   "item.parang": ["Parang", "Parang (cleaver)"],
   "item.sumpit": ["Sumpit dan damak", "Sumpit (blowpipe) and darts"],
+  "item.obor": ["Obor", "Obor (torch)"],
   "item.damak": ["Damak (sebatang)", "Damak (one dart)"],
   "arm.keris": ["Keris", "Keris"],
   "arm.tombak": ["Tombak", "Tombak"],

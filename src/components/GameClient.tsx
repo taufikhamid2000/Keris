@@ -59,7 +59,7 @@ const EMPTY: HudState = {
   hidden: false,
   knives: 0,
   tool: "knife",
-  ammo: { knife: 0, stone: 0, pepper: 0, sumpit: 0 },
+  ammo: { knife: 0, stone: 0, pepper: 0, sumpit: 0, obor: 0 },
   weapon: "keris",
   wheel: null,
   prompt: "",

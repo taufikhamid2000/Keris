@@ -6,8 +6,8 @@ import { isArm, isWeapon, type ArmId, type WeaponId } from "./weapons";
 // go straight to the tool belt; goods (cloth, porcelain, gold, pepper by the sack) are found in houses and sold to the
 // shops that deal in them. The peti in the player's own rumah keeps whatever is put in it.
 
-export type ItemId = "nasi" | "buah" | "ikan_kering" | "pisau" | "lada" | "kain" | "tembikar" | "emas" | "lada_karung" | "beras" | "sirih" | "rempah" | "tombak" | "parang" | "sumpit" | "damak";
-export const ITEM_IDS: readonly ItemId[] = ["nasi", "buah", "ikan_kering", "pisau", "lada", "kain", "tembikar", "emas", "lada_karung", "beras", "sirih", "rempah", "tombak", "parang", "sumpit", "damak"];
+export type ItemId = "nasi" | "buah" | "ikan_kering" | "pisau" | "lada" | "kain" | "tembikar" | "emas" | "lada_karung" | "beras" | "sirih" | "rempah" | "tombak" | "parang" | "sumpit" | "damak" | "obor";
+export const ITEM_IDS: readonly ItemId[] = ["nasi", "buah", "ikan_kering", "pisau", "lada", "kain", "tembikar", "emas", "lada_karung", "beras", "sirih", "rempah", "tombak", "parang", "sumpit", "damak", "obor"];
 
 export interface ItemDef {
   /** what it is for: eaten for health, a tool for the belt, goods to sell, or arms kept for good (weapons.ts) */
@@ -17,7 +17,7 @@ export interface ItemDef {
   /** health a mouthful gives back (food) */
   heal?: number;
   /** the tool it fills (tool) */
-  tool?: "knife" | "pepper" | "dart";
+  tool?: "knife" | "pepper" | "dart" | "torch";
   /** the arm it is (arm) */
   arm?: ArmId;
 }
@@ -39,6 +39,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   parang: { kind: "arm", price: 28, arm: "parang" },
   sumpit: { kind: "arm", price: 22, arm: "sumpit" },
   damak: { kind: "tool", price: 2, tool: "dart" },
+  obor: { kind: "tool", price: 3, tool: "torch" },
 };
 
 /** what each kind of shop sells, and the goods it will buy */
@@ -50,7 +51,7 @@ export const SHOPS: Record<string, { sells: ItemId[]; buys: ItemId[] }> = {
   gerai_sirih: { sells: ["sirih"], buys: [] },
   // the forest-goods trader: spice, and the blowpipes and darts of the orang hulu
   gerai_rempah: { sells: ["rempah", "lada", "sumpit", "damak"], buys: ["lada_karung", "rempah"] },
-  kedai_kecil: { sells: ["nasi", "lada", "parang"], buys: ["lada_karung", "beras", "sirih"] },
+  kedai_kecil: { sells: ["nasi", "lada", "obor", "parang"], buys: ["lada_karung", "beras", "sirih"] },
   kedai_cina: { sells: ["pisau", "tembikar"], buys: ["tembikar", "emas", "rempah"] },
   kedai_deret: { sells: ["nasi", "kain", "tombak"], buys: ["kain", "lada_karung", "emas", "rempah"] },
 };

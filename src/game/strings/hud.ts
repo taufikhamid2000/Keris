@@ -251,6 +251,12 @@ const D: Record<string, readonly [string, string]> = {
     "Pepper in the face: blinds every guard within 4.5 m, even in a fight",
   ],
 
+  "play.tool.obor.desc": [
+    "Malam: di tangan ia menerangi jalan tetapi anda dilihat dari jauh; dilontar, ia menyala 30 s dan pengawal dalam 16 m datang melihat",
+    "At night: in hand it lights the way but you are seen from afar; thrown, it burns 30 s and guards within 16 m come to look",
+  ],
+  "play.toast.torch": ["Obor menyala di tanah.", "The torch burns on the ground."],
+  "play.toast.torchSeen": ["Obor menyala. Pengawal datang melihat.", "The torch burns. Guards come to look."],
   "play.tool.sumpit.desc": [
     "Damak senyap dari jauh: pengawal yang terkena tertidur 14 s; tersasar tiada bunyi. Perlu sumpit (penjual rempah)",
     "A silent dart from afar: the guard it hits sleeps 14 s; a miss is silent. Needs a sumpit (the spice seller)",

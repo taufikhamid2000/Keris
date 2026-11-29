@@ -7,7 +7,7 @@ import { useT } from "./useT";
 import { USE_KEY, action, actionLabel, ctxFromHud, defend, defendLabel, touchLayout } from "@/game/context";
 import { clampToRadius, joystickVector, lookDelta } from "@/game/touch";
 
-const TOOL_SHORT = { knife: "Pisau", stone: "Batu", pepper: "Lada", sumpit: "Sumpit" } as const;
+const TOOL_SHORT = { knife: "Pisau", stone: "Batu", pepper: "Lada", sumpit: "Sumpit", obor: "Obor" } as const;
 
 const JOY_R = 56; // px, thumb travel from the stick centre to the edge (run zone)
 

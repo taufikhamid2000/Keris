@@ -116,6 +116,7 @@ function tally(events: ChronEvent[]): Tally {
         if (e.tool === "stone") { t.stones++; t.stoneHeard += e.hit; }
         else if (e.tool === "pepper") { t.pepper++; t.blinded += e.hit; }
         else if (e.tool === "sumpit") { t.darts++; t.dartHits += e.hit; }
+        else if (e.tool === "obor") { /* a torch thrown: not told */ }
         else { t.knives++; t.knifeHits += e.hit; }
         break;
       case "spotted":

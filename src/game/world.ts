@@ -90,14 +90,19 @@ interface Placed {
   boxes: Box[] | null;
 }
 
-/** the pause map's picture: pixels a side, and its colours (sRGB 0..255) */
-const MAP_PX = 1024;
+/** the pause map's picture: pixels a side (terrain painted at MAP_GRID and scaled up), and its colours (sRGB 0..255) */
+const MAP_PX = 2048;
+const MAP_GRID = 1024;
+/** trees are counted on a grid this many squares a side, to darken the thick jungle */
+const TREE_GRID = 512;
+const isTree = (a: string) => a in TRUNK || a === "bakau" || a === "nipah";
 const MAP_COL = {
   deep: [14, 38, 58],
   shallow: [44, 98, 112],
   river: [52, 112, 128],
   sand: [176, 156, 112],
   jungle: [42, 64, 42],
+  crown: "rgba(30, 48, 30, .55)",
   building: "#e6d3a3",
   buildingEdge: "#5a4528",
 };
@@ -378,114 +383,203 @@ export class World {
 
   /**
    * The pause map's picture of the whole 8 km (pausemenu MapView lays it from screen -4000 to 4000 both ways, which is
-   * game x and z flipped): flat colours like a printed map, not the terrain texture. Water by depth, land in height
-   * bands with a little hill shade, the jungle darker where its trees stand thick, and every building and ship as a
-   * pale block. Worked out again only when more assets have come in; a data URL (webp where the browser has it).
+   * game x and z flipped): flat colours like a printed map, not the terrain texture. Null until stepMapArt has
+   * finished its first pass (the map then shows the terrain texture).
    */
-  mapImage(px = MAP_PX): string | null {
-    if (!this.H || !this.W || typeof document === "undefined") return null;
-    if (this.mapArt && this.mapArt.version === this.version) return this.mapArt.url;
-    const H = this.H;
-    const W = this.W;
-    const cv = document.createElement("canvas");
-    cv.width = cv.height = px;
-    const ctx = cv.getContext("2d");
-    if (!ctx) return null;
-    const img = ctx.createImageData(px, px);
-    const d = img.data;
-    // grid units a pixel (the grid has N - 1 cells over the 8 km)
-    const g = (N - 1) / px;
-    // trees a pixel, on a coarser grid
-    const TD = 512;
-    const trees = new Float32Array(TD * TD);
-    for (const q of this.placed) {
-      const a = q.p.asset;
-      if (!(a in TRUNK) && a !== "bakau" && a !== "nipah") continue;
-      const i = Math.floor(((HALF - q.x) / SIZE) * TD);
-      const j = Math.floor(((HALF - q.z) / SIZE) * TD);
-      if (i >= 0 && j >= 0 && i < TD && j < TD) trees[j * TD + i]++;
+  mapImage(): string | null {
+    return this.art?.url ?? null;
+  }
+
+  /**
+   * Paint the pause map's picture a few rows a frame (the engine calls this every frame), so pausing never waits on
+   * it: one pass as soon as the terrain is in, and one more once every asset has (and again if any come in after).
+   * Terrain at the grid's own size, scaled up, then every building, bridge and ship as a block, encoded off the
+   * main thread to a blob URL.
+   */
+  stepMapArt(rows = 24) {
+    if (!this.H || !this.W || typeof document === "undefined") return;
+    let a = this.art;
+    if (!a || (a.row >= MAP_GRID && !a.encoding && a.version !== this.version && (this.loaded || !a.url))) {
+      const cv = document.createElement("canvas");
+      cv.width = cv.height = MAP_GRID;
+      const ctx = cv.getContext("2d");
+      if (!ctx) return;
+      a = this.art = { version: this.version, row: 0, cv, ctx, img: ctx.createImageData(MAP_GRID, MAP_GRID), url: a?.url ?? null, encoding: false };
+      this.treeGrid = null;
     }
-    const at = (c: number, r: number) => bilinear(H, c, r);
-    for (let py = 0; py < px; py++)
-      for (let pxi = 0; pxi < px; pxi++) {
-        const c = (pxi + 0.5) * g;
-        const r = (py + 0.5) * g;
-        const h = at(c, r);
-        const c0 = Math.max(0, Math.min(N - 2, Math.floor(c)));
-        const r0 = Math.max(0, Math.min(N - 2, Math.floor(r)));
-        const k = r0 * N + c0;
-        const river = W[k] > DRY && W[k + 1] > DRY && W[k + N] > DRY && W[k + N + 1] > DRY;
-        let col: number[];
-        if (river || h < 0) {
-          const depth = (river ? Math.max(0, bilinear(W, c, r)) : 0) - h;
-          col = mix(MAP_COL.shallow, MAP_COL.deep, Math.min(1, Math.max(0, depth) / 18));
-          if (river) col = mix(col, MAP_COL.river, 0.35);
-        } else {
-          col = h < 1.2 ? MAP_COL.sand : band(h);
-          // the jungle: darker where its trees stand thick
-          const ti = Math.min(TD - 1, Math.floor((pxi / px) * TD));
-          const tj = Math.min(TD - 1, Math.floor((py / px) * TD));
-          const n = trees[tj * TD + ti];
-          if (n > 0 && h >= 1.2) col = mix(col, MAP_COL.jungle, Math.min(0.75, n / 6));
-          // hill shade: lit from the north-west (screen up-left)
-          const e = 1.2 * g;
-          const dx = at(c + e, r) - at(c - e, r);
-          const dz = at(c, r + e) - at(c, r - e);
-          const slope = (-dx - dz) / (2 * e * STEP);
-          const sh = 1 + Math.max(-0.28, Math.min(0.2, slope * 0.9));
-          col = [col[0] * sh, col[1] * sh, col[2] * sh];
-        }
-        const o = (py * px + pxi) * 4;
-        d[o] = col[0];
-        d[o + 1] = col[1];
-        d[o + 2] = col[2];
-        d[o + 3] = 255;
-      }
-    ctx.putImageData(img, 0, 0);
-    // buildings, bridges and ships: each asset's solid extent, turned with it
-    const ppm = px / SIZE;
-    ctx.fillStyle = MAP_COL.building;
-    ctx.strokeStyle = MAP_COL.buildingEdge;
-    ctx.lineWidth = Math.max(0.5, ppm * 0.8);
-    const ext = new Map<string, number[] | null>();
+    if (a.row >= MAP_GRID) return;
+    const k = SIZE / MAP_GRID;
+    const end = Math.min(MAP_GRID, a.row + rows);
+    for (let j = a.row; j < end; j++)
+      for (let i = 0; i < MAP_GRID; i++) this.mapColour(-HALF + (i + 0.5) * k, -HALF + (j + 0.5) * k, a.img.data, (j * MAP_GRID + i) * 4);
+    a.row = end;
+    if (end < MAP_GRID) return;
+    a.ctx.putImageData(a.img, 0, 0);
+    const out = document.createElement("canvas");
+    out.width = out.height = MAP_PX;
+    const ctx = out.getContext("2d");
+    if (!ctx) return;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(a.cv, 0, 0, MAP_PX, MAP_PX);
+    this.paintBuildings(ctx, -HALF, -HALF, MAP_PX / SIZE, false);
+    a.encoding = true;
+    const art = a;
+    out.toBlob(
+      (blob) => {
+        art.encoding = false;
+        if (!blob || this.disposed || this.art !== art) return;
+        if (art.url) URL.revokeObjectURL(art.url);
+        art.url = URL.createObjectURL(blob);
+      },
+      "image/webp",
+      0.9,
+    );
+  }
+  private art: { version: number; row: number; cv: HTMLCanvasElement; ctx: CanvasRenderingContext2D; img: ImageData; url: string | null; encoding: boolean } | null = null;
+
+  /**
+   * A close-up of the flat map for the pause map zoomed in: the screen box (sx0, sy0)-(sx1, sy1) in map units (game
+   * x and z flipped) at w x h pixels, with each building's own floor plan and each tree's crown. Terrain is painted
+   * at a few pixels a grid cell and scaled up, so it is quick; the blob URL comes back by `done` (null on failure).
+   */
+  mapDetail(sx0: number, sy0: number, sx1: number, sy1: number, w: number, h: number, done: (url: string | null) => void) {
+    if (!this.H || !this.W || typeof document === "undefined" || w < 1 || h < 1) return done(null);
+    const ppm = w / (sx1 - sx0);
+    // the terrain at up to 3 pixels a grid cell
+    const tw = Math.max(2, Math.min(w, Math.ceil(((sx1 - sx0) / STEP) * 3)));
+    const th = Math.max(2, Math.min(h, Math.ceil(((sy1 - sy0) / STEP) * 3)));
+    const tc = document.createElement("canvas");
+    tc.width = tw;
+    tc.height = th;
+    const tctx = tc.getContext("2d");
+    const out = document.createElement("canvas");
+    out.width = w;
+    out.height = h;
+    const ctx = out.getContext("2d");
+    if (!tctx || !ctx) return done(null);
+    const img = tctx.createImageData(tw, th);
+    for (let j = 0; j < th; j++)
+      for (let i = 0; i < tw; i++) this.mapColour(sx0 + ((i + 0.5) / tw) * (sx1 - sx0), sy0 + ((j + 0.5) / th) * (sy1 - sy0), img.data, (j * tw + i) * 4);
+    tctx.putImageData(img, 0, 0);
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(tc, 0, 0, w, h);
+    this.paintBuildings(ctx, sx0, sy0, ppm, true, sx1, sy1);
+    out.toBlob((blob) => done(blob && !this.disposed ? URL.createObjectURL(blob) : null), "image/webp", 0.92);
+  }
+
+  /** the flat map's colour at screen (sx, sy) in map units (game -x, -z), written to out at o as sRGB 0..255 */
+  private mapColour(sx: number, sy: number, out: Uint8ClampedArray, o: number) {
+    const H = this.H!;
+    const W = this.W!;
+    const c = (HALF + sx) / STEP;
+    const r = (HALF + sy) / STEP;
+    const h = bilinear(H, c, r);
+    const c0 = Math.max(0, Math.min(N - 2, Math.floor(c)));
+    const r0 = Math.max(0, Math.min(N - 2, Math.floor(r)));
+    const k = r0 * N + c0;
+    const river = W[k] > DRY && W[k + 1] > DRY && W[k + N] > DRY && W[k + N + 1] > DRY;
+    let col: number[];
+    if (river || h < 0) {
+      const depth = (river ? Math.max(0, bilinear(W, c, r)) : 0) - h;
+      col = mix(MAP_COL.shallow, MAP_COL.deep, Math.min(1, Math.max(0, depth) / 18));
+      if (river) col = mix(col, MAP_COL.river, 0.35);
+    } else {
+      col = h < 1.2 ? MAP_COL.sand : band(h);
+      // the jungle: darker where its trees stand thick
+      const tg = this.trees();
+      const ti = Math.min(TREE_GRID - 1, Math.max(0, Math.floor(((HALF + sx) / SIZE) * TREE_GRID)));
+      const tj = Math.min(TREE_GRID - 1, Math.max(0, Math.floor(((HALF + sy) / SIZE) * TREE_GRID)));
+      const n = tg[tj * TREE_GRID + ti];
+      if (n > 0 && h >= 1.2) col = mix(col, MAP_COL.jungle, Math.min(0.75, n / 6));
+      // hill shade: lit from the north-west (screen up-left)
+      const e = 1.2;
+      const dx = bilinear(H, c + e, r) - bilinear(H, c - e, r);
+      const dz = bilinear(H, c, r + e) - bilinear(H, c, r - e);
+      const sh = 1 + Math.max(-0.28, Math.min(0.2, ((-dx - dz) / (2 * e * STEP)) * 0.9));
+      col = [col[0] * sh, col[1] * sh, col[2] * sh];
+    }
+    out[o] = col[0];
+    out[o + 1] = col[1];
+    out[o + 2] = col[2];
+    out[o + 3] = 255;
+  }
+
+  /** how many trees stand in each square of a TREE_GRID grid over the map (worked out once a map pass) */
+  private trees(): Float32Array {
+    if (this.treeGrid) return this.treeGrid;
+    const g = new Float32Array(TREE_GRID * TREE_GRID);
     for (const q of this.placed) {
-      const a = this.assets.get(q.p.asset);
-      if (!a || !a.cells || a.name in TRUNK || SOFT.has(a.name) || SMALL.has(a.name)) continue;
-      let e = ext.get(a.name);
-      if (e === undefined) {
-        e = null;
-        const cl = a.cells;
-        if (cl.length) {
-          e = [Infinity, -Infinity, Infinity, -Infinity];
-          for (let i = 0; i < cl.length; i += 6) {
-            e[0] = Math.min(e[0], cl[i] - cl[i + 2]);
-            e[1] = Math.max(e[1], cl[i] + cl[i + 2]);
-            e[2] = Math.min(e[2], cl[i + 1] - cl[i + 3]);
-            e[3] = Math.max(e[3], cl[i + 1] + cl[i + 3]);
-          }
-        }
-        ext.set(a.name, e);
-      }
-      if (!e) continue;
-      // local (x, z) to screen, as boxesOf turns it into the game frame (screen is game flipped)
+      if (!isTree(q.p.asset)) continue;
+      const i = Math.floor(((HALF - q.x) / SIZE) * TREE_GRID);
+      const j = Math.floor(((HALF - q.z) / SIZE) * TREE_GRID);
+      if (i >= 0 && j >= 0 && i < TREE_GRID && j < TREE_GRID) g[j * TREE_GRID + i]++;
+    }
+    return (this.treeGrid = g);
+  }
+  private treeGrid: Float32Array | null = null;
+
+  /**
+   * Buildings, bridges and ships onto a map canvas whose top-left is screen (sx0, sy0) at ppm pixels a metre. The
+   * whole map draws each as its solid extent; a close-up (`plan`, inside sx1, sy1) draws its own solid cells, a dark
+   * edge under a pale fill, and every tree's crown.
+   */
+  private paintBuildings(ctx: CanvasRenderingContext2D, sx0: number, sy0: number, ppm: number, plan: boolean, sx1 = HALF, sy1 = HALF) {
+    const list: Placed[] = [];
+    if (plan) {
+      // game box from the screen box (both flip), through the buckets, with room for a big building's reach
+      const reach = 70;
+      for (let bx = Math.floor((-sx1 - reach) / BUCKET); bx <= Math.floor((-sx0 + reach) / BUCKET); bx++)
+        for (let bz = Math.floor((-sy1 - reach) / BUCKET); bz <= Math.floor((-sy0 + reach) / BUCKET); bz++) for (const i of this.buckets.get(bx * 100000 + bz) ?? []) list.push(this.placed[i]);
+    } else list.push(...this.placed);
+    const at = (q: Placed) => {
       const cs = Math.cos(q.yaw);
       const sn = Math.sin(q.yaw);
-      const pt = (lx: number, lz: number): [number, number] => [(-q.x + lx * cs + lz * sn + HALF) * ppm, (-q.z - lx * sn + lz * cs + HALF) * ppm];
-      ctx.beginPath();
-      ctx.moveTo(...pt(e[0], e[2]));
-      ctx.lineTo(...pt(e[1], e[2]));
-      ctx.lineTo(...pt(e[1], e[3]));
-      ctx.lineTo(...pt(e[0], e[3]));
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      // local (x, z) to pixels, as boxesOf turns it into the game frame (the screen is the game flipped)
+      ctx.setTransform(cs * ppm, -sn * ppm, sn * ppm, cs * ppm, (-q.x - sx0) * ppm, (-q.z - sy0) * ppm);
+    };
+    if (plan) {
+      ctx.fillStyle = MAP_COL.crown;
+      for (const q of list) {
+        if (!isTree(q.p.asset)) continue;
+        const r = q.p.asset in TRUNK ? 3.2 : 1.8;
+        ctx.setTransform(ppm, 0, 0, ppm, (-q.x - sx0) * ppm, (-q.z - sy0) * ppm);
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
-    let url = cv.toDataURL("image/webp", 0.9);
-    if (!url.startsWith("data:image/webp")) url = cv.toDataURL("image/png");
-    this.mapArt = { version: this.version, url };
-    return url;
+    // a dark edge under a pale fill: half a metre round each cell in a close-up, two metres round a block on the whole map
+    const pad = plan ? 0.45 : 2;
+    for (const pass of [0, 1]) {
+      ctx.fillStyle = pass ? MAP_COL.building : MAP_COL.buildingEdge;
+      for (const q of list) {
+        const a = this.assets.get(q.p.asset);
+        if (!a || !a.cells || !a.cells.length || a.name in TRUNK || SOFT.has(a.name) || SMALL.has(a.name)) continue;
+        at(q);
+        const cl = a.cells;
+        if (plan) {
+          const p = pass ? 0 : pad;
+          for (let i = 0; i < cl.length; i += 6) ctx.fillRect(cl[i] - cl[i + 2] - p, cl[i + 1] - cl[i + 3] - p, 2 * (cl[i + 2] + p), 2 * (cl[i + 3] + p));
+        } else {
+          let e = this.extents.get(a.name);
+          if (!e) {
+            e = [Infinity, -Infinity, Infinity, -Infinity];
+            for (let i = 0; i < cl.length; i += 6) {
+              e[0] = Math.min(e[0], cl[i] - cl[i + 2]);
+              e[1] = Math.max(e[1], cl[i] + cl[i + 2]);
+              e[2] = Math.min(e[2], cl[i + 1] - cl[i + 3]);
+              e[3] = Math.max(e[3], cl[i + 1] + cl[i + 3]);
+            }
+            this.extents.set(a.name, e);
+          }
+          const p = pass ? 0 : pad;
+          ctx.fillRect(e[0] - p, e[2] - p, e[1] - e[0] + 2 * p, e[3] - e[2] + 2 * p);
+        }
+      }
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
-  private mapArt: { version: number; url: string } | null = null;
+  private extents = new Map<string, number[]>();
 
   /** Where the placed `names` stand within r metres of game (x, z), nearest first (origins: x, ground y, z). */
   placesNear(x: number, z: number, r: number, names: ReadonlySet<string>): { x: number; y: number; z: number }[] {
@@ -861,6 +955,8 @@ export class World {
 
   dispose() {
     this.disposed = true;
+    if (this.art?.url) URL.revokeObjectURL(this.art.url);
+    this.art = null;
     const geos = new Set<THREE.BufferGeometry>();
     this.root.traverse((o) => {
       const m = o as THREE.Mesh;

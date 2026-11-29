@@ -75,11 +75,14 @@ export function MapView({
   regions,
   unit,
   show,
+  detail,
   lang = DEFAULT_LANG,
 }: {
   def: LevelDef;
   s: MapState | null;
   children?: ReactNode;
+  /** the open map zoomed in: a sharper picture of the box it covers, in map units */
+  detail?: { url: string; x: number; y: number; w: number; h: number } | null;
   /** optional zoomed window in map units (default: the whole map) */
   view?: { x: number; y: number; w: number; h: number };
   /** place names, in world coordinates, drawn over the map */
@@ -116,6 +119,7 @@ export function MapView({
         <>
           {/* the flat map World.mapImage draws (the terrain texture until it can): column 0 west (screen left), row 0 north (top), 8 km square */}
           <image href={s?.mapImage ?? `${MODELS_URL}/world/terrain_albedo.png`} x={-4000} y={-4000} width={8000} height={8000} preserveAspectRatio="none" />
+          {detail && <image href={detail.url} x={detail.x} y={detail.y} width={detail.w} height={detail.h} preserveAspectRatio="none" />}
           {on("roads") && (
             <>
               {ROAD_LINES.map((pts, i) => (
@@ -263,10 +267,13 @@ export default function PauseMenu({
   lang = DEFAULT_LANG,
   onPick,
   onPin,
+  detail,
 }: {
   def: LevelDef;
   s: MapState | null;
   tab: number;
+  /** the open map's close-up picture for a zoomed-in box (Game.mapDetail) */
+  detail?: (sx0: number, sy0: number, sx1: number, sy1: number, w: number, h: number, done: (url: string | null) => void) => void;
   setTab: (i: number) => void;
   /** the open map: a click on the map sets the destination marker (null clears it) */
   onPick?: (x: number | null, z?: number) => void;
@@ -368,6 +375,7 @@ export default function PauseMenu({
           keysOff={keysOff}
           onPick={def.world ? onPick : undefined}
           onPin={onPin}
+          detail={def.world ? detail : undefined}
           onHome={() => setHome(true)}
         />
       )}

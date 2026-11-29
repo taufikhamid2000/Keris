@@ -23,6 +23,11 @@ const BIG_UNTIL = 9;
 const SMALL_FROM = 2.2;
 /** a tap this many pixels from a pin or the marker picks it */
 const PICK_PX = 16;
+/** the open map draws a close-up from this zoom: the view and a third again round it, once it has been still this long */
+const DETAIL_FROM = 2.5;
+const DETAIL_MARGIN = 1.35;
+const DETAIL_WAIT = 160;
+const DETAIL_MAX_PX = 3200;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 const LAYERS_KEY = "keris.mapLayers";
@@ -60,6 +65,7 @@ export default function PetaMap({
   onPick,
   onPin,
   onHome,
+  detail,
 }: {
   def: LevelDef;
   s: MapState | null;
@@ -75,6 +81,8 @@ export default function PetaMap({
   onPin?: (x: number, z: number, r: number) => void;
   /** Esc: back to the pause list */
   onHome?: () => void;
+  /** the open map: paint a close-up of a screen box at w x h pixels (World.mapDetail) */
+  detail?: (sx0: number, sy0: number, sx1: number, sy1: number, w: number, h: number, done: (url: string | null) => void) => void;
 }) {
   const world = !!def.world;
   const MAX = world ? MAX_WORLD : MAX_DISTRICT;
@@ -114,6 +122,44 @@ export default function PetaMap({
   const upp = size.w > 0 && size.h > 0 ? Math.max(w / size.w, h / size.h) : Math.max(vw, vh) / 600;
   const cx = clamp(c.x, vx, vx + vw);
   const cy = clamp(c.y, vy, vy + vh);
+
+  // the close-up: kept while it still covers the view at least as sharp as the screen, else asked for again
+  const [close, setClose] = useState<{ url: string; x: number; y: number; w: number; h: number; upp: number } | null>(null);
+  const closeRef = useRef(close);
+  useEffect(() => {
+    closeRef.current = close;
+  }, [close]);
+  useEffect(() => () => {
+    if (closeRef.current) URL.revokeObjectURL(closeRef.current.url);
+  }, []);
+  useEffect(() => {
+    if (!world || !detail || zoom < DETAIL_FROM || !size.w || !size.h) return;
+    const sw = size.w * upp;
+    const sh = size.h * upp;
+    const have = closeRef.current;
+    if (have && have.upp <= upp * 1.15 && have.x <= cx - sw / 2 && have.y <= cy - sh / 2 && have.x + have.w >= cx + sw / 2 && have.y + have.h >= cy + sh / 2) return;
+    const q = Math.min(1.5, typeof window === "undefined" ? 1 : window.devicePixelRatio || 1);
+    const pw = Math.min(DETAIL_MAX_PX, Math.round(size.w * DETAIL_MARGIN * q));
+    const ph = Math.min(DETAIL_MAX_PX, Math.round(size.h * DETAIL_MARGIN * q));
+    const box = { x: cx - (sw * DETAIL_MARGIN) / 2, y: cy - (sh * DETAIL_MARGIN) / 2, w: sw * DETAIL_MARGIN, h: sh * DETAIL_MARGIN };
+    let on = true;
+    const id = setTimeout(
+      () =>
+        detail(box.x, box.y, box.x + box.w, box.y + box.h, pw, ph, (url) => {
+          if (!url) return;
+          if (!on) return URL.revokeObjectURL(url);
+          setClose((old) => {
+            if (old) URL.revokeObjectURL(old.url);
+            return { url, ...box, upp: box.w / pw };
+          });
+        }),
+      DETAIL_WAIT,
+    );
+    return () => {
+      on = false;
+      clearTimeout(id);
+    };
+  }, [world, detail, zoom, size.w, size.h, upp, cx, cy]);
 
   const zoomTo = (z: number) => {
     const nz = clamp(z, MIN, MAX);
@@ -280,6 +326,7 @@ export default function PetaMap({
         regions={regions}
         gates={gates}
         show={layers}
+        detail={zoom >= DETAIL_FROM ? close : null}
         lang={lang}
       />
 

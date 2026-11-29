@@ -1331,6 +1331,12 @@ void main() {
     };
   }
 
+  /** The open map's close-up for the pause map zoomed in (World.mapDetail). */
+  mapDetail(sx0: number, sy0: number, sx1: number, sy1: number, w: number, h: number, done: (url: string | null) => void) {
+    if (!this.world) return done(null);
+    this.world.mapDetail(sx0, sy0, sx1, sy1, w, h, done);
+  }
+
   /** The open map: drop a pin at (x, z), or lift the one within `r` metres of it. At most PINS of them. */
   togglePin(x: number, z: number, r: number) {
     const i = this.pins.findIndex((p) => Math.hypot(p.x - x, p.z - z) < r);
@@ -4283,6 +4289,7 @@ void main() {
       }
     }
     this.sky.position.copy(this.camera.position);
+    this.world?.stepMapArt();
     this.world?.update(this.camera.position, (this.scene.fog as THREE.Fog).far, (this.scene.fog as THREE.Fog).color);
     // the open sea takes the map's water once the terrain is in: depth-coloured, rippling, foam at the beaches (water.ts)
     const ww = this.world?.water;

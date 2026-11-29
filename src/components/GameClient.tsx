@@ -764,6 +764,7 @@ export default function GameClient() {
             setMapState(game.mapState());
           }}
           keysOff={showSettings}
+          detail={(sx0, sy0, sx1, sy1, w, h, done) => (game ? game.mapDetail(sx0, sy0, sx1, sy1, w, h, done) : done(null))}
           tab={pauseTab}
           setTab={setPauseTab}
           touch={touch}

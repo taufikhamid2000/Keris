@@ -271,7 +271,7 @@ kbd { white-space: nowrap; background: #3a2a40; border: 1px solid #6a5470; borde
 .m-road { fill: none; stroke: #7a6446; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
 .m-route { fill: none; stroke: #ffd24a; stroke-linecap: round; stroke-linejoin: round; opacity: .95; }
 .m-dest { fill: #ffd24a; stroke: #1a1220; }
-.peta-hint { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 2; padding: 4px 10px; border-radius: 6px; background: rgba(20, 14, 24, .78); color: #f3e6c8; font-size: 13px; pointer-events: none; white-space: nowrap; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; }
+.peta-hint { position: absolute; left: 8px; bottom: 8px; z-index: 2; padding: 4px 10px; border-radius: 6px; background: rgba(20, 14, 24, .8); color: #f3e6c8; font-size: 13px; line-height: 1.35; pointer-events: none; max-width: calc(100% - 64px); }
 .m-trail { fill: none; stroke: #5d4f37; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .m-cliff { fill: #5a564c; stroke: #7a7568; stroke-width: .3; }
 .m-deck { fill: #7a5a36; }
@@ -304,6 +304,8 @@ kbd { white-space: nowrap; background: #3a2a40; border: 1px solid #6a5470; borde
 .legend i { display: inline-block; width: 10px; height: 10px; margin-left: 8px; border-radius: 2px; }
 .map-tab { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(0, 1.1fr) minmax(140px, 1.3fr); gap: 12px; height: 100%; }
 .map-mid { min-width: 0; min-height: 0; height: 100%; }
+/* the open map: the map takes the room, the mission notes a narrow column beside it */
+.map-tab.wide { grid-template-columns: minmax(0, 3fr) minmax(150px, 1fr); }
 .map-side { min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; font-size: .85rem; }
 .map-side h4 { margin: 0 0 4px; color: var(--gold); font-family: var(--font-display); font-weight: normal; letter-spacing: .08em; font-variant: small-caps; }
 .map-side ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -316,7 +318,7 @@ kbd { white-space: nowrap; background: #3a2a40; border: 1px solid #6a5470; borde
 .map-pct { display: block; height: 4px; margin-top: 4px; border-radius: var(--r-pill); background: var(--veil); overflow: hidden; }
 .map-pct i { display: block; height: 100%; background: var(--teal-hi); }
 @media (max-width: 760px) {
-  .map-tab { grid-template-columns: 1fr; height: auto; }
+  .map-tab, .map-tab.wide { grid-template-columns: 1fr; height: auto; }
   .map-mid { height: 60vh; order: 1; }
   .map-side:first-child { order: 2; }
   .map-side:last-child { order: 3; }

@@ -116,7 +116,7 @@ export default function PetaMap({
   const labels = useMemo(() => {
     const out: { text: string; x: number; z: number }[] = [];
     for (const p of PLACES) {
-      if (!visited.includes(p.id) || !placeOnLevel(p, def.id)) continue;
+      if (!visited.includes(p.id) || !placeOnLevel(p, def.id) || (def.world && p.level !== def.id)) continue;
       const at = placeCentre(p, b);
       if (at) out.push({ text: p.title, ...at });
     }

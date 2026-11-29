@@ -258,8 +258,8 @@ export default function PauseMenu({
         <div role="tabpanel">
           {cur === "peta" && (
             <div className="peta-tab">
-              <div className="map-tab">
-                <MapLegend def={def} lang={lang} />
+              <div className={`map-tab${def.world ? " wide" : ""}`}>
+                {!def.world && <MapLegend def={def} lang={lang} />}
                 <div className="map-mid">
                   <PetaMap def={def} s={s} visited={visited} known={known} lang={lang} onPick={def.world ? onPick : undefined} />
                 </div>

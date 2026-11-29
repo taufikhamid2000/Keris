@@ -68,7 +68,7 @@ export function MapObjectives({ def, s, places, known = {}, lang = DEFAULT_LANG 
   const cols = s?.fog.cols ?? 0;
   const rows = s?.fog.rows ?? 0;
   const walk = useMemo(() => {
-    if (!s || !cols) return undefined;
+    if (!s || !cols || def.world) return undefined;
     const { minX, minZ, cell } = s.fog;
     const m = new Uint8Array(cols * rows).fill(1);
     const inside = (r: { x: number; z: number; w: number; d: number }, x: number, z: number) => x >= r.x && x <= r.x + r.w && z >= r.z && z <= r.z + r.d;
@@ -83,7 +83,7 @@ export function MapObjectives({ def, s, places, known = {}, lang = DEFAULT_LANG 
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [def, cols, rows]);
-  const pct = s ? Math.round(exploredFraction(s.fog.seen, walk) * 100) : 0;
+  const pct = s && !def.world ? Math.round(exploredFraction(s.fog.seen, walk) * 100) : 0;
   const goals: { key: string; text: string; done: boolean }[] = [
     { key: "main", text: missionText(lang, def, "objective") ?? def.text.objective, done: mainDone || escapeNow },
     { key: "escape", text: missionText(lang, def, "escape") ?? def.text.escape, done: false },
@@ -119,14 +119,17 @@ export function MapObjectives({ def, s, places, known = {}, lang = DEFAULT_LANG 
           </ul>
         </div>
       )}
-      <div>
-        <h4>
-          {t("map.explored")} <span className="dim small">{s ? t("map.exploredPct", { pct }) : "-"}</span>
-        </h4>
-        <span className="map-pct" aria-hidden="true">
-          <i style={{ width: `${pct}%` }} />
-        </span>
-      </div>
+      {/* the open map keeps no explored share (8 km of it) */}
+      {!def.world && (
+        <div>
+          <h4>
+            {t("map.explored")} <span className="dim small">{s ? t("map.exploredPct", { pct }) : "-"}</span>
+          </h4>
+          <span className="map-pct" aria-hidden="true">
+            <i style={{ width: `${pct}%` }} />
+          </span>
+        </div>
+      )}
       <div>
         <h4>
           {t("map.places")}{" "}

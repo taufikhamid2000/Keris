@@ -195,13 +195,19 @@ export function cleanKitab(v: unknown): string[] {
   return PLACES.filter((p) => ids.has(p.id)).map((p) => p.id);
 }
 
+/** a bounds this wide or wider is the open map: its own places only, sampled coarser */
+const WIDE = 1000;
+/** sample spacing over bounds: every 2 m on a district map, about 400 steps across the open map */
+const stepOf = (b: { minX: number; maxX: number }) => Math.max(2, (b.maxX - b.minX) / 400);
+
 /** Where to label a place on the map: the centre of the part of it inside the bounds (null if it lies outside). */
 export function placeCentre(p: PlaceDef, b: { minX: number; maxX: number; minZ: number; maxZ: number }): { x: number; z: number } | null {
   let sx = 0;
   let sz = 0;
   let n = 0;
-  for (let x = b.minX; x <= b.maxX; x += 2)
-    for (let z = b.minZ; z <= b.maxZ; z += 2)
+  const st = stepOf(b);
+  for (let x = b.minX; x <= b.maxX; x += st)
+    for (let z = b.minZ; z <= b.maxZ; z += st)
       if (inPlace(p, x, 0, z) || inPlace(p, x, SUMMIT.y, z)) {
         sx += x;
         sz += z;
@@ -215,6 +221,8 @@ export const placesAt = (x: number, y: number, z: number, levelId?: string) => P
 
 /** Places that lie inside a level's bounds (ground level and summit height sampled every 2 m), in list order. */
 export function placesInBounds(b: LevelDef["bounds"], levelId?: string): PlaceDef[] {
+  // the open map shares no places with the district maps (their coordinates overlap its middle)
+  if (b.maxX - b.minX >= WIDE) return PLACES.filter((p) => p.level === levelId);
   const found = new Set<string>();
   for (const y of [0, SUMMIT.y])
     for (let x = b.minX; x <= b.maxX; x += 2)

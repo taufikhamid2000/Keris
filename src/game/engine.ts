@@ -308,6 +308,13 @@ const BOAT = { speed: 3.2, fast: 5, accel: 2.5, drag: 1.5, turn: 1.4, board: 2.6
 const JUNGLE_TREE_H = 11;
 /** horse handling: walk and gallop speeds (m/s), acceleration, braking, turn rate (rad/s), reach to mount, saddle height, body radius */
 const HORSE = { walk: 3.6, gallop: 9, accel: 5, drag: 6, turn: 2.6, mount: 2.4, saddleY: 0.7, r: 0.6, modelLength: 2.4 };
+/**
+ * Calling your horse (H, d-pad down, Panggil kuda): further than `far` it is brought round out of sight to `lead` m
+ * behind the player first; it gallops in and walks the last `slow` m, stopping `stop` m off. Guards within
+ * `hear` m hear the whistle. Stuck for `stuck` s (or out longer than `give` s) it is set down beside the player.
+ * The button shows once it is `show` m away.
+ */
+const CALL = { far: 70, lead: 35, slow: 10, stop: 3, hear: 15, stuck: 2.5, give: 40, show: 20 };
 
 interface Horse {
   group: THREE.Group;
@@ -640,6 +647,9 @@ export class Game {
   private plantModels: { trees: THREE.Object3D[]; fern: THREE.Object3D | null } | null = null;
   private rockModels: THREE.Object3D[] = [];
   private horses: Horse[] = [];
+  /** the horse last ridden (at first the one by the start): the one that comes when called */
+  private myHorse: Horse | null = null;
+  private called: { h: Horse; t: number; still: number } | null = null;
   /** the horse the player rides, or null */
   private horse: Horse | null = null;
   /** jetties and other decks a boat cannot pass (bridges and planks span the river and it slips under them) */
@@ -1738,6 +1748,7 @@ void main() {
     if (this.rest && !this.rest.sleep && code !== "KeyZ") this.rest = null;
     if (code === "KeyZ") this.tryRest();
     if (code === "KeyG") this.toggleAutoRide();
+    if (code === "KeyH") this.callHorse();
     if (code === "KeyE" || code === "Mouse0") this.tryTakedown();
     if (code === "KeyR" || code === "Mouse2") this.tryParry();
     if (code === "KeyX") this.tryRoll();
@@ -2263,7 +2274,8 @@ void main() {
       if (i === PAD_CROSS) code = choosing ? "Space" : padCross(ctx);
       else if (i === PAD_CIRCLE) code = choosing ? "KeyX" : padCircle(ctx);
       else if (choosing && i === PAD_UP) code = "ArrowUp";
-      else if (i === PAD_UP) code = "KeyT"; // d-pad up: talk to whoever is near
+      else if (!choosing && i === PAD_UP) code = "KeyT"; // d-pad up: talk to whoever is near
+      else if (!choosing && i === PAD_DOWN) code = "KeyH"; // d-pad down: whistle for your horse
       if (code) this.pressKey(this.padHeld.press(i, code));
     }
     if (this.padTool && !this.padTool.wheel && this.time - this.padTool.t >= PAD_WHEEL_HOLD) {
@@ -2461,6 +2473,7 @@ void main() {
     this.stepCrowd(dt);
     this.stepHomes(dt);
     this.stepFauna(dt);
+    this.stepCalled(dt);
     this.stepRest(dt);
 
     // ---- fighting
@@ -2655,6 +2668,8 @@ void main() {
     this.worldPeople = false;
     this.laneCells.clear();
     this.horsesLaid = false;
+    this.myHorse = null;
+    this.called = null;
     this.routeGrid = null;
     this.pins = [];
     this.dest = null;
@@ -3144,6 +3159,7 @@ void main() {
       const h: Horse = { group, x: spot.x, y: terrainAt(spot.x, spot.z), z: spot.z, yaw, speed: 0, home: { x: spot.x, z: spot.z, yaw }, rig: null };
       this.dressHorse(h);
       this.horses.push(h);
+      if (!this.myHorse) this.myHorse = h;
     }
   }
 
@@ -3174,7 +3190,7 @@ void main() {
     if (!this.fauna) return;
     const p = this.p;
     // idle horses stand on the open map's ground (they were laid before it loaded, or stepped off by a rider)
-    for (const h of this.horses) if (h !== this.horse) h.y = groundHeight(h.x, h.z, terrainAt(h.x, h.z) + 0.5, this.level.colliders);
+    for (const h of this.horses) if (h !== this.horse && h !== this.called?.h) h.y = groundHeight(h.x, h.z, terrainAt(h.x, h.z) + 0.5, this.level.colliders);
     this.squawkT = Math.max(0, this.squawkT - dt);
     const ev = this.fauna.update(dt, p, p.running && p.moving, !!this.swim);
     for (const hit of ev.hits) this.animalHit(hit.by, hit);
@@ -3965,6 +3981,101 @@ void main() {
     Object.assign(p, { x: h.x, y: h.y + HORSE.saddleY, z: h.z, vy: 0, grounded: true, yaw: h.yaw, moving: Math.abs(h.speed) > 0.3 });
   }
 
+  /** your horse is there to be called (the open map, on foot, it is not already beside you) */
+  private canCall(): boolean {
+    const h = this.myHorse;
+    return !!h && !!this.world && !this.horse && !this.boat && !this.swim && !this.called && dist2D(h, this.p) > CALL.show;
+  }
+
+  /** H: whistle. A horse far off is brought round out of sight first; then it comes at a gallop. */
+  private callHorse() {
+    const h = this.myHorse;
+    const w = this.world;
+    const p = this.p;
+    if (!h || !w || this.horse || this.boat || this.swim) return;
+    for (const g of this.guards) if (!g.dead && dist2D(g, p) < CALL.hear) this.hear(g, p);
+    if (dist2D(h, p) <= CALL.stop + 1) return;
+    if (dist2D(h, p) > CALL.far) {
+      // round behind the player (away from where the camera looks), on clear, dry, level ground
+      const bx = p.x - Math.sin(this.camYaw) * CALL.lead;
+      const bz = p.z - Math.cos(this.camYaw) * CALL.lead;
+      const at = this.clearSpot(w, { x: bx, z: bz }, 30) ?? this.clearSpot(w, p, 12);
+      if (!at) {
+        this.toast(hudMsg("play.toast.horseNoWay"));
+        return;
+      }
+      h.x = at.x;
+      h.z = at.z;
+      h.y = terrainAt(at.x, at.z);
+    }
+    h.speed = 0;
+    this.called = { h, t: 0, still: 0 };
+    this.toast(hudMsg("play.toast.horseCall"));
+  }
+
+  /** the nearest clear, dry, level spot to `at` within r (as the horses are first laid) */
+  private clearSpot(w: World, at: Vec2, r: number): Vec2 | null {
+    for (let d = 0; d < r; d += 2)
+      for (let k = 0; k < 12; k++) {
+        const x = at.x + Math.sin(k * 0.5236) * d;
+        const z = at.z + Math.cos(k * 0.5236) * d;
+        const g = terrainAt(x, z);
+        if (w.waterLevel(x, z) === null && w.clear(x, z, 2) && Math.abs(terrainAt(x + 1.5, z) - g) < 0.5 && Math.abs(terrainAt(x, z + 1.5) - g) < 0.5) return { x, z };
+      }
+    return null;
+  }
+
+  /** The called horse comes: a gallop, a walk for the last stretch, and a stop beside the player, facing them. */
+  private stepCalled(dt: number) {
+    const c = this.called;
+    if (!c) return;
+    const h = c.h;
+    const p = this.p;
+    const w = this.world;
+    if (!w || this.horse) {
+      this.called = null;
+      return;
+    }
+    c.t += dt;
+    const d = dist2D(h, p);
+    if (d <= CALL.stop) {
+      h.speed = 0;
+      this.called = null;
+      this.toast(hudMsg("play.toast.horseCame"));
+      return;
+    }
+    const want = Math.atan2(p.x - h.x, p.z - h.z);
+    const diff = wrapAngle(want - h.yaw);
+    h.yaw += clamp(diff, -HORSE.turn * 1.5 * dt, HORSE.turn * 1.5 * dt);
+    const target = (d > CALL.slow ? HORSE.gallop : HORSE.walk) * Math.max(0.2, Math.cos(diff));
+    h.speed += clamp(target - h.speed, -HORSE.drag * dt, HORSE.accel * dt);
+    const step = h.speed * dt;
+    const q = { x: h.x + Math.sin(h.yaw) * step, z: h.z + Math.cos(h.yaw) * step };
+    pushOut(q, HORSE.r, this.level.colliders, h.y);
+    if (this.wet(q.x, q.z)) {
+      q.x = h.x;
+      q.z = h.z;
+    }
+    const moved = Math.hypot(q.x - h.x, q.z - h.z);
+    c.still = moved < step * 0.3 ? c.still + dt : 0;
+    h.x = q.x;
+    h.z = q.z;
+    h.y = groundHeight(h.x, h.z, terrainAt(h.x, h.z) + 0.5, this.level.colliders);
+    if (c.still > CALL.stuck || c.t > CALL.give) {
+      // a wall or the river in the way: it finds its own way round, out of sight, and is simply there
+      const at = this.clearSpot(w, { x: p.x - Math.sin(this.camYaw) * 5, z: p.z - Math.cos(this.camYaw) * 5 }, 10);
+      if (at) {
+        h.x = at.x;
+        h.z = at.z;
+        h.y = terrainAt(at.x, at.z);
+        h.yaw = Math.atan2(p.x - h.x, p.z - h.z);
+      }
+      h.speed = 0;
+      this.called = null;
+      this.toast(hudMsg("play.toast.horseCame"));
+    }
+  }
+
   private nearHorse(): Horse | null {
     const p = this.p;
     if (this.carrying || this.mounted || !p.grounded) return null;
@@ -3975,6 +4086,8 @@ void main() {
 
   private mountHorse(h: Horse) {
     this.horse = h;
+    this.myHorse = h;
+    this.called = null;
     h.speed = 0;
     this.crouchToggle = false;
     this.swing = null;
@@ -4383,6 +4496,7 @@ void main() {
       }
     }
     if (talkTo) use.push("talk");
+    if (onFoot && !foe && this.canCall()) use.push("callHorse");
     const mode: Mode = this.swim ? "swim" : this.boat ? "boat" : this.horse ? "horse" : "foot";
     const guardsNear = this.guards.some((g) => !g.dead && dist2D(g, p) < GUARDS_NEAR);
 

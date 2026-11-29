@@ -169,7 +169,7 @@ export const HOUSES: Record<string, HouseKind> = {
     sit: [[-2.0, 0.2, 1.8, "sit", 1, 0], [-0.4, 0.8, 1.8, "sit", 0, -1], [1.2, 0.2, 1.8, "sit", -1, 0], [-1.6, -4.3, 1.45, "sit"]],
     day: [[10, 1.1, 1.2, "sit"], [8.67, -1.55, 1.0, "sit", 0, 1], [10.0, -1.55, 1.0, "sit", 0, 1], [11.33, -2.75, 1.0, "sit", 0, 1]],
   },
-  // an open stall: no doors, the trader by day
+  // an open stall: no doors, the trader by day (the Pasar's stalls of each trade share its frame)
   gerai: {
     doors: [],
     rooms: [],
@@ -587,3 +587,5 @@ export class DoorView {
     this.root.removeFromParent();
   }
 }
+
+for (const k of ["gerai_ikan", "gerai_beras", "gerai_sirih", "gerai_rempah"]) HOUSES[k] = HOUSES.gerai;

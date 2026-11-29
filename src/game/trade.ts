@@ -5,8 +5,8 @@
 // go straight to the tool belt; goods (cloth, porcelain, gold, pepper by the sack) are found in houses and sold to the
 // shops that deal in them. The peti in the player's own rumah keeps whatever is put in it.
 
-export type ItemId = "nasi" | "buah" | "pisau" | "lada" | "kain" | "tembikar" | "emas" | "lada_karung";
-export const ITEM_IDS: readonly ItemId[] = ["nasi", "buah", "pisau", "lada", "kain", "tembikar", "emas", "lada_karung"];
+export type ItemId = "nasi" | "buah" | "ikan_kering" | "pisau" | "lada" | "kain" | "tembikar" | "emas" | "lada_karung" | "beras" | "sirih" | "rempah";
+export const ITEM_IDS: readonly ItemId[] = ["nasi", "buah", "ikan_kering", "pisau", "lada", "kain", "tembikar", "emas", "lada_karung", "beras", "sirih", "rempah"];
 
 export interface ItemDef {
   /** what it is for: eaten for health, a tool for the belt, or goods to sell */
@@ -22,20 +22,29 @@ export interface ItemDef {
 export const ITEMS: Record<ItemId, ItemDef> = {
   nasi: { kind: "food", price: 5, heal: 2 },
   buah: { kind: "food", price: 2, heal: 1 },
+  ikan_kering: { kind: "food", price: 3, heal: 1 },
   pisau: { kind: "tool", price: 12, tool: "knife" },
   lada: { kind: "tool", price: 6, tool: "pepper" },
   kain: { kind: "goods", price: 18 },
   tembikar: { kind: "goods", price: 24 },
   emas: { kind: "goods", price: 60 },
   lada_karung: { kind: "goods", price: 14 },
+  beras: { kind: "goods", price: 8 },
+  sirih: { kind: "goods", price: 3 },
+  rempah: { kind: "goods", price: 30 },
 };
 
 /** what each kind of shop sells, and the goods it will buy */
 export const SHOPS: Record<string, { sells: ItemId[]; buys: ItemId[] }> = {
   gerai: { sells: ["buah"], buys: [] },
-  kedai_kecil: { sells: ["nasi", "lada"], buys: ["lada_karung"] },
-  kedai_cina: { sells: ["pisau", "tembikar"], buys: ["tembikar", "emas"] },
-  kedai_deret: { sells: ["nasi", "kain"], buys: ["kain", "lada_karung", "emas"] },
+  // the Pasar's stalls, one trade each (scripts/blender/gerai.py)
+  gerai_ikan: { sells: ["ikan_kering"], buys: [] },
+  gerai_beras: { sells: ["beras"], buys: ["beras"] },
+  gerai_sirih: { sells: ["sirih"], buys: [] },
+  gerai_rempah: { sells: ["rempah", "lada"], buys: ["lada_karung", "rempah"] },
+  kedai_kecil: { sells: ["nasi", "lada"], buys: ["lada_karung", "beras", "sirih"] },
+  kedai_cina: { sells: ["pisau", "tembikar"], buys: ["tembikar", "emas", "rempah"] },
+  kedai_deret: { sells: ["nasi", "kain"], buys: ["kain", "lada_karung", "emas", "rempah"] },
 };
 
 /** a shop pays this share of the price for what it buys */

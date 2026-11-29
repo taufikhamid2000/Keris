@@ -267,7 +267,7 @@ const WORLD_LAMPS = { high: 8, low: 3, reach: 70, glow: 9, range: 14 };
 /** where the fireflies gather */
 const MANGROVE = new Set(["bakau", "nipah"]);
 /** a house with a lamp lit in it: near one at night the guards see as well as by day */
-const LIT = new Set(["rumah_bujang", "rumah_serambi", "teratak", "rumah_nelayan", "rumah_ulama", "kedai_cina", "kedai_kecil", "kedai_deret", "gerai", "surau_serambi", "surau_kecil", "surau_sungai", "masjid", "rumah_bendahara"]);
+const LIT = new Set(["rumah_bujang", "rumah_serambi", "teratak", "rumah_nelayan", "rumah_ulama", "kedai_cina", "kedai_kecil", "kedai_deret", "gerai", "gerai_ikan", "gerai_beras", "gerai_sirih", "gerai_rempah", "surau_serambi", "surau_kecil", "surau_sungai", "masjid", "rumah_bendahara"]);
 const PLAYER_R = 0.4;
 const FOG_DUSK = 0xc98259;
 const FOG_EAGLE = 0x4a5878;
@@ -3027,7 +3027,7 @@ void main() {
       c.sel = 0;
       c.line = [hudMsg(`chat.taunt.${n % 4}`)];
     } else if (o === "way") c.line = this.wayLine();
-    else if (o === "news") c.line = [hudMsg(c.kind === "ulama" ? `chat.ulama.${n % 4}` : `chat.news.${n % 9}`)];
+    else if (o === "news") c.line = [hudMsg(c.kind === "ulama" ? `chat.ulama.${n % 4}` : `chat.news.${n % 10}`)];
     else if (o === "trade") c.panel = "trade";
     this.hudTimer = 0;
   }

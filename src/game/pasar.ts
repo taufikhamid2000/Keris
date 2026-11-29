@@ -11,7 +11,8 @@ export const PASAR = planToGame(PASAR_PLAN.u, PASAR_PLAN.v);
 /** within this of the middle, by day, the crowd is a market crowd */
 export const PASAR_R = 90;
 
-/** [asset, Blender x, Blender y, height]: each turned to face the square's middle */
+/** [asset, Blender x, Blender y, height]: each turned to face the square's middle. The stalls are of every trade
+ * of the 1511 pasar: fruit, dried fish, rice, sirih pinang and spices. */
 const SPOTS: [string, number, number, number][] = [
   ["kedai_deret", 171.3, 476, 10.27],
   ["kedai_deret", 173.3, 454, 10.09],
@@ -20,16 +21,16 @@ const SPOTS: [string, number, number, number][] = [
   ["kedai_kecil", 169.3, 404, 9.54],
   ["kedai_kecil", 155.3, 440, 9.65],
   ["gerai", 187.3, 490, 10.64],
-  ["gerai", 179.3, 488, 10.5],
-  ["gerai", 191.3, 428, 10.15],
-  ["gerai", 199.3, 462, 10.59],
-  ["gerai", 187.3, 462, 10.39],
-  ["gerai", 183.3, 432, 10.05],
+  ["gerai_ikan", 179.3, 488, 10.5],
+  ["gerai_rempah", 191.3, 428, 10.15],
+  ["gerai_beras", 199.3, 462, 10.59],
+  ["gerai_sirih", 187.3, 462, 10.39],
+  ["gerai_ikan", 183.3, 432, 10.05],
   ["gerai", 159.3, 468, 10.01],
-  ["gerai", 135.3, 484, 9.91],
-  ["gerai", 133.3, 476, 9.79],
-  ["gerai", 127.3, 482, 9.75],
-  ["gerai", 127.3, 470, 9.66],
+  ["gerai_rempah", 135.3, 484, 9.91],
+  ["gerai_sirih", 133.3, 476, 9.79],
+  ["gerai_beras", 127.3, 482, 9.75],
+  ["gerai_ikan", 127.3, 470, 9.66],
   ["gerai", 143.3, 442, 9.51],
 ];
 

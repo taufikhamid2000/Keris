@@ -1,4 +1,6 @@
-// Rumah berpenghuni: the kampung houses' doors and the families in them, on the open map.
+// Rumah berpenghuni: the kampung houses and the shops, their doors and the families in them, on the open map.
+// A shop is open to walk into by day (its front shutters down); from dusk the shutters go up, barred, and the family
+// sleeps behind them. A market stall has its trader by day and no one by night.
 //
 // Like the lamps and the townsfolk, only a bubble round the player is real: the doors of the nearest houses (a leaf
 // each that swings open as someone walks up), and the people at home in the nearest few. A house is occupied or not
@@ -46,6 +48,8 @@ interface Door {
   w: number;
   h: number;
   side: "S" | "N";
+  /** a shop front: board shutters, taken down by day and put up from dusk (barred, forced like a door) */
+  shutters?: boolean;
 }
 export interface HouseKind {
   doors: Door[];
@@ -56,7 +60,13 @@ export interface HouseKind {
   sleep: Spot[];
   sit: Spot[];
   day: Spot[];
+  /** a shop: anyone may walk in by day */
+  shop?: boolean;
+  /** a market stall: the trader is there by day and goes home at dusk */
+  stall?: boolean;
 }
+
+const SHOP_DOOR = 0.9;
 
 /** the four kampung houses of scripts/blender/kampung.py (sizes and doorways from there) */
 export const HOUSES: Record<string, HouseKind> = {
@@ -97,6 +107,61 @@ export const HOUSES: Record<string, HouseKind> = {
     sleep: [[-0.6, -0.3, 0.8, "lie"], [0.7, -0.4, 0.8, "lie"]],
     sit: [[-0.5, 0, 0.8, "sit", 1, 0], [0.6, 0.3, 0.8, "sit", -1, 0]],
     day: [[1.2, -2.4, 0, "idle"], [-2.0, -0.5, 0, "crouchIdle", 1, 0]],
+  },
+  // the shops of scripts/blender/kedai.py: the family lives behind and above the shop
+  kedai_kecil: {
+    doors: [
+      { bx: 0, by: -3, z: 0.82, w: 3.4, h: 2.0, side: "S", shutters: true },
+      { bx: 0, by: 3, z: 0.82, w: SHOP_DOOR, h: 2.0, side: "N" },
+    ],
+    rooms: [[-2.75, 2.75, -3, 3, 0.82]],
+    max: 3,
+    shop: true,
+    sleep: [[-1.5, 1.2, 0.82, "lie"], [0.0, 1.3, 0.82, "lie"], [1.5, 1.1, 0.82, "lie"]],
+    sit: [[-1.0, 0.8, 0.82, "sit", 1, 0], [1.0, 0.6, 0.82, "sit", -1, 0], [0, -0.6, 0.82, "sit", 0, 1]],
+    day: [[1.6, -2.0, 0.82, "sit"], [-1.8, -4.2, 0, "idle"], [0.5, 1.5, 0.82, "crouchIdle", 0, 1]],
+  },
+  kedai_cina: {
+    doors: [
+      { bx: 0, by: -5.5, z: 0.45, w: 5.0, h: 2.6, side: "S", shutters: true },
+      { bx: 0, by: 5.5, z: 0.45, w: 1.0, h: 2.1, side: "N" },
+    ],
+    rooms: [[-3.5, 3.5, -5.5, 5.5, 0.45]],
+    max: 3,
+    shop: true,
+    sleep: [[-1.5, 3.4, 0.45, "lie"], [0.0, 3.5, 0.45, "lie"], [1.5, 3.3, 0.45, "lie"]],
+    sit: [[-1.0, 2.0, 0.45, "sit", 1, 0], [1.0, 2.4, 0.45, "sit", -1, 0], [0, 0.5, 0.45, "sit", 0, 1]],
+    day: [[0.5, -3.3, 0.45, "idle"], [-2.5, -3.0, 0.45, "sit"], [2.4, 1.0, 0.45, "crouchIdle", -1, 0]],
+  },
+  // three bays under one roof; the third's front is modelled shut, so only its back door
+  kedai_deret: {
+    doors: [
+      { bx: -5, by: -4, z: 0.92, w: 4.0, h: 2.2, side: "S", shutters: true },
+      { bx: 0, by: -4, z: 0.92, w: 4.0, h: 2.2, side: "S", shutters: true },
+      { bx: 5, by: 4, z: 0.92, w: SHOP_DOOR, h: 2.0, side: "N" },
+      { bx: 0, by: 4, z: 0.92, w: SHOP_DOOR, h: 2.0, side: "N" },
+      { bx: -5, by: 4, z: 0.92, w: SHOP_DOOR, h: 2.0, side: "N" },
+    ],
+    rooms: [
+      [-7.5, -2.5, -4, 4, 0.92],
+      [-2.5, 2.5, -4, 4, 0.92],
+      [2.5, 7.5, -4, 4, 0.92],
+    ],
+    max: 3,
+    shop: true,
+    sleep: [[-5, 2.0, 0.92, "lie"], [0, 2.2, 0.92, "lie"], [5, 2.0, 0.92, "lie"]],
+    sit: [[-5, 1.0, 0.92, "sit", 0, -1], [0, 0.5, 0.92, "sit", 0, -1], [5, 1.0, 0.92, "sit", 0, -1]],
+    day: [[-5, -5.2, 0.8, "sit"], [0, -3.0, 0.92, "idle"], [5, 2.0, 0.92, "crouchIdle", 0, 1]],
+  },
+  // an open stall: no doors, the trader by day
+  gerai: {
+    doors: [],
+    rooms: [],
+    max: 2,
+    stall: true,
+    sleep: [],
+    sit: [],
+    day: [[0.3, 0.5, 0, "sit"], [-0.6, 0.2, 0, "idle"]],
   },
 };
 export const HOUSE_NAMES: ReadonlySet<string> = new Set(Object.keys(HOUSES));
@@ -144,15 +209,18 @@ export function homeByDay(h: HouseAt, n: number): boolean {
 /** how many are at home now */
 export function atHome(h: HouseAt, part: DayPart): number {
   const n = household(h);
+  if (HOUSES[h.asset]?.stall) return part === "day" ? n : 0;
   if (part !== "day") return n;
   let k = 0;
   for (let j = 0; j < n; j++) if (homeByDay(h, j)) k++;
   return k;
 }
 
-/** the door is barred from inside: someone home, and it is night */
-export function isBarred(h: HouseAt, part: DayPart, forced: boolean): boolean {
-  return !forced && part === "night" && household(h) > 0;
+/** the door is barred from inside: someone home, and it is night. A shop's shutters are up and barred from dusk. */
+export function isBarred(h: HouseAt, part: DayPart, forced: boolean, shutters = false): boolean {
+  if (forced) return false;
+  if (shutters) return part !== "day";
+  return part === "night" && household(h) > 0;
 }
 
 /** a point of the house's Blender frame (bx, by, height) in game coordinates (as World.boxesOf turns its cells) */
@@ -265,10 +333,11 @@ export class Homes {
           boxes: [],
         };
         // the shut leaf as four short boxes, so a turned house's door is not one wide square
-        for (let k = 0; k < 4; k++) {
-          const t = (k + 0.5) / 4;
+        const segs = Math.max(4, Math.ceil(d.w / 0.25));
+        for (let k = 0; k < segs; k++) {
+          const t = (k + 0.5) / segs;
           const q = toWorld(h, d.side === "S" ? hx + d.w * t : hx - d.w * t, d.by, d.z);
-          const r = d.w / 8 + 0.03;
+          const r = d.w / (2 * segs) + 0.03;
           live.boxes.push({ minX: q.x - r, maxX: q.x + r, minZ: q.z - r, maxZ: q.z + r, minY: q.y, maxY: q.y + d.h });
         }
         this.doors.push(live);
@@ -285,9 +354,10 @@ export class Homes {
     // doors: barred at night where someone sleeps; otherwise they swing open for whoever walks up
     for (const d of this.doors) {
       const s = this.st(d.house.i);
-      d.barred = isBarred(d.house, part, s.forced);
+      d.barred = isBarred(d.house, part, s.forced, d.door.shutters);
       const near = (q: Vec2) => Math.hypot(q.x - d.mid.x, q.z - d.mid.z) < HOMES.open;
-      const want = s.forced ? HOMES.wide : d.barred ? 0 : near(p) || others.some(near) ? HOMES.wide : 0;
+      // shutters are down by day and up when barred; a door swings for whoever walks up
+      const want = s.forced ? HOMES.wide : d.barred ? 0 : d.door.shutters || near(p) || others.some(near) ? HOMES.wide : 0;
       const step = HOMES.swing * dt;
       d.angle = want > d.angle ? Math.min(want, d.angle + step) : Math.max(want, d.angle - step);
       const shut = d.angle < 0.45;
@@ -307,6 +377,7 @@ export class Homes {
       if (!n) continue;
       const s = this.st(h.i);
       if (s.shouted || roomAt(h, p.x, p.y, p.z) < 0) continue;
+      if (part === "day" && HOUSES[h.asset].shop) continue; // the shop is open: walk in
       const asleep = part === "night" && !s.woke;
       if (asleep && crouched) continue;
       s.shouted = true;
@@ -351,9 +422,10 @@ export class Homes {
       const n = household(h);
       const s = this.st(h.i);
       const spots = part === "night" ? (s.woke ? k.sit : k.sleep) : part === "evening" ? k.sit : k.day;
+      if (!spots.length || (k.stall && part !== "day")) continue;
       let used = 0;
       for (let j = 0; j < n && out.length < HOMES.people; j++) {
-        if (part === "day" && !homeByDay(h, j)) continue;
+        if (part === "day" && !k.stall && !homeByDay(h, j)) continue;
         const sp = spots[used++ % spots.length];
         const at = toWorld(h, sp[0], sp[1], sp[2]);
         const lie = sp[3] === "lie" && !s.shouted;
@@ -406,7 +478,10 @@ export class DoorView {
         m = this.make(d);
         this.made.set(d.key, m);
       }
-      m.g.rotation.y = d.yaw + d.angle;
+      if (d.door.shutters) {
+        m.g.rotation.y = d.yaw;
+        m.g.visible = d.angle < 0.45;
+      } else m.g.rotation.y = d.yaw + d.angle;
       m.bar.visible = d.barred;
     }
     for (const [k, m] of this.made)
@@ -425,9 +500,10 @@ export class DoorView {
     const { w, h } = d.door;
     const g = new THREE.Group();
     g.position.set(d.hinge.x, d.hinge.y, d.hinge.z);
-    // the leaf runs along the group's +x from the hinge; three planks with a gap of shadow between
-    const pw = (w - 0.02) / 3;
-    for (let k = 0; k < 3; k++) {
+    // the leaf runs along the group's +x from the hinge; planks with a gap of shadow between (a shop front: many boards)
+    const n = d.door.shutters ? Math.max(3, Math.round(w / 0.3)) : 3;
+    const pw = (w - 0.02) / n;
+    for (let k = 0; k < n; k++) {
       const plank = new THREE.Mesh(this.geo(new THREE.BoxGeometry(pw - 0.012, h - 0.04, 0.045)), this.wood);
       plank.position.set(0.01 + pw * (k + 0.5), h / 2, 0);
       plank.castShadow = plank.receiveShadow = true;

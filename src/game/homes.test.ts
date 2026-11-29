@@ -135,3 +135,48 @@ describe("Homes", () => {
     expect(m.doors.length).toBe(2);
   });
 });
+
+describe('shops', () => {
+  it('shutters are down by day and walking in is no crime', () => {
+    const h = house('kedai_kecil', 1);
+    const m = new Homes();
+    m.setHouses([h]);
+    const front = m.doors.find((d) => d.door.shutters)!;
+    for (let k = 0; k < 10; k++) m.update(0.1, NOON, { x: 1e4, y: 0, z: 1e4 }, false, []);
+    expect(front.barred).toBe(false);
+    expect(front.angle).toBeCloseTo(HOMES.wide);
+    const inside = toWorld(h, 0, 0, 0.82);
+    expect(m.update(0.1, NOON, inside, false, []).shout).toBeNull();
+  });
+  it('from dusk the shutters are up and barred, even in an empty shop', () => {
+    const h = house('kedai_cina', 0);
+    const m = new Homes();
+    m.setHouses([h]);
+    const front = m.doors.find((d) => d.door.shutters)!;
+    const back = m.doors.find((d) => !d.door.shutters)!;
+    for (let k = 0; k < 10; k++) m.update(0.1, DUSK, { x: 1e4, y: 0, z: 1e4 }, false, []);
+    expect(front.barred).toBe(true);
+    expect(front.angle).toBe(0);
+    expect(front.boxes.length).toBeGreaterThanOrEqual(20);
+    m.update(0.1, NIGHT, { x: 1e4, y: 0, z: 1e4 }, false, []);
+    expect(back.barred).toBe(false); // nobody home to bar the back
+  });
+  it('the shop family sleeps behind the shutters and cries out at an intruder', () => {
+    const h = house('kedai_deret', 1);
+    const m = new Homes();
+    m.setHouses([h]);
+    expect(m.doors.length).toBe(5);
+    const inside = toWorld(h, 0, 0, 0.92);
+    expect(m.update(0.1, NIGHT, inside, false, []).shout).not.toBeNull();
+  });
+  it('a stall has its trader by day and no one at night', () => {
+    const h = house('gerai', 1);
+    const m = new Homes();
+    m.setHouses([h]);
+    m.update(0.1, NOON, { x: 1e4, y: 0, z: 1e4 }, false, []);
+    expect(m.people.filter((q) => q).length).toBe(household(h));
+    m.update(0.1, NIGHT, { x: 1e4, y: 0, z: 1e4 }, false, []);
+    expect(m.people.every((q) => !q)).toBe(true);
+    expect(m.doors.length).toBe(0);
+  });
+});

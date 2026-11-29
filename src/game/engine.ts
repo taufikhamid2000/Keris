@@ -4,7 +4,7 @@ import { RIDERS, Riders, type Rider } from "./riders";
 import { buildLevel, cullFoliage, disposeLevel, instanced, type Level } from "./level";
 import { HARBOUR, LEVELS, missionText, type GuardDef, type LevelDef, type Placed } from "./levels";
 import { exitAt, exitsOf, gateLabel, type ExitDef } from "./worldgraph";
-import { DEFAULT_LANG, type Lang } from "./i18n";
+import { DEFAULT_LANG, t as tr, type Lang } from "./i18n";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { buildHorse, type HorseRig } from "./horse";
 import { buildFern, buildJungleTrees } from "./trees";
@@ -12,7 +12,7 @@ import { loadProp, loadRigs, MODELS_URL, Rig, type Anim, type RigTemplate, type 
 import { World } from "./world";
 import { Crowd, CrowdView, LANE, lanesIn, seeded } from "./folk";
 import { DoorView, HOMES, HOUSE_NAMES, Homes, dayPart, type LiveDoor } from "./homes";
-import { ITEMS, SHOPS, buy, buyPrice, cleanWallet, compass, defaultWallet, eat, lootOf, sell, sellPrice, stash, takeLoot, load, STORE_CAP, type ItemId, type Store, type Wallet } from "./trade";
+import { ITEMS, SHOPS, bagRoom, buy, buyPrice, cleanWallet, compass, defaultWallet, eat, lootOf, sell, sellPrice, stash, takeLoot, load, STORE_CAP, type ItemId, type Store, type Wallet } from "./trade";
 import type { Person } from "./folk";
 import { roads } from "./roads";
 import { PASAR, PASAR_R, pasarPlacements } from "./pasar";
@@ -20,7 +20,7 @@ import { BRIDGE, bridgeHeads, melakaGuards } from "./melaka";
 import { ROUTE, RouteGrid } from "./route";
 import { DAY, REST, Weather, clock, dayFraction, skyAt, wakeFrom, type SkyLook } from "./daycycle";
 import { RainView } from "./rain";
-import { FAUNA, Fauna, FaunaView, KINDS, gajahRig } from "./fauna";
+import { FAUNA, Fauna, FaunaView, KINDS, PREY, gajahRig, type Animal } from "./fauna";
 import {
   BODY,
   bodyReaction,
@@ -92,6 +92,15 @@ const PEPPER_MAX = 5;
  * lights: the point lights kept for them (made once, like the lamps).
  */
 const TORCH = { carry: 2, max: 4, burn: 30, hear: 16, lit: 6, see: 9, lights: { high: 4, low: 2 }, range: 13, glow: 6, night: 0.45, thrown: 4 };
+
+/**
+ * Fishing (G, or T with no one to talk to): with a kail, from the bank, a jetty or a stopped sampan. The float lands
+ * cast metres out; a bite comes after wait..wait+waitRand s and holds for bite s (strike then); big: the chance of
+ * a big fish (more from the sampan); after a miss the next bite is again..again+waitRand s off.
+ */
+const FISH = { cast: [2, 7] as const, wait: 4, waitRand: 10, bite: 1.3, big: 0.2, bigBoat: 0.35, again: 3 };
+/** a hunted animal's body: taken (E) within reach */
+const CARCASS = { reach: 1.8, max: 6 };
 
 /** townsfolk talking within this of the player are overheard (m) */
 const FOLK_HEAR = 7;
@@ -544,6 +553,38 @@ function makeHandBlades() {
   return { group, keris, tombak, parang };
 }
 
+/** a rod, its line and a float, for a line in the water (placed each frame by stepFishing) */
+function makeFishingLine(): THREE.Group {
+  const g = new THREE.Group();
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.018, 1.6, 5), std(0x8a6a32));
+  rod.name = "joran";
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3));
+  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xe8e0d0, transparent: true, opacity: 0.7 }));
+  line.name = "tali";
+  line.frustumCulled = false;
+  const fl = new THREE.Group();
+  fl.name = "pelampung";
+  add(fl, new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), std(0xc0392b)), 0, 0.03);
+  add(fl, new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), std(0xeeeeee)), 0, -0.02);
+  g.add(rod, line, fl);
+  return g;
+}
+
+/** a hunted animal lying on its side */
+function makeCarcass(item: "kancil" | "ayam"): THREE.Group {
+  const g = new THREE.Group();
+  if (item === "kancil") {
+    add(g, shadowMesh(new THREE.SphereGeometry(1, 8, 6).scale(0.14, 0.12, 0.26), std(0x8a5a32)), 0, 0.12);
+    add(g, shadowMesh(new THREE.SphereGeometry(1, 8, 6).scale(0.06, 0.06, 0.09), std(0x7a4a2a)), 0, 0.1, 0.3);
+    for (const z of [-0.15, 0.15]) add(g, shadowMesh(new THREE.CylinderGeometry(0.015, 0.012, 0.26, 4), std(0x5a3a22)), 0.16, 0.08, z).rotation.z = Math.PI / 2;
+  } else {
+    add(g, shadowMesh(new THREE.SphereGeometry(1, 8, 6).scale(0.12, 0.1, 0.16), std(0x9a5a2a)), 0, 0.1);
+    add(g, shadowMesh(new THREE.ConeGeometry(0.03, 0.06, 4), std(0xc0281c)), 0, 0.12, 0.18);
+  }
+  return g;
+}
+
 /** an obor: a bamboo stick, the resin bound at its head, a flame (named "api") that flickers */
 function makeTorch(k: number): THREE.Group {
   const g = new THREE.Group();
@@ -751,6 +792,10 @@ export class Game {
   private burning: { x: number; y: number; z: number; t: number; mesh: THREE.Object3D }[] = [];
   private heldTorch = makeTorch(0.9);
   private torchLights: THREE.PointLight[] = [];
+  /** a line in the water: the float, when the next bite comes (s), and a bite on now (s left to strike) */
+  private fishing: { at: THREE.Vector3; t: number; next: number; bite: number; rig: THREE.Group } | null = null;
+  /** hunted animals lying where they fell, to take */
+  private carcasses: { x: number; y: number; z: number; item: "kancil" | "ayam"; mesh: THREE.Object3D }[] = [];
   /** travel stops reached, and when next to look for new ones */
   private stops: string[] = [];
   private stopT = 0;
@@ -1174,6 +1219,9 @@ void main() {
     this.torches = TORCH.carry;
     for (const b of this.burning) b.mesh.removeFromParent();
     this.burning = [];
+    this.stopFishing();
+    for (const c of this.carcasses) c.mesh.removeFromParent();
+    this.carcasses = [];
     this.fillDarts();
     this.wheel = null;
     this.hp = this.maxHp;
@@ -2029,7 +2077,10 @@ void main() {
     // any other key stands a resting player up (a sleeper sleeps on)
     if (this.rest && !this.rest.sleep && code !== "KeyZ") this.rest = null;
     if (code === "KeyZ") this.tryRest();
-    if (code === "KeyG") this.toggleAutoRide();
+    if (code === "KeyG") {
+      if (this.horse) this.toggleAutoRide();
+      else this.fishKey();
+    }
     if (code === "KeyH") this.callHorse();
     if (code === "KeyB") this.switchWeapon();
     if (code === "KeyE" || code === "Mouse0") this.tryTakedown();
@@ -2125,6 +2176,165 @@ void main() {
     this.toast(hudMsg(n ? "play.toast.torchSeen" : "play.toast.torch"));
   }
 
+  // ---------------------------------------------------------------- hunting
+
+  /** a huntable animal close in front of the player (for a blow) */
+  private preyAhead(reach: number): Animal | null {
+    if (!this.fauna || this.mounted || this.swim) return null;
+    const p = this.p;
+    let best: Animal | null = null;
+    for (const a of this.fauna.animals) {
+      if (!PREY[a.kind] || Math.abs(a.y - p.y) > 1.2) continue;
+      const d = dist2D(a, p);
+      if (d > reach || Math.abs(wrapAngle(yawTo(p, a) - p.yaw)) > 1.1) continue;
+      if (!best || d < dist2D(best, p)) best = a;
+    }
+    return best;
+  }
+  /** the first huntable animal along a throw or a dart (closer than tMax) */
+  private preyOnRay(o: THREE.Vector3, dir: THREE.Vector3, tMax: number): { a: Animal; t: number } | null {
+    if (!this.fauna) return null;
+    let best: { a: Animal; t: number } | null = null;
+    for (const a of this.fauna.animals) {
+      if (!PREY[a.kind]) continue;
+      const c = new THREE.Vector3(a.x, a.y + 0.25, a.z).sub(o);
+      const t = c.dot(dir);
+      if (t < 0 || t > tMax || (best && t > best.t)) continue;
+      if (c.addScaledVector(dir, -t).length() < 0.55) best = { a, t };
+    }
+    return best;
+  }
+  /** a hunted animal falls where it stood, to be taken */
+  private huntKill(a: Animal) {
+    const item = PREY[a.kind];
+    if (!item || !this.fauna?.kill(a)) return;
+    const mesh = makeCarcass(item);
+    mesh.position.set(a.x, a.y, a.z);
+    mesh.rotation.y = a.yaw;
+    this.scene.add(mesh);
+    this.carcasses.push({ x: a.x, y: a.y, z: a.z, item, mesh });
+    if (this.carcasses.length > CARCASS.max) this.carcasses.shift()!.mesh.removeFromParent();
+    this.toast(hudMsg(`play.toast.hunt.${item}`));
+  }
+  private nearCarcass() {
+    const p = this.p;
+    return this.carcasses.find((c) => Math.hypot(c.x - p.x, c.z - p.z) < CARCASS.reach && Math.abs(c.y - p.y) < 1.2) ?? null;
+  }
+  private takeCarcass(c: (typeof this.carcasses)[number]) {
+    if (bagRoom(this.wallet) <= 0) {
+      this.toast(hudMsg("play.toast.bagFull"));
+      return;
+    }
+    this.setW(takeLoot(this.wallet, { pitis: 0, items: [c.item] }));
+    c.mesh.removeFromParent();
+    this.carcasses = this.carcasses.filter((o) => o !== c);
+    this.toast(hudMsg("play.toast.took", { what: tr(this.lang, `item.${c.item}`) }));
+  }
+
+  // ---------------------------------------------------------------- fishing
+
+  /** where a line would land from here: water cast metres ahead (or beside the sampan), or null */
+  private castSpot(): THREE.Vector3 | null {
+    const w = this.world;
+    if (!w || !this.wallet.arms.includes("kail")) return null;
+    const p = this.p;
+    if (this.mounted && !this.boat) return null;
+    if (this.boat ? Math.abs(this.boat.speed) > 0.6 : !p.grounded || this.swim || this.carrying || this.climb || p.moving) return null;
+    if (this.hostileNear(10) || this.chat) return null;
+    const fx = Math.sin(this.camYaw);
+    const fz = Math.cos(this.camYaw);
+    for (let d = FISH.cast[0]; d <= FISH.cast[1]; d += 0.5) {
+      const x = p.x + fx * d;
+      const z = p.z + fz * d;
+      const wl = w.swimmable(x, z) ? w.waterLevel(x, z) : null;
+      if (wl !== null && wl < p.y + 0.5) return new THREE.Vector3(x, wl, z);
+    }
+    return null;
+  }
+  /** G: cast the line; with a line out, strike (on a bite) or reel in */
+  private fishKey() {
+    const f = this.fishing;
+    if (f) {
+      if (f.bite > 0) this.landFish();
+      else {
+        this.toast(hudMsg("play.toast.fish.early"));
+        this.stopFishing();
+      }
+      return;
+    }
+    if (!this.wallet.arms.includes("kail")) {
+      if (this.world && this.nearWaterAhead()) this.toast(hudMsg("play.toast.fish.noKail"));
+      return;
+    }
+    const at = this.castSpot();
+    if (!at) return;
+    const rig = makeFishingLine();
+    this.scene.add(rig);
+    this.p.yaw = this.camYaw;
+    this.fishing = { at, t: 0, next: FISH.wait + Math.random() * FISH.waitRand, bite: 0, rig };
+    this.toast(hudMsg("play.toast.fish.cast"));
+  }
+  private nearWaterAhead() {
+    const w = this.world;
+    if (!w) return false;
+    const p = this.p;
+    for (let d = 2; d <= 6; d += 1) if (w.swimmable(p.x + Math.sin(this.camYaw) * d, p.z + Math.cos(this.camYaw) * d)) return true;
+    return false;
+  }
+  private landFish() {
+    const big = Math.random() < (this.boat ? FISH.bigBoat : FISH.big);
+    const item = big ? "ikan_besar" : "ikan_segar";
+    this.stopFishing();
+    if (bagRoom(this.wallet) <= 0) {
+      this.toast(hudMsg("play.toast.bagFull"));
+      return;
+    }
+    this.setW(takeLoot(this.wallet, { pitis: 0, items: [item] }));
+    this.toast(hudMsg(big ? "play.toast.fish.big" : "play.toast.fish.caught"));
+  }
+  private stopFishing() {
+    this.fishing?.rig.removeFromParent();
+    this.fishing = null;
+  }
+  /** the line out: a bite comes, holds, and gets away; moving, a fight or the sampan going on ends it */
+  private stepFishing(dt: number) {
+    const f = this.fishing;
+    if (!f) return;
+    const p = this.p;
+    const moved = this.boat ? Math.abs(this.boat.speed) > 0.6 : p.moving || !p.grounded || this.swim || this.carrying;
+    if (moved || this.hostileNear(10) || this.mounted !== !!this.boat || dist2D(p, f.at) > FISH.cast[1] + 2) {
+      this.stopFishing();
+      return;
+    }
+    f.t += dt;
+    if (f.bite > 0) {
+      f.bite -= dt;
+      if (f.bite <= 0) {
+        this.toast(hudMsg("play.toast.fish.away"));
+        f.next = f.t + FISH.again + Math.random() * FISH.waitRand;
+      }
+    } else if (f.t >= f.next) {
+      f.bite = FISH.bite;
+      this.toast(hudMsg("play.toast.fish.bite"));
+    }
+    // the float bobs, and dips on a bite; the line runs from the rod's tip to it
+    const fl = f.rig.getObjectByName("pelampung")!;
+    const dip = f.bite > 0 ? -0.08 - 0.05 * Math.sin(f.t * 30) : 0.02 * Math.sin(f.t * 2.2);
+    fl.position.set(f.at.x, f.at.y + dip, f.at.z);
+    const tip = new THREE.Vector3(p.x + Math.sin(p.yaw) * 1.1 - Math.cos(p.yaw) * 0.25, p.y + 2.0, p.z + Math.cos(p.yaw) * 1.1 + Math.sin(p.yaw) * 0.25);
+    const line = f.rig.getObjectByName("tali") as THREE.Line;
+    const pos = line.geometry.getAttribute("position") as THREE.BufferAttribute;
+    pos.setXYZ(0, tip.x, tip.y, tip.z);
+    pos.setXYZ(1, f.at.x, f.at.y + dip + 0.05, f.at.z);
+    pos.needsUpdate = true;
+    line.geometry.computeBoundingSphere();
+    const rod = f.rig.getObjectByName("joran")!;
+    const hand = new THREE.Vector3(p.x - Math.cos(p.yaw) * 0.3 + Math.sin(p.yaw) * 0.3, p.y + 1.05, p.z + Math.sin(p.yaw) * 0.3 + Math.cos(p.yaw) * 0.3);
+    rod.position.copy(hand).lerp(tip, 0.5);
+    rod.lookAt(tip);
+    rod.rotateX(Math.PI / 2);
+  }
+
   /** night on the open map: torches are lit */
   private get torchNight() {
     return !!this.world && (this.skyLook?.dark ?? 0) > TORCH.night;
@@ -2195,6 +2405,12 @@ void main() {
         hitGuard = g;
         tg = t;
       }
+    }
+    const prey = hitGuard ? null : this.preyOnRay(o, dir, tMax);
+    if (prey) {
+      this.knifeFly = { t: 0, from: new THREE.Vector3(this.p.x, this.p.y + 1.5, this.p.z), to: new THREE.Vector3(prey.a.x, prey.a.y + 0.2, prey.a.z) };
+      this.huntKill(prey.a);
+      return;
     }
     const hit = o.clone().addScaledVector(dir, hitGuard ? tg : tMax);
     this.knifeFly = { t: 0, from: new THREE.Vector3(this.p.x, this.p.y + 1.5, this.p.z), to: hit };
@@ -2869,6 +3085,7 @@ void main() {
     this.stepCalled(dt);
     this.stepStops(dt);
     this.stepTorches(dt);
+    this.stepFishing(dt);
     if (this.dest && dist2D(this.p, this.dest) < DEST_ARRIVE) {
       this.setDestination(null);
       this.toast(hudMsg("play.toast.arrived"));
@@ -3510,6 +3727,7 @@ void main() {
     if (!q) {
       const pk = this.packHere();
       if (pk) this.openStore(pk);
+      else this.fishKey();
       return;
     }
     const f = dayFraction(this.dayT);
@@ -4378,6 +4596,19 @@ void main() {
         this.pullRider(rider);
         return;
       }
+      const body = this.nearCarcass();
+      if (body) {
+        this.takeCarcass(body);
+        return;
+      }
+      const prey = this.preyAhead(this.wpn.reach + 0.4);
+      if (prey && !this.swing) {
+        this.p.yaw = yawTo(this.p, prey);
+        this.swing = { t: 0, hit: false, heavy: false };
+        this.stabT = this.wpn.dur;
+        this.playerKick = "stab";
+        return;
+      }
       const b = this.nearBoat();
       const h = b ? null : this.nearHorse();
       if (b) this.board(b);
@@ -4865,6 +5096,10 @@ void main() {
         if (!g || d < dist2D(g, p)) g = o;
       }
       if (g) this.strikeGuard(g, s.heavy);
+      else {
+        const a = this.preyAhead(w.reach);
+        if (a) this.huntKill(a);
+      }
     }
     if (s.t >= (s.heavy ? w.heavyDur : w.dur)) this.swing = null;
   }
@@ -5063,6 +5298,12 @@ void main() {
         tg = t;
       }
     }
+    const prey = hitGuard ? null : this.preyOnRay(o, dir, tMax);
+    if (prey) {
+      this.knifeFly = { t: 0, from: new THREE.Vector3(this.p.x, this.p.y + 1.3, this.p.z), to: new THREE.Vector3(prey.a.x, prey.a.y + 0.2, prey.a.z) };
+      this.huntKill(prey.a);
+      return;
+    }
     const t = hitGuard ? tg : tMax;
     const hit = o.clone().addScaledVector(dir, t);
     const chest = new THREE.Vector3(this.p.x, this.p.y + 1.3, this.p.z);
@@ -5136,6 +5377,8 @@ void main() {
     else if (barredDoor) prompt = hudMsg("play.prompt.barred");
     else if (ownIn) prompt = hudMsg("play.prompt.peti");
     else if (lootIn) prompt = hudMsg("play.prompt.rummage");
+    else if (this.fishing) prompt = hudMsg(this.fishing.bite > 0 ? "play.prompt.fishStrike" : "play.prompt.fishWait");
+    else if (this.nearCarcass()) prompt = hudMsg("play.prompt.takeCarcass", { what: tr(this.lang, `item.${this.nearCarcass()!.item}`) });
     else if (this.nearRider()) prompt = hudMsg("play.prompt.pullRider");
     else if (this.nearBoat()) prompt = hudMsg("play.prompt.board");
     else if (this.nearHorse()) prompt = hudMsg("play.prompt.mount");
@@ -5162,6 +5405,7 @@ void main() {
         if (this.horseSpot()) use.push("dismount");
       } else if (!this.carrying && !this.gateNow) {
         if ((this.nearCharm() && this.charm) || this.nearLoot()) use.push("take");
+        else if (this.nearCarcass()) use.push("take");
         else if (this.nearRider()) use.push("pull");
         else if (this.nearBoat()) use.push("board");
         else if (this.nearHorse()) use.push("mount");
@@ -5176,6 +5420,7 @@ void main() {
       const pk = this.packHere();
       if (pk) use.push(pk);
     }
+    if (this.fishing || this.castSpot()) use.push(this.fishing?.bite ? "strike" : "fish");
     if (onFoot && !foe && this.canCall()) use.push("callHorse");
     const mode: Mode = this.swim ? "swim" : this.boat ? "boat" : this.horse ? "horse" : "foot";
     const guardsNear = this.guards.some((g) => !g.dead && dist2D(g, p) < GUARDS_NEAR);

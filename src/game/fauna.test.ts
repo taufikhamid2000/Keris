@@ -103,3 +103,19 @@ describe("crocodiles and elephants", () => {
     expect(hits).toBe(1);
   });
 });
+
+describe("hunting", () => {
+  it("a hen killed is gone from its herd, and stays gone when the yard is laid out again", () => {
+    const f = new Fauna(world(), seeded(1));
+    f.update(0.1, { x: 0, z: 0 }, false);
+    const herd = f.herds.find((h) => h.kind === "ayam")!;
+    const before = herd.animals.length;
+    expect(f.kill(herd.animals[0])).toBe(true);
+    expect(herd.animals.length).toBe(before - 1);
+    // walk far off and back: the herds are laid out again
+    f.update(0.1, { x: 5000, z: 5000 }, false);
+    f.update(0.1, { x: 0, z: 0 }, false);
+    const again = f.herds.find((h) => h.key === herd.key);
+    expect(again ? again.animals.length : 0).toBe(before - 1);
+  });
+});

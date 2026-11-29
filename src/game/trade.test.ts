@@ -160,3 +160,16 @@ describe("own house and rummaging (homes)", () => {
     expect(m.update(0.1, NIGHT, inside, true, []).shout).not.toBeNull();
   });
 });
+
+describe("the catch and the kill", () => {
+  it("fish and game sell at the stalls that deal in them, and the line is bought once", () => {
+    expect(SHOPS.gerai_ikan.buys).toContain("ikan_besar");
+    expect(SHOPS.kedai_kecil.buys).toContain("kancil");
+    const w = { ...defaultWallet(), pitis: 50, bag: { ikan_besar: 1 } };
+    const r = sell(w, "gerai_ikan", "ikan_besar");
+    expect(r.ok && r.w.pitis).toBe(50 + sellPrice("ikan_besar"));
+    const k = buy(w, "gerai_ikan", "kail");
+    expect(k.ok && k.w.arms).toEqual(["kail"]);
+    expect(k.ok && buy(k.w, "gerai_ikan", "kail").ok).toBe(false);
+  });
+});

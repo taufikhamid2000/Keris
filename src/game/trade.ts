@@ -6,8 +6,8 @@ import { isArm, isWeapon, type ArmId, type WeaponId } from "./weapons";
 // go straight to the tool belt; goods (cloth, porcelain, gold, pepper by the sack) are found in houses and sold to the
 // shops that deal in them. The peti in the player's own rumah keeps whatever is put in it.
 
-export type ItemId = "nasi" | "buah" | "ikan_kering" | "pisau" | "lada" | "kain" | "tembikar" | "emas" | "lada_karung" | "beras" | "sirih" | "rempah" | "tombak" | "parang" | "sumpit" | "damak" | "obor";
-export const ITEM_IDS: readonly ItemId[] = ["nasi", "buah", "ikan_kering", "pisau", "lada", "kain", "tembikar", "emas", "lada_karung", "beras", "sirih", "rempah", "tombak", "parang", "sumpit", "damak", "obor"];
+export type ItemId = "nasi" | "buah" | "ikan_kering" | "pisau" | "lada" | "kain" | "tembikar" | "emas" | "lada_karung" | "beras" | "sirih" | "rempah" | "tombak" | "parang" | "sumpit" | "damak" | "obor" | "kail" | "ikan_segar" | "ikan_besar" | "kancil" | "ayam";
+export const ITEM_IDS: readonly ItemId[] = ["nasi", "buah", "ikan_kering", "pisau", "lada", "kain", "tembikar", "emas", "lada_karung", "beras", "sirih", "rempah", "tombak", "parang", "sumpit", "damak", "obor", "kail", "ikan_segar", "ikan_besar", "kancil", "ayam"];
 
 export interface ItemDef {
   /** what it is for: eaten for health, a tool for the belt, goods to sell, or arms kept for good (weapons.ts) */
@@ -40,20 +40,26 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   sumpit: { kind: "arm", price: 22, arm: "sumpit" },
   damak: { kind: "tool", price: 2, tool: "dart" },
   obor: { kind: "tool", price: 3, tool: "torch" },
+  // fishing and hunting
+  kail: { kind: "arm", price: 6, arm: "kail" },
+  ikan_segar: { kind: "food", price: 4, heal: 1 },
+  ikan_besar: { kind: "goods", price: 14 },
+  kancil: { kind: "goods", price: 12 },
+  ayam: { kind: "food", price: 6, heal: 2 },
 };
 
 /** what each kind of shop sells, and the goods it will buy */
 export const SHOPS: Record<string, { sells: ItemId[]; buys: ItemId[] }> = {
   gerai: { sells: ["buah"], buys: [] },
   // the Pasar's stalls, one trade each (scripts/blender/gerai.py)
-  gerai_ikan: { sells: ["ikan_kering"], buys: [] },
+  gerai_ikan: { sells: ["ikan_kering", "kail"], buys: ["ikan_segar", "ikan_besar"] },
   gerai_beras: { sells: ["beras"], buys: ["beras"] },
   gerai_sirih: { sells: ["sirih"], buys: [] },
   // the forest-goods trader: spice, and the blowpipes and darts of the orang hulu
   gerai_rempah: { sells: ["rempah", "lada", "sumpit", "damak"], buys: ["lada_karung", "rempah"] },
-  kedai_kecil: { sells: ["nasi", "lada", "obor", "parang"], buys: ["lada_karung", "beras", "sirih"] },
+  kedai_kecil: { sells: ["nasi", "lada", "obor", "parang"], buys: ["lada_karung", "beras", "sirih", "ikan_segar", "kancil", "ayam"] },
   kedai_cina: { sells: ["pisau", "tembikar"], buys: ["tembikar", "emas", "rempah"] },
-  kedai_deret: { sells: ["nasi", "kain", "tombak"], buys: ["kain", "lada_karung", "emas", "rempah"] },
+  kedai_deret: { sells: ["nasi", "kain", "tombak"], buys: ["kain", "lada_karung", "emas", "rempah", "ikan_besar", "kancil"] },
 };
 
 /** a shop pays this share of the price for what it buys */

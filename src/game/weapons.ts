@@ -6,8 +6,8 @@
 export type WeaponId = "keris" | "tombak" | "parang";
 export const WEAPON_IDS: readonly WeaponId[] = ["keris", "tombak", "parang"];
 /** what can be owned: the blades, and the sumpit */
-export type ArmId = WeaponId | "sumpit";
-export const ARM_IDS: readonly ArmId[] = ["keris", "tombak", "parang", "sumpit"];
+export type ArmId = WeaponId | "sumpit" | "kail";
+export const ARM_IDS: readonly ArmId[] = ["keris", "tombak", "parang", "sumpit", "kail"];
 
 export interface WeaponDef {
   /** reach of a strike (m), and the half-angle in front it lands in (rad) */

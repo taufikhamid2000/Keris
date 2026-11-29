@@ -118,9 +118,14 @@ const hash = (x: number, z: number, k: number) => {
   return h - Math.floor(h);
 };
 
+/** what can be hunted, and what it gives (trade.ts items) */
+export const PREY: Partial<Record<Kind, "kancil" | "ayam">> = { kancil: "kancil", ayam: "ayam" };
+
 export class Fauna {
   herds: Herd[] = [];
   crocs: Buaya[] = [];
+  /** animals killed, by herd: a herd laid out again is that many fewer */
+  private taken = new Map<number, number>();
   private at: Vec2 | null = null;
   /** seconds before a wild elephant charges again, and before a crocodile can bite again */
   private calm = 0;
@@ -132,6 +137,18 @@ export class Fauna {
 
   get animals(): Animal[] {
     return this.herds.flatMap((h) => h.animals);
+  }
+
+  /** A hunted animal falls: it is gone from its herd, and stays gone. */
+  kill(a: Animal): boolean {
+    for (const h of this.herds) {
+      const i = h.animals.indexOf(a);
+      if (i < 0) continue;
+      h.animals.splice(i, 1);
+      this.taken.set(h.key, (this.taken.get(h.key) ?? 0) + 1);
+      return true;
+    }
+    return false;
   }
 
   /**
@@ -314,7 +331,8 @@ export class Fauna {
           if (this.w.dry(h0.x, h0.z) && (!d.solid || this.w.clear(h0.x, h0.z, d.solid + 1))) home = h0;
         }
         if (!home) continue;
-        const count = d.herd[0] + Math.floor(hash(s.x + 1, s.z, ki) * (d.herd[1] - d.herd[0] + 1));
+        const count = d.herd[0] + Math.floor(hash(s.x + 1, s.z, ki) * (d.herd[1] - d.herd[0] + 1)) - (this.taken.get(key) ?? 0);
+        if (count <= 0) continue;
         const animals: Animal[] = [];
         for (let i = 0; i < count; i++) {
           const ang = this.rand() * Math.PI * 2;

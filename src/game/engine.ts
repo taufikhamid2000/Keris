@@ -3763,7 +3763,7 @@ void main() {
       this.handBoneOf = rig;
       this.handBone = null;
       rig?.object.traverse((o) => {
-        if (!this.handBone && /righthand$/i.test(o.name.replace(/[^a-z]/gi, ""))) this.handBone = o;
+        if (!this.handBone && /(righthand|^handr)$/i.test(o.name.replace(/[^a-z]/gi, ""))) this.handBone = o;
       });
     }
     const at = new THREE.Vector3();

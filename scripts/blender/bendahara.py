@@ -22,6 +22,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kit  # noqa: E402
 import kampung as kp  # noqa: E402  (resets the scene; house parts)
+import perabot  # noqa: E402
 
 M = kit.M
 GOLD = kit.flat("emas", (0.95, 0.66, 0.2), 0.3, **{"Metallic": 1.0})
@@ -108,6 +109,7 @@ def house(c, rnd, lived):
     kp.floor(c, -W / 2, W / 2, y0 - D / 2, y0 + D / 2, F)
     kp.floor(c, -W / 2, W / 2, y0 - D / 2 - SD, y0 - D / 2, FS)
     kp.walls(c, -W / 2, W / 2, y0 - D / 2, y0 + D / 2, F, H, M["plank"], door="S", windows=4)
+    perabot.bilik(c, rnd, -W / 2 + 0.05, W / 2 - 0.05, y0 - D / 2 + 0.05, y0 + D / 2 - 0.05, F, ransacked=not lived, rich=True)
     kp.gable(c, 0, y0, W + 1.8, D / 2, F + H, pitch=46, ov=1.0, mat=SIRAP)
     kit.beam((-W / 2 - 0.9, y0 - D / 2 - 1.0, F + H - 0.05), (W / 2 + 0.9, y0 - D / 2 - 1.0, F + H - 0.05), 0.08, GOLD, c, verts=6, name="papan_cantik")
     # serambi with a turned-baluster railing and its own roof
@@ -135,6 +137,7 @@ def house(c, rnd, lived):
     kp.stilts(c, DX0, DX1, DY0, DY1, F - 0.6)
     kp.floor(c, DX0, DX1, DY0, DY1, F - 0.6)
     kp.walls(c, DX0, DX1, DY0, DY1, F - 0.6, 2.2, M["weathered"], door="N")
+    perabot.dapur(c, rnd, DX0 + 0.05, DX1 - 0.05, DY0 + 0.05, DY1 - 0.05, F - 0.6, ransacked=not lived)
     kp.gable(c, (DX0 + DX1) / 2, (DY0 + DY1) / 2, DX1 - DX0 + 1.0, (DY1 - DY0) / 2, F + 1.6, pitch=38, horns=False)
     kit.box((DX0 - 1.5, 1.6, 0.1), ((1.5 + DX0) / 2, (DY0 + DY1) / 2, F - 0.55), mat=M["floor"], coll=c, name="selang_dapur")
     kp.firewood(c, DX1 + 0.8, DY1 - 1.0, rnd)

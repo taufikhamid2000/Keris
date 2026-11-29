@@ -23,6 +23,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kit  # noqa: E402
 import boats  # noqa: E402  (resets the scene; we borrow the sampan)
+import perabot  # noqa: E402
 
 M = kit.M
 ATAP = kit.fibre("atap_nipah", (0.10, 0.07, 0.035), (0.36, 0.27, 0.14), bump=0.5)
@@ -109,6 +110,7 @@ def rumah_bujang(name, rnd):
     stilts(c, -W / 2, W / 2, -D / 2, D / 2, F)
     floor(c, -W / 2, W / 2, -D / 2, D / 2, F)
     walls(c, -W / 2, W / 2, -D / 2, D / 2, F, H, M["plank"], door="S")
+    perabot.bilik(c, rnd, -W / 2 + 0.05, W / 2 - 0.05, -D / 2 + 0.05, D / 2 - 0.05, F)
     gable(c, 0, 0, W + 1.2, D / 2, F + H, pitch=42)
     kit.box((1.3, 0.8, 0.06), (0, -D / 2 - 0.4, F - 0.05), mat=M["floor"], coll=c, name="lantai_tangga")
     yb = stair(c, 0, -D / 2 - 0.8, F)
@@ -126,6 +128,7 @@ def rumah_serambi(name, rnd):
     floor(c, -W / 2, W / 2, -D / 2, D / 2, F)
     floor(c, -W / 2, W / 2, -D / 2 - SD, -D / 2, FS)
     walls(c, -W / 2, W / 2, -D / 2, D / 2, F, H, M["plank"], door="S", windows=2)
+    perabot.bilik(c, rnd, -W / 2 + 0.05, W / 2 - 0.05, -D / 2 + 0.05, D / 2 - 0.05, F)
     gable(c, 0, 0, W + 1.4, D / 2, F + H, pitch=42)
     # serambi: half-height railing, its own lower roof
     for x in [-W / 2 + i * 1.0 for i in range(9)]:
@@ -148,6 +151,7 @@ def rumah_serambi(name, rnd):
     stilts(c, DX0, DX1, DY0, DY1, F - 0.3)
     floor(c, DX0, DX1, DY0, DY1, F - 0.3)
     walls(c, DX0, DX1, DY0, DY1, F - 0.3, 2.1, M["weathered"], door="N")
+    perabot.dapur(c, rnd, DX0 + 0.05, DX1 - 0.05, DY0 + 0.05, DY1 - 0.05, F - 0.3)
     gable(c, (DX0 + DX1) / 2, (DY0 + DY1) / 2, DX1 - DX0 + 1.0, (DY1 - DY0) / 2, F + 1.8, pitch=38, horns=False)
     firewood(c, DX0 - 1.0, DY1 - 0.5, rnd)
     kit.tempayan(DX1 + 0.6, DY1, 0.0, k=1.2, mat=M["clay"], coll=c)
@@ -160,6 +164,7 @@ def rumah_nelayan(name, rnd):
     stilts(c, -W / 2, W / 2, -D / 2, D / 2, F, r=0.12)
     floor(c, -W / 2, W / 2, -D / 2, D / 2, F)
     walls(c, -W / 2, W / 2, -D / 2, D / 2, F, H, KELARAI, door="S")
+    perabot.bilik(c, rnd, -W / 2 + 0.05, W / 2 - 0.05, -D / 2 + 0.05, D / 2 - 0.05, F)
     gable(c, 0, 0, W + 1.2, D / 2, F + H, pitch=40)
     kit.box((W, 1.4, 0.08), (0, -D / 2 - 0.7, F - 0.05), mat=M["weathered"], coll=c, name="pelantar")
     stilts(c, -W / 2, W / 2, -D / 2 - 1.4, -D / 2 - 1.4, F - 0.05, step=3.0, r=0.08)
@@ -205,6 +210,7 @@ def teratak(name, rnd):
     stilts(c, -W / 2, W / 2, -D / 2, D / 2, F, step=1.8, r=0.08)
     floor(c, -W / 2, W / 2, -D / 2, D / 2, F)
     walls(c, -W / 2, W / 2, -D / 2, D / 2, F, H, KELARAI, door="S", windows=0)
+    perabot.bilik(c, rnd, -W / 2 + 0.05, W / 2 - 0.05, -D / 2 + 0.05, D / 2 - 0.05, F)
     kit.hip(0, 0, W / 2 + 0.6, D / 2 + 0.6, 0.6, 0.05, F + H, F + H + 1.6, mat=M["thatch"], coll=c, name="atap")
     kit.beam((0.0, -D / 2 - 1.0, 0.0), (0.0, -D / 2 - 0.05, F + 0.1), 0.07, BAMBOO, c, verts=6, name="tangga_galah")
     for k in range(3):

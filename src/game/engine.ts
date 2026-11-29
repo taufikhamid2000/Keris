@@ -2299,10 +2299,10 @@ export class Game {
     if (!w.ready) return false;
     const p = this.p;
     const C = this.level.colliders;
-    if (!this.worldAt || Math.hypot(p.x - this.worldAt.x, p.z - this.worldAt.z) > 8 || this.worldAt.v !== w.version) {
+    if (!this.worldAt || Math.hypot(p.x - this.worldAt.x, p.z - this.worldAt.z) > 6 || this.worldAt.v !== w.version) {
       this.worldAt = { x: p.x, z: p.z, v: w.version };
       C.length = 0;
-      w.collidersNear(p.x, p.z, 36, C);
+      w.collidersNear(p.x, p.z, 28, C);
     }
     if (!this.worldPlaced) {
       this.worldPlaced = true;

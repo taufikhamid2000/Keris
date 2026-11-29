@@ -348,6 +348,13 @@ def hills():
 
 
 def environment(cam, target, lens=30, sun_elev=11, sun_rot=-140, sky=0.07, sun=7.0, haze=0.0025, exposure=0.3):
+    # CAM, TARGET (x,y,z) and LENS, EXPOSURE override the script's shot, for a look inside a room
+    if os.environ.get("CAM"):
+        cam = tuple(float(v) for v in os.environ["CAM"].split(","))
+    if os.environ.get("TARGET"):
+        target = tuple(float(v) for v in os.environ["TARGET"].split(","))
+    lens = env("LENS", float(lens))
+    exposure = env("EXPOSURE", float(exposure))
     scene = bpy.context.scene
     world = bpy.data.worlds.new("sky")
     scene.world = world

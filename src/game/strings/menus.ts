@@ -131,8 +131,7 @@ const P: Record<string, [string, string]> = {
 
   // chapters
   "chapters.title": ["Bab", "Chapters"],
-  "start.card.story": ["Cerita", "Story"],
-  "start.card.chapter": ["{done} daripada {total} misi dalam bab ini", "{done} of {total} missions in this chapter"],
+  "start.card.world": ["Jelajah", "Explore"],
   "start.card.kitab": ["{n} daripada {total} tempat", "{n} of {total} places"],
   "start.card.kitabSub": ["Catatan tempat dan sejarah yang ditemui", "Notes on the places and history you have found"],
   "start.card.points": ["{n} mata untuk dipelajari", "{n} points to spend"],

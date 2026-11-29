@@ -6,10 +6,9 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import type { Game, HudState, IntroView, LoseReason, MapState, Phase } from "@/game/engine";
 import { TOOLS, toolName } from "@/game/tools";
 import { isTouchDevice, pickQuality, qualityFromUrl } from "@/game/touch";
-import { LEVELS, initialLevel, levelFromSearch, missionText, type LevelDef } from "@/game/levels";
+import { LEVELS, initialLevel, missionText, type LevelDef } from "@/game/levels";
 import { MELAKA } from "@/game/melaka";
 import { PLACES } from "@/game/kitab";
-import { chapterOf, chapterProgress } from "@/game/chapters";
 import { freePoints } from "@/game/skills";
 import {
   checkpointFor,
@@ -251,9 +250,10 @@ function padConfirm() {
 type MenuView = "main" | "ilmu" | "kitab" | "controls" | "credits";
 
 /**
- * ?menu=classic keeps the old title screen (mission list, Ilmu, Kitab, credits) as it was. Without it the splash leads
- * to the start screen: a short framed list over the live view of Melaka (Teruskan goes into Jelajah Melaka), progress
- * cards on the right; chapters and missions are in Bab there and in the pause list.
+ * ?menu=classic keeps the old title screen and the district missions (Bateri Jambatan and the rest, the chapters,
+ * ?level=) as they were: archived, not deleted. Without it the game is Jelajah Melaka only: the splash, the start
+ * screen (a framed list over the live view of Melaka, Kitab and Ilmu cards), and both Teruskan and Permainan baharu
+ * go into the open map.
  */
 const classicMenu = () => new URLSearchParams(window.location.search).get("menu") === "classic";
 const noSub = () => () => {};
@@ -280,9 +280,8 @@ export default function GameClient() {
   const [view, setView] = useState<MenuView>("main");
   const classic = useSyncExternalStore(noSub, classicMenu, () => false);
   /** the open-world boot has started its first map (?level= or Jelajah Melaka); later splashes always go to Melaka */
-  const booted = useRef(false);
   /** the start screen's panel beside its list, if one is open */
-  const [startPanel, setStartPanel] = useState<"bab" | "credits" | "kitab" | "ilmu" | null>(null);
+  const [startPanel, setStartPanel] = useState<"credits" | "kitab" | "ilmu" | null>(null);
   /** pause menu: open tab, and the map and run numbers read when the game paused */
   const [pauseTab, setPauseTab] = useState(0);
   const [mapState, setMapState] = useState<MapState | null>(null);
@@ -302,7 +301,7 @@ export default function GameClient() {
     let inst: Game | null = null;
     // first load: ?level=<id> or the mission with a saved attempt; a rebuilt engine (quality change) keeps the pick
     const search = window.location.search;
-    const lv = levelRef.current ?? (classicMenu() ? initialLevel(search, resumeMissionId(store.get())) : new URLSearchParams(search).has("level") ? levelFromSearch(search) : MELAKA);
+    const lv = levelRef.current ?? (classicMenu() ? initialLevel(search, resumeMissionId(store.get())) : MELAKA);
     levelRef.current = lv;
     setLevel(lv);
     const missionId = () => (levelRef.current ?? lv).missionId;
@@ -595,17 +594,13 @@ export default function GameClient() {
   );
 
   // Teruskan: into the open map (the first time the ?level= one, if the address names one)
+  // Teruskan and Permainan baharu: the open map, always (the missions are archived behind ?menu=classic)
   const play = () => {
-    const first = !booted.current;
-    booted.current = true;
     setStartPanel(null);
-    begin("start", first && new URLSearchParams(window.location.search).has("level") ? (levelRef.current ?? MELAKA) : MELAKA);
+    begin("start", MELAKA);
   };
-  const storyLevel = LEVELS.find((l) => l.id === storyLevelId(save)) ?? firstLevel;
-  const storyChap = chapterOf(storyLevel.id);
-  const storyProg = storyChap ? chapterProgress(storyChap, save) : null;
   const points = freePoints(save);
-  const togglePanel = (p: "bab" | "credits" | "kitab" | "ilmu") => setStartPanel((cur) => (cur === p ? null : p));
+  const togglePanel = (p: "credits" | "kitab" | "ilmu") => setStartPanel((cur) => (cur === p ? null : p));
 
   const skillTree = (
     <SkillTree save={save} onLearn={learn} onReset={unlearnAll} />
@@ -744,11 +739,8 @@ export default function GameClient() {
             <button className="st-item" onClick={play} disabled={!game} autoFocus>
               {hasProgress(save) ? t("title.continue") : t("title.explore")}
             </button>
-            <button className="st-item" onClick={() => begin("start", firstLevel)} disabled={!game}>
+            <button className="st-item" onClick={play} disabled={!game}>
               {t("title.newGame")}
-            </button>
-            <button className={`st-item${startPanel === "bab" ? " on" : ""}`} onClick={() => togglePanel("bab")}>
-              {t("chapters.title")}
             </button>
             <div className="st-gap" />
             <button className="st-item" onClick={() => setShowSettings(true)}>
@@ -760,7 +752,6 @@ export default function GameClient() {
           </nav>
           {startPanel ? (
             <section className="songket menu-pane st-panel" aria-live="polite">
-              {startPanel === "bab" && bab}
               {startPanel === "credits" && credits}
               {startPanel === "kitab" && (
                 <>
@@ -777,10 +768,10 @@ export default function GameClient() {
             </section>
           ) : (
             <aside className="st-cards">
-              <button className="st-card" onClick={() => togglePanel("bab")}>
-                <span className="kicker">{t("start.card.story")}</span>
-                <b>{missionText(lang, storyLevel, "name") ?? storyLevel.name}</b>
-                {storyProg && <span>{t("start.card.chapter", { done: storyProg.done, total: storyProg.total })}</span>}
+              <button className="st-card" onClick={play} disabled={!game}>
+                <span className="kicker">{t("start.card.world")}</span>
+                <b>{missionText(lang, MELAKA, "name") ?? MELAKA.name}</b>
+                <span>{missionText(lang, MELAKA, "objective") ?? MELAKA.text.objective}</span>
               </button>
               <button className="st-card" onClick={() => togglePanel("kitab")}>
                 <span className="kicker">{t("title.kitab")}</span>
@@ -938,7 +929,7 @@ export default function GameClient() {
           onMainMenu={toTitle}
 
           credits={credits}
-          bab={bab}
+          bab={classic ? bab : undefined}
         />
       )}
 

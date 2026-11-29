@@ -272,6 +272,12 @@ const D: Record<string, readonly [string, string]> = {
     "Malam: di tangan ia menerangi jalan tetapi anda dilihat dari jauh; dilontar, ia menyala 30 s dan pengawal dalam 16 m datang melihat",
     "At night: in hand it lights the way but you are seen from afar; thrown, it burns 30 s and guards within 16 m come to look",
   ],
+  "play.toast.prayer.subuh": ["Beduk dipalu: waktu Subuh", "The beduk sounds: the dawn prayer, Subuh"],
+  "play.toast.prayer.zohor": ["Beduk dipalu: waktu Zohor", "The beduk sounds: the midday prayer, Zohor"],
+  "play.toast.prayer.jumaat": ["Hari Jumaat: orang ramai ke masjid", "Friday: the town goes to the masjid"],
+  "play.toast.prayer.asar": ["Beduk dipalu: waktu Asar", "The beduk sounds: the afternoon prayer, Asar"],
+  "play.toast.prayer.maghrib": ["Beduk dipalu: waktu Maghrib", "The beduk sounds: the sunset prayer, Maghrib"],
+  "play.toast.prayer.isyak": ["Beduk dipalu: waktu Isyak", "The beduk sounds: the night prayer, Isyak"],
   "play.toast.torch": ["Obor menyala di tanah.", "The torch burns on the ground."],
   "play.toast.torchSeen": ["Obor menyala. Pengawal datang melihat.", "The torch burns. Guards come to look."],
   "play.tool.sumpit.desc": [

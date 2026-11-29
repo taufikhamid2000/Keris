@@ -11,7 +11,8 @@ import { buildFern, buildJungleTrees } from "./trees";
 import { loadProp, loadRigs, MODELS_URL, Rig, type Anim, type RigTemplate, type Role } from "./models";
 import { World } from "./world";
 import { Crowd, CrowdView, LANE, lanesIn, seeded } from "./folk";
-import { DoorView, HOMES, HOUSE_NAMES, Homes, dayPart, type LiveDoor } from "./homes";
+import { DoorView, HOMES, HOUSE_NAMES, Homes, dayPart, toWorld, type LiveDoor } from "./homes";
+import { HALLS, HALL_NAMES, PRAYER, SILAT, dayNumber, isFriday, prayerAt, prayerPose, rows, share, silatOn, silatPose } from "./prayer";
 import { ITEMS, SHOPS, bagRoom, buy, buyPrice, cleanWallet, compass, defaultWallet, eat, lootOf, sell, sellPrice, stash, takeLoot, load, STORE_CAP, type ItemId, type Store, type Wallet } from "./trade";
 import type { Person } from "./folk";
 import { roads } from "./roads";
@@ -716,6 +717,21 @@ export class Game {
   /** the families in the kampung houses round the player and their doors (homes.ts) */
   private homes: Homes | null = null;
   private homeView: CrowdView | null = null;
+  /** at prayer in the halls round the player (prayer.ts): the people, which of them lead, and which halls they fill */
+  private jemaah: Person[] = [];
+  private imams = new Set<Person>();
+  private jemaahView: CrowdView | null = null;
+  private prayerKey = "";
+  private prayerHalls = "";
+  private prayerT = 0;
+  /** the streets go quiet while the folk are at prayer */
+  private praying = false;
+  /** the gelanggang by the balairung, the pesilat and their guru, and the guru's next call */
+  private silatAt: { x: number; z: number; yaw: number } | null = null;
+  private silat: Person[] = [];
+  private silatView: CrowdView | null = null;
+  private silatT = 0;
+  private guruT = 0;
   private doorView: DoorView | null = null;
   private homesAt: { x: number; z: number; v: number } | null = null;
   /** breaking a palang with the keris (held E) */
@@ -2335,6 +2351,117 @@ void main() {
     rod.rotateX(Math.PI / 2);
   }
 
+  // ---------------------------------------------------------------- the prayers and the gelanggang (prayer.ts)
+
+  /** a still figure: someone at prayer or at silat */
+  private figure(x: number, y: number, z: number, yaw: number): Person {
+    return { road: 0, s: 0, dir: 1, side: 0, speed: 0, x, y, z, yaw, idle: 0, fear: 0, from: null, cower: false, pace: 0, pose: "idle" };
+  }
+
+  /**
+   * The prayer hours: the beduk and the azan as one begins (within earshot of a hall), the halls round the player
+   * filled in rows behind the imam, standing and sitting through the rakaat together, and the streets thinned.
+   */
+  private stepPrayer(dt: number) {
+    const w = this.world;
+    if (!w || this.def.world !== "melaka") return;
+    const p = this.p;
+    const f = dayFraction(this.dayT);
+    const day = dayNumber(this.dayT, DAY.length, DAY.start);
+    const pr = prayerAt(f, isFriday(day));
+    this.praying = !!pr;
+    if (!pr) {
+      if (this.jemaah.length) this.jemaah = [];
+      this.prayerKey = this.prayerHalls = "";
+      return;
+    }
+    const key = `${day}:${pr.id}`;
+    if (key !== this.prayerKey) {
+      this.prayerKey = key;
+      this.prayerT = pr.k * PRAYER.last * DAY.length;
+      if (pr.k < 0.1 && w.housesNear(p.x, p.z, PRAYER.hear, HALL_NAMES).length) {
+        this.toast(hudMsg(`play.toast.prayer.${pr.id}`));
+        if (this.talk.t <= 0) this.talk = { text: tr(this.lang, "prayer.azan"), t: 5, pri: 1 };
+      }
+    }
+    this.prayerT += dt;
+    const halls = w.housesNear(p.x, p.z, PRAYER.near, HALL_NAMES).filter((h) => share(h.asset, pr.id) > 0).slice(0, PRAYER.halls);
+    const hk = halls.map((h) => h.i).join(",");
+    if (hk !== this.prayerHalls) {
+      this.prayerHalls = hk;
+      this.jemaah = [];
+      this.imams.clear();
+      for (const h of halls) {
+        const hall = HALLS[h.asset];
+        const n = Math.min(PRAYER.most - this.jemaah.length, Math.round(hall.max * share(h.asset, pr.id)));
+        const a = toWorld(h, 0, 0, 0);
+        const b = toWorld(h, 0, 1, 0);
+        const yaw = Math.atan2(b.x - a.x, b.z - a.z);
+        for (const at of rows(h.asset, n)) {
+          const q = toWorld(h, at.bx, at.by, hall.floor);
+          const one = this.figure(q.x, q.y, q.z, yaw);
+          if (at.imam) this.imams.add(one);
+          this.jemaah.push(one);
+        }
+      }
+    }
+    for (const q of this.jemaah) q.pose = prayerPose(this.prayerT, this.imams.has(q));
+  }
+
+  /**
+   * Silat in the gelanggang by the balairung, mornings and after Asar: three pairs going through the moves in turn,
+   * the guru before them calling them. Only drawn when the player is near enough to see.
+   */
+  private stepSilat(dt: number) {
+    const w = this.world;
+    if (!w || this.def.world !== "melaka" || !w.loaded) return;
+    const p = this.p;
+    if (!silatOn(dayFraction(this.dayT)) || this.praying) {
+      if (this.silat.length) this.silat = [];
+      return;
+    }
+    if (!this.silatAt) {
+      const b = w.placesNear(-406.7, -366.7, 700, new Set(["balairung"]))[0];
+      if (!b) return;
+      const spot = this.clearSpot(w, { x: b.x + 18, z: b.z + 12 }, 36, 6, 3);
+      if (!spot) return;
+      this.silatAt = { ...spot, yaw: Math.atan2(b.x - spot.x, b.z - spot.z) };
+    }
+    const at = this.silatAt;
+    if (dist2D(p, at) > SILAT.see) {
+      if (this.silat.length) this.silat = [];
+      return;
+    }
+    const fx = Math.sin(at.yaw);
+    const fz = Math.cos(at.yaw);
+    if (!this.silat.length) {
+      // the guru at the head, facing the pairs; each pair faces across the gelanggang
+      this.silat.push(this.figure(at.x + fx * 3, terrainAt(at.x + fx * 3, at.z + fz * 3), at.z + fz * 3, at.yaw + Math.PI));
+      for (let i = 0; i < SILAT.pairs; i++) {
+        const cx = at.x - fx * i * SILAT.gap;
+        const cz = at.z - fz * i * SILAT.gap;
+        for (const sd of [-1, 1]) {
+          const x = cx + fz * sd * (SILAT.apart / 2);
+          const z = cz - fx * sd * (SILAT.apart / 2);
+          this.silat.push(this.figure(x, terrainAt(x, z), z, Math.atan2(cx - x, cz - z)));
+        }
+      }
+    }
+    this.silatT += dt;
+    const beat = Math.floor(this.silatT / SILAT.beat);
+    for (let i = 0; i < SILAT.pairs; i++) {
+      const [a, b] = silatPose(beat, i);
+      this.silat[1 + i * 2].pose = a;
+      this.silat[2 + i * 2].pose = b;
+    }
+    this.guruT -= dt;
+    if (this.guruT <= 0 && this.talk.t <= 0 && dist2D(p, at) < SILAT.hear) {
+      this.guruT = 6 + Math.random() * 4;
+      const lines = variants(this.lang, "silat.guru");
+      if (lines.length) this.talk = { text: lines[Math.floor(Math.random() * lines.length)], t: 3, pri: 0 };
+    }
+  }
+
   /** night on the open map: torches are lit */
   private get torchNight() {
     return !!this.world && (this.skyLook?.dark ?? 0) > TORCH.night;
@@ -2711,6 +2838,8 @@ void main() {
     for (const g of this.guards) this.attachGuardRig(g);
     this.crowdView?.setTemplate(this.rigs.pendekar ?? null);
     this.homeView?.setTemplate(this.rigs.pendekar ?? null);
+    this.jemaahView?.setTemplate(this.rigs.pendekar ?? null);
+    this.silatView?.setTemplate(this.rigs.pendekar ?? null);
   }
   private attachGuardRig(g: Guard) {
     const t = g.isTarget ? this.rigs.target : this.rigs.guard;
@@ -3068,6 +3197,8 @@ void main() {
     this.stepCalled(dt);
     this.stepStops(dt);
     this.stepTorches(dt);
+    this.stepPrayer(dt);
+    this.stepSilat(dt);
     this.stepFishing(dt);
     if (this.dest && dist2D(this.p, this.dest) < DEST_ARRIVE) {
       this.setDestination(null);
@@ -3263,6 +3394,15 @@ void main() {
     this.crowdView = null;
     this.homeView?.dispose();
     this.homeView = null;
+    this.jemaahView?.dispose();
+    this.jemaahView = null;
+    this.silatView?.dispose();
+    this.silatView = null;
+    this.jemaah = [];
+    this.silat = [];
+    this.silatAt = null;
+    this.prayerKey = this.prayerHalls = "";
+    this.praying = false;
     this.doorView?.dispose();
     this.doorView = null;
     this.homes = null;
@@ -3422,6 +3562,10 @@ void main() {
     this.homes = new Homes();
     this.homeView = new CrowdView(this.rigs.pendekar ?? null, 11);
     this.scene.add(this.homeView.root);
+    this.jemaahView = new CrowdView(this.rigs.pendekar ?? null, 23);
+    this.scene.add(this.jemaahView.root);
+    this.silatView = new CrowdView(this.rigs.pendekar ?? null, 31);
+    this.scene.add(this.silatView.root);
     this.doorView = new DoorView();
     this.scene.add(this.doorView.root);
   }
@@ -3458,7 +3602,8 @@ void main() {
     const town = Math.round(FOLK_MANY + (FOLK_FEW - FOLK_MANY) * k);
     // the Pasar by day: a market crowd
     const market = this.def.world === "melaka" && dayPart(dayFraction(this.dayT)) === "day" && Math.hypot(p.x - PASAR.x, p.z - PASAR.z) < PASAR_R ? FOLK_MARKET : 0;
-    c.update(dt, p, Math.max(town, market, Math.min(FOLK_VILLAGE, FOLK_FEW + Math.round(this.village.n * 0.8))), terrainAt);
+    const want = Math.max(town, market, Math.min(FOLK_VILLAGE, FOLK_FEW + Math.round(this.village.n * 0.8)));
+    c.update(dt, p, this.praying ? Math.round(want * 0.35) : want, terrainAt);
     this.scareT -= dt;
     if (this.scareT <= 0) {
       this.scareT = 0.5;
@@ -5646,6 +5791,8 @@ void main() {
     this.animateRigs(dt);
     if (this.crowd && this.crowdView) this.crowdView.sync(this.crowd.people, dt, p);
     if (this.homes && this.homeView) this.homeView.sync(this.homes.people, dt, p);
+    this.jemaahView?.sync(this.jemaah, dt, p);
+    this.silatView?.sync(this.silat, dt, p);
     if (this.homes && this.doorView) this.doorView.sync(this.homes.doors);
     const w = this.world;
     if (w && this.fauna && this.faunaView) {

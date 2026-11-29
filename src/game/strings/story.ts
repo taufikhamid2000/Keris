@@ -26,6 +26,13 @@ many(
   ["Ali! Di sana!", "Alarme! Penceroboh!", "Itu dia! Tangkap dia!", "Angkat senjata! Angkat senjata!", "Orang Melayu bersenjata! Ke sini!"],
   ["Ali! There!", "Alarme! Intruder!", "There he is! Take him!", "To arms! To arms!", "A Malay with a blade! Here!"],
 );
+D["prayer.azan"] = ["Allahu akbar, Allahu akbar...", "Allahu akbar, Allahu akbar..."];
+// the silat guru calling the pairs (prayer.ts)
+many(
+  "silat.guru",
+  ["Buka langkah!", "Elak ke kiri, jangan berundur!", "Kuncian, jangan dilepas!", "Mata pada bahu lawan, bukan pada tangannya.", "Sekali lagi. Perlahan dahulu.", "Kuda-kuda rendah!", "Bagus. Tukar."],
+  ["Open the stance!", "Step left, don't give ground!", "The lock, don't let go!", "Eyes on his shoulder, not his hand.", "Again. Slowly first.", "Lower the stance!", "Good. Change over."],
+);
 // townsfolk talking together (engine.ts overhears a pair): the lines of one talk, joined by " | ", spoken in turn
 many(
   "folk.talk",

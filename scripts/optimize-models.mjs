@@ -30,6 +30,8 @@ const KEEP = {
 // simplify: mild decimation (props only, never characters). maxTex: texture size cap.
 const JOBS = [
   { in: "shared/animations.glb", out: "shared/animations.glb", dropMeshes: true },
+  // our own held poses (scripts/blender/poses.py): prayer, and sitting cross-legged
+  { in: "shared/poses.glb", out: "shared/poses.glb", dropMeshes: true },
   { in: "props/rock_a.glb", out: "props/rock_a.glb", maxTex: 1024 },
   { in: "props/rock_b.glb", out: "props/rock_b.glb", maxTex: 1024 },
   { in: "props/sampan.glb", out: "props/sampan.glb", maxTex: 1024 },

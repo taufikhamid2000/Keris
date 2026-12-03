@@ -1,0 +1,233 @@
+# Our own held poses on the cast's skeleton (docs/CAST.md): the postures of prayer and sitting cross-legged, which the
+# shared library has no clips for.
+#
+#   blender -b -P scripts/blender/poses.py
+#
+# Writes assets-src/models/shared/poses.glb: the armature with one looping clip per pose, no mesh. Each pose is set by
+# where the joints go (metres, Blender Z up; the figure faces -Y, its left is +X, standing on the origin), the limbs
+# solved from the hips and shoulders to the ankles and wrists. A slow breath keeps them alive.
+import math
+import os
+
+import bpy
+from mathutils import Matrix, Vector
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+LIB = os.path.join(REPO, "assets-src", "models", "shared", "animations.glb")
+DEST = os.path.join(REPO, "assets-src", "models", "shared", "poses.glb")
+FPS, FRAMES = 24, 96
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=LIB)
+ARM = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+for o in list(bpy.data.objects):
+    if o != ARM and o != ARM.parent:
+        bpy.data.objects.remove(o)
+SC = bpy.context.scene
+SC.render.fps = FPS
+
+
+def use(act):
+    ARM.animation_data_create()
+    ARM.animation_data.action = act
+    if act and act.slots:
+        ARM.animation_data.action_slot = act.slots[0]
+
+
+# the idle's first frame, for the loose fingers
+use(next(a for a in bpy.data.actions if a.name.startswith("Idle_Loop")))
+SC.frame_set(1)
+bpy.context.view_layer.update()
+LOOSE = {p.name: p.matrix_basis.copy() for p in ARM.pose.bones if any(k in p.name for k in ("index_", "middle_", "ring_", "pinky_", "thumb_"))}
+ARM.animation_data_clear()
+for a in list(bpy.data.actions):
+    bpy.data.actions.remove(a)
+
+
+def update():
+    bpy.context.view_layer.update()
+
+
+def reset(curl=0.3):
+    for p in ARM.pose.bones:
+        p.rotation_mode = "QUATERNION"
+        p.matrix_basis = Matrix().to_quaternion().slerp(LOOSE[p.name].to_quaternion(), curl).to_matrix().to_4x4() if p.name in LOOSE else Matrix()
+    update()
+
+
+def at(name):
+    return ARM.matrix_world @ ARM.pose.bones[name].head
+
+
+def turn(name, rot):
+    """turn a bone (and all it carries) about its own head by a rotation given in the world"""
+    pb = ARM.pose.bones[name]
+    mw = ARM.matrix_world
+    w = mw @ pb.matrix
+    h = w.translation.copy()
+    pb.matrix = mw.inverted() @ (Matrix.Translation(h) @ rot.to_matrix().to_4x4() @ Matrix.Translation(-h) @ w)
+    update()
+
+
+def aim(name, child, way):
+    turn(name, (at(child) - at(name)).rotation_difference(Vector(way)))
+
+
+def pitch(name, angle):
+    """lean forward (toward -Y) by angle"""
+    turn(name, Matrix.Rotation(angle, 4, "X").to_quaternion())
+
+
+def pelvis_to(p):
+    pb = ARM.pose.bones["pelvis"]
+    mw = ARM.matrix_world
+    w = mw @ pb.matrix
+    w.translation = Vector(p)
+    pb.matrix = mw.inverted() @ w
+    update()
+
+
+def limb(upper, lower, end, target, pole):
+    """two bones from the upper's head to the target, the middle joint bent toward pole"""
+    root = at(upper)
+    a = (at(lower) - root).length
+    b = (at(end) - at(lower)).length
+    to = Vector(target) - root
+    d = max(abs(a - b) + 1e-4, min(a + b - 1e-4, to.length))
+    u = to.normalized()
+    side = Vector(pole) - u * Vector(pole).dot(u)
+    side.normalize()
+    along = (a * a - b * b + d * d) / (2 * d)
+    mid = root + u * along + side * math.sqrt(max(0.0, a * a - along * along))
+    aim(upper, lower, mid - root)
+    aim(lower, end, root + u * d - at(lower))
+
+
+# a hand's palm faces down in the rest pose: its normal in the bone's own frame
+reset()
+PALM = {s: (ARM.matrix_world @ ARM.data.bones["hand" + s].matrix_local).to_3x3().inverted() @ Vector((0, 0, -1)) for s in ("_l", "_r")}
+
+
+def hand(s, fingers, palm):
+    """point the hand's fingers one way and turn its palm toward another"""
+    name = "hand" + s
+    aim(name, "middle_01" + s, fingers)
+    axis = (at("middle_01" + s) - at(name)).normalized()
+    now = (ARM.matrix_world @ ARM.pose.bones[name].matrix).to_3x3() @ PALM[s]
+    now = now - axis * now.dot(axis)
+    want = Vector(palm) - axis * Vector(palm).dot(axis)
+    q = now.rotation_difference(want)
+    # half the roll in the forearm, so the wrist doesn't wring
+    turn("lowerarm" + s, Matrix.Rotation(now.angle(want) * 0.5 * (1 if now.cross(want).dot(axis) > 0 else -1), 4, axis).to_quaternion())
+    aim(name, "middle_01" + s, fingers)
+    now = (ARM.matrix_world @ ARM.pose.bones[name].matrix).to_3x3() @ PALM[s]
+    now = now - axis * now.dot(axis)
+    turn(name, Matrix.Rotation(now.angle(want) * (1 if now.cross(want).dot(axis) > 0 else -1), 4, axis).to_quaternion())
+
+
+def both(fn):
+    for s, g in (("_l", 1.0), ("_r", -1.0)):
+        fn(s, g)
+
+
+def leg(s, ankle, knee_to, toes):
+    limb("thigh" + s, "calf" + s, "foot" + s, ankle, knee_to)
+    aim("foot" + s, "ball" + s, toes)
+
+
+def arm(s, wrist, elbow_to, fingers, palm):
+    limb("upperarm" + s, "lowerarm" + s, "hand" + s, wrist, elbow_to)
+    hand(s, fingers, palm)
+
+
+def back(lean, breath):
+    """the spine leaning forward from upright, a little more in each joint"""
+    for n, k in (("spine_01", 0.5), ("spine_02", 0.3), ("spine_03", 0.2)):
+        pitch(n, lean * k)
+    pitch("spine_02", -breath * 0.016)
+
+
+def head(angle):
+    pitch("neck_01", angle * 0.45)
+    pitch("Head", angle * 0.55)
+
+
+def qiyam(b):
+    """standing, the right hand over the left below the breast, eyes down"""
+    pelvis_to((0, 0.012, REST_Z - 0.012))
+    both(lambda s, g: leg(s, (g * 0.105, 0.02, ANKLE), (g * 0.06, -1, 0), (g * 0.12, -1, -0.55)))
+    back(0.03, b)
+    head(0.3)
+    arm("_l", (0.035, -0.17, 1.15), (1, 0.35, -0.5), (-1, -0.18, 0.1), (0, 1, 0))
+    arm("_r", (-0.05, -0.205, 1.165), (-1, 0.35, -0.5), (1, -0.1, -0.08), (0, 1, 0))
+
+
+def rukuk(b):
+    """bowed from the hips, the back level, the hands on the knees"""
+    pelvis_to((0, 0.17, REST_Z - 0.055))
+    pitch("pelvis", 0.85)
+    both(lambda s, g: leg(s, (g * 0.12, 0.05, ANKLE), (0, -1, 0), (g * 0.12, -1, -0.55)))
+    back(0.68, b)
+    head(-0.35)
+    both(lambda s, g: arm(s, (g * 0.165, -0.125, 0.6), (g * 1, 0.5, 0), (-g * 0.12, -0.25, -1), (-g * 0.2, 1, 0)))
+
+
+def sujud(b):
+    """prostrate: knees, toes, palms and forehead on the floor"""
+    pelvis_to((0, 0.04, 0.47 + b * 0.004))
+    pitch("pelvis", 1.55)
+    both(lambda s, g: leg(s, (g * 0.1, 0.24, 0.15), (g * 0.08, -1, -0.8), (0, -0.35, -1)))
+    back(0.55, b)
+    head(-0.35)
+    both(lambda s, g: arm(s, (g * 0.2, -0.6, 0.055), (g * 1, 0.1, 0.75), (-g * 0.08, -1, -0.03), (0, 0, -1)))
+
+
+def tahiyat(b):
+    """kneeling back on the heels, the hands on the thighs by the knees"""
+    pelvis_to((0, 0.1, 0.27))
+    both(lambda s, g: leg(s, (g * 0.085, 0.12, 0.085), (g * 0.1, -1, -0.5), (-g * 0.1, 1, -0.2)))
+    back(0.06, b)
+    head(0.28)
+    both(lambda s, g: arm(s, (g * 0.135, -0.17, 0.27), (g * 0.8, 0.6, -0.2), (-g * 0.1, -1, -0.3), (0, 0, -1)))
+
+
+def bersila(b):
+    """sitting cross-legged on the floor, the wrists resting on the knees"""
+    pelvis_to((0, 0.06, 0.15))
+    pitch("pelvis", -0.12)
+    leg("_l", (-0.12, -0.22, 0.075), (1, -0.35, -0.12), (-1, -0.1, -0.15))
+    leg("_r", (0.12, -0.31, 0.065), (-1, -0.35, -0.12), (1, -0.1, -0.15))
+    back(0.2, b)
+    head(0.02)
+    both(lambda s, g: arm(s, (g * 0.27, -0.2, 0.27), (g * 1, 0.5, -0.1), (g * 0.05, -1, -0.45), (-g * 0.25, 0, -1)))
+
+
+reset()
+REST_Z = at("pelvis").z
+ANKLE = at("foot_l").z
+
+POSES = {"Pray_Qiyam": qiyam, "Pray_Rukuk": rukuk, "Pray_Sujud": sujud, "Pray_Tahiyat": tahiyat, "Bersila": bersila}
+for name, pose in POSES.items():
+    keys = []
+    for frame, breath in ((1, 0.0), (FRAMES // 2, 1.0)):
+        reset(0.8 if name == "Bersila" else 0.25)
+        pose(breath)
+        keys.append((frame, {p.name: (p.location.copy(), p.rotation_quaternion.copy()) for p in ARM.pose.bones}))
+    keys.append((FRAMES, keys[0][1]))
+    act = bpy.data.actions.new(name)
+    act.use_fake_user = True
+    ARM.animation_data_create()
+    ARM.animation_data.action = act
+    for frame, bones in keys:
+        for p in ARM.pose.bones:
+            p.location, p.rotation_quaternion = bones[p.name]
+            p.keyframe_insert("rotation_quaternion", frame=frame)
+            if p.name in ("root", "pelvis"):
+                p.keyframe_insert("location", frame=frame)
+    ARM.animation_data.action = None
+    print("[poses]", name)
+
+for o in bpy.context.view_layer.objects:
+    o.select_set(True)
+bpy.ops.export_scene.gltf(filepath=DEST, export_format="GLB", use_selection=True, export_animations=True, export_animation_mode="ACTIONS", export_skins=True, export_morph=False)
+print("[poses] wrote", DEST, os.path.getsize(DEST))

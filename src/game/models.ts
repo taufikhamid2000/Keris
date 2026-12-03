@@ -5,8 +5,8 @@ import * as THREE from "three";
 
 export type Role = "pendekar" | "perempuan" | "cina" | "gujerat" | "ulama" | "penghulu" | "guard" | "target";
 /** Animation slots the engine asks for. Missing ones fall back (see FALLBACK). */
-export type Anim = "idle" | "walk" | "run" | "crouchIdle" | "crouchWalk" | "stab" | "death" | "jump" | "carry" | "roll" | "hit" | "block" | "heavy" | "sit" | "swim" | "swimIdle";
-export const ANIMS: Anim[] = ["idle", "walk", "run", "crouchIdle", "crouchWalk", "stab", "death", "jump", "carry", "roll", "hit", "block", "heavy", "sit", "swim", "swimIdle"];
+export type Anim = "idle" | "walk" | "run" | "crouchIdle" | "crouchWalk" | "stab" | "death" | "jump" | "carry" | "roll" | "hit" | "block" | "heavy" | "sit" | "swim" | "swimIdle" | "qiyam" | "rukuk" | "sujud" | "tahiyat" | "bersila";
+export const ANIMS: Anim[] = ["idle", "walk", "run", "crouchIdle", "crouchWalk", "stab", "death", "jump", "carry", "roll", "hit", "block", "heavy", "sit", "swim", "swimIdle", "qiyam", "rukuk", "sujud", "tahiyat", "bersila"];
 
 /** one file per slot (any model extension), which wins over a clip picked from an animation library */
 export const ANIM_FILES: Record<Anim, string> = {
@@ -26,11 +26,16 @@ export const ANIM_FILES: Record<Anim, string> = {
   sit: "sit",
   swim: "swim",
   swimIdle: "swim-idle",
+  qiyam: "qiyam",
+  rukuk: "rukuk",
+  sujud: "sujud",
+  tahiyat: "tahiyat",
+  bersila: "bersila",
 };
 const MODEL_EXT = /\.(glb|gltf|fbx)$/i;
 /** played once and held on the last frame, instead of looping */
 const ONE_SHOT: Anim[] = ["stab", "death", "jump", "roll", "hit", "heavy"];
-const FALLBACK: Partial<Record<Anim, Anim>> = { run: "walk", crouchIdle: "idle", crouchWalk: "walk", carry: "walk", roll: "jump", block: "idle", heavy: "stab", sit: "crouchIdle", swim: "walk", swimIdle: "idle" };
+const FALLBACK: Partial<Record<Anim, Anim>> = { run: "walk", crouchIdle: "idle", crouchWalk: "walk", carry: "walk", roll: "jump", block: "idle", heavy: "stab", sit: "crouchIdle", swim: "walk", swimIdle: "idle", qiyam: "idle", rukuk: "idle", sujud: "sit", tahiyat: "sit", bersila: "sit" };
 /** the target uses the guard files when it has none of its own */
 const ROLE_FALLBACK: Partial<Record<Role, Role>> = { target: "guard" };
 /** characters are scaled to this height (metres), whatever size the file was exported at */
@@ -82,6 +87,12 @@ const RULES: Record<Anim, ((n: string) => boolean)[]> = {
   sit: [(n) => /^sit(ting)?_idle/.test(n), (n) => /sit/.test(n) && /idle|loop/.test(n) && !/talk|enter|exit/.test(n)],
   swim: [(n) => /swim/.test(n) && /fwd|forward/.test(n), (n) => /swim/.test(n) && !/idle/.test(n)],
   swimIdle: [(n) => /swim/.test(n) && /idle|tread/.test(n)],
+  // our own held poses (shared/poses.glb, scripts/blender/poses.py)
+  qiyam: [(n) => /^pray_qiyam/.test(n)],
+  rukuk: [(n) => /^pray_rukuk/.test(n)],
+  sujud: [(n) => /^pray_sujud/.test(n)],
+  tahiyat: [(n) => /^pray_tahiyat/.test(n)],
+  bersila: [(n) => /^bersila/.test(n)],
   heavy: [(n) => /heavy|power|slam|smash/.test(n) && /attack|strike|swing|slash/.test(n), (n) => /punch_cross|cross/.test(n), (n) => /heavy|power|slam/.test(n)],
 };
 export function matchClips(names: string[], overrides: Partial<Record<Anim, string>> = {}): Partial<Record<Anim, string>> {
@@ -225,6 +236,15 @@ async function loadRole(role: Role, m: Manifest): Promise<RigTemplate | null> {
       lib.push(...(await loadFile(libUrl)).animations);
     } catch (e) {
       console.warn(`[models] could not load ${libUrl}`, e);
+    }
+  }
+  // our own poses, beside whichever library there is
+  const poses = shared.find((f) => /^poses./i.test(f) && MODEL_EXT.test(f));
+  if (poses) {
+    try {
+      lib.push(...(await loadFile(`${MODELS_URL}/shared/${poses}`)).animations);
+    } catch (e) {
+      console.warn("[models] could not load the poses", e);
     }
   }
   if (lib.length) {

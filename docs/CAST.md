@@ -92,6 +92,9 @@ These replace the stand-and-sit stand-ins now used at prayer and silat.
 8. **The penghulu** (done): a long coat open over his baju and songket samping, a waist band with a gold pending, a
    keris, a tall tanjak, a moustache. He heads one verandah house in eight (`isHeadman` in `src/game/homes.ts`) and is
    every rider on the roads, sat astride by `src/game/riding.ts`. Build with `FIGURE=penghulu`.
-9. **Next:** the prayer, silat and talking poses.
+9. **Prayer and sitting poses** (done): qiyam, rukuk, sujud and duduk tahiyat for the rows at prayer
+   (`prayerPose`), and bersila for people sitting at home. Keyed by joint positions in `scripts/blender/poses.py`, which
+   writes `shared/poses.glb`.
+10. **Next:** the silat poses, then the talking gestures.
 
 The budget, order and "female base" download in the sections above are the earlier plan; this section replaces them.

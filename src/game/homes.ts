@@ -489,7 +489,8 @@ export class Homes {
         const sp = spots[used++ % spots.length];
         const at = toWorld(h, sp[0], sp[1], sp[2]);
         const lie = sp[3] === "lie" && !s.shouted;
-        const pose: Anim = s.shouted ? "crouchIdle" : sp[3] === "lie" ? "idle" : sp[3];
+        // (sitting at home is cross-legged on the floor)
+        const pose: Anim = s.shouted ? "crouchIdle" : sp[3] === "lie" ? "idle" : sp[3] === "sit" ? "bersila" : sp[3];
         out.push({
           road: -1,
           s: 0,

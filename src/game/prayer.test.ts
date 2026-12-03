@@ -36,9 +36,13 @@ describe("the prayers", () => {
     expect(rows("surau_kecil", 50).length).toBeLessThan(50);
   });
 
-  it("stand and sit together through the rakaat", () => {
-    expect(prayerPose(1, false)).toBe("idle");
-    expect(prayerPose(10, false)).toBe("sit");
+  it("go through each rakaat together, the imam a beat ahead, and sit after the second", () => {
+    const seen: string[] = [];
+    for (let t = 0; t < 41; t += 0.1) if (seen[seen.length - 1] !== prayerPose(t, false)) seen.push(prayerPose(t, false));
+    const rakaat = ["qiyam", "rukuk", "idle", "sujud", "tahiyat", "sujud"];
+    expect(seen).toEqual([...rakaat, ...rakaat, "tahiyat"]);
+    expect(prayerPose(5.5, false)).toBe("qiyam");
+    expect(prayerPose(5.5, true)).toBe("rukuk");
   });
 });
 

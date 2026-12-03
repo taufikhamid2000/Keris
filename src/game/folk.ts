@@ -380,6 +380,8 @@ export function kindOf(i: number, asset: string | undefined, has: Others, ulama?
   return has.woman && isWoman(i) ? "woman" : "man";
 }
 
+const PRAYING: ReadonlySet<Anim | null> = new Set<Anim>(["qiyam", "rukuk", "sujud", "tahiyat"]);
+
 /** The meshes for a crowd: one figure per person slot, the shared model when it has loaded, else a plain one. */
 export class CrowdView {
   readonly root = new THREE.Group();
@@ -427,10 +429,13 @@ export class CrowdView {
       }
       f.group.position.set(q.x, q.y, q.z);
       f.group.rotation.set(q.lie ? -Math.PI / 2 : 0, q.yaw + (q.speaking ? Math.sin(this.tick * 0.09 + i) * 0.12 : 0), q.speaking ? Math.sin(this.tick * 0.13 + i) * 0.03 : 0);
+      // a sun hat or a bundle stays at standing height: off for anyone holding a pose
+      if (f.hat) f.hat.visible = !q.pose || q.pose === "idle";
       if (!f.rig) return;
       const v = dt > 0 ? q.pace / dt : 0;
       const a: Anim = q.pose ?? (q.cower ? "crouchIdle" : v > 2.5 ? "run" : v > 0.2 ? "walk" : "idle");
-      f.rig.play(a, 0.25);
+      // from one posture of prayer to the next takes its time
+      f.rig.play(a, PRAYING.has(a) || PRAYING.has(f.rig.playing) ? 0.8 : 0.25);
       // the near ones every frame, the rest every third (with three frames' time)
       const near = Math.hypot(q.x - eye.x, q.z - eye.z) < 45;
       if (near || (this.tick + i) % 3 === 0) f.rig.update(near ? dt : dt * 3);

@@ -127,7 +127,7 @@ describe("Homes", () => {
     expect(night.length).toBe(household(h));
     expect(night.every((q) => q!.lie && roomAt(h, q!.x, q!.y, q!.z) === 0)).toBe(true);
     m.update(0.1, DUSK, far, false, []);
-    expect(m.people.filter((q) => q).every((q) => q!.pose === "sit" && !q!.lie)).toBe(true);
+    expect(m.people.filter((q) => q).every((q) => q!.pose === "bersila" && !q!.lie)).toBe(true);
   });
   it("the serambi house has its kitchen door too", () => {
     const m = new Homes();

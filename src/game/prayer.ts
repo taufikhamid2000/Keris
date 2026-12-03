@@ -72,10 +72,29 @@ export function rows(asset: string, n: number): { bx: number; by: number; imam: 
   return out;
 }
 
-/** a rakaat's turn of postures, by seconds into the prayer: standing, then seated; the imam leads by a beat */
+/** a rakaat's postures and the seconds each is held: standing, bowing, upright again, the two prostrations and the sitting between */
+export const RAKAAT: [Anim, number][] = [
+  ["qiyam", 6],
+  ["rukuk", 2.8],
+  ["idle", 1.8],
+  ["sujud", 2.8],
+  ["tahiyat", 1.8],
+  ["sujud", 2.8],
+];
+/** the longer sitting that follows every second rakaat */
+export const SITTING = 5;
+
+/** the posture by seconds into the prayer, two rakaat and a sitting over and over; the imam leads by a beat */
 export function prayerPose(t: number, imam: boolean): Anim {
-  const c = (t + (imam ? 0.6 : 0)) % 14;
-  return c < 8.5 ? "idle" : "sit";
+  const one = RAKAAT.reduce((s, [, d]) => s + d, 0);
+  let c = (t + (imam ? 0.6 : 0)) % (one * 2 + SITTING);
+  if (c >= one * 2) return "tahiyat";
+  c %= one;
+  for (const [a, d] of RAKAAT) {
+    if (c < d) return a;
+    c -= d;
+  }
+  return "qiyam";
 }
 
 // ---------------------------------------------------------------- silat

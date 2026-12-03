@@ -86,6 +86,9 @@ These replace the stand-and-sit stand-ins now used at prayer and silat.
    `FIGURE=cina`.
 6. **The Gujarati merchant** (done): a white jama over a dhoti, wound turban, sash and shoulder shawl, pointed shoes,
    full beard. The people of the kedai deret (cloth) and the spice stalls are him. Build with `FIGURE=gujerat`.
-7. **Next:** the ulama and headman, and the prayer, silat and talking poses.
+7. **The ulama** (done): a long white jubah, a serban with its tail, a shoulder cloth, prayer beads, a grey beard,
+   barefoot. He is the teacher at a rumah ulama (the first of the household) and the imam at prayer. Build with
+   `FIGURE=ulama`.
+8. **Next:** the headman, and the prayer, silat and talking poses.
 
 The budget, order and "female base" download in the sections above are the earlier plan; this section replaces them.

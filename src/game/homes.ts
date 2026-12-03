@@ -506,6 +506,8 @@ export class Homes {
           lie,
           house: h.i,
           asset: h.asset,
+          // the first of the scholar's household is the ulama himself, the rest his family and students
+          ulama: h.asset === "rumah_ulama" && j === 0,
         });
       }
     }

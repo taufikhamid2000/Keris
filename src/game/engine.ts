@@ -2400,7 +2400,10 @@ void main() {
         for (const at of rows(h.asset, n)) {
           const q = toWorld(h, at.bx, at.by, hall.floor);
           const one = this.figure(q.x, q.y, q.z, yaw);
-          if (at.imam) this.imams.add(one);
+          if (at.imam) {
+            this.imams.add(one);
+            one.ulama = true;
+          }
           this.jemaah.push(one);
         }
       }
@@ -2837,8 +2840,8 @@ void main() {
     }
     for (const g of this.guards) this.attachGuardRig(g);
     this.crowdView?.setTemplate(this.rigs.pendekar ?? null, { woman: this.rigs.perempuan });
-    this.homeView?.setTemplate(this.rigs.pendekar ?? null, { woman: this.rigs.perempuan, cina: this.rigs.cina, gujerat: this.rigs.gujerat });
-    this.jemaahView?.setTemplate(this.rigs.pendekar ?? null);
+    this.homeView?.setTemplate(this.rigs.pendekar ?? null, { woman: this.rigs.perempuan, cina: this.rigs.cina, gujerat: this.rigs.gujerat, ulama: this.rigs.ulama });
+    this.jemaahView?.setTemplate(this.rigs.pendekar ?? null, { ulama: this.rigs.ulama });
     this.silatView?.setTemplate(this.rigs.pendekar ?? null);
   }
   private attachGuardRig(g: Guard) {
@@ -3560,9 +3563,9 @@ void main() {
     this.crowdView = new CrowdView(this.rigs.pendekar ?? null, 0, { woman: this.rigs.perempuan });
     this.scene.add(this.crowdView.root);
     this.homes = new Homes();
-    this.homeView = new CrowdView(this.rigs.pendekar ?? null, 11, { woman: this.rigs.perempuan, cina: this.rigs.cina, gujerat: this.rigs.gujerat });
+    this.homeView = new CrowdView(this.rigs.pendekar ?? null, 11, { woman: this.rigs.perempuan, cina: this.rigs.cina, gujerat: this.rigs.gujerat, ulama: this.rigs.ulama });
     this.scene.add(this.homeView.root);
-    this.jemaahView = new CrowdView(this.rigs.pendekar ?? null, 23);
+    this.jemaahView = new CrowdView(this.rigs.pendekar ?? null, 23, { ulama: this.rigs.ulama });
     this.scene.add(this.jemaahView.root);
     this.silatView = new CrowdView(this.rigs.pendekar ?? null, 31);
     this.scene.add(this.silatView.root);

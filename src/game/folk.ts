@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { Vec2 } from "./logic";
-import { dressFor, dressGujarati, dressMerchant, dressed, isCast } from "./cloth";
+import { dressFor, dressGujarati, dressMerchant, dressUlama, dressed, isCast } from "./cloth";
 import { Rig, type Anim, type RigTemplate } from "./models";
 import { along, road, type Road } from "./roads";
 
@@ -94,6 +94,8 @@ export interface Person {
   /** people at home: the house they belong to (its placement index) and what kind of house it is */
   house?: number;
   asset?: string;
+  /** the religious teacher: at his balai (homes.ts) or leading a prayer (the engine) */
+  ulama?: boolean;
   /** stopped to talk with this one (both point at each other), and seconds before stopping to talk again */
   with?: Person | null;
   chatCd?: number;
@@ -356,7 +358,7 @@ interface Figure {
   kind: Kind;
 }
 
-export type Kind = "man" | "woman" | "cina" | "gujerat";
+export type Kind = "man" | "woman" | "cina" | "gujerat" | "ulama";
 
 /** the figures a crowd has besides the townsman, as their models load */
 export type Others = Partial<Record<Exclude<Kind, "man">, RigTemplate | null>>;
@@ -367,8 +369,9 @@ const KEEPERS: Record<string, "cina" | "gujerat"> = { kedai_cina: "cina", kedai_
 /** which figures of a crowd are women: two in five */
 export const isWoman = (i: number) => i % 5 === 1 || i % 5 === 3;
 
-/** who a slot's person is: a merchant's shop has his people; else a townsman or townswoman by the slot */
-export function kindOf(i: number, asset: string | undefined, has: Others): Kind {
+/** who a slot's person is: the ulama himself; a merchant's shop has his people; else a townsman or townswoman */
+export function kindOf(i: number, asset: string | undefined, has: Others, ulama?: boolean): Kind {
+  if (ulama && has.ulama) return "ulama";
   const keeper = asset ? KEEPERS[asset] : undefined;
   if (keeper && has[keeper]) return keeper;
   return has.woman && isWoman(i) ? "woman" : "man";
@@ -393,7 +396,7 @@ export class CrowdView {
 
   /** The model arrived after the crowd was built: rebuild the figures with it. */
   setTemplate(t: RigTemplate | null, others: Others = this.others) {
-    const same = (["woman", "cina", "gujerat"] as const).every((k) => (others[k] ?? null) === (this.others[k] ?? null));
+    const same = (["woman", "cina", "gujerat", "ulama"] as const).every((k) => (others[k] ?? null) === (this.others[k] ?? null));
     if (t === this.template && same) return;
     this.template = t;
     this.others = others;
@@ -441,7 +444,7 @@ export class CrowdView {
   }
 
   private kind(i: number, q: Person | null | undefined): Kind {
-    return kindOf(i + this.salt, q?.asset, this.others);
+    return kindOf(i + this.salt, q?.asset, this.others, q?.ulama);
   }
 
   private make(i: number, kind: Kind): Figure {
@@ -465,7 +468,7 @@ export class CrowdView {
     if (t) {
       rig = new Rig(t, cloneSkinned);
       const tint = new THREE.Color(TINTS[i % TINTS.length]);
-      const dress = kind === "cina" ? dressMerchant(i) : kind === "gujerat" ? dressGujarati(i) : dressFor(i);
+      const dress = kind === "cina" ? dressMerchant(i) : kind === "gujerat" ? dressGujarati(i) : kind === "ulama" ? dressUlama(i) : dressFor(i);
       rig.object.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;

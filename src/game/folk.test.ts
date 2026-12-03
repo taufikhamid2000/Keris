@@ -180,3 +180,14 @@ describe("kindOf", () => {
     expect(kindOf(0, undefined, all)).toBe("man");
   });
 });
+
+describe("the ulama", () => {
+  const t = { role: "pendekar", object: new Object3D(), clips: {} } as const;
+  it("is the teacher himself, not the rest of his house", () => {
+    expect(kindOf(0, "rumah_ulama", { ulama: t }, true)).toBe("ulama");
+    expect(kindOf(0, "rumah_ulama", { ulama: t })).toBe("man");
+  });
+  it("is a townsman until his figure is there", () => {
+    expect(kindOf(0, "rumah_ulama", {}, true)).toBe("man");
+  });
+});

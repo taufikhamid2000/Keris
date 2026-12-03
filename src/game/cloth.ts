@@ -45,6 +45,13 @@ export function dressGujarati(i: number): Dress {
   return { skin: 0xffffff, baju: pick(JAMA, i, 3), samping: pick(SHAWL, i, 3), kepala: pick(TURBAN, i, 2) };
 }
 
+/** the ulama: a white jubah and serban; only the shoulder cloth's dye differs (never royal yellow) */
+const RIDA = [0x2c4a34, 0x4a3a2a, 0x2a3252, 0x4a2a24];
+
+export function dressUlama(i: number): Dress {
+  return { skin: 0xffffff, baju: 0xd6d2c8, samping: pick(RIDA, i, 1), kepala: 0xdedad0 };
+}
+
 /** the quarters' plain colours Blender measured, or null for a material that isn't a cast figure's */
 function averages(m: THREE.Material): Record<string, number[]> | null {
   const avg = (m.userData as { avg?: Record<string, number[]> }).avg;

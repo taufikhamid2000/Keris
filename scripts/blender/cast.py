@@ -89,8 +89,22 @@ FIGURES = {
         "sash": (0.14, 0.014, 0.014),
         "cap": (0.17, 0.018, 0.012),
     },
+    # an ulama: a long white jubah, a serban wound over his head with its tail down his back, a shoulder cloth, prayer
+    # beads in his right hand; an old man with a grey beard, barefoot
+    "ulama": {
+        "ulama": True,
+        "skin": (0.78, 0.63, 0.52),
+        "brow": (0.16, 0.15, 0.14),
+        "beard": (0.30, 0.29, 0.27),
+        "baju": (0.52, 0.50, 0.45),  # the jubah: white cotton
+        "trim": (0.30, 0.27, 0.20),
+        "sash": (0.045, 0.085, 0.055),  # the shoulder cloth
+        "cap": (0.62, 0.60, 0.55),
+        "beads": (0.030, 0.012, 0.006),
+    },
 }
 F = FIGURES[FIGURE]
+ULAMA = F.get("ulama", False)
 GUJARATI = F.get("gujarati", False)
 MERCHANT = F.get("merchant", False)
 SOLDIER = F.get("soldier", False)
@@ -421,6 +435,23 @@ BODY_DOM = dominant(BODY)
 BODY_CO = [v.co.copy() for v in BODY.data.vertices]
 
 
+def elder_face():
+    """an old man's face: hollowed cheeks, bags under the eyes, a heavier brow"""
+    for v in BODY.data.vertices:
+        p = v.co
+        if p.y > -0.03 or p.z < 1.55 or p.z > 1.76:
+            continue
+        ax = abs(p.x)
+        v.co.x *= 1 - 0.075 * math.exp(-((p.z - 1.628) / 0.022) ** 2) * smoothstep(0.02, 0.045, ax)
+        v.co.y += 0.0035 * math.exp(-(((ax - 0.043) / 0.016) ** 2) - ((p.z - 1.638) / 0.018) ** 2)
+        v.co.y -= 0.0018 * math.exp(-(((ax - 0.033) / 0.018) ** 2) - ((p.z - 1.681) / 0.0045) ** 2)
+        v.co.y -= 0.0016 * math.exp(-((p.x / 0.055) ** 2) - ((p.z - 1.722) / 0.008) ** 2)
+
+
+if ULAMA:
+    HEM = 0.98
+    elder_face()
+
 def in_baju(i):
     d, p = BODY_DOM[i], BODY_CO[i]
     if d in TORSO:
@@ -688,6 +719,55 @@ def finish_skirt(name, rings, lo, hi, extra):
     hem_in(ob, 0.012, lambda e: all(v.co.z < lo + 0.005 for v in e.verts))
     fix_normals_out(ob)
     weigh_skirt(ob)
+    return ob
+
+
+def jubah_skirt(top):
+    """the jubah's lower part, rising over the bodice to lie close on it, so the robe reads as one piece"""
+    lo, hi, rows = 0.12, 1.2, 44
+    rings = []
+    for i in range(rows + 1):
+        z = lo + (hi - lo) * i / rows
+        on = smoothstep(0.96, 1.12, z)  # 1: lying on the bodice
+        r = ring_radii([BODY], z, NS, CY, slab=0.035, pick=lambda p: abs(p.x) < 0.27)
+        b = ring_radii([top], z, NS, CY, slab=0.035, pick=lambda p: abs(p.x) < 0.25)
+        for _ in range(5):
+            r = [max(r[k], (r[k - 1] + r[(k + 1) % NS]) / 2) for k in range(NS)]
+        for _ in range(3):
+            b = [max(b[k], (b[k - 1] + b[(k + 1) % NS]) / 2) for k in range(NS)]
+        down = max(0.0, min(1.0, (1.0 - z) / 0.85))
+        row = []
+        for k in range(NS):
+            a = 2 * math.pi * k / NS
+            loose = max(r[k], 0.115 + 0.05 * down) + 0.032 + 0.012 * down
+            loose *= 1 + 0.035 * down * math.sin(a * 9 + 0.4) + 0.015 * down * math.sin(a * 15)
+            close = (b[k] if b[k] > 0.05 else loose) + 0.007 * (1 - smoothstep(1.13, 1.2, z)) + 0.001
+            row.append(max(loose, close) * (1 - on) + close * on)
+        rings.append((z, row))
+    ob = lathe_mesh("jubah", rings, [i / rows for i in range(rows + 1)], CY)
+    hem_in(ob, 0.012, lambda e: all(v.co.z < lo + 0.005 for v in e.verts))
+    fix_normals_out(ob)
+    weigh_skirt(ob)
+    upper = [v.index for v in ob.data.vertices if v.co.z > 1.0]
+    for g in ob.vertex_groups:
+        g.remove(upper)
+    from mathutils.kdtree import KDTree
+    kd = KDTree(len(top.data.vertices))
+    for v in top.data.vertices:
+        kd.insert(v.co, v.index)
+    kd.balance()
+    for i in upper:
+        u = top.data.vertices[kd.find(ob.data.vertices[i].co)[1]]
+        for g in u.groups:
+            n = top.vertex_groups[g.group].name
+            (ob.vertex_groups.get(n) or ob.vertex_groups.new(name=n)).add([i], g.weight, "REPLACE")
+    # the bodice under it goes
+    bm = bmesh.new()
+    bm.from_mesh(top.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(v.co.z < 1.14 and abs(v.co.x) < 0.25 for v in f.verts)], context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(top.data)
+    bm.free()
     return ob
 
 
@@ -1224,6 +1304,30 @@ def take_weights(ob, froms):
             groups[n].add([v.index], g.weight, "REPLACE")
 
 
+def clear_of(rows, on, gap):
+    """push the points of a strip out of the cloth under it: each at least gap off the nearest of its faces"""
+    from mathutils.bvhtree import BVHTree
+    trees = []
+    for o in on:
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        trees.append(BVHTree.FromBMesh(bm))
+        bm.free()
+    for _ in range(2):
+        for r in rows:
+            for p in r:
+                for t in trees:
+                    at, n, _, d = t.find_nearest(p, 0.08)
+                    if at is None:
+                        continue
+                    if n.dot(Vector((at.x, at.y - CY, max(0.0, at.z - 1.4) * 2))) < 0:
+                        n = -n  # outward, from the body's axis
+                    h = (p - at).dot(n)
+                    if h < gap:
+                        p += n * (gap - h)
+
+
 def shawl(on):
     """a long shawl over the left shoulder, hanging before and behind"""
     pts = [o.matrix_world @ v.co for o in on for v in o.data.vertices]
@@ -1255,6 +1359,8 @@ def shawl(on):
             rows.append([Vector((x + (0.006 * math.sin(z * 23) if k in (0, 6) else 0), y + (0.008 if k % 2 else -0.002) * (1 if back else -1), z)) for k, (x, y) in enumerate(zip(xs, ys))])
     for _ in range(3):  # no sharp corner over the shoulder
         rows = [rows[0]] + [[(rows[i - 1][k] + rows[i][k] * 2 + rows[i + 1][k]) / 4 for k in range(len(xs))] for i in range(1, len(rows) - 1)] + [rows[-1]]
+    rows = [r for i in range(len(rows) - 1) for r in (rows[i], [(a + b) / 2 for a, b in zip(rows[i], rows[i + 1])])] + [rows[-1]]
+    clear_of(rows, on, 0.017)
     verts = [p for r in rows for p in r]
     w = len(xs)
     faces = [(i * w + k, i * w + k + 1, (i + 1) * w + k + 1, (i + 1) * w + k) for i in range(len(rows) - 1) for k in range(w - 1)]
@@ -1283,7 +1389,125 @@ def shawl(on):
     return ob
 
 
-def turban():
+def serban_tail(hcy, back_z):
+    """the end of the serban left hanging between the shoulders"""
+    pts = [o.matrix_world @ v.co for o in (BODY, baju) for v in o.data.vertices]
+    rows, w = [], 5
+    zs = [back_z, 1.66, 1.615, 1.57, 1.535, 1.50, 1.46, 1.42, 1.38, 1.34, 1.30]
+    y = 0.0
+    for i, z in enumerate(zs):
+        half = 0.034 + 0.016 * i / (len(zs) - 1)
+        near = [p.y for p in pts if abs(p.z - z) < 0.025 and abs(p.x) < half + 0.01]
+        want = (max(near) if near else y) + 0.017
+        y = want if i == 0 else max(want, y - 0.012)  # it hangs clear of the nape
+        rows.append([Vector((half * (k / (w - 1) * 2 - 1) - 0.012 * i / len(zs), y + (0.006 if k % 2 else 0.0), z)) for k in range(w)])
+    ob = ribbon("tail", rows)
+    groups = {n: ob.vertex_groups.new(name=n) for n in ("Head", "neck_01", "spine_03")}
+    for v in ob.data.vertices:
+        h = smoothstep(1.56, 1.66, v.co.z)
+        c = smoothstep(1.56, 1.46, v.co.z)
+        for n, wt in (("Head", h), ("spine_03", c), ("neck_01", max(0.0, 1 - h - c))):
+            if wt > 1e-4:
+                groups[n].add([v.index], wt, "REPLACE")
+    return ob
+
+
+def ribbon(name, rows):
+    """a strip of cloth through rows of points, seen from both sides"""
+    w = len(rows[0])
+    verts = [p for r in rows for p in r]
+    faces = [(i * w + k, i * w + k + 1, (i + 1) * w + k + 1, (i + 1) * w + k) for i in range(len(rows) - 1) for k in range(w - 1)]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    uv = me.uv_layers.new(name="UVMap")
+    for p in me.polygons:
+        for li in p.loop_indices:
+            i = me.loops[li].vertex_index
+            uv.data[li].uv = ((i % w) / (w - 1), 0.05 + 0.7 * (i // w) / (len(rows) - 1))
+        p.use_smooth = True
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    ret = bmesh.ops.duplicate(bm, geom=bm.faces[:])
+    inner = [g for g in ret["geom"] if isinstance(g, bmesh.types.BMFace)]
+    bmesh.ops.reverse_faces(bm, faces=inner)
+    bm.normal_update()
+    for v in {v for f in inner for v in f.verts}:
+        v.co += v.normal * 0.002
+    bm.to_mesh(me)
+    bm.free()
+    return ob
+
+
+def beard_tuft():
+    """a grey beard standing off the chin and falling to the top of the breast"""
+    chin = min((p for p, d in zip(BODY_CO, BODY_DOM) if d == "Head" and abs(p.x) < 0.012 and 1.588 < p.z < 1.605), key=lambda p: p.y)
+    n, rows = 24, 10
+    verts, faces = [], []
+    for i in range(rows + 1):
+        t = i / rows
+        z = 1.605 - 0.098 * t
+        y = chin.y + 0.024 - 0.012 * math.sin(t * math.pi * 0.8)
+        rx = 0.040 * math.sin(math.pi * (0.28 + 0.7 * t)) ** 0.9 + 0.002
+        ry = 0.003 + 0.022 * math.sin(math.pi * (0.1 + 0.86 * t)) ** 0.8
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            ragged = 1 + (0.09 * math.sin(a * 11) + 0.07 * math.sin(a * 7 + i * 1.7)) * (0.4 + t)
+            lift = 0.024 * abs(math.sin(a)) ** 1.5 * (1 - t) ** 3  # rising along the jaw
+            hang = 0.014 * math.sin(a * 6 + 1.0) * t ** 4  # an uneven end
+            verts.append((rx * math.sin(a) * ragged, y - ry * math.cos(a) * ragged, z + lift + hang))
+    for i in range(rows):
+        for k in range(n):
+            faces.append((i * n + k, i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n, (i + 1) * n + k))
+    faces.append(tuple(rows * n + k for k in range(n)))
+    me = bpy.data.meshes.new("tuft")
+    me.from_pydata(verts, [], faces)
+    uv = me.uv_layers.new(name="UVMap")
+    for p in me.polygons:
+        for li in p.loop_indices:
+            v = me.loops[li].vertex_index
+            uv.data[li].uv = ((v % n) / n, 0.82 + 0.15 * (v // n) / rows)
+        p.use_smooth = True
+    ob = bpy.data.objects.new("tuft", me)
+    bpy.context.scene.collection.objects.link(ob)
+    fix_normals_out(ob)
+    ob.vertex_groups.new(name="Head").add(list(range(len(me.vertices))), 1.0, "REPLACE")
+    return ob
+
+
+def tasbih():
+    """prayer beads looped over the right hand"""
+    wrist = BONES["hand_r"][0]
+    knuckle = BONES["middle_01_r"][0]
+    along = (knuckle - wrist).normalized()
+    side = Vector((0.0, 1.0, 0.0))
+    up = along.cross(side).normalized()
+    if up.z < 0:
+        up.negate()
+    mid = knuckle + along * 0.045 - up * 0.012
+    me = bpy.data.meshes.new("beads")
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new("UVMap")
+    n = 33
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        p = mid + along * (0.075 * math.cos(a)) + side * (0.034 * math.sin(a)) - up * (0.018 * max(0.0, math.cos(a)))
+        ball = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.0065 if i else 0.01)
+        bmesh.ops.translate(bm, verts=ball["verts"], vec=p)
+        for v in ball["verts"]:
+            for loop in v.link_loops:
+                loop[uv].uv = (0.9 + (v.co.x - p.x) * 3, 0.9 + (v.co.z - p.z) * 3)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("beads", me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.vertex_groups.new(name="hand_r").add(list(range(len(me.vertices))), 1.0, "REPLACE")
+    return ob
+
+
+def turban(over=0.078, fat=1.0):
     """a wound turban: full above the ears, its folds crossing round it"""
     head = [BODY_CO[i] for i, d in enumerate(BODY_DOM) if d == "Head"]
     top = max(p.z for p in head)
@@ -1301,11 +1525,11 @@ def turban():
     rings = []
     for i in range(rows + 1):
         t = i / rows
-        zs = [base[k] + (top + 0.078 - base[k]) * math.sin(t * math.pi / 2) ** 1.1 for k in range(n)]
+        zs = [base[k] + (top + over - base[k]) * math.sin(t * math.pi / 2) ** 1.1 for k in range(n)]
         r = []
         for k in range(n):
             a = 2 * math.pi * k / n
-            bulge = 0.014 + 0.026 * math.sin(math.pi * min(1.0, t * 1.15)) ** 0.8
+            bulge = 0.014 + fat * 0.026 * math.sin(math.pi * min(1.0, t * 1.15)) ** 0.8
             fold = 0.012 * abs(math.sin(a * 1.0 + t * 12)) ** 0.5 + 0.007 * abs(math.sin(-a * 1.0 + t * 9 + 1.2)) ** 0.5
             r.append((ref[k] + bulge + fold * (1 - t * 0.6)) * math.cos(t * math.pi / 2 * 0.95) ** 0.42)
         rings.append((zs, r))
@@ -1323,10 +1547,21 @@ def turban():
     bm.to_mesh(ob.data)
     bm.free()
     ob.vertex_groups.new(name="Head").add(list(range(len(ob.data.vertices))), 1.0, "REPLACE")
-    return ob, top + 0.08
+    return ob, top + over + 0.002
 
 
-if GUJARATI:
+if ULAMA:
+    say("dressing the ulama")
+    wide_sleeves(baju)
+    seluar = jubah_skirt(baju)
+    samping = shawl([baju, seluar])
+    tengkolok, FIG_TOP = turban(over=0.062, fat=0.8)
+    hcy = sum(p.y for p, d in zip(BODY_CO, BODY_DOM) if d == "Head") / BODY_DOM.count("Head")
+    tail = serban_tail(hcy + 0.095, 1.72)
+    tuft = beard_tuft()
+    beads = tasbih()
+    TOP = max(BODY_CO[i].z for i, d in enumerate(BODY_DOM) if d == "Head")
+elif GUJARATI:
     say("dressing the Gujarati")
     seluar = finish_skirt("jama", long_skirt("jama", 0.55, 1.03, 0.046, 26), 0.55, 1.03, 0.046)
     dhoti = garment("dhoti", lambda i: BODY_DOM[i] in LEGS and 0.095 <= BODY_CO[i].z < 0.62)
@@ -1593,6 +1828,8 @@ if WOMAN:  # the long baju and sarung cover everything from the waist to the ank
     cover = [c or (BODY_DOM[i] in LEGS or BODY_DOM[i] == "pelvis") and BODY_CO[i].z > 0.16 for i, c in enumerate(cover)]
 if SOLDIER:  # breeches, hose and boots cover everything from the waist down
     cover = [(in_baju(i) and BODY_DOM[i] != "neck_01" and abs(BODY_CO[i].x) < WRIST - 0.05 and not (BODY_CO[i].z > 1.44 and abs(BODY_CO[i].x) < 0.115)) or in_slops(i) or in_hose(i) or in_boot(i) or (BODY_DOM[i] or "").split("_")[0] in ("foot", "ball", "calf", "thigh", "pelvis") for i in range(len(BODY_CO))]
+if ULAMA:  # the jubah covers everything from the throat to the ankles; his feet are bare
+    cover = [(in_baju(i) and BODY_DOM[i] != "neck_01" and abs(BODY_CO[i].x) < WRIST - 0.05 and not (BODY_CO[i].z > 1.44 and abs(BODY_CO[i].x) < 0.115)) or (BODY_DOM[i] or "").split("_")[0] in ("calf", "thigh", "pelvis") and BODY_CO[i].z > 0.17 for i in range(len(BODY_CO))]
 if MERCHANT or GUJARATI:  # the robe and shoes cover everything below the throat
     cover = [(in_baju(i) and BODY_DOM[i] != "neck_01" and abs(BODY_CO[i].x) < WRIST - 0.05 and not (BODY_CO[i].z > 1.44 and abs(BODY_CO[i].x) < 0.115)) or (BODY_DOM[i] or "").split("_")[0] in ("foot", "ball", "calf", "thigh", "pelvis") for i in range(len(BODY_CO))]
 bm = bmesh.new()
@@ -1775,6 +2012,13 @@ def plain_cloth(name, color, trim):
         cuffs = mth("GREATER_THAN", ax, WRIST - 0.045)
         collar = mth("MAXIMUM", mth("MAXIMUM", lap, under), mth("MAXIMUM", side, cuffs))
         marks = ((collar, trim),)
+    if name == "jubah":
+        front = mth("LESS_THAN", sep.outputs[1], 0.0)
+        Z = sep.outputs[2]
+        open_ = mth("MULTIPLY", mth("MULTIPLY", front, mth("GREATER_THAN", Z, 1.24)), mth("LESS_THAN", ax, 0.0045))
+        neck = mth("MULTIPLY", mth("GREATER_THAN", Z, 1.515), mth("LESS_THAN", ax, 0.075))
+        cuffs = mth("GREATER_THAN", ax, WRIST - 0.016)
+        marks = ((mth("MAXIMUM", mth("MAXIMUM", open_, neck), cuffs), trim),)
     if name == "jama":
         X, Z = sep.outputs[0], sep.outputs[2]
         at = mth("DIVIDE", mth("SUBTRACT", Z, 1.525), 1.27 - 1.525)
@@ -1819,6 +2063,33 @@ def plain_cloth(name, color, trim):
     bp.inputs["Strength"].default_value = 0.25
     bp.inputs["Distance"].default_value = 0.004
     nt.links.new(add.outputs[0], bp.inputs["Height"])
+    nt.links.new(bp.outputs[0], bsdf.inputs["Normal"])
+    return m
+
+
+def strands(name, color):
+    """hair: fine streaks running down"""
+    m, nt, bsdf = node_mat(name)
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (1.0, 1.0, 0.09)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 330.0
+    nz.inputs["Detail"].default_value = 2.0
+    nt.links.new(mp.outputs[0], nz.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    e = ramp.color_ramp.elements
+    e[0].position, e[1].position = 0.34, 0.68
+    e[0].color = [c * 0.4 for c in color] + [1.0]
+    e[1].color = [min(1.0, c * 1.5) for c in color] + [1.0]
+    nt.links.new(nz.outputs["Fac"], ramp.inputs[0])
+    nt.links.new(ramp.outputs[0], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.8
+    bp = nt.nodes.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value = 0.8
+    bp.inputs["Distance"].default_value = 0.004
+    nt.links.new(nz.outputs["Fac"], bp.inputs["Height"])
     nt.links.new(bp.outputs[0], bsdf.inputs["Normal"])
     return m
 
@@ -1920,7 +2191,7 @@ tone_body()
 if WOMAN:
     womans_skin()
     lashes()
-if GUJARATI:
+if GUJARATI or ULAMA:
     beard_and_hair(F["beard"])
 if SOLDIER:
     beard_and_hair()
@@ -1943,7 +2214,19 @@ for m in BROWS.data.materials:
         m.node_tree.links.remove(link)
     bsdf.inputs["Base Color"].default_value = (*F["brow"], 1.0)
 
-if GUJARATI:
+if ULAMA:
+    white = plain_cloth("jubah", F["baju"], F["trim"])
+    for ob in (baju, seluar):
+        ob.data.materials.clear()
+        ob.data.materials.append(white)
+    samping.data.materials.append(plain_cloth("selendang", F["sash"], F["sash"]))
+    beads.data.materials.append(plain_cloth("beads", F["beads"], F["beads"]))
+    wound = plain_cloth("serban", F["cap"], F["cap"])
+    for ob in (tengkolok, tail):
+        ob.data.materials.clear()
+        ob.data.materials.append(wound)
+    tuft.data.materials.append(strands("tuft", F["beard"]))
+elif GUJARATI:
     white = plain_cloth("jama", F["baju"], F["trim"])
     for ob in (baju, seluar):
         ob.data.materials.clear()
@@ -2030,6 +2313,9 @@ if SOLDIER:
     seluar = join(seluar, boots)
 if MERCHANT:
     tengkolok = join(tengkolok, shoes)
+if ULAMA:
+    samping = join(samping, beads)
+    tengkolok = join(tengkolok, tail, tuft)
 if GUJARATI:
     seluar = join(seluar, dhoti)
     samping = join(samping, wrap, shoes)

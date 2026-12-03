@@ -3,7 +3,7 @@
 // Formats: GLB / glTF (e.g. the CC0 Quaternius packs) and FBX (e.g. Mixamo). See docs/models.md.
 import * as THREE from "three";
 
-export type Role = "pendekar" | "perempuan" | "cina" | "gujerat" | "guard" | "target";
+export type Role = "pendekar" | "perempuan" | "cina" | "gujerat" | "ulama" | "guard" | "target";
 /** Animation slots the engine asks for. Missing ones fall back (see FALLBACK). */
 export type Anim = "idle" | "walk" | "run" | "crouchIdle" | "crouchWalk" | "stab" | "death" | "jump" | "carry" | "roll" | "hit" | "block" | "heavy" | "sit" | "swim" | "swimIdle";
 export const ANIMS: Anim[] = ["idle", "walk", "run", "crouchIdle", "crouchWalk", "stab", "death", "jump", "carry", "roll", "hit", "block", "heavy", "sit", "swim", "swimIdle"];
@@ -35,7 +35,7 @@ const FALLBACK: Partial<Record<Anim, Anim>> = { run: "walk", crouchIdle: "idle",
 const ROLE_FALLBACK: Partial<Record<Role, Role>> = { target: "guard" };
 /** characters are scaled to this height (metres), whatever size the file was exported at */
 /** to the top of the model: the pendekar's includes his tengkolok (the body under it is 1.8), the townswoman's her selendang */
-const HEIGHT: Record<Role, number> = { pendekar: 1.89, perempuan: 1.66, cina: 1.84, gujerat: 1.89, guard: 1.93, target: 1.8 };
+const HEIGHT: Record<Role, number> = { pendekar: 1.89, perempuan: 1.66, cina: 1.84, gujerat: 1.89, ulama: 1.87, guard: 1.93, target: 1.8 };
 /** colour multiplied into a role's materials (none now: the guards are their own figure, the Portuguese soldier) */
 const TINT: Partial<Record<Role, number>> = {};
 
@@ -122,8 +122,8 @@ function stripRootMotion(clip: THREE.AnimationClip) {
   }
 }
 
-/** who keeps their own bone places and soft hands: the townswoman (her own proportions, cast.py) and the merchants */
-const OWN_FRAME: Partial<Record<Role, boolean>> = { perempuan: true, cina: true, gujerat: true };
+/** who keeps their own bone places and soft hands: the townswoman (her own proportions, cast.py), the merchants and the ulama */
+const OWN_FRAME: Partial<Record<Role, boolean>> = { perempuan: true, cina: true, gujerat: true, ulama: true };
 
 /** how much of a clip's finger curl her hands keep: the library's hands are mostly fists */
 const CURL = 0.35;
@@ -269,7 +269,7 @@ export async function loadRigs(): Promise<Partial<Record<Role, RigTemplate>>> {
   const out: Partial<Record<Role, RigTemplate>> = {};
   const m = await fetchJson<Manifest>(`${MODELS_URL}/manifest.json`);
   if (!m?.folders) return out;
-  const roles: Role[] = ["pendekar", "perempuan", "cina", "gujerat", "guard", "target"];
+  const roles: Role[] = ["pendekar", "perempuan", "cina", "gujerat", "ulama", "guard", "target"];
   const loaded = await Promise.all(roles.map((r) => loadRole(r, m).catch((e) => (console.warn(`[models] ${r} failed`, e), null))));
   roles.forEach((r, i) => {
     const t = loaded[i];

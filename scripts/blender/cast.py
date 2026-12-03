@@ -57,8 +57,20 @@ FIGURES = {
         "samping": {"base": (38, 44, 82), "gold": (206, 164, 86), "sash": (38, 44, 82)},
         "kepala": {"base": (44, 66, 58), "gold": (190, 150, 80)},
     },
+    # a Portuguese soldier: a morion and breastplate over a padded doublet, puffed breeches, hose and boots; bearded
+    "soldado": {
+        "soldier": True,
+        "skin": (1.45, 1.38, 1.30),
+        "brow": (0.045, 0.024, 0.012),
+        "baju": (0.11, 0.075, 0.035),  # the doublet: a faded tawny
+        "trim": (0.045, 0.03, 0.018),
+        "slops": (0.12, 0.022, 0.018),
+        "hose": (0.055, 0.045, 0.04),
+        "leather": (0.035, 0.018, 0.009),
+    },
 }
 F = FIGURES[FIGURE]
+SOLDIER = F.get("soldier", False)
 WOMAN = F.get("woman", False)
 
 # the body's heights (metres, Blender Z up; the figure faces -Y, its left is +X)
@@ -336,6 +348,9 @@ if WOMAN:
     HEM = 0.955
     WRIST -= 0.035
 
+if SOLDIER:
+    HEM = 0.975
+
 BODY_DOM = dominant(BODY)
 BODY_CO = [v.co.copy() for v in BODY.data.vertices]
 
@@ -489,7 +504,7 @@ def seluar_loose(bone, t, p):
 say("cutting the cloth")
 baju = garment("baju", in_baju)
 loosen(baju, baju_loose)
-if not WOMAN:
+if not WOMAN and not SOLDIER:
     seluar = garment("seluar", in_seluar)
     loosen(seluar, seluar_loose, hem=0.016)
 
@@ -733,7 +748,271 @@ def selendang_cloth():
     return ob, max(v.co.z for v in ob.data.vertices)
 
 
-if WOMAN:
+def steel():
+    m = bpy.data.materials.new("steel")
+    m.use_nodes = True
+    bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Base Color"].default_value = (0.22, 0.23, 0.25, 1.0)
+    bsdf.inputs["Metallic"].default_value = 0.85
+    bsdf.inputs["Roughness"].default_value = 0.42
+    return m
+
+
+def clothed(name, keep, how, smooth=6, hem=0.012):
+    ob = garment(name, keep)
+    loosen(ob, how, smooth=smooth, hem=hem)
+    return ob
+
+
+def trim_steel(ob):
+    """the plate's rolled edge: its open rim raised a little"""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.normal_update()
+    inner = [v for v in bm.verts if v.is_boundary]
+    for v in inner:
+        n = Vector((v.co.x, v.co.y - 0.02, 0))
+        if n.length > 0:
+            v.co += n.normalized() * 0.004
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
+def rivet_row(plate, mat):
+    """rivets along the plate's waist"""
+    zs = [v.co.z for v in plate.data.vertices]
+    z = min(zs) + 0.035
+    out = bmesh.new()
+    r = ring_radii([plate], z, NS, CY, slab=0.025)
+    for k in range(0, NS, 3):
+        a = 2 * math.pi * (k + 0.5) / NS
+        if not r[k]:
+            continue
+        at = Vector((r[k] * math.sin(a), CY - r[k] * math.cos(a), z))
+        ret = bmesh.ops.create_icosphere(out, subdivisions=1, radius=0.0065)
+        bmesh.ops.translate(out, verts=ret["verts"], vec=at)
+    me = bpy.data.meshes.new("rivets")
+    out.to_mesh(me)
+    out.free()
+    me.uv_layers.new(name="UVMap")
+    ob = bpy.data.objects.new("rivets", me)
+    bpy.context.scene.collection.objects.link(ob)
+    me.materials.append(mat)
+    ob.vertex_groups.new(name="spine_01").add(list(range(len(me.vertices))), 1.0, "REPLACE")
+    return ob
+
+
+def in_slops(i):
+    d, p = BODY_DOM[i], BODY_CO[i]
+    return (d == "pelvis" and p.z < 1.03) or (d in ("thigh_l", "thigh_r") and p.z >= 0.6)
+
+
+def in_hose(i):
+    d, p = BODY_DOM[i], BODY_CO[i]
+    return d in LEGS and 0.3 <= p.z < 0.66
+
+
+def in_boot(i):
+    d, p = BODY_DOM[i], BODY_CO[i]
+    return d is not None and d.split("_")[0] in ("calf", "foot", "ball") and p.z < 0.37
+
+
+def in_plate(i):
+    d, p = BODY_DOM[i], BODY_CO[i]
+    if d not in TORSO or p.z < 1.07:
+        return False
+    ax = abs(p.x)
+    wide = 0.18 - 0.065 * smoothstep(1.30, 1.40, p.z)  # cut away for the arms
+    neck = (1.432 + 0.9 * ax) if p.y < 0.02 else (1.46 + 0.5 * ax)  # scooped at the throat
+    strap = 0.06 < ax < 0.125 and p.z <= 1.518  # up to the shoulders
+    return strap or (ax < wide and p.z <= min(neck, 1.495))
+
+
+def slops_loose(bone, t, p):
+    # puffed breeches: full at mid thigh, gathered in above the knee, slashed in ribs round each leg
+    if bone in ("thigh_l", "thigh_r"):
+        q, _ = on_bone(p, bone)
+        a = math.atan2(p.x - q.x, p.y - q.y)
+        full = math.sin(math.pi * max(0.0, min(1.0, (p.z - 0.58) / 0.42))) ** 0.7
+        return 0.016 + 0.04 * full + 0.008 * full * abs(math.sin(a * 5))
+    return 0.03
+
+
+def helmet():
+    """a morion: a round skull with a comb from brow to nape, the brim swept up to points before and behind"""
+    head = [BODY_CO[i] for i, d in enumerate(BODY_DOM) if d == "Head"]
+    top = max(p.z for p in head)
+    eye = sum(v.co.z for v in EYES.data.vertices) / len(EYES.data.vertices)
+    hcy = sum(p.y for p in head) / len(head)
+    n = 48
+    base = eye + 0.05
+    band = [p for p in head if abs(p.z - (base + 0.01)) < 0.02]
+    rx = max(abs(p.x) for p in band if abs(p.x) < 0.11) + 0.012
+    ry = max(abs(p.y - hcy) for p in band) + 0.014
+    verts, faces = [], []
+
+    def ring(fx, fy, zf):
+        start = len(verts)
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            verts.append((fx(a) * math.sin(a), hcy - fy(a) * math.cos(a), zf(a)))
+        return start
+
+    def join_rings(a, b):
+        for k in range(n):
+            faces.append((a + k, a + (k + 1) % n, b + (k + 1) % n, b + k))
+
+    sweep = lambda a: abs(math.cos(a)) ** 3
+    edge = ring(lambda a: rx + 0.035, lambda a: ry + 0.042 + 0.035 * sweep(a), lambda a: base - 0.018 + 0.07 * sweep(a))
+    mid = ring(lambda a: rx + 0.018, lambda a: ry + 0.022 + 0.012 * sweep(a), lambda a: base - 0.006 + 0.025 * sweep(a))
+    join_rings(edge, mid)
+    prev = mid
+    for i in range(0, 8):
+        t = i / 8
+        f = math.cos(t * math.pi / 2) ** 0.75
+        r = ring(lambda a, f=f: rx * f, lambda a, f=f: ry * f, lambda a, t=t: base + 0.004 + (top + 0.03 - base) * math.sin(t * math.pi / 2))
+        join_rings(prev, r)
+        prev = r
+    apex = len(verts)
+    verts.append((0.0, hcy, top + 0.036))
+    for k in range(n):
+        faces.append((prev + k, prev + (k + 1) % n, apex))
+    # the comb
+    m = 20
+    first = len(verts)
+    for j in range(m + 1):
+        s = -1 + 2 * j / m  # brow to nape
+        y = hcy + s * ry * 0.97
+        z = base + 0.004 + (top + 0.03 - base) * math.sqrt(max(0.0, 1 - (s * 0.95) ** 2))
+        h = 0.052 * math.sqrt(max(0.0, 1 - s * s)) + 0.004
+        verts += [(-0.006, y, z - 0.01), (0.0, y, z + h), (0.006, y, z - 0.01)]
+    for j in range(m):
+        a, b = first + j * 3, first + (j + 1) * 3
+        faces += [(a, b, b + 1, a + 1), (a + 1, b + 1, b + 2, a + 2)]
+    me = bpy.data.meshes.new("morion")
+    me.from_pydata(verts, [], faces)
+    me.uv_layers.new(name="UVMap")
+    ob = bpy.data.objects.new("morion", me)
+    bpy.context.scene.collection.objects.link(ob)
+    for p in me.polygons:
+        p.use_smooth = True
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    # the metal has thickness: an inner face, so the brim is seen from below
+    ret = bmesh.ops.duplicate(bm, geom=bm.faces[:])
+    inner = [g for g in ret["geom"] if isinstance(g, bmesh.types.BMFace)]
+    bmesh.ops.reverse_faces(bm, faces=inner)
+    for v in {v for f in inner for v in f.verts}:
+        v.co.z -= 0.004
+    bm.to_mesh(me)
+    bm.free()
+    ob.vertex_groups.new(name="Head").add(list(range(len(me.vertices))), 1.0, "REPLACE")
+    return ob, top + 0.085
+
+
+def belt():
+    z0, z1 = 0.985, 1.045
+    rings = []
+    for z in (z0, z0 + 0.008, z1 - 0.008, z1):
+        r = ring_radii([baju, samping], z, NS, CY, slab=0.03, pick=lambda p: abs(p.x) < 0.25)
+        for _ in range(3):
+            r = [max(r[k], (r[k - 1] + r[(k + 1) % NS]) / 2) for k in range(NS)]
+        rings.append((z, [x + (0.012 if z0 < z < z1 else 0.0) for x in r]))
+    ob = lathe_mesh("belt", rings, [0, 0.1, 0.9, 1], CY)
+    fix_normals_out(ob)
+    g = {nm: ob.vertex_groups.new(name=nm) for nm in ("pelvis", "spine_01")}
+    g["pelvis"].add(list(range(len(ob.data.vertices))), 0.5, "REPLACE")
+    g["spine_01"].add(list(range(len(ob.data.vertices))), 0.5, "REPLACE")
+    return ob
+
+
+def beard_and_hair():
+    """a full short beard and moustache, and cropped brown hair, painted on the skin"""
+    for v in BODY.data.vertices:  # the beard stands off the chin a little
+        p = v.co
+        w = math.exp(-((p.x / 0.045) ** 2) - ((p.z - 1.592) / 0.022) ** 2) * smoothstep(-0.03, -0.07, p.y)
+        v.co.y -= 0.008 * w
+        v.co.z -= 0.006 * w
+    for m in BODY.data.materials:
+        nt = m.node_tree
+        bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(tc.outputs["Object"], sep.inputs[0])
+        X, Y, Z = sep.outputs[0], sep.outputs[1], sep.outputs[2]
+
+        def mth(op, a, b=None):
+            n = nt.nodes.new("ShaderNodeMath")
+            n.operation = op
+            for i, x in enumerate((a, b)):
+                if isinstance(x, (int, float)):
+                    n.inputs[i].default_value = x
+                elif x is not None:
+                    nt.links.new(x, n.inputs[i])
+            return n.outputs[0]
+
+        def soft(value, edge, width):
+            return mth("MINIMUM", mth("MAXIMUM", mth("ADD", mth("DIVIDE", mth("SUBTRACT", value, edge), width), 0.5), 0.0), 1.0)
+
+        def both(*a):
+            r = a[0]
+            for b in a[1:]:
+                r = mth("MULTIPLY", r, b)
+            return r
+
+        def less(value, edge, width):
+            return mth("SUBTRACT", 1.0, soft(value, edge, width))
+
+        ax = mth("ABSOLUTE", X)
+        x2 = mth("POWER", X, 2.0)
+        head = both(less(ax, 0.1, 0.004), soft(Z, 1.555, 0.012))
+        # the jaw's beard: below a line from under the lip up to the ears
+        jaw = less(Z, mth("ADD", 1.607, mth("MULTIPLY", x2, 17.0)), 0.007)
+        jaw = both(jaw, less(Y, 0.01, 0.02), less(Z, 1.69, 0.01))
+        tache = both(less(ax, 0.03, 0.006), soft(Z, mth("SUBTRACT", 1.6325, mth("MULTIPLY", x2, 6.0)), 0.003), less(Z, 1.6415, 0.003), less(Y, -0.07, 0.006))
+        # hair: the crown, the back and the sides behind the face
+        top = soft(Z, 1.758, 0.006)
+        back = both(soft(Y, -0.012, 0.01), soft(Z, mth("SUBTRACT", 1.66, mth("MULTIPLY", Y, 0.7)), 0.012))
+        hair = mth("MAXIMUM", mth("MAXIMUM", jaw, tache), mth("MAXIMUM", top, back))
+        # the lips stay clear
+        lips = less(mth("ADD", mth("POWER", mth("DIVIDE", X, 0.02), 2.0), mth("POWER", mth("DIVIDE", mth("SUBTRACT", Z, 1.6215), 0.0085), 2.0)), 1.0, 0.4)
+        hair = both(hair, head, mth("SUBTRACT", 1.0, lips))
+        nz = nt.nodes.new("ShaderNodeTexNoise")
+        nz.inputs["Scale"].default_value = 420.0
+        nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+        link = next(l for l in nt.links if l.to_socket == bsdf.inputs["Base Color"])
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        nt.links.new(both(hair, soft(nz.outputs["Fac"], 0.36, 0.22)), mix.inputs["Factor"])
+        nt.links.new(link.from_socket, mix.inputs[6])
+        mix.inputs[7].default_value = (0.030, 0.015, 0.007, 1.0)
+        nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+
+
+if SOLDIER:
+    say("arming the soldier")
+    samping = clothed("slops", in_slops, slops_loose, smooth=4)
+    seluar = clothed("hose", in_hose, lambda b, t, p: 0.007, hem=0.0)
+    boots = clothed("boots", in_boot, lambda b, t, p: 0.016 if p.z < 0.3 else 0.02, smooth=5, hem=0.008)
+    plate = clothed("plate", in_plate, lambda b, t, p: 0.052 + (0.016 * math.exp(-((p.x / 0.035) ** 2)) if p.y < 0 else 0.0), smooth=18, hem=0.016)
+    # the doublet under the plate goes: it can't come through
+    bm = bmesh.new()
+    bm.from_mesh(baju.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(1.12 < v.co.z < 1.37 and abs(v.co.x) < 0.13 for v in f.verts)], context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(baju.data)
+    bm.free()
+    trim_steel(plate)
+    plate.data.materials.clear()
+    plate.data.materials.append(steel())
+    rivets = rivet_row(plate, plate.data.materials[0])
+    tengkolok = belt()
+    morion, FIG_TOP = helmet()
+    morion.data.materials.append(plate.data.materials[0])
+    TOP = max(BODY_CO[i].z for i, d in enumerate(BODY_DOM) if d == "Head")
+    ARMOUR = [plate, morion, rivets]
+elif WOMAN:
     say("wrapping the sarung and the long baju")
     samping = finish_skirt("sarung", long_skirt("sarung", 0.11, 0.66, 0.012, 22), 0.11, 0.66, 0.012)
     seluar = finish_skirt("labuh", long_skirt("labuh", 0.57, 1.02, 0.03, 20), 0.57, 1.02, 0.03)
@@ -951,6 +1230,8 @@ say("cutting the body away under the cloth")
 cover = [((in_baju(i) and BODY_DOM[i] != "neck_01" and not (BODY_CO[i].z > 1.44 and abs(BODY_CO[i].x) < 0.115) and abs(BODY_CO[i].x) < WRIST - 0.05) or (in_seluar(i) and BODY_CO[i].z > ANKLE + 0.06)) for i in range(len(BODY_CO))]
 if WOMAN:  # the long baju and sarung cover everything from the waist to the ankles
     cover = [c or (BODY_DOM[i] in LEGS or BODY_DOM[i] == "pelvis") and BODY_CO[i].z > 0.16 for i, c in enumerate(cover)]
+if SOLDIER:  # breeches, hose and boots cover everything from the waist down
+    cover = [(in_baju(i) and BODY_DOM[i] != "neck_01" and abs(BODY_CO[i].x) < WRIST - 0.05 and not (BODY_CO[i].z > 1.44 and abs(BODY_CO[i].x) < 0.115)) or in_slops(i) or in_hose(i) or in_boot(i) or (BODY_DOM[i] or "").split("_")[0] in ("foot", "ball", "calf", "thigh", "pelvis") for i in range(len(BODY_CO))]
 bm = bmesh.new()
 bm.from_mesh(BODY.data)
 if WOMAN:
@@ -1121,6 +1402,14 @@ def plain_cloth(name, color, trim):
         nt.links.new(last, mix.inputs[6])
         mix.inputs[7].default_value = (*c, 1.0)
         last = mix.outputs[2]
+    if name == "doublet":
+        rib = mth("LESS_THAN", mth("FRACT", mth("MULTIPLY", sep.outputs[0], 34.0), None), 0.1)
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        nt.links.new(mth("MULTIPLY", rib, 0.65), mix.inputs["Factor"])
+        nt.links.new(last, mix.inputs[6])
+        mix.inputs[7].default_value = (*trim, 1.0)
+        last = mix.outputs[2]
     nt.links.new(last, bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.9
     weave = nt.nodes.new("ShaderNodeTexWave")
@@ -1241,6 +1530,8 @@ tone_body()
 if WOMAN:
     womans_skin()
     lashes()
+if SOLDIER:
+    beard_and_hair()
 for m in BODY.data.materials:
     nt = m.node_tree
     for n in nt.nodes:
@@ -1258,16 +1549,24 @@ for m in BROWS.data.materials:
         m.node_tree.links.remove(link)
     bsdf.inputs["Base Color"].default_value = (*F["brow"], 1.0)
 
-sp = F["samping"]
-col, g = songket(1024, sp["base"], sp["gold"], sp["sash"])
-samping.data.materials.append(image_cloth("samping", col, g))
-kp = F["kepala"]
-col, g = kepala_cloth(512, kp["base"], kp["gold"])
-tengkolok.data.materials.append(image_cloth("kepala", col, g, bump=0.25))
-cloth = plain_cloth("baju", F["baju"], F["trim"])
-for ob in (baju, seluar):
-    ob.data.materials.clear()
-    ob.data.materials.append(cloth)
+if SOLDIER:
+    samping.data.materials.clear()
+    samping.data.materials.append(plain_cloth("slops", F["slops"], F["trim"]))
+    tengkolok.data.materials.append(plain_cloth("belt", F["leather"], F["leather"]))
+    for ob, m in ((baju, plain_cloth("doublet", F["baju"], F["trim"])), (seluar, plain_cloth("hose", F["hose"], F["hose"])), (boots, plain_cloth("boot", F["leather"], F["leather"]))):
+        ob.data.materials.clear()
+        ob.data.materials.append(m)
+else:
+    sp = F["samping"]
+    col, g = songket(1024, sp["base"], sp["gold"], sp["sash"])
+    samping.data.materials.append(image_cloth("samping", col, g))
+    kp = F["kepala"]
+    col, g = kepala_cloth(512, kp["base"], kp["gold"])
+    tengkolok.data.materials.append(image_cloth("kepala", col, g, bump=0.25))
+    cloth = plain_cloth("baju", F["baju"], F["trim"])
+    for ob in (baju, seluar):
+        ob.data.materials.clear()
+        ob.data.materials.append(cloth)
 
 # ---------------------------------------------------------------- the atlas
 
@@ -1310,6 +1609,8 @@ def atlas_quadrant(ob, qx, qy, unwrap=True):
 
 
 say("unwrapping the atlas")
+if SOLDIER:
+    seluar = join(seluar, boots)
 cloth_ob = join(baju, seluar)
 hat = tengkolok
 atlas_quadrant(BODY, 0, 1, unwrap=False)
@@ -1413,7 +1714,8 @@ for name, (qx, qy) in (("skin", (0, 1)), ("baju", (1, 1)), ("samping", (0, 0)), 
     avg[name] = [round(float(x), 4) for x in np.median(q, 0)]
     say("avg", name, avg[name])
 # glTF extras on the material: the game dresses the folk from these (src/game/cloth.ts)
-mat["avg"] = avg
+if not SOLDIER:
+    mat["avg"] = avg
 
 for img in targets.values():
     img.filepath_raw = os.path.join(OUT, img.name + ".png")
@@ -1424,7 +1726,15 @@ for img in targets.values():
 
 dest = os.path.join(REPO, "assets-src", "models", FIGURE, f"{FIGURE}.glb")
 os.makedirs(os.path.dirname(dest), exist_ok=True)
-select_only(ARM, fig, EYES, BROWS)
+if SOLDIER:  # the steel keeps its own material (the atlas has no metal), as one more skinned mesh
+    armour = join(*ARMOUR)
+    if not any(m.type == "ARMATURE" for m in armour.modifiers):
+        armour.modifiers.new("Armature", "ARMATURE").object = ARM
+    while len(armour.data.materials) > 1:
+        armour.data.materials.pop()
+    for p in armour.data.polygons:
+        p.material_index = 0
+select_only(ARM, fig, EYES, BROWS, *([armour] if SOLDIER else []))
 bpy.ops.export_scene.gltf(
     filepath=dest,
     export_format="GLB",

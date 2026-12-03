@@ -33,12 +33,12 @@ const JOBS = [
   { in: "props/rock_a.glb", out: "props/rock_a.glb", maxTex: 1024 },
   { in: "props/rock_b.glb", out: "props/rock_b.glb", maxTex: 1024 },
   { in: "props/sampan.glb", out: "props/sampan.glb", maxTex: 1024 },
-  // the guard is still the base character (its .gltf reads the files in assets-src/models/pendekar)
   // the player: our own figure (scripts/blender/cast.py) on the base character's skeleton, one 2048 atlas
   { in: "pendekar/pendekar.glb", out: "pendekar/character.glb", maxTex: 2048 },
   // the townswoman, from the same base reshaped
   { in: "perempuan/perempuan.glb", out: "perempuan/character.glb", maxTex: 2048 },
-  { in: "guard/character.gltf", out: "guard/character.glb", maxTex: 1024, loose: "guard" },
+  // the guards: the Portuguese soldier
+  { in: "soldado/soldado.glb", out: "guard/character.glb", maxTex: 2048 },
 ];
 
 /** first run: move the originals out of public/models into assets-src/models */

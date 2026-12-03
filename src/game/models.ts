@@ -35,9 +35,9 @@ const FALLBACK: Partial<Record<Anim, Anim>> = { run: "walk", crouchIdle: "idle",
 const ROLE_FALLBACK: Partial<Record<Role, Role>> = { target: "guard" };
 /** characters are scaled to this height (metres), whatever size the file was exported at */
 /** to the top of the model: the pendekar's includes his tengkolok (the body under it is 1.8), the townswoman's her selendang */
-const HEIGHT: Record<Role, number> = { pendekar: 1.89, perempuan: 1.66, guard: 1.85, target: 1.8 };
-/** colour multiplied into a role's materials, so guards sharing the player's model still read as guards */
-const TINT: Partial<Record<Role, number>> = { guard: 0xc8705a };
+const HEIGHT: Record<Role, number> = { pendekar: 1.89, perempuan: 1.66, guard: 1.93, target: 1.8 };
+/** colour multiplied into a role's materials (none now: the guards are their own figure, the Portuguese soldier) */
+const TINT: Partial<Record<Role, number>> = {};
 
 export interface RigTemplate {
   role: Role;

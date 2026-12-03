@@ -78,6 +78,9 @@ These replace the stand-and-sit stand-ins now used at prayer and silat.
    place) and only the mesh is reshaped (limbs, neck, shoulders, waist, hips, jaw, nose). A long baju over an
    ankle-length kain sarung, a selendang over the head. Two in five on the roads and at home are women
    (`isWoman` in `src/game/folk.ts`). Build: `FIGURE=perempuan blender -b -P scripts/blender/cast.py -- <outdir>`.
-4. **Next:** the Portuguese soldier.
+4. **The Portuguese soldier** (done), replacing the red-tinted guards and targets: a morion, a breastplate over a quilted
+   doublet, puffed breeches, hose and boots, bearded. The steel is a second material (the atlas has no metal). He
+   carries no arquebus or halberd yet. Build with `FIGURE=soldado`.
+5. **Next:** merchants, ulama and headman, and the prayer, silat and talking poses.
 
 The budget, order and "female base" download in the sections above are the earlier plan; this section replaces them.

@@ -37,6 +37,8 @@ const JOBS = [
   { in: "pendekar/pendekar.glb", out: "pendekar/character.glb", maxTex: 2048 },
   // the townswoman, from the same base reshaped
   { in: "perempuan/perempuan.glb", out: "perempuan/character.glb", maxTex: 2048 },
+  // the Chinese merchant, at the kedai cina
+  { in: "cina/cina.glb", out: "cina/character.glb", maxTex: 2048 },
   // the guards: the Portuguese soldier
   { in: "soldado/soldado.glb", out: "guard/character.glb", maxTex: 2048 },
 ];

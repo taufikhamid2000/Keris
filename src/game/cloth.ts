@@ -28,6 +28,14 @@ export function dressFor(i: number): Dress {
   return { skin: pick(SKIN, i, 3), baju: pick(BAJU, i, 5), samping: pick(SAMPING, i, 7), kepala: pick(KEPALA, i, 11) };
 }
 
+/** the merchants of Ming China: robes in dark blues, greys, browns and green, a coloured sash, a black cap */
+const ROBE = [0x1e2f52, 0x3c4046, 0x4a3828, 0x24423a, 0x51303a, 0x2c2c34];
+const SASH = [0x5a2420, 0x2a2a2e, 0x6a5430, 0x2c3c34];
+
+export function dressMerchant(i: number): Dress {
+  return { skin: 0xffffff, baju: pick(ROBE, i, 5), samping: pick(SASH, i, 3), kepala: 0x17171a };
+}
+
 /** the quarters' plain colours Blender measured, or null for a material that isn't a cast figure's */
 function averages(m: THREE.Material): Record<string, number[]> | null {
   const avg = (m.userData as { avg?: Record<string, number[]> }).avg;

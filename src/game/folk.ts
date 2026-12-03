@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { Vec2 } from "./logic";
-import { dressFor, dressed, isCast } from "./cloth";
+import { dressFor, dressMerchant, dressed, isCast } from "./cloth";
 import { Rig, type Anim, type RigTemplate } from "./models";
 import { along, road, type Road } from "./roads";
 
@@ -353,10 +353,19 @@ interface Figure {
   group: THREE.Group;
   rig: Rig | null;
   hat: THREE.Object3D | null;
+  kind: Kind;
 }
+
+export type Kind = "man" | "woman" | "merchant";
 
 /** which figures of a crowd are women: two in five */
 export const isWoman = (i: number) => i % 5 === 1 || i % 5 === 3;
+
+/** who a slot's person is: those of a kedai cina are Chinese; else a townsman or townswoman by the slot */
+export function kindOf(i: number, asset: string | undefined, has: { woman: boolean; merchant: boolean }): Kind {
+  if (has.merchant && asset === "kedai_cina") return "merchant";
+  return has.woman && isWoman(i) ? "woman" : "man";
+}
 
 /** The meshes for a crowd: one figure per person slot, the shared model when it has loaded, else a plain one. */
 export class CrowdView {
@@ -371,15 +380,18 @@ export class CrowdView {
     private salt = 0,
     /** the townswoman: when given, some of the crowd are women (isWoman) */
     private woman: RigTemplate | null = null,
+    /** the Chinese merchant: when given, the people of a kedai cina are him */
+    private merchant: RigTemplate | null = null,
   ) {
     this.root.name = "folk";
   }
 
   /** The model arrived after the crowd was built: rebuild the figures with it. */
-  setTemplate(t: RigTemplate | null, woman: RigTemplate | null = this.woman) {
-    if (t === this.template && woman === this.woman) return;
+  setTemplate(t: RigTemplate | null, woman: RigTemplate | null = this.woman, merchant: RigTemplate | null = this.merchant) {
+    if (t === this.template && woman === this.woman && merchant === this.merchant) return;
     this.template = t;
     this.woman = woman;
+    this.merchant = merchant;
     for (const f of this.figs) {
       f.rig?.dispose();
       this.root.remove(f.group);
@@ -388,12 +400,20 @@ export class CrowdView {
   }
 
   sync(people: (Person | null)[], dt: number, eye: Vec2) {
-    while (this.figs.length < people.length) this.figs.push(this.make(this.figs.length + this.salt));
+    while (this.figs.length < people.length) this.figs.push(this.make(this.figs.length + this.salt, this.kind(this.figs.length, people[this.figs.length])));
     this.tick++;
-    this.figs.forEach((f, i) => {
+    this.figs.forEach((_, i) => {
       const q = people[i];
+      let f = this.figs[i];
       f.group.visible = !!q;
       if (!q) return;
+      // the slot has passed to someone of another kind: another figure
+      const kind = this.kind(i, q);
+      if (kind !== f.kind) {
+        f.rig?.dispose();
+        f.group.removeFromParent();
+        f = this.figs[i] = this.make(i + this.salt, kind);
+      }
       f.group.position.set(q.x, q.y, q.z);
       f.group.rotation.set(q.lie ? -Math.PI / 2 : 0, q.yaw + (q.speaking ? Math.sin(this.tick * 0.09 + i) * 0.12 : 0), q.speaking ? Math.sin(this.tick * 0.13 + i) * 0.03 : 0);
       if (!f.rig) return;
@@ -415,13 +435,16 @@ export class CrowdView {
     return m;
   }
 
-  private make(i: number): Figure {
+  private kind(i: number, q: Person | null | undefined): Kind {
+    return kindOf(i + this.salt, q?.asset, { woman: !!this.woman, merchant: !!this.merchant });
+  }
+
+  private make(i: number, kind: Kind): Figure {
     const g = new THREE.Group();
     g.rotation.order = "YXZ"; // turned, then laid down on its back (a sleeper)
     const k = (i * 7 + 3) % KAIN.length;
     let rig: Rig | null = null;
-    const female = !!this.woman && isWoman(i);
-    const t = female ? this.woman : this.template;
+    const t = kind === "merchant" ? this.merchant : kind === "woman" ? this.woman : this.template;
     // our own cast figure already wears a samping, and is dressed in other colours; the base body gets a kain
     let cast = false;
     t?.object.traverse((o) => {
@@ -437,7 +460,7 @@ export class CrowdView {
     if (t) {
       rig = new Rig(t, cloneSkinned);
       const tint = new THREE.Color(TINTS[i % TINTS.length]);
-      const dress = dressFor(i);
+      const dress = kind === "merchant" ? dressMerchant(i) : dressFor(i);
       rig.object.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;
@@ -462,11 +485,11 @@ export class CrowdView {
     }
     // every third wears a terendak (a wide conical sun hat), every fifth carries a bundle on the head
     let hat: THREE.Object3D | null = null;
-    // (the women wear their selendang, not the men's sun hat)
-    if (i % 3 === 0 && !female) {
+    // (the women wear their selendang, not the men's sun hat; the merchant keeps his cap bare)
+    if (i % 3 === 0 && kind === "man") {
       hat = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.18, 10), this.mat(0xc8a868));
       hat.position.y = cast ? 1.86 : 1.8;
-    } else if (i % 5 === 0) {
+    } else if (i % 5 === 0 && kind !== "merchant") {
       hat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.32), this.mat(KAIN[(k + 3) % KAIN.length]));
       hat.position.y = cast ? 1.94 : 1.86;
     }
@@ -476,7 +499,7 @@ export class CrowdView {
     }
     g.scale.setScalar(0.9 + ((i * 37) % 10) / 100);
     this.root.add(g);
-    return { group: g, rig, hat };
+    return { group: g, rig, hat, kind };
   }
 
   dispose() {

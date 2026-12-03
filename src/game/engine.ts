@@ -2837,7 +2837,7 @@ void main() {
     }
     for (const g of this.guards) this.attachGuardRig(g);
     this.crowdView?.setTemplate(this.rigs.pendekar ?? null, this.rigs.perempuan ?? null);
-    this.homeView?.setTemplate(this.rigs.pendekar ?? null, this.rigs.perempuan ?? null);
+    this.homeView?.setTemplate(this.rigs.pendekar ?? null, this.rigs.perempuan ?? null, this.rigs.cina ?? null);
     this.jemaahView?.setTemplate(this.rigs.pendekar ?? null);
     this.silatView?.setTemplate(this.rigs.pendekar ?? null);
   }
@@ -3560,7 +3560,7 @@ void main() {
     this.crowdView = new CrowdView(this.rigs.pendekar ?? null, 0, this.rigs.perempuan ?? null);
     this.scene.add(this.crowdView.root);
     this.homes = new Homes();
-    this.homeView = new CrowdView(this.rigs.pendekar ?? null, 11, this.rigs.perempuan ?? null);
+    this.homeView = new CrowdView(this.rigs.pendekar ?? null, 11, this.rigs.perempuan ?? null, this.rigs.cina ?? null);
     this.scene.add(this.homeView.root);
     this.jemaahView = new CrowdView(this.rigs.pendekar ?? null, 23);
     this.scene.add(this.jemaahView.root);

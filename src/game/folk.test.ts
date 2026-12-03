@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Crowd, FOLK, LANE, lanesIn, seeded, type Person } from "./folk";
+import { Crowd, FOLK, LANE, lanesIn, seeded, type Person , kindOf } from "./folk";
 import { along, nearestOnRoads, planToGame, roads, samplePath } from "./roads";
 import { BRIDGE, MELAKA, PATROL, bridgeHeads, melakaGuards } from "./melaka";
 
@@ -162,5 +162,17 @@ describe("folk talking together", () => {
     expect(a.with ?? null).toBeNull();
     expect(c.talking).toHaveLength(0);
     expect(a.chatCd).toBeGreaterThan(0);
+  });
+});
+
+describe("kindOf", () => {
+  const all = { woman: true, merchant: true };
+  it("makes the people of a kedai cina the Chinese merchant, once his figure is there", () => {
+    expect(kindOf(1, "kedai_cina", all)).toBe("merchant");
+    expect(kindOf(1, "kedai_cina", { woman: true, merchant: false })).toBe("woman");
+  });
+  it("leaves the other houses to the townsfolk", () => {
+    expect(kindOf(1, "kedai_kecil", all)).toBe("woman");
+    expect(kindOf(0, undefined, all)).toBe("man");
   });
 });

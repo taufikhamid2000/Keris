@@ -81,6 +81,9 @@ These replace the stand-and-sit stand-ins now used at prayer and silat.
 4. **The Portuguese soldier** (done), replacing the red-tinted guards and targets: a morion, a breastplate over a quilted
    doublet, puffed breeches, hose and boots, bearded. The steel is a second material (the atlas has no metal). He
    carries no arquebus or halberd yet. Build with `FIGURE=soldado`.
-5. **Next:** merchants, ulama and headman, and the prayer, silat and talking poses.
+5. **The Chinese merchant** (done): a cross-collared robe with wide sleeves, sash, six-panel cap and cloth shoes. The
+   people of a kedai cina are him (`kindOf` in `src/game/folk.ts`), in varied robes (`dressMerchant`). Build with
+   `FIGURE=cina`.
+6. **Next:** the Gujarati merchant, ulama and headman, and the prayer, silat and talking poses.
 
 The budget, order and "female base" download in the sections above are the earlier plan; this section replaces them.

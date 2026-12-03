@@ -35,7 +35,7 @@ const FALLBACK: Partial<Record<Anim, Anim>> = { run: "walk", crouchIdle: "idle",
 const ROLE_FALLBACK: Partial<Record<Role, Role>> = { target: "guard" };
 /** characters are scaled to this height (metres), whatever size the file was exported at */
 /** to the top of the model: the pendekar's includes his tengkolok (the body under it is 1.8), the townswoman's her selendang */
-const HEIGHT: Record<Role, number> = { pendekar: 1.89, perempuan: 1.72, guard: 1.85, target: 1.8 };
+const HEIGHT: Record<Role, number> = { pendekar: 1.89, perempuan: 1.66, guard: 1.85, target: 1.8 };
 /** colour multiplied into a role's materials, so guards sharing the player's model still read as guards */
 const TINT: Partial<Record<Role, number>> = { guard: 0xc8705a };
 
@@ -119,6 +119,29 @@ function stripRootMotion(clip: THREE.AnimationClip) {
     const pinned = [0, 1, 2].filter((a) => a !== up);
     const first = pinned.map((a) => v[a]);
     for (let i = 0; i < v.length; i += 3) pinned.forEach((a, k) => (v[i + a] = first[k]));
+  }
+}
+
+/** the townswoman's skeleton has its own proportions (cast.py): these bones of hers must not take the clips' places */
+const OWN_FRAME: Partial<Record<Role, boolean>> = { perempuan: true };
+
+/** how much of a clip's finger curl her hands keep: the library's hands are mostly fists */
+const CURL = 0.35;
+
+/**
+ * A clip as a body with its own proportions plays it: only the pelvis and root keep their places (every other bone
+ * keeps the body's own), and the fingers curl only part of the way from the body's rest, so her hands stay soft.
+ */
+export function ownProportions(clip: THREE.AnimationClip, body: THREE.Object3D) {
+  clip.tracks = clip.tracks.filter((t) => /(hips|pelvis|root)\./i.test(t.name) || !/\.(position|scale)$/.test(t.name));
+  const q = new THREE.Quaternion();
+  for (const t of clip.tracks) {
+    const finger = /^((?:thumb|index|middle|ring|pinky)_\d\w*)\.quaternion$/i.exec(t.name);
+    const bone = finger && body.getObjectByName(finger[1]);
+    if (!bone) continue;
+    const v = Float32Array.from(t.values);
+    for (let i = 0; i < v.length; i += 4) q.copy(bone.quaternion).slerp(new THREE.Quaternion().fromArray(v, i), CURL).toArray(v, i);
+    t.values = v;
   }
 }
 
@@ -236,6 +259,7 @@ async function loadRole(role: Role, m: Manifest): Promise<RigTemplate | null> {
   for (const [a, c] of Object.entries(clips) as [Anim, THREE.AnimationClip][]) {
     c.name = a;
     stripRootMotion(c);
+    if (OWN_FRAME[role]) ownProportions(c, object);
   }
   return { role, object, clips };
 }

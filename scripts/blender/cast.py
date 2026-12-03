@@ -51,7 +51,7 @@ FIGURES = {
     "perempuan": {
         "woman": True,
         "skin": (0.84, 0.66, 0.52),
-        "brow": (0.03, 0.022, 0.02),
+        "brow": (0.028, 0.017, 0.012),
         "baju": (0.10, 0.018, 0.022),
         "trim": (0.30, 0.17, 0.05),
         "samping": {"base": (38, 44, 82), "gold": (206, 164, 86), "sash": (38, 44, 82)},
@@ -155,23 +155,186 @@ def reshape_woman():
                 d = Vector((p.x * (w - 1), (p.y - BONES["spine_02"][0].y) * (min(w, 1.0) - 1) * 0.8, 0))
             elif n == "Head":
                 jaw = smoothstep(eye - 0.02, eye - 0.1, p.z)
-                d = Vector((-p.x * 0.17 * jaw, 0, 0.01 * jaw))
-                # a smaller, narrower nose and fuller lips
-                nose = math.exp(-((p.x / 0.022) ** 2) - ((p.z - eye + 0.035) / 0.028) ** 2) * (1.0 if p.y < EYE_Y else 0.0)
-                lips = math.exp(-((p.x / 0.028) ** 2) - ((p.z - eye + 0.078) / 0.012) ** 2) * (1.0 if p.y < EYE_Y else 0.0)
-                d += Vector((-p.x * 0.18 * nose, 0.008 * nose - 0.0025 * lips, 0))
+                d = Vector((-p.x * 0.06 * jaw, 0, 0))
             move += d * (g.weight / total)
         v.co = p + move
-    # finer brows
-    mid = sum(v.co.z for v in BROWS.data.vertices) / len(BROWS.data.vertices)
-    for v in BROWS.data.vertices:
-        v.co.z = mid + (v.co.z - mid) * 0.65 + 0.002
+    womans_face()
+    womans_frame()
+
+
+# the face's landmarks on the base head (metres): the eyes' centres, the nose tip 1.657, the mouth 1.622, the chin 1.59
+EYE_X, EYE_Z = 0.0338, 1.6985
+
+
+def bump(p, x, z, rx, rz):
+    return math.exp(-(((p.x - x) / rx) ** 2) - ((p.z - z) / rz) ** 2)
+
+
+def face_move(p):
+    """where a point of the face goes to make it a woman's"""
+    q = p.copy()
+    if p.z < 1.55 or p.z > 1.76 or p.y > -0.02:
+        return q
+    front = smoothstep(-0.035, -0.07, p.y)
+    # a small nose: shorter, narrower, the tip up
+    tip = bump(p, 0, 1.657, 0.022, 0.017) * smoothstep(-0.085, -0.108, p.y)
+    wing = bump(p, 0, 1.655, 0.026, 0.014) * smoothstep(-0.08, -0.095, p.y)
+    bridge = bump(p, 0, 1.682, 0.013, 0.022) * front
+    q.y += 0.01 * tip + 0.003 * bridge
+    q.z += 0.0045 * tip
+    q.x -= p.x * (0.34 * wing + 0.14 * bridge)
+    # no heavy brow ridge
+    q.y += 0.0045 * bump(p, 0, 1.719, 0.07, 0.011) * front
+    # soft full cheeks
+    for side in (-1, 1):
+        q.y -= 0.0045 * bump(p, side * 0.04, 1.662, 0.022, 0.022) * front
+    # full lips, a smaller mouth
+    lips = bump(p, 0, 1.6285, 0.019, 0.0055) + bump(p, 0, 1.6145, 0.017, 0.0065)
+    q.y -= 0.0032 * lips * front
+    q.x -= p.x * 0.09 * bump(p, 0, 1.622, 0.035, 0.016) * front
+    for side in (-1, 1):  # the corners of the mouth lifted: no scowl
+        q.z += 0.0032 * bump(p, side * 0.021, 1.622, 0.009, 0.007) * front
+    # a short, narrow, rounded chin and a slim jaw
+    low = smoothstep(1.665, 1.595, p.z) * smoothstep(1.55, 1.578, p.z)
+    q.x -= p.x * 0.17 * low
+    chin = smoothstep(1.618, 1.592, p.z) * smoothstep(1.55, 1.578, p.z) * front
+    q.z += 0.0075 * chin
+    q.y += 0.004 * chin
+    # larger eyes
+    for side in (-1, 1):
+        r = math.hypot(p.x - side * EYE_X, (p.z - EYE_Z) * 1.25)
+        w = smoothstep(0.036, 0.019, r) * front
+        q.x += (p.x - side * EYE_X) * 0.1 * w
+        q.z += (p.z - EYE_Z) * 0.3 * w
+        q.y -= 0.0012 * w
+    return q
+
+
+def only(*obs):
+    """select just these, the first one active"""
+    bpy.context.view_layer.update()
+    for o in bpy.data.objects:
+        o.select_set(o in obs)
+    bpy.context.view_layer.objects.active = obs[0]
+
+
+def womans_face():
+    for v in BODY.data.vertices:
+        v.co = face_move(v.co)
+    for v in EYES.data.vertices:
+        side = 1 if v.co.x > 0 else -1
+        v.co.x = side * EYE_X + (v.co.x - side * EYE_X) * 1.1
+        v.co.z = EYE_Z + (v.co.z - EYE_Z) * 1.16
+        v.co.y -= 0.0012
+
+def lashes():
+    """a dark line along each upper lid: found by looking at the eye from the front, column by column"""
+    from mathutils.bvhtree import BVHTree
+    lid = BVHTree.FromPolygons([v.co.copy() for v in BODY.data.vertices], [list(p.vertices) for p in BODY.data.polygons])
+    ball = BVHTree.FromPolygons([v.co.copy() for v in EYES.data.vertices], [list(p.vertices) for p in EYES.data.polygons])
+    cards = len(BROWS.data.vertices)
+    ahead = Vector((0, 1, 0))
+    verts, faces = [], []
+    for side in (-1, 1):
+        edge = []
+        for i in range(-18, 19):
+            x = side * EYE_X + i * 0.001
+            seen = False
+            z = EYE_Z + 0.016
+            while z > EYE_Z - 0.004:
+                o = Vector((x, -0.3, z))
+                e, s = ball.ray_cast(o, ahead), lid.ray_cast(o, ahead)
+                if e[0] is not None and (s[0] is None or e[3] < s[3]):
+                    edge.append(Vector((x, e[0].y, z + 0.0002)))
+                    seen = True
+                    break
+                z -= 0.00025
+            if not seen and edge and len(edge) > 4:
+                break
+        say("lash points", len(edge))
+        for _ in range(2):
+            edge = [edge[0]] + [(edge[i - 1] + edge[i] * 2 + edge[i + 1]) / 4 for i in range(1, len(edge) - 1)] + [edge[-1]]
+        base = len(verts)
+        for p in edge:
+            outer = max(0.0, (abs(p.x) - EYE_X) / 0.015)
+            verts.append(p + Vector((0, -0.0014, -0.0005)))
+            verts.append(p + Vector((side * 0.0016 * outer, -0.003, 0.0019 + 0.0022 * outer)))
+        for i in range(len(edge) - 1):
+            n = base + i * 2
+            faces.append((n, n + 2, n + 3, n + 1))
+    me = bpy.data.meshes.new("lashes")
+    me.from_pydata(verts, [], faces)
+    me.uv_layers.new(name=BROWS.data.uv_layers[0].name)
+    ob = bpy.data.objects.new("lashes", me)
+    bpy.context.scene.collection.objects.link(ob)
+    me.materials.append(BROWS.data.materials[0])
+    ob.vertex_groups.new(name="Head").add(list(range(len(verts))), 1.0, "REPLACE")
+    ob.parent = BROWS.parent
+    ob.matrix_world = BROWS.matrix_world.copy()
+    # the man's brow cards go (hers are painted): the lashes take their place in the brows' mesh
+    only(BROWS, ob)
+    bpy.ops.object.join()
+    bm = bmesh.new()
+    bm.from_mesh(BROWS.data)
+    bm.verts.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=list(bm.verts)[:cards], context="VERTS")
+    bm.to_mesh(BROWS.data)
+    bm.free()
+
+
+SHOULDER_IN, HAND = 0.03, 0.85
+
+
+def womans_frame():
+    """
+    Narrower shoulders and smaller hands, bones and flesh together. The game drops the shared clips' bone places for
+    her (models.ts), so she keeps her own.
+    """
+    heads = {b.name: b.head_local.copy() for b in ARM.data.bones}
+    arm = {"upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky"}
+
+    def moved(bone, p):
+        kind = bone.split("_")[0]
+        side = 1 if bone.endswith("_l") else -1 if bone.endswith("_r") else 0
+        if not side:
+            return p
+        if kind == "clavicle":
+            return p - Vector((side * SHOULDER_IN * smoothstep(0.03, 0.2, abs(p.x)), 0, 0))
+        if kind not in arm:
+            return p
+        if kind not in ("upperarm", "lowerarm"):
+            h = heads["hand" + bone[-2:]]
+            p = h + (p - h) * HAND
+        return p - Vector((side * SHOULDER_IN, 0, 0))
+
+    names = {g.index: g.name for g in BODY.vertex_groups}
+    for v in BODY.data.vertices:
+        total = sum(g.weight for g in v.groups) or 1.0
+        new = Vector((0, 0, 0))
+        for g in v.groups:
+            new += moved(names[g.group], v.co.copy()) * (g.weight / total)
+        v.co = new
+    only(ARM)
+    bpy.ops.object.mode_set(mode="EDIT")
+    eb = ARM.data.edit_bones
+    ends = {b.name: (b.head.copy(), b.tail.copy(), b.roll) for b in eb}
+    for b in eb:
+        b.use_connect = False
+    for b in eb:
+        h, t, roll = ends[b.name]
+        if b.name.startswith("clavicle"):
+            continue
+        b.head, b.tail, b.roll = moved(b.name, h), moved(b.name, t), roll
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for b in ARM.data.bones:
+        BONES[b.name] = (ARM.matrix_world @ b.head_local, ARM.matrix_world @ b.tail_local)
 
 
 TORSO = {"pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r"}
 if WOMAN:
     reshape_woman()
     HEM = 0.955
+    WRIST -= 0.035
 
 BODY_DOM = dominant(BODY)
 BODY_CO = [v.co.copy() for v in BODY.data.vertices]
@@ -540,6 +703,16 @@ def selendang_cloth():
         if v.is_boundary and v.co.y < hcy and q < 1.6:
             v.co.x /= q
             v.co.z = mid + (v.co.z - mid) / q
+    rim = [v for v in bm.verts if v.is_boundary and v.co.y < hcy and math.hypot(v.co.x / 0.074, (v.co.z - mid) / half) < 1.1]
+    for _ in range(12):
+        new = {}
+        for v in rim:
+            ns = [e.other_vert(v) for e in v.link_edges if e.is_boundary]
+            if len(ns) == 2:
+                new[v] = v.co * 0.5 + (ns[0].co + ns[1].co) * 0.25
+        for v, c in new.items():
+            q = math.hypot(c.x / 0.074, (c.z - mid) / half)
+            v.co = Vector((c.x / q, c.y, mid + (c.z - mid) / q))
     edges = [e for e in bm.edges if e.is_boundary and all(v.co.y < hcy and math.hypot(v.co.x / 0.074, (v.co.z - mid) / half) < 1.1 for v in e.verts)]
     ret = bmesh.ops.extrude_edge_only(bm, edges=edges)
     for v in [g for g in ret["geom"] if isinstance(g, bmesh.types.BMVert)]:
@@ -988,7 +1161,86 @@ def tone_body():
                 nt.links.new(mul.outputs[2], bsdf.inputs["Base Color"])
 
 
+def womans_skin():
+    """dark hair showing round the face under the selendang, rose lips, and the man's creases smoothed out"""
+    for m in BODY.data.materials:
+        nt = m.node_tree
+        bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+        for n in nt.nodes:
+            if n.type == "NORMAL_MAP":
+                n.inputs["Strength"].default_value = 0.3
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(tc.outputs["Object"], sep.inputs[0])
+        X, Y, Z = sep.outputs[0], sep.outputs[1], sep.outputs[2]
+
+        def mth(op, a, b=None):
+            n = nt.nodes.new("ShaderNodeMath")
+            n.operation = op
+            for i, x in enumerate((a, b)):
+                if isinstance(x, (int, float)):
+                    n.inputs[i].default_value = x
+                elif x is not None:
+                    nt.links.new(x, n.inputs[i])
+            return n.outputs[0]
+
+        def soft(value, edge, width):
+            """1 where value > edge, over a soft edge"""
+            return mth("MINIMUM", mth("MAXIMUM", mth("ADD", mth("DIVIDE", mth("SUBTRACT", value, edge), width), 0.5), 0.0), 1.0)
+
+        def paint(mask, color, last):
+            mix = nt.nodes.new("ShaderNodeMix")
+            mix.data_type = "RGBA"
+            nt.links.new(mask, mix.inputs["Factor"])
+            nt.links.new(last, mix.inputs[6])
+            mix.inputs[7].default_value = (*color, 1.0)
+            return mix.outputs[2]
+
+        link = next(l for l in nt.links if l.to_socket == bsdf.inputs["Base Color"])
+        last = link.from_socket
+        # lips
+        lx = mth("POWER", mth("DIVIDE", X, 0.0195), 2.0)
+        lz = mth("POWER", mth("DIVIDE", mth("SUBTRACT", Z, 1.6218), 0.0105), 2.0)
+        lips = mth("MULTIPLY", soft(mth("SUBTRACT", 1.0, mth("ADD", lx, lz)), 0.15, 0.5), soft(mth("MULTIPLY", Y, -1.0), 0.07, 0.004))
+        last = paint(mth("MULTIPLY", lips, 0.72), (0.24, 0.045, 0.045), last)
+        # hair: above a rounded hairline and down beside the face, parted in the middle
+        x2 = mth("POWER", X, 2.0)
+        line = mth("SUBTRACT", 1.7535, mth("MULTIPLY", x2, 6.0))
+        above = soft(mth("SUBTRACT", Z, line), 0.0, 0.004)
+        beside = mth("MULTIPLY", soft(mth("ADD", mth("ABSOLUTE", X), mth("MULTIPLY", mth("SUBTRACT", Z, 1.68), 0.09)), 0.0655, 0.004), soft(Z, 1.612, 0.012))
+        hair = mth("MAXIMUM", above, beside)
+        hair = mth("MULTIPLY", hair, mth("MULTIPLY", mth("LESS_THAN", mth("ABSOLUTE", X), 0.12), mth("GREATER_THAN", Z, 1.6)))  # the head only
+        parting = mth("MULTIPLY", mth("LESS_THAN", mth("ABSOLUTE", X), 0.0012), mth("LESS_THAN", Z, 1.766))
+        hair = mth("MULTIPLY", hair, mth("SUBTRACT", 1.0, mth("MULTIPLY", parting, 0.6)))
+        strand = nt.nodes.new("ShaderNodeTexNoise")
+        strand.inputs["Scale"].default_value = 1.0
+        mp = nt.nodes.new("ShaderNodeMapping")
+        mp.inputs["Scale"].default_value = (900.0, 120.0, 120.0)
+        nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+        nt.links.new(mp.outputs[0], strand.inputs["Vector"])
+        shine = soft(strand.outputs["Fac"], 0.62, 0.2)
+        last = paint(hair, (0.006, 0.004, 0.003), last)
+        last = paint(mth("MULTIPLY", hair, shine), (0.035, 0.022, 0.016), last)
+        # a smaller-looking nose: its red tip toned to the skin round it
+        nx = mth("POWER", mth("DIVIDE", X, 0.019), 2.0)
+        nz = mth("POWER", mth("DIVIDE", mth("SUBTRACT", Z, 1.662), 0.019), 2.0)
+        nose = mth("MULTIPLY", soft(mth("SUBTRACT", 1.0, mth("ADD", nx, nz)), 0.35, 0.9), soft(mth("MULTIPLY", Y, -1.0), 0.088, 0.006))
+        last = paint(mth("MULTIPLY", nose, 0.55), (0.30, 0.125, 0.062), last)
+        # thin arched brows, higher off the eyes
+        u = mth("DIVIDE", mth("SUBTRACT", mth("ABSOLUTE", X), 0.010), 0.050)
+        arch = mth("ADD", 1.7215, mth("MULTIPLY", mth("SINE", mth("ADD", mth("MULTIPLY", u, 2.35), 0.35)), 0.0072))
+        thick = mth("MULTIPLY", 0.0028, mth("SUBTRACT", 1.0, mth("MULTIPLY", mth("POWER", u, 2.0), 0.72)))
+        brow = soft(mth("SUBTRACT", thick, mth("ABSOLUTE", mth("SUBTRACT", Z, arch))), 0.0, 0.0016)
+        ends = mth("MULTIPLY", soft(u, 0.04, 0.12), soft(mth("SUBTRACT", 1.0, u), 0.0, 0.14))
+        brow = mth("MULTIPLY", mth("MULTIPLY", brow, ends), soft(mth("MULTIPLY", Y, -1.0), 0.06, 0.004))
+        last = paint(mth("MULTIPLY", brow, 0.85), (0.012, 0.007, 0.005), last)
+        nt.links.new(last, bsdf.inputs["Base Color"])
+
+
 tone_body()
+if WOMAN:
+    womans_skin()
+    lashes()
 for m in BODY.data.materials:
     nt = m.node_tree
     for n in nt.nodes:

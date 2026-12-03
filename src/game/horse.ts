@@ -1,16 +1,18 @@
 // The horse: our own skinned model (props/kuda.glb, built by scripts/blender/horse.py), with a block horse standing in
 // until it has loaded or when it is missing. Both face +z, feet on y = 0, about 2.4 long nose to tail, saddle ~1.43 high
-// (the rider is placed by HORSE.saddleY and riding.ts). Neck, head, tail and the legs are moved by a simple gait:
+// (the rider is placed by HORSE.saddleY and riding.ts). Standing, it has its own habits (horseLife.ts).
+// Neck, head, tail and the legs are moved by a simple gait:
 // legs by speed (walk is diagonal pairs, gallop bounds), body bob and pitch, head nod, plus an idle breath and tail sway.
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { horseLife, type HorseCare } from "./horseLife";
 import { loadBuilt } from "./models";
 
 export interface HorseRig {
   object: THREE.Group;
   /** advance the gait; `walkSpeed` and `gallopSpeed` are the horse's own speed limits (m/s) */
-  update(dt: number, speed: number, walkSpeed: number, gallopSpeed: number): void;
+  update(dt: number, speed: number, walkSpeed: number, gallopSpeed: number, care?: HorseCare): void;
 }
 
 const COAT = new THREE.Color(0x6b4423);
@@ -68,60 +70,135 @@ function stride() {
   };
 }
 
+/** how far the body sinks lying down, and the heights and spans it pitches about */
+export const LIE = { drop: 0.7, pivot: 1.1, fore: 0.43, hind: 0.44 };
+
+const ease = (v: number) => v * v * (3 - 2 * v);
+const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+
 /** one clone of the model, its bones swung about the horse's own axes */
-export function skinnedHorse(from: THREE.Object3D): HorseRig {
+export function skinnedHorse(from: THREE.Object3D, life = horseLife(), start = Math.random() * 20): HorseRig {
   const object = new THREE.Group();
   const model = cloneSkinned(from);
   object.add(model);
   model.traverse((o) => {
-    if ((o as THREE.Mesh).isMesh) o.castShadow = true;
+    if ((o as THREE.Mesh).isMesh) {
+      o.castShadow = true;
+      // bent far from its rest (lying, grazing), the rest-pose bounds would cull it wrongly
+      o.frustumCulled = false;
+    }
   });
   object.updateWorldMatrix(true, true);
   const X = new THREE.Vector3(1, 0, 0);
+  const Y = new THREE.Vector3(0, 1, 0);
   const Z = new THREE.Vector3(0, 0, 1);
   const q = new THREE.Quaternion();
-  /** a bone, turned from its rest by `pitch` about the horse's x (positive swings a leg back, lowers the neck) and `yaw`-wise sway about z */
+  /**
+   * A bone turned from its rest about the horse's own axes: `pitch` about x (positive swings a leg back, lowers the neck),
+   * `roll` about z (positive takes a hanging thing to the horse's left), `yaw` about the upright.
+   */
   const joint = (name: string) => {
     const bone = model.getObjectByName(name);
     if (!bone) return () => {};
     const rest = bone.quaternion.clone();
     const inv = bone.parent!.getWorldQuaternion(new THREE.Quaternion()).invert();
-    const x = X.clone().applyQuaternion(inv);
-    const z = Z.clone().applyQuaternion(inv);
-    return (pitch: number, sway = 0) => {
-      bone.quaternion.setFromAxisAngle(x, pitch).multiply(q.setFromAxisAngle(z, sway)).multiply(rest);
+    const [x, y, z] = [X, Y, Z].map((v) => v.clone().applyQuaternion(inv));
+    return (pitch: number, roll = 0, yaw = 0) => {
+      bone.quaternion.setFromAxisAngle(y, yaw).multiply(q.setFromAxisAngle(x, pitch)).multiply(q.setFromAxisAngle(z, roll)).multiply(rest);
     };
   };
   const neck = joint("neck");
   const head = joint("head");
   const tail = joint("tail");
+  const ears = [joint("ear_l"), joint("ear_r")];
   const legs = (["fl", "fr", "bl", "br"] as const).map((n) => {
     const front = n[0] === "f";
+    const side = n[1] === "l" ? 1 : -1;
     // walk: diagonal pairs; gallop: fronts together, backs together, a beat behind
-    return { front, phase: (n[1] === "r") === front ? 0 : Math.PI, up: joint("leg_" + n), low: joint("low_" + n), foot: joint("foot_" + n) };
+    return { n, front, side, phase: (n[1] === "r") === front ? 0 : Math.PI, up: joint("leg_" + n), low: joint("low_" + n), foot: joint("foot_" + n) };
   });
   const step = stride();
-  const baseY = model.position.y;
+  const pivot = new THREE.Vector3(0, LIE.pivot, 0);
+  const tipped = new THREE.Vector3();
+  // each horse at its own point in everything that repeats
+  let clock = start;
   return {
     object,
-    update(dt, speed, walkSpeed, gallopSpeed) {
+    update(dt, speed, walkSpeed, gallopSpeed, care) {
       const { t, idle, move, gal } = step(dt, speed, walkSpeed, gallopSpeed);
+      const m = life.step(dt, Math.abs(speed) > 0.3, gal, care);
+      clock += dt;
+      const downF = ease(m.downF);
+      const downH = ease(m.downH);
+      const down = (downF + downH) / 2;
+      const breath = Math.sin(idle * 1.6);
+      const pant = Math.sin(clock * 7.5) * m.tired;
+      const graze = ease(m.graze);
+      const rest = ease(m.rest);
+      const scrape = Math.sin(clock * 8) * m.paw;
+
+      // the body: the stride's bob, and sinking fore then hind when it lies (tipping about its middle)
+      const tip = Math.atan((LIE.drop * (downF - downH)) / (LIE.fore + LIE.hind)) + Math.sin(t) * 0.04 * gal + graze * 0.11;
+      tipped.copy(pivot).applyAxisAngle(X, tip);
+      model.rotation.x = tip;
+      model.rotation.z = -0.025 * rest + 0.07 * down;
+      model.position.copy(pivot).sub(tipped);
+      model.position.y += Math.abs(Math.sin(t)) * 0.04 * (move + gal) + breath * 0.004 - LIE.drop * down;
+      // blowing: the flanks go in and out
+      model.scale.x = 1 + 0.022 * pant + 0.004 * breath;
+
       const amp = 0.34 * move + 0.24 * gal;
       for (const l of legs) {
         const ph = t + (l.front ? 0 : 0.35 * gal) + l.phase * (1 - gal);
         // the leg folds while it comes forward through the air: the knee back, the hock the other way
         const lift = Math.max(0, -Math.cos(ph)) * (move + 0.7 * gal);
-        l.up(Math.sin(ph) * amp - (l.front ? 0.12 * lift : 0));
-        l.low(l.front ? 1.05 * lift : -0.45 * lift);
-        l.foot(0.7 * lift);
+        let up = Math.sin(ph) * amp - (l.front ? 0.12 * lift : 0);
+        let low = l.front ? 1.05 * lift : -0.45 * lift;
+        let foot = 0.7 * lift;
+        // the legs stay upright under a tipped body
+        up -= tip;
+        if (l.front) up += l.side * 0.15 * graze * (l.side > 0 ? -1 : -0.8);
+        if (l.n === "fr") {
+          up -= (0.26 + 0.2 * Math.sin(clock * 8)) * m.paw;
+          low += (0.75 - 0.55 * Math.cos(clock * 8)) * m.paw;
+          foot += 0.4 * m.paw;
+        }
+        if (l.n === "bl") {
+          up -= 0.2 * rest;
+          low += 0.16 * rest;
+          foot += 0.75 * rest;
+        }
+        // folded under it: the forelegs knees first with the cannons back, the hind cannons forward beside the belly
+        const d = l.front ? downF : downH;
+        up = mix(up, (l.front ? -1.05 : 0.62) - tip, d);
+        low = mix(low, l.front ? 2.62 : -2.07, d);
+        foot = mix(foot, l.front ? 0.25 : 0, d);
+        l.up(up, l.front ? 0 : l.side * 0.3 * d);
+        l.low(low);
+        l.foot(foot);
       }
-      const breath = Math.sin(idle * 1.6);
-      model.position.y = baseY + Math.abs(Math.sin(t)) * 0.04 * (move + gal) + breath * 0.004;
-      model.rotation.x = Math.sin(t) * 0.04 * gal;
+
       const nod = Math.sin(t * 2) * 0.05 * move + breath * 0.015;
-      neck(0.3 * gal + nod + Math.sin(t) * 0.08 * gal);
-      head(-0.14 * gal + nod * 0.5);
-      tail(0.06 * move + 0.65 * gal + Math.sin(t * 2) * 0.05 * move, Math.sin(idle * 1.1) * 0.1 + Math.sin(t) * 0.1 * move);
+      const shaking = Math.sin(clock * 19) * m.shake;
+      const nibble = Math.sin(clock * 5.5) * graze;
+      neck(
+        0.3 * gal + nod + Math.sin(t) * 0.08 * gal + 1.8 * graze + 0.62 * m.tired + 0.06 * pant + 0.3 * m.paw - 0.12 * m.alert + 0.12 * down,
+        0,
+        0.13 * shaking + Math.sin(clock * 0.9) * 0.14 * graze + Math.sin(clock * 0.37) * 0.1 * down,
+      );
+      head(-0.14 * gal + nod * 0.5 - 1.15 * graze + 0.07 * nibble - 0.12 * m.tired + 0.05 * scrape + 0.2 * down, 0.34 * shaking, 0.1 * shaking);
+      const lash = Math.sin(clock * 9) * m.swish;
+      tail(
+        0.06 * move + 0.65 * gal + Math.sin(t * 2) * 0.05 * move + 0.28 * m.swish * (1 - down) + 0.75 * downH,
+        Math.sin(idle * 1.1) * 0.1 * (1 - m.tired) + Math.sin(t) * 0.1 * move + 0.75 * lash,
+      );
+      // ears: pricked when someone is near, slack when blown or dozing, flat in a gallop, and each flicking as it pleases
+      ears.forEach((ear, i) => {
+        const side = i ? -1 : 1;
+        const flicked = i ? m.earR : m.earL;
+        const slack = Math.max(m.tired, rest, down * 0.6);
+        ear(-0.6 * gal + 0.18 * m.alert - 0.35 * slack - 0.75 * flicked, -side * (0.55 * slack + 0.3 * Math.abs(shaking)), side * 0.5 * flicked);
+      });
     },
   };
 }

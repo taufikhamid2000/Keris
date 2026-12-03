@@ -206,7 +206,7 @@ for s in (-1, 1):
     ear = tube("ear", [base - Vector((0, 0, 0.025)), base.lerp(tip, 0.3), base.lerp(tip, 0.68), tip], [0.030, 0.034, 0.022, 0.002], 8)
     for v in ear.data.vertices:
         v.co.y = base.y + (v.co.y - base.y) * 0.62
-    piece(ear, lambda p, b=base: mix(COAT, POINTS, (p.z - b.z - 0.055) / 0.07), coat, "head")
+    piece(ear, lambda p, b=base: mix(COAT, POINTS, (p.z - b.z - 0.055) / 0.07), coat, "ear_" + ("l" if s > 0 else "r"))
     hit = surface.ray_cast(Vector((s * 0.4, -0.975, 1.680)), Vector((-s, 0, 0)))[0]
     piece(blob("eye", (hit.x - s * 0.004, hit.y, hit.z), (0.014, 0.024, 0.017), 2), EYE, tack, "head")
     for y, tag in ((-0.492, "f"), (0.573, "b")):
@@ -322,7 +322,6 @@ for a, b in ((-CA - 0.012, -CA + 0.11), (CA - 0.11, CA + 0.012)):
 for a, b in ((-1.70, -1.63), (1.63, 1.70)):
     wrap("line", span(CY0 + 0.07, CY1 - 0.07, 13), span(a, b, 2), spine, 0.019, GOLD, tack, "body")
 wrap("girth", span(-0.205, -0.140, 3), span(-math.pi, math.pi, 49), spine, 0.017, STRAP, tack, "body")
-wrap("breast", span(-0.30, -0.27, 2), span(-1.2, 1.2, 3), spine, 0.020, STRAP, tack, "body")
 for s in (-1, 1):
     path = []
     for y, z in ((-0.30, 1.16), (-0.42, 1.09), (-0.54, 1.02), (-0.63, 0.99)):
@@ -330,8 +329,8 @@ for s in (-1, 1):
         path.append(hit + Vector((s * 0.012, 0, 0)) if hit else Vector((s * 0.12, y, z)))
     front = surface.ray_cast(Vector((0, -1.5, 0.975)), Vector((0, 1, 0)))[0]
     path.append(front + Vector((0, -0.012, 0)))
-    piece(tube("breast", path, 0.012, 6), STRAP, tack, "body")
-piece(blob("boss", tuple(surface.ray_cast(Vector((0, -1.5, 0.975)), Vector((0, 1, 0)))[0] + Vector((0, -0.016, 0))), (0.030, 0.016, 0.030), 2), GOLD, tack, "body")
+    piece(tube("breast", path, 0.012, 6), STRAP, tack, None)
+piece(blob("boss", tuple(surface.ray_cast(Vector((0, -1.5, 0.975)), Vector((0, 1, 0)))[0] + Vector((0, -0.016, 0))), (0.030, 0.016, 0.030), 2), GOLD, tack, None)
 
 # the saddle: a deep seat between a raised pommel and cantle
 def saddle():
@@ -402,6 +401,7 @@ BONES = {  # name: (head, tail, radius, parent)
     "tail": ((0, 0.72, 1.30), (0, 0.98, 0.80), 0.07, "body"),
 }
 for s, side in ((1, "l"), (-1, "r")):
+    BONES["ear_" + side] = ((s * 0.052, -0.872, 1.775), (s * 0.080, -0.884, 1.900), 0.025, "head")
     x = s * 0.145
     BONES["leg_f" + side] = ((x, -0.43, 1.04), (x, -0.445, 0.50), 0.075, "body")
     BONES["low_f" + side] = ((x, -0.445, 0.50), (x, -0.452, 0.165), 0.045, "leg_f" + side)
@@ -452,8 +452,8 @@ def weights(p):
     # the neck from the shoulders up, the head from the poll forward
     along = (p - Vector((0, -0.50, 1.18))).dot(Vector((0, -0.605, 0.796)))
     if p.y < -0.30 and p.z > 1.0:
-        n = smooth(-0.10, 0.22, along) * smooth(1.0, 1.15, p.z)
-        h = smooth(-0.075, 0.045, (p - Vector((0, -0.89, 1.70))).dot(Vector((0, -0.74, -0.67))) + max(0, p.z - 1.74) * 0.9) if along > 0.45 else 0
+        n = smooth(-0.16, 0.44, along) * smooth(0.94, 1.22, p.z) * (1 - smooth(-0.44, -0.31, p.y))
+        h = smooth(-0.115, 0.085, (p - Vector((0, -0.89, 1.70))).dot(Vector((0, -0.74, -0.67))) + max(0, p.z - 1.74) * 0.9) if along > 0.45 else 0
         w = {"body": 1 - n, "neck": n * (1 - h), "head": n * h}
     return w
 

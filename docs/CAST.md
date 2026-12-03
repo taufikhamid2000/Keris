@@ -112,4 +112,8 @@ The budget, order and "female base" download in the sections above are the earli
 small skeleton, vertex coloured (bay with black points), with mane, tail, red saddle cloth, leather saddle, girth,
 bridle and reins. `src/game/horse.ts` swings the bones for the walk and gallop, and keeps a block horse until it loads.
 
+Standing, it has habits of its own (`src/game/horseLife.ts`): shaking its head, swishing its tail, grazing, pawing,
+resting a hind leg and flicking its ears. After a long gallop it hangs its head and blows. Left alone it lies down,
+soon and for long at night, and gets up when someone comes within 5 m. A ridden horse only shakes, swishes and blows.
+
     blender -b -P scripts/blender/horse.py

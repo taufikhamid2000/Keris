@@ -356,6 +356,8 @@ const JUNGLE_TREE_H = 11;
 const HORSE = { walk: 3.6, gallop: 9, accel: 5, drag: 6, turn: 2.6, mount: 2.4, saddleY: 0.7, r: 0.6, modelLength: 2.4 };
 type MountSpec = typeof HORSE;
 /** a tame elephant: slow, heavy to turn, the howdah high up; at a hurry it bowls guards over (TRAMPLE) */
+/** nearer than this (metres) a standing horse stays up and pricks its ears */
+const HORSE_WARY = 5;
 const GAJAH_RIDE: MountSpec = { walk: 2.0, gallop: 4.8, accel: 1.6, drag: 2.4, turn: 1.0, mount: 3.6, saddleY: 2.95, r: 1.5, modelLength: 4.2 };
 /** an elephant moving faster than speed knocks a guard within reach in front of it down for stun seconds */
 const TRAMPLE = { speed: 1.5, reach: 2.4, stun: 4, shove: 2.5 };
@@ -2897,7 +2899,11 @@ void main() {
   }
   /** Pick each character's animation from what it is doing, and advance the mixers. */
   private animateRigs(dt: number) {
-    for (const h of this.horses) h.rig?.update(dt, h.speed, h.spec.walk, h.spec.gallop);
+    const night = this.torchNight;
+    for (const h of this.horses) {
+      const disturbed = h === this.called?.h || dist2D(h, this.p) < HORSE_WARY;
+      h.rig?.update(dt, h.speed, h.spec.walk, h.spec.gallop, { ridden: h === this.horse, disturbed, night });
+    }
     const p = this.p;
     const pr = this.playerRig;
     if (pr) {
@@ -3700,7 +3706,7 @@ void main() {
       }
       v.group.position.set(r.x, terrainAt(r.x, r.z), r.z);
       v.group.rotation.y = r.yaw;
-      v.rig.update(dt, r.speed, HORSE.walk, HORSE.gallop);
+      v.rig.update(dt, r.speed, HORSE.walk, HORSE.gallop, { ridden: true });
     }
   }
 

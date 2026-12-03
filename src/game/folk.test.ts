@@ -1,3 +1,4 @@
+import { Object3D } from "three";
 import { describe, expect, it } from "vitest";
 import { Crowd, FOLK, LANE, lanesIn, seeded, type Person , kindOf } from "./folk";
 import { along, nearestOnRoads, planToGame, roads, samplePath } from "./roads";
@@ -166,10 +167,13 @@ describe("folk talking together", () => {
 });
 
 describe("kindOf", () => {
-  const all = { woman: true, merchant: true };
-  it("makes the people of a kedai cina the Chinese merchant, once his figure is there", () => {
-    expect(kindOf(1, "kedai_cina", all)).toBe("merchant");
-    expect(kindOf(1, "kedai_cina", { woman: true, merchant: false })).toBe("woman");
+  const t = { role: "pendekar", object: new Object3D(), clips: {} } as const;
+  const all = { woman: t, cina: t, gujerat: t };
+  it("gives a merchant's shop his own people, once his figure is there", () => {
+    expect(kindOf(1, "kedai_cina", all)).toBe("cina");
+    expect(kindOf(1, "kedai_deret", all)).toBe("gujerat");
+    expect(kindOf(1, "gerai_rempah", all)).toBe("gujerat");
+    expect(kindOf(1, "kedai_cina", { woman: t })).toBe("woman");
   });
   it("leaves the other houses to the townsfolk", () => {
     expect(kindOf(1, "kedai_kecil", all)).toBe("woman");

@@ -84,6 +84,8 @@ These replace the stand-and-sit stand-ins now used at prayer and silat.
 5. **The Chinese merchant** (done): a cross-collared robe with wide sleeves, sash, six-panel cap and cloth shoes. The
    people of a kedai cina are him (`kindOf` in `src/game/folk.ts`), in varied robes (`dressMerchant`). Build with
    `FIGURE=cina`.
-6. **Next:** the Gujarati merchant, ulama and headman, and the prayer, silat and talking poses.
+6. **The Gujarati merchant** (done): a white jama over a dhoti, wound turban, sash and shoulder shawl, pointed shoes,
+   full beard. The people of the kedai deret (cloth) and the spice stalls are him. Build with `FIGURE=gujerat`.
+7. **Next:** the ulama and headman, and the prayer, silat and talking poses.
 
 The budget, order and "female base" download in the sections above are the earlier plan; this section replaces them.

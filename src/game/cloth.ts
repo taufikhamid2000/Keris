@@ -36,6 +36,15 @@ export function dressMerchant(i: number): Dress {
   return { skin: 0xffffff, baju: pick(ROBE, i, 5), samping: pick(SASH, i, 3), kepala: 0x17171a };
 }
 
+/** the Gujaratis: pale cotton, a dyed sash, shawl and shoes, a bright turban (never royal yellow) */
+const JAMA = [0xdcd4c0, 0xe6e0d2, 0xcabea6, 0xd6d6d0];
+const SHAWL = [0x6a201c, 0x26325a, 0x2c4a3a, 0x6a3a26, 0x4a1c3a];
+const TURBAN = [0x8a201a, 0xe0d8c4, 0x26325a, 0x34502c, 0x9a461c];
+
+export function dressGujarati(i: number): Dress {
+  return { skin: 0xffffff, baju: pick(JAMA, i, 3), samping: pick(SHAWL, i, 3), kepala: pick(TURBAN, i, 2) };
+}
+
 /** the quarters' plain colours Blender measured, or null for a material that isn't a cast figure's */
 function averages(m: THREE.Material): Record<string, number[]> | null {
   const avg = (m.userData as { avg?: Record<string, number[]> }).avg;

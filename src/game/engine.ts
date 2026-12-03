@@ -2836,8 +2836,8 @@ void main() {
       this.playerRig.play("idle", 0);
     }
     for (const g of this.guards) this.attachGuardRig(g);
-    this.crowdView?.setTemplate(this.rigs.pendekar ?? null, this.rigs.perempuan ?? null);
-    this.homeView?.setTemplate(this.rigs.pendekar ?? null, this.rigs.perempuan ?? null, this.rigs.cina ?? null);
+    this.crowdView?.setTemplate(this.rigs.pendekar ?? null, { woman: this.rigs.perempuan });
+    this.homeView?.setTemplate(this.rigs.pendekar ?? null, { woman: this.rigs.perempuan, cina: this.rigs.cina, gujerat: this.rigs.gujerat });
     this.jemaahView?.setTemplate(this.rigs.pendekar ?? null);
     this.silatView?.setTemplate(this.rigs.pendekar ?? null);
   }
@@ -3557,10 +3557,10 @@ void main() {
     this.faunaView = new FaunaView();
     this.scene.add(this.faunaView.root);
     this.crowd = new Crowd(rs, seeded(this.def.seed));
-    this.crowdView = new CrowdView(this.rigs.pendekar ?? null, 0, this.rigs.perempuan ?? null);
+    this.crowdView = new CrowdView(this.rigs.pendekar ?? null, 0, { woman: this.rigs.perempuan });
     this.scene.add(this.crowdView.root);
     this.homes = new Homes();
-    this.homeView = new CrowdView(this.rigs.pendekar ?? null, 11, this.rigs.perempuan ?? null, this.rigs.cina ?? null);
+    this.homeView = new CrowdView(this.rigs.pendekar ?? null, 11, { woman: this.rigs.perempuan, cina: this.rigs.cina, gujerat: this.rigs.gujerat });
     this.scene.add(this.homeView.root);
     this.jemaahView = new CrowdView(this.rigs.pendekar ?? null, 23);
     this.scene.add(this.jemaahView.root);

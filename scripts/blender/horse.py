@@ -5,6 +5,7 @@
 import bpy, bmesh, math, os
 from mathutils import Vector, noise
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 OUT = "assets-src/models/props/kuda.glb"
@@ -190,7 +191,21 @@ coat = material("coat", 0.72)
 tack = material("tack", 0.55)
 paint(body, coat_colour, coat)
 
-pieces = []  # (object, bone or None for weights by distance)
+pieces = []  # (object, bone or None to move with the skin under it)
+
+BONES = {  # name: (head, tail, radius, parent); the neck is in two so it curves rather than hinges
+    "body": ((0, 0.30, 1.12), (0, -0.30, 1.12), 0.28, None),
+    "neck": ((0, -0.50, 1.18), (0, -0.69, 1.44), 0.18, "body"),
+    "neck2": ((0, -0.69, 1.44), (0, -0.88, 1.68), 0.14, "neck"),
+    "head": ((0, -0.89, 1.70), (0, -1.20, 1.42), 0.09, "neck2"),
+    "tail": ((0, 0.72, 1.30), (0, 0.98, 0.80), 0.07, "body"),
+}
+# where the reins lie against the side of the neck, and where they are looped over the horn
+for s, side in ((1, "l"), (-1, "r")):
+    BONES["cheek_" + side] = ((s * 0.135, -0.86, 1.52), (s * 0.135, -0.86, 1.56), 0.01, "neck2")
+    BONES["guide_" + side] = ((s * 0.165, -0.61, 1.45), (s * 0.165, -0.61, 1.49), 0.01, "neck")
+    BONES["lie_" + side] = ((s * 0.180, -0.37, 1.43), (s * 0.180, -0.37, 1.47), 0.01, "body")
+BONES["horn"] = ((0, -0.205, 1.535), (0, -0.205, 1.575), 0.01, "body")
 
 
 def piece(o, colour, mat, bone):
@@ -259,13 +274,13 @@ def mane(side, n, y0, y1, drop0, lay, width, seed):
         for j in range(len(path) - 1):
             k = j * 3
             faces += [(k, k + 1, k + 4, k + 3), (k + 1, k + 2, k + 5, k + 4)]
-        piece(obj("mane", verts, faces), lambda p, i=i: tuple(v * (1 + 0.6 * noise.noise(p * 45 + Vector((i, 0, 0)))) for v in HAIR), coat, "neck")
+        piece(obj("mane", verts, faces), lambda p, i=i: tuple(v * (1 + 0.6 * noise.noise(p * 45 + Vector((i, 0, 0)))) for v in HAIR), coat, None)
 
 
 mane(-1, 30, -0.43, -0.865, 0.21, 0.40, 0.020, 1)
 mane(1, 26, -0.45, -0.860, 0.125, 0.55, 0.019, 4)
 ridge = [crest(-0.40 - 0.47 * i / 11) for i in range(12)]
-piece(tube("ridge", ridge, [0.008, 0.016, 0.021, 0.022, 0.022, 0.021, 0.020, 0.019, 0.018, 0.017, 0.015, 0.008], 8), HAIR, coat, "neck")
+piece(tube("ridge", ridge, [0.008, 0.016, 0.021, 0.022, 0.022, 0.021, 0.020, 0.019, 0.018, 0.017, 0.015, 0.008], 8), HAIR, coat, None)
 roots, ends = [], []
 for i in range(11):
     x = (i - 5) * 0.0085
@@ -363,6 +378,16 @@ def saddle():
 saddle()
 
 
+# stirrups: a leather down each side to an iron the rider's ball of the foot stands in (src/game/rider.ts)
+for s in (-1, 1):
+    tread = Vector((s * 0.305, -0.195, 0.815))
+    top = surface.ray_cast(Vector((s * 0.8, -0.10, 1.25)), Vector((-s, 0, 0)))[0] + Vector((s * 0.028, 0, 0))
+    eye = tread + Vector((0, 0, 0.115))
+    mid = surface.ray_cast(Vector((s * 0.8, -0.145, 1.10)), Vector((-s, 0, 0)))[0] + Vector((s * 0.030, 0, 0))
+    piece(tube("leather", [top, top.lerp(mid, 0.5) + Vector((s * 0.012, 0, 0)), mid, mid.lerp(eye, 0.5), eye], 0.010, 5), STRAP, tack, "body")
+    loop = [eye, tread + Vector((-0.062, 0, 0.012)), tread + Vector((-0.060, 0, -0.012)), tread + Vector((0.060, 0, -0.012)), tread + Vector((0.062, 0, 0.012)), eye]
+    piece(tube("iron", loop, 0.0085, 6), GOLD, tack, "body")
+
 # bridle: noseband, browband, cheek straps and the reins back to the saddle
 def band(name, c, axis, lift, r, colour, bone, a0=-math.pi, a1=math.pi, n=33):
     c, axis = Vector(c), Vector(axis).normalized()
@@ -389,17 +414,10 @@ for s in (-1, 1):
     ring = path[-1] + Vector((s * 0.006, 0, -0.004))
     loop = [ring + Vector((0, math.cos(a) * 0.021, math.sin(a) * 0.021)) for a in span(0, math.tau, 15)]
     piece(tube("bit", loop, 0.0055, 6), GOLD, tack, "head")
-    rein = [ring, Vector((s * 0.135, -0.97, 1.40)), Vector((s * 0.165, -0.72, 1.36)), Vector((s * 0.150, -0.47, 1.43)),
-            Vector((s * 0.072, -0.28, 1.505)), Vector((0, -0.215, 1.530))]
-    piece(tube("rein", rein, 0.007, 5), STRAP, tack, "rein")
+    # the reins are drawn by the game (horse.ts), from here to the saddle horn or the rider's hands
+    BONES["bit_" + ("l" if s > 0 else "r")] = (tuple(ring + Vector((s * 0.004, 0.018, 0))), tuple(ring + Vector((s * 0.004, 0.018, 0.04))), 0.01, "head")
 
 # ---------------------------------------------------------------- skeleton
-BONES = {  # name: (head, tail, radius, parent)
-    "body": ((0, 0.30, 1.12), (0, -0.30, 1.12), 0.28, None),
-    "neck": ((0, -0.50, 1.18), (0, -0.88, 1.68), 0.16, "body"),
-    "head": ((0, -0.89, 1.70), (0, -1.20, 1.42), 0.09, "neck"),
-    "tail": ((0, 0.72, 1.30), (0, 0.98, 0.80), 0.07, "body"),
-}
 for s, side in ((1, "l"), (-1, "r")):
     BONES["ear_" + side] = ((s * 0.052, -0.872, 1.775), (s * 0.080, -0.884, 1.900), 0.025, "head")
     x = s * 0.145
@@ -452,26 +470,55 @@ def weights(p):
     # the neck from the shoulders up, the head from the poll forward
     along = (p - Vector((0, -0.50, 1.18))).dot(Vector((0, -0.605, 0.796)))
     if p.y < -0.30 and p.z > 1.0:
-        n = smooth(-0.16, 0.44, along) * smooth(0.94, 1.22, p.z) * (1 - smooth(-0.44, -0.31, p.y))
+        n = smooth(-0.16, 0.34, along) * smooth(0.94, 1.22, p.z) * (1 - smooth(-0.44, -0.31, p.y))
+        u = smooth(0.12, 0.52, along)
         h = smooth(-0.115, 0.085, (p - Vector((0, -0.89, 1.70))).dot(Vector((0, -0.74, -0.67))) + max(0, p.z - 1.74) * 0.9) if along > 0.45 else 0
-        w = {"body": 1 - n, "neck": n * (1 - h), "head": n * h}
+        w = {"body": 1 - n, "neck": n * (1 - h) * (1 - u), "neck2": n * (1 - h) * u, "head": n * h}
     return w
+
+
+def soften(me, rounds):
+    """the skin's weights, evened out between neighbours so it bends without folding; the legs below the elbow stay crisp"""
+    w = [weights(v.co) for v in me.vertices]
+    near = [[] for _ in me.vertices]
+    for e in me.edges:
+        a, b = e.vertices
+        near[a].append(b)
+        near[b].append(a)
+    for _ in range(rounds):
+        new = []
+        for i, v in enumerate(me.vertices):
+            k = 0.6 * smooth(0.70, 0.86, v.co.z) * (1 - smooth(1.55, 1.68, v.co.z))
+            # under the saddle cloth the skin stays with the body, or it would come through
+            if v.co.z > 1.0:
+                k *= smooth(0.0, 0.08, max(-0.31 - v.co.y, v.co.y - 0.34))
+            if k <= 0 or not near[i]:
+                new.append(w[i])
+                continue
+            m = {n: val * (1 - k) for n, val in w[i].items()}
+            for j in near[i]:
+                for n, val in w[j].items():
+                    m[n] = m.get(n, 0) + val * k / len(near[i])
+            new.append(m)
+        w = new
+    return w
+
+
+skin = soften(body.data, 14)
+under = KDTree(len(body.data.vertices))
+for v in body.data.vertices:
+    under.insert(v.co, v.index)
+under.balance()
 
 
 def bind(o, bone):
     groups = {n: o.vertex_groups.new(name=n) for n in BONES}
     for v in o.data.vertices:
         if bone is None:
-            w = weights(v.co)
+            w = skin[v.index] if o == body else skin[under.find(v.co)[1]]
         elif bone == "tail":
             k = smooth(0.73, 0.86, v.co.y)
             w = {"tail": k, "body": 1 - k}
-        elif bone == "rein":
-            # from the bit (head) along the neck to the pommel (body)
-            y = v.co.y
-            h = 1 - smooth(-1.12, -0.80, y)
-            b = smooth(-0.70, -0.30, y)
-            w = {"head": h, "neck": max(0, 1 - h - b), "body": b}
         else:
             w = {bone: 1.0}
         for k, val in w.items():

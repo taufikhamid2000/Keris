@@ -110,7 +110,9 @@ The budget, order and "female base" download in the sections above are the earli
 
 `scripts/blender/horse.py` builds it (`props/kuda.glb`): one smooth body of lofted parts remeshed together, skinned to a
 small skeleton, vertex coloured (bay with black points), with mane, tail, red saddle cloth, leather saddle, girth,
-bridle and reins. `src/game/horse.ts` swings the bones for the walk and gallop, and keeps a block horse until it loads.
+stirrups and bridle. The neck has two joints and the skin weights are smoothed, so it curves without folding.
+`src/game/horse.ts` swings the bones for the walk and gallop, draws the reins from the bit to the rider's hands (loose,
+over the saddle horn), and keeps a block horse until it loads.
 
 Standing, it has habits of its own (`src/game/horseLife.ts`): shaking its head, swishing its tail, grazing, pawing,
 resting a hind leg and flicking its ears. After a long gallop it hangs its head and blows. Left alone it lies down,
@@ -119,5 +121,9 @@ soon and for long at night, and gets up when someone comes within 5 m. A ridden 
     blender -b -P scripts/blender/horse.py
 
 The player has a second build for the saddle (`FIGURE=pendekar RIDING=1`, `berkuda/`): the samping hitched round the
-hips and thighs, sat astride once like the road riders and shown in place of the walking figure on horseback. A called
-horse that was lying gets up before it comes.
+hips and thighs, shown in place of the walking figure on horseback. A called horse that was lying gets up before it
+comes.
+
+Riders, the player and those on the road, are live (`saddled` in `src/game/riding.ts`): carried by the horse's back,
+leaning into a gallop and rising from the seat, feet held in the stirrups and fists closed on the reins. With a blade
+drawn or a torch alight the player's right hand leaves the reins for it.

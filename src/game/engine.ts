@@ -7,7 +7,7 @@ import { exitAt, exitsOf, gateLabel, type ExitDef } from "./worldgraph";
 import { DEFAULT_LANG, t as tr, type Lang } from "./i18n";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { buildHorse, loadHorse, type HorseRig } from "./horse";
-import { astride, SEAT } from "./riding";
+import { saddled, type Saddled } from "./riding";
 import { holdOf, makeHalberd, wield } from "./halberd";
 import { KUNCI, lockSpot, stance as silatStance } from "./kunci";
 import { dressed, dressHeadman, isCast } from "./cloth";
@@ -358,6 +358,9 @@ type MountSpec = typeof HORSE;
 /** a tame elephant: slow, heavy to turn, the howdah high up; at a hurry it bowls guards over (TRAMPLE) */
 /** nearer than this (metres) a standing horse stays up and pricks its ears */
 const HORSE_WARY = 5;
+/** where the torch is carried afoot, and how far the slung arms drop with the seat on horseback */
+const TORCH_AT = new THREE.Vector3(-0.34, 1.05, 0.32);
+const ARMS_ASTRIDE = new THREE.Vector3(0, -0.1, 0);
 const GAJAH_RIDE: MountSpec = { walk: 2.0, gallop: 4.8, accel: 1.6, drag: 2.4, turn: 1.0, mount: 3.6, saddleY: 2.95, r: 1.5, modelLength: 4.2 };
 /** an elephant moving faster than speed knocks a guard within reach in front of it down for stun seconds */
 const TRAMPLE = { speed: 1.5, reach: 2.4, stun: 4, shove: 2.5 };
@@ -616,7 +619,7 @@ function makeTorch(k: number): THREE.Group {
 /** a rider on the road: a horse and an orang besar in the saddle, dressed by `look`; a block figure until his model is there */
 const RIDER_BAJU = [0x2d3f7a, 0x7a2a2a, 0x3f5a32, 0x8a6a2a, 0xe8e0d0, 0x5a2d5a];
 const RIDER_TENGKOLOK = [0x9a2b22, 0xd9a93a, 0x2a2a2a, 0xe8e0d0];
-function makeRiderView(look: number, t?: RigTemplate): { group: THREE.Group; rig: HorseRig; man: Rig | null } {
+function makeRiderView(look: number, t?: RigTemplate): { group: THREE.Group; rig: HorseRig; man: Rig | null; seat: Saddled | null } {
   const group = new THREE.Group();
   const rig = buildHorse();
   group.add(rig.object);
@@ -629,8 +632,7 @@ function makeRiderView(look: number, t?: RigTemplate): { group: THREE.Group; rig
       const one = (m: THREE.Material) => (isCast(m) ? dressed(m, dress) : m);
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(one) : one(mesh.material);
     });
-    astride(seated, group);
-    return { group, rig, man: seated };
+    return { group, rig, man: seated, seat: saddled(seated, group) };
   }
   const man = new THREE.Group();
   const baju = std(RIDER_BAJU[look % RIDER_BAJU.length]);
@@ -644,7 +646,13 @@ function makeRiderView(look: number, t?: RigTemplate): { group: THREE.Group; rig
   }
   man.position.y = HORSE.saddleY + 0.75;
   group.add(man);
-  return { group, rig, man: null };
+  return { group, rig, man: null, seat: null };
+}
+
+function dropRiderView(v: ReturnType<typeof makeRiderView>) {
+  v.group.removeFromParent();
+  v.rig.dispose?.();
+  v.man?.dispose();
 }
 
 /** The blades carried on the body: the tombak slung across the back, the parang at the hip, the sumpit on the back.
@@ -723,6 +731,7 @@ export class Game {
   private playerRig: Rig | null = null;
   /** the player dressed for the saddle, sat astride once: shown in place of the other on horseback */
   private saddleRig: Rig | null = null;
+  private saddle: Saddled | null = null;
   /** seconds left of the stab animation after a takedown */
   private stabT = 0;
   private disposed = false;
@@ -1079,7 +1088,7 @@ void main() {
     this.scene.add(this.player.group);
     this.player.group.add(this.armsView.group);
     this.scene.add(this.hand.group);
-    this.heldTorch.position.set(-0.34, 1.05, 0.32);
+    this.heldTorch.position.copy(TORCH_AT);
     this.heldTorch.rotation.x = 0.35;
     this.heldTorch.visible = false;
     this.player.group.add(this.heldTorch);
@@ -1096,7 +1105,7 @@ void main() {
         if (this.disposed || !ok) return;
         for (const h of this.horses) if (h.kind === "kuda") this.dressHorse(h);
         // riders already on the road are made again on the new horse
-        for (const v of this.riderViews.values()) v.group.removeFromParent();
+        for (const v of this.riderViews.values()) dropRiderView(v);
         this.riderViews.clear();
       })
       .catch((e) => console.warn("[models] no horse model, keeping the block horse", e));
@@ -2880,14 +2889,14 @@ void main() {
     const st = this.rigs.berkuda;
     if (st && !this.saddleRig) {
       this.saddleRig = new Rig(st, cloneSkinned);
-      astride(this.saddleRig, this.player.group, SEAT.clone().setY(SEAT.y - HORSE.saddleY));
+      this.saddle = saddled(this.saddleRig, this.player.group, HORSE.saddleY);
       this.saddleRig.object.visible = false;
     }
     for (const g of this.guards) this.attachGuardRig(g);
     this.crowdView?.setTemplate(this.rigs.pendekar ?? null, { woman: this.rigs.perempuan });
     this.homeView?.setTemplate(this.rigs.pendekar ?? null, { woman: this.rigs.perempuan, cina: this.rigs.cina, gujerat: this.rigs.gujerat, ulama: this.rigs.ulama, penghulu: this.rigs.penghulu });
     // riders already on the road are made again with the model
-    for (const v of this.riderViews.values()) v.group.removeFromParent();
+    for (const v of this.riderViews.values()) dropRiderView(v);
     this.riderViews.clear();
     this.jemaahView?.setTemplate(this.rigs.pendekar ?? null, { ulama: this.rigs.ulama });
     this.silatView?.setTemplate(this.rigs.pendekar ?? null);
@@ -2936,8 +2945,17 @@ void main() {
       const astrideNow = !!this.saddleRig && this.horse?.kind === "kuda";
       pr.object.visible = !astrideNow;
       if (this.saddleRig) this.saddleRig.object.visible = astrideNow;
-      // the blades on the body come down with the seat
-      this.armsView.group.position.y = astrideNow ? -0.1 : 0;
+      if (astrideNow) {
+        // the right hand leaves the reins for a drawn blade or a torch
+        this.saddle!.update(dt, this.horse!.rig ?? null, this.drawnT > 0 || this.heldTorch.visible);
+        // the blades on the body come down with the seat and go with the back
+        this.saddle!.carry(this.armsView.group, ARMS_ASTRIDE);
+      } else {
+        this.armsView.group.position.set(0, 0, 0);
+        this.armsView.group.quaternion.identity();
+      }
+      if (astrideNow) this.heldTorch.position.copy(this.saddle!.fist).y += 0.12;
+      else this.heldTorch.position.copy(TORCH_AT);
     }
     for (const g of this.guards) {
       const speed = dt > 0 ? Math.hypot(g.x - g.px, g.z - g.pz) / dt : 0;
@@ -3499,7 +3517,7 @@ void main() {
     this.fauna = null;
     this.crowd = null;
     this.riders = null;
-    for (const v of this.riderViews.values()) v.group.removeFromParent();
+    for (const v of this.riderViews.values()) dropRiderView(v);
     this.riderViews.clear();
     this.worldPeople = false;
     this.laneCells.clear();
@@ -3708,7 +3726,7 @@ void main() {
     const live = new Set(rd.list.map((r) => r.id));
     for (const [id, v] of this.riderViews)
       if (!live.has(id)) {
-        v.group.removeFromParent();
+        dropRiderView(v);
         this.riderViews.delete(id);
       }
     for (const r of rd.list) {
@@ -3721,6 +3739,7 @@ void main() {
       v.group.position.set(r.x, terrainAt(r.x, r.z), r.z);
       v.group.rotation.y = r.yaw;
       v.rig.update(dt, r.speed, HORSE.walk, HORSE.gallop, { ridden: true });
+      v.seat?.update(dt, v.rig);
     }
   }
 
@@ -3742,7 +3761,7 @@ void main() {
     if (!rd) return;
     rd.remove(r);
     const v = this.riderViews.get(r.id);
-    v?.group.removeFromParent();
+    if (v) dropRiderView(v);
     this.riderViews.delete(r.id);
     const group = new THREE.Group();
     this.level.root.add(group);
@@ -3840,7 +3859,7 @@ void main() {
     H.tombak.visible = id === "tombak";
     H.parang.visible = id === "parang";
     // the hand's place: the rig's right-hand bone, else the plain figure's side
-    const rig = this.playerRig;
+    const rig = this.saddleRig?.object.visible ? this.saddleRig : this.playerRig;
     if (rig !== this.handBoneOf) {
       this.handBoneOf = rig;
       this.handBone = null;
@@ -5025,6 +5044,7 @@ void main() {
   }
 
   private dressHorse(h: Horse) {
+    h.rig?.dispose?.();
     h.group.clear();
     h.rig = h.kind === "gajah" ? gajahRig() : buildHorse();
     h.group.add(h.rig.object);

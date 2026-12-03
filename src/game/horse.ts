@@ -15,6 +15,21 @@ export interface HorseRig {
   update(dt: number, speed: number, walkSpeed: number, gallopSpeed: number, care?: HorseCare): void;
   /** how far down it is lying, 0..1: it goes nowhere until it is up */
   down?(): number;
+  /** how its back is moving under a rider */
+  back?(): HorseBack;
+  /** draw the reins to a rider's two hands (left first), in the horse's frame; with none, they are looped over the horn */
+  rein?(hands: readonly THREE.Vector3[] | null): void;
+  /** free what is this horse's own (the reins), when it is gone for good */
+  dispose?(): void;
+}
+
+export interface HorseBack {
+  /** carries a point on the standing horse's back to where that point is now, in the horse's frame */
+  matrix: THREE.Matrix4;
+  /** where the legs are in the stride, and how much of a walk and of a gallop it is, 0..1 */
+  t: number;
+  move: number;
+  gal: number;
 }
 
 const COAT = new THREE.Color(0x6b4423);
@@ -110,6 +125,7 @@ export function skinnedHorse(from: THREE.Object3D, life = horseLife(), start = M
     };
   };
   const neck = joint("neck");
+  const neck2 = joint("neck2");
   const head = joint("head");
   const tail = joint("tail");
   const ears = [joint("ear_l"), joint("ear_r")];
@@ -119,7 +135,10 @@ export function skinnedHorse(from: THREE.Object3D, life = horseLife(), start = M
     // walk: diagonal pairs; gallop: fronts together, backs together, a beat behind
     return { n, front, side, phase: (n[1] === "r") === front ? 0 : Math.PI, up: joint("leg_" + n), low: joint("low_" + n), foot: joint("foot_" + n) };
   });
+  const reins = reinsOf(object, model);
   const step = stride();
+  const back: HorseBack = { matrix: new THREE.Matrix4(), t: 0, move: 0, gal: 0 };
+  const one = new THREE.Vector3(1, 1, 1);
   const pivot = new THREE.Vector3(0, LIE.pivot, 0);
   const tipped = new THREE.Vector3();
   // each horse at its own point in everything that repeats
@@ -127,6 +146,9 @@ export function skinnedHorse(from: THREE.Object3D, life = horseLife(), start = M
   return {
     object,
     down: () => Math.max(life.mood.downF, life.mood.downH),
+    back: () => back,
+    rein: reins.draw,
+    dispose: reins.dispose,
     update(dt, speed, walkSpeed, gallopSpeed, care) {
       const { t, idle, move, gal } = step(dt, speed, walkSpeed, gallopSpeed);
       const m = life.step(dt, Math.abs(speed) > 0.3, gal, care);
@@ -184,11 +206,11 @@ export function skinnedHorse(from: THREE.Object3D, life = horseLife(), start = M
       const nod = Math.sin(t * 2) * 0.05 * move + breath * 0.015;
       const shaking = Math.sin(clock * 19) * m.shake;
       const nibble = Math.sin(clock * 5.5) * graze;
-      neck(
-        0.3 * gal + nod + Math.sin(t) * 0.08 * gal + 1.8 * graze + 0.62 * m.tired + 0.06 * pant + 0.3 * m.paw - 0.12 * m.alert + 0.12 * down,
-        0,
-        0.13 * shaking + Math.sin(clock * 0.9) * 0.14 * graze + Math.sin(clock * 0.37) * 0.1 * down,
-      );
+      // the neck bends along both its joints, the lower one the more
+      const bow = 0.3 * gal + nod + Math.sin(t) * 0.08 * gal + 2.22 * graze + 0.62 * m.tired + 0.06 * pant + 0.3 * m.paw - 0.12 * m.alert + 0.12 * down;
+      const turned = 0.13 * shaking + Math.sin(clock * 0.9) * 0.14 * graze + Math.sin(clock * 0.37) * 0.1 * down;
+      neck(bow * NECK.low, 0, turned * 0.5);
+      neck2(bow * (1 - NECK.low), 0, turned * 0.5);
       head(-0.14 * gal + nod * 0.5 - 1.15 * graze + 0.07 * nibble - 0.12 * m.tired + 0.05 * scrape + 0.2 * down, 0.34 * shaking, 0.1 * shaking);
       const lash = Math.sin(clock * 9) * m.swish;
       tail(
@@ -202,8 +224,81 @@ export function skinnedHorse(from: THREE.Object3D, life = horseLife(), start = M
         const slack = Math.max(m.tired, rest, down * 0.6);
         ear(-0.6 * gal + 0.18 * m.alert - 0.35 * slack - 0.75 * flicked, -side * (0.55 * slack + 0.3 * Math.abs(shaking)), side * 0.5 * flicked);
       });
+      back.matrix.compose(model.position, model.quaternion, one);
+      Object.assign(back, { t, move, gal });
+      reins.draw(null);
     },
   };
+}
+
+/** the neck's share of its bend taken at the shoulders (the rest halfway up) */
+const NECK = { low: 0.6 };
+
+const REIN = { segments: 18, sides: 5, radius: 0.0075 };
+let strap: THREE.MeshStandardMaterial | null = null;
+
+/** The two reins, redrawn from the bit along the side of the neck to the rider's hands, or over the saddle horn. */
+function reinsOf(object: THREE.Group, model: THREE.Object3D): { draw(hands: readonly THREE.Vector3[] | null): void; dispose(): void } {
+  const sides = (["l", "r"] as const).map((s) => ({ way: ["bit_", "cheek_", "guide_", "lie_"].map((n) => model.getObjectByName(n + s)) }));
+  const horn = model.getObjectByName("horn");
+  if (!horn || sides.some((s) => s.way.some((o) => !o))) return { draw: () => {}, dispose: () => {} };
+  strap ??= new THREE.MeshStandardMaterial({ color: 0x241309, roughness: 0.6 });
+  const { segments: N, sides: K, radius } = REIN;
+  const lines = sides.map(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array((N + 1) * K * 3), 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array((N + 1) * K * 3), 3));
+    const index: number[] = [];
+    for (let i = 0; i < N; i++)
+      for (let k = 0; k < K; k++) {
+        const a = i * K + k;
+        const b = i * K + ((k + 1) % K);
+        index.push(a, b, a + K, b, b + K, a + K);
+      }
+    g.setIndex(index);
+    const mesh = new THREE.Mesh(g, strap!);
+    mesh.name = "rein";
+    mesh.frustumCulled = false;
+    object.add(mesh);
+    return mesh;
+  });
+  const [bit, cheek, guide, slack, end, at, ahead, u, v] = Array.from({ length: 9 }, () => new THREE.Vector3());
+  // through each point in turn, so it lies along the side of the neck however the neck is bent
+  const curve = new THREE.CatmullRomCurve3([bit, cheek, guide, slack, end], false, "centripetal");
+  const where = (o: THREE.Object3D, out: THREE.Vector3) => object.worldToLocal(o.getWorldPosition(out));
+  const draw = (hands: readonly THREE.Vector3[] | null) => {
+    object.updateWorldMatrix(true, true);
+    sides.forEach((s, side) => {
+      [bit, cheek, guide, slack].forEach((p, i) => where(s.way[i]!, p));
+      if (hands) {
+        // back along the neck, then in to the hand with a little slack
+        end.copy(hands[side]);
+        slack.copy(guide).lerp(end, 0.55);
+        slack.x += (side ? -1 : 1) * 0.025;
+        slack.y -= 0.025;
+      } else where(horn, end); // loose, they lie over the withers to the horn
+      const g = lines[side].geometry;
+      const pos = g.getAttribute("position") as THREE.BufferAttribute;
+      const nor = g.getAttribute("normal") as THREE.BufferAttribute;
+      for (let i = 0; i <= N; i++) {
+        curve.getPoint(i / N, at);
+        curve.getTangent(i / N, ahead);
+        u.set(1, 0, 0).addScaledVector(ahead, -ahead.x).normalize();
+        v.crossVectors(ahead, u);
+        for (let k = 0; k < K; k++) {
+          const a = (k / K) * Math.PI * 2;
+          const x = u.x * Math.cos(a) + v.x * Math.sin(a);
+          const y = u.y * Math.cos(a) + v.y * Math.sin(a);
+          const z = u.z * Math.cos(a) + v.z * Math.sin(a);
+          nor.setXYZ(i * K + k, x, y, z);
+          pos.setXYZ(i * K + k, at.x + x * radius, at.y + y * radius, at.z + z * radius);
+        }
+      }
+      pos.needsUpdate = nor.needsUpdate = true;
+    });
+  };
+  draw(null);
+  return { draw, dispose: () => lines.forEach((l) => l.geometry.dispose()) };
 }
 
 function blockHorse(): HorseRig {

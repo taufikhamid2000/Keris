@@ -74,4 +74,10 @@ These replace the stand-and-sit stand-ins now used at prayer and silat.
    his figure for now, each dressed in other colours by `src/game/cloth.ts` (skin tone, baju, samping, headcloth
    recoloured per atlas quarter, the songket's figures kept). The foreigners (Chinese, Gujarati, Portuguese) get
    their own figures, since they did look different.
-3. **The townswoman from the male base,** with changed proportions, no download.
+3. **The townswoman from the male base** (done), no download: the bones stay put (the shared clips set every bone's
+   place) and only the mesh is reshaped (limbs, neck, shoulders, waist, hips, jaw, nose). A long baju over an
+   ankle-length kain sarung, a selendang over the head. Two in five on the roads and at home are women
+   (`isWoman` in `src/game/folk.ts`). Build: `FIGURE=perempuan blender -b -P scripts/blender/cast.py -- <outdir>`.
+4. **Next:** the Portuguese soldier.
+
+The budget, order and "female base" download in the sections above are the earlier plan; this section replaces them.

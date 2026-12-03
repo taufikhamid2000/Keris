@@ -36,6 +36,8 @@ const JOBS = [
   // the guard is still the base character (its .gltf reads the files in assets-src/models/pendekar)
   // the player: our own figure (scripts/blender/cast.py) on the base character's skeleton, one 2048 atlas
   { in: "pendekar/pendekar.glb", out: "pendekar/character.glb", maxTex: 2048 },
+  // the townswoman, from the same base reshaped
+  { in: "perempuan/perempuan.glb", out: "perempuan/character.glb", maxTex: 2048 },
   { in: "guard/character.gltf", out: "guard/character.glb", maxTex: 1024, loose: "guard" },
 ];
 

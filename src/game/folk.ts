@@ -355,6 +355,9 @@ interface Figure {
   hat: THREE.Object3D | null;
 }
 
+/** which figures of a crowd are women: two in five */
+export const isWoman = (i: number) => i % 5 === 1 || i % 5 === 3;
+
 /** The meshes for a crowd: one figure per person slot, the shared model when it has loaded, else a plain one. */
 export class CrowdView {
   readonly root = new THREE.Group();
@@ -366,14 +369,17 @@ export class CrowdView {
     private template: RigTemplate | null,
     /** a different set of clothes (the people at home are not the people on the road) */
     private salt = 0,
+    /** the townswoman: when given, some of the crowd are women (isWoman) */
+    private woman: RigTemplate | null = null,
   ) {
     this.root.name = "folk";
   }
 
   /** The model arrived after the crowd was built: rebuild the figures with it. */
-  setTemplate(t: RigTemplate | null) {
-    if (t === this.template) return;
+  setTemplate(t: RigTemplate | null, woman: RigTemplate | null = this.woman) {
+    if (t === this.template && woman === this.woman) return;
     this.template = t;
+    this.woman = woman;
     for (const f of this.figs) {
       f.rig?.dispose();
       this.root.remove(f.group);
@@ -414,7 +420,8 @@ export class CrowdView {
     g.rotation.order = "YXZ"; // turned, then laid down on its back (a sleeper)
     const k = (i * 7 + 3) % KAIN.length;
     let rig: Rig | null = null;
-    const t = this.template;
+    const female = !!this.woman && isWoman(i);
+    const t = female ? this.woman : this.template;
     // our own cast figure already wears a samping, and is dressed in other colours; the base body gets a kain
     let cast = false;
     t?.object.traverse((o) => {
@@ -455,7 +462,8 @@ export class CrowdView {
     }
     // every third wears a terendak (a wide conical sun hat), every fifth carries a bundle on the head
     let hat: THREE.Object3D | null = null;
-    if (i % 3 === 0) {
+    // (the women wear their selendang, not the men's sun hat)
+    if (i % 3 === 0 && !female) {
       hat = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.18, 10), this.mat(0xc8a868));
       hat.position.y = cast ? 1.86 : 1.8;
     } else if (i % 5 === 0) {

@@ -46,8 +46,20 @@ FIGURES = {
         "samping": {"base": (92, 18, 22), "gold": (214, 168, 74), "sash": (40, 30, 26)},  # sRGB
         "kepala": {"base": (70, 20, 16), "gold": (196, 150, 70)},
     },
+    # a townswoman, from the same male base reshaped: a long baju over an ankle-length kain sarung, a selendang over
+    # the head
+    "perempuan": {
+        "woman": True,
+        "skin": (0.84, 0.66, 0.52),
+        "brow": (0.03, 0.022, 0.02),
+        "baju": (0.10, 0.018, 0.022),
+        "trim": (0.30, 0.17, 0.05),
+        "samping": {"base": (38, 44, 82), "gold": (206, 164, 86), "sash": (38, 44, 82)},
+        "kepala": {"base": (44, 66, 58), "gold": (190, 150, 80)},
+    },
 }
 F = FIGURES[FIGURE]
+WOMAN = F.get("woman", False)
 
 # the body's heights (metres, Blender Z up; the figure faces -Y, its left is +X)
 HEM = 0.9  # the baju's lower edge, under the samping
@@ -102,6 +114,64 @@ def smoothstep(a, b, x):
     t = max(0.0, min(1.0, (x - a) / (b - a)))
     return t * t * (3 - 2 * t)
 
+
+
+def reshape_woman():
+    """
+    The male base made a woman. The bones stay where they are (the shared clips set every bone's place), so only the
+    flesh moves: thinner limbs and neck, narrower shoulders and waist, wider hips, a softer jaw. Each vertex blends the
+    change by its bone weights, so nothing tears.
+    """
+    thin = {"upperarm": 0.72, "lowerarm": 0.8, "hand": 0.9, "neck_01": 0.82, "thigh": 0.94, "calf": 0.88, "foot": 0.92}
+    for _s in ("_l", "_r"):
+        for n in ("upperarm", "lowerarm", "hand", "thigh", "calf", "foot"):
+            thin[n + _s] = thin[n]
+    names = {g.index: g.name for g in BODY.vertex_groups}
+    eye = sum(v.co.z for v in EYES.data.vertices) / len(EYES.data.vertices)
+
+    EYE_Y = sum(v.co.y for v in EYES.data.vertices) / len(EYES.data.vertices)
+
+    def width(z):
+        pts = ((0.85, 1.03), (0.96, 1.07), (1.10, 0.84), (1.25, 0.87), (1.42, 0.86), (1.56, 0.94))
+        if z <= pts[0][0]:
+            return pts[0][1]
+        for (a, va), (b, vb) in zip(pts, pts[1:]):
+            if z <= b:
+                return va + (vb - va) * smoothstep(a, b, z)
+        return pts[-1][1]
+
+    for v in BODY.data.vertices:
+        p = v.co.copy()
+        move = Vector((0, 0, 0))
+        total = sum(g.weight for g in v.groups) or 1.0
+        for g in v.groups:
+            n = names[g.group]
+            d = Vector((0, 0, 0))
+            if n in thin and n in BONES:
+                q, _ = on_bone(p, n)
+                d = (q - p) * (1 - thin[n])
+            elif n in TORSO:
+                w = width(p.z)
+                d = Vector((p.x * (w - 1), (p.y - BONES["spine_02"][0].y) * (min(w, 1.0) - 1) * 0.8, 0))
+            elif n == "Head":
+                jaw = smoothstep(eye - 0.02, eye - 0.1, p.z)
+                d = Vector((-p.x * 0.17 * jaw, 0, 0.01 * jaw))
+                # a smaller, narrower nose and fuller lips
+                nose = math.exp(-((p.x / 0.022) ** 2) - ((p.z - eye + 0.035) / 0.028) ** 2) * (1.0 if p.y < EYE_Y else 0.0)
+                lips = math.exp(-((p.x / 0.028) ** 2) - ((p.z - eye + 0.078) / 0.012) ** 2) * (1.0 if p.y < EYE_Y else 0.0)
+                d += Vector((-p.x * 0.18 * nose, 0.008 * nose - 0.0025 * lips, 0))
+            move += d * (g.weight / total)
+        v.co = p + move
+    # finer brows
+    mid = sum(v.co.z for v in BROWS.data.vertices) / len(BROWS.data.vertices)
+    for v in BROWS.data.vertices:
+        v.co.z = mid + (v.co.z - mid) * 0.65 + 0.002
+
+
+TORSO = {"pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r"}
+if WOMAN:
+    reshape_woman()
+    HEM = 0.955
 
 BODY_DOM = dominant(BODY)
 BODY_CO = [v.co.copy() for v in BODY.data.vertices]
@@ -165,7 +235,7 @@ def loosen(ob, how, smooth=6, hem=0.012):
     bm.from_mesh(ob.data)
     bm.verts.ensure_lookup_table()
     inner = [v for v in bm.verts if not v.is_boundary]
-    for _ in range(smooth):
+    for _ in range(smooth * (3 if WOMAN else 1)):
         bmesh.ops.smooth_vert(bm, verts=inner, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
     bm.normal_update()
     for v in bm.verts:
@@ -189,6 +259,8 @@ def loosen(ob, how, smooth=6, hem=0.012):
         if bone in TUBE:
             # sleeves and trouser legs hang as straight tubes, not round the muscles
             a, b = TUBE[bone]
+            if WOMAN:
+                a, b = a * 0.8, b * 0.8
             amount = max(0.01, 0.8 * (a + (b - a) * t - (v.co - q).length) + 0.2 * amount)
         # creases: long soft folds plus a little crumple
         n = noise.noise(v.co * 9.0) * 0.006 + noise.noise(v.co * 23.0) * 0.002
@@ -237,7 +309,10 @@ def baju_loose(bone, t, p):
     if bone == "neck_01":
         return 0.012
     # the body of the baju hangs loose, more so low down
-    return 0.026 + 0.008 * smoothstep(1.3, 0.95, p.z)
+    bust = 0.0
+    if WOMAN and p.y < 0:
+        bust = 0.022 * math.exp(-(((abs(p.x) - 0.075) / 0.07) ** 2) - ((p.z - 1.31) / 0.065) ** 2)
+    return 0.026 + 0.008 * smoothstep(1.3, 0.95, p.z) + bust
 
 
 def seluar_loose(bone, t, p):
@@ -251,10 +326,15 @@ def seluar_loose(bone, t, p):
 say("cutting the cloth")
 baju = garment("baju", in_baju)
 loosen(baju, baju_loose)
-seluar = garment("seluar", in_seluar)
-loosen(seluar, seluar_loose, hem=0.016)
+if not WOMAN:
+    seluar = garment("seluar", in_seluar)
+    loosen(seluar, seluar_loose, hem=0.016)
 
 # ---------------------------------------------------------------- the samping
+
+
+CY = BONES["pelvis"][0].y
+NS = 56
 
 
 def ring_radii(obs, z, n, cy, slab=0.035, pick=None):
@@ -284,7 +364,7 @@ def lathe_mesh(name, rings, uv_v, cy, close_top=False):
         for k in range(n + 1):
             a = 2 * math.pi * k / n
             r = rad[k % n]
-            verts.append((r * math.sin(a), cy - r * math.cos(a), z))
+            verts.append((r * math.sin(a), cy - r * math.cos(a), z[k % n] if isinstance(z, list) else z))
     w = n + 1
     for i in range(len(rings) - 1):
         for k in range(n):
@@ -333,56 +413,40 @@ def hem_in(ob, depth, edge_pick):
     bm.free()
 
 
-CY = BONES["pelvis"][0].y
-say("wrapping the samping")
-NS = 56
-rows = 24
-rings = []
-last = None
-for i in range(rows + 1):
-    t = i / rows  # 0 at the knee, 1 at the waist
-    z = KNEE + (WAIST - KNEE) * t
-    r = ring_radii([baju, seluar], z, NS, CY, slab=0.03)
-    r = [max(r[k], r[k - 1] * 0.97, r[(k + 1) % NS] * 0.97) for k in range(NS)]
-    rings.append([z, r])
-# the cloth falls straight: going down from the waist, a ring is never narrower than the one above it
-for i in range(rows - 1, -1, -1):
-    above = rings[i + 1][1]
-    rings[i][1] = [max(a, b) for a, b in zip(rings[i][1], above)]
-for i, (z, r) in enumerate(rings):
-    t = i / rows
-    down = 1 - t
+def long_skirt(name, lo, hi, extra, rows):
+    """a tube from hi down to lo round the legs and hips, never narrower going down, flaring so she can stride"""
+    rings = []
+    for i in range(rows + 1):
+        z = lo + (hi - lo) * i / rows
+        r = ring_radii([BODY], z, NS, CY, slab=0.035, pick=lambda p: abs(p.x) < 0.27)
+        for _ in range(5):
+            r = [max(r[k], (r[k - 1] + r[(k + 1) % NS]) / 2) for k in range(NS)]
+        rings.append([z, r])
+    return rings
+
+
+def finish_skirt(name, rings, lo, hi, extra):
+    n = len(rings) - 1
     out = []
-    for k in range(NS):
-        a = 2 * math.pi * k / NS
-        rr = r[k] + 0.012 + 0.03 * down * down
-        # soft pleats towards the hem, and the overlap of the wrap at the front left
-        rr *= 1 + 0.03 * down * math.sin(a * 7 + 0.6) + 0.012 * down * math.sin(a * 13)
-        if 0.25 < a < 0.45:
-            rr += 0.006
-        out.append(rr)
-    # the rolled sash at the top
-    if t > 0.9:
-        out = [x + 0.012 * math.sin((t - 0.9) / 0.1 * math.pi) for x in out]
-    rings[i][1] = out
-samping = lathe_mesh("samping", rings, [i / rows for i in range(rows + 1)], CY)
-hem_in(samping, 0.014, lambda e: all(v.co.z < KNEE + 0.01 for v in e.verts))
-hem_in(samping, 0.02, lambda e: all(v.co.z > WAIST - 0.01 for v in e.verts))
-fix_normals_out(samping)
+    for i, (z, r) in enumerate(rings):
+        down = max(0.0, min(1.0, (1.0 - z) / 0.85))
+        row = []
+        for k in range(NS):
+            a = 2 * math.pi * k / NS
+            top = smoothstep(0.93, 0.99, z)  # snug at the waist, inside the baju: no edge showing
+            rr = max(r[k], (0.115 + 0.05 * down) * (1 - top)) + extra * (1 - top) + 0.006 * top + 0.012 * down * (1 - top)
+            rr *= 1 + 0.035 * down * math.sin(a * 9 + 0.4) + 0.015 * down * math.sin(a * 15)
+            row.append(rr)
+        out.append((z, row))
+    ob = lathe_mesh(name, out, [i / n for i in range(n + 1)], CY)
+    hem_in(ob, 0.012, lambda e: all(v.co.z < lo + 0.005 for v in e.verts))
+    fix_normals_out(ob)
+    weigh_skirt(ob)
+    return ob
 
 
-def weigh_samping(ob, legs):
-    """
-    From the pelvis at the waist to the legs at the hem: low down each vertex takes the weights of the nearest point
-    of the seluar (so a striding thigh carries the cloth in front of it instead of pushing through)
-    """
-    from mathutils.kdtree import KDTree
-    lv = legs.data.vertices
-    names = {g.index: g.name for g in legs.vertex_groups}
-    kd = KDTree(len(lv))
-    for v in lv:
-        kd.insert(v.co, v.index)
-    kd.balance()
+def weigh_skirt(ob):
+    """by place alone, so the baju's skirt and the sarung under it move as one: hips above, each side with its leg"""
     groups = {}
 
     def grp(n):
@@ -391,15 +455,10 @@ def weigh_samping(ob, legs):
         return groups[n]
 
     for v in ob.data.vertices:
-        down = 1 - max(0.0, min(1.0, (v.co.z - KNEE) / (WAIST - KNEE)))
-        s = smoothstep(0.1, 0.75, down)
-        acc = {"pelvis": 1 - s}
-        near = kd.find_n(v.co, 6)
-        tot = sum(1 / (d + 1e-3) for _, _, d in near)
-        for _, i, d in near:
-            k = (1 / (d + 1e-3)) / tot
-            for g in lv[i].groups:
-                acc[names[g.group]] = acc.get(names[g.group], 0) + s * k * g.weight
+        s = smoothstep(1.02, 0.66, v.co.z) * 0.95
+        left = smoothstep(-0.13, 0.13, v.co.x)
+        calf = smoothstep(0.6, 0.38, v.co.z)
+        acc = {"pelvis": 1 - s, "thigh_l": s * left * (1 - calf), "calf_l": s * left * calf, "thigh_r": s * (1 - left) * (1 - calf), "calf_r": s * (1 - left) * calf}
         top = sorted(acc.items(), key=lambda kv: -kv[1])[:4]
         tw = sum(w for _, w in top)
         for n, w in top:
@@ -407,143 +466,328 @@ def weigh_samping(ob, legs):
                 grp(n).add([v.index], w / tw, "REPLACE")
 
 
-weigh_samping(samping, seluar)
-
-
-def cut_hidden(ob, hidden):
-    """the cloth that the samping covers goes: what isn't there can't come through it"""
+def selendang_cloth():
+    """over the crown, open round the face, falling to the shoulders and in a longer drape before and behind"""
+    head = [BODY_CO[i] for i, d in enumerate(BODY_DOM) if d == "Head"]
+    top = max(p.z for p in head)
+    hcy = sum(p.y for p in head) / len(head)
+    eye = sum(v.co.z for v in EYES.data.vertices) / len(EYES.data.vertices)
+    n, rows = 80, 44
+    around = [o.matrix_world @ v.co for o in (BODY, baju) for v in o.data.vertices]
+    around = [p for p in around if p.z > 1.15 and abs(p.x) < 0.2]
+    zs = []
+    for i in range(rows + 1):
+        t = i / rows
+        row = []
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            low = 1.37 - 0.15 * max(0.0, math.cos(a)) ** 2 - 0.17 * max(0.0, -math.cos(a)) ** 2
+            row.append(low + (top + 0.026 - low) * t)
+        zs.append(row)
+    rad = []
+    for i in range(rows + 1):
+        row = []
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            best = 0.04
+            for p in around:
+                if abs(p.z - zs[i][k]) > 0.016:
+                    continue
+                dx, dy = p.x, p.y - hcy
+                da = abs((math.atan2(dx, -dy) - a + math.pi) % (2 * math.pi) - math.pi)
+                if da < 0.13:
+                    best = max(best, math.hypot(dx, dy))
+            row.append(best)
+        rad.append(row)
+    for i in range(rows - 1, -1, -1):  # it hangs: never narrower going down
+        rad[i] = [max(x, y * 0.995) for x, y in zip(rad[i], rad[i + 1])]
+    for _ in range(4):
+        rad = [[(rad[i][k - 1] + 2 * rad[i][k] + rad[i][(k + 1) % n]) / 4 for k in range(n)] for i in range(rows + 1)]
+        rad = [[(rad[max(i - 1, 0)][k] + 2 * rad[i][k] + rad[min(i + 1, rows)][k]) / 4 for k in range(n)] for i in range(rows + 1)]
+    rings = []
+    for i in range(rows + 1):
+        t = i / rows
+        row = []
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            fold = 0.006 * (1 - t) * math.sin(a * 11 + t * 4)
+            dome = math.sqrt(max(0.06, 1 - (max(0.0, t - 0.8) / 0.205) ** 2))
+            row.append((rad[i][k] + 0.02 + fold) * dome)
+        rings.append((zs[i], row))
+    ob = lathe_mesh("selendang", rings, [i / rows * 0.8 for i in range(rows + 1)], hcy, close_top=False)
     bm = bmesh.new()
     bm.from_mesh(ob.data)
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(hidden(v.co) for v in f.verts)], context="FACES")
+    # close the crown
+    rim = [e for e in bm.edges if e.is_boundary and all(v.co.z > top for v in e.verts)]
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    rim = [e for e in bm.edges if e.is_boundary and all(v.co.z > top for v in e.verts)]
+    bmesh.ops.holes_fill(bm, edges=rim, sides=0)
+
+    def in_face(f):
+        c = f.calc_center_median()
+        x, z = c.x, c.z
+        if c.y > hcy:
+            return False
+        mid, half = eye - 0.028, 0.098
+        return (x / 0.074) ** 2 + ((z - mid) / half) ** 2 < 1
+
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if in_face(f)], context="FACES")
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    # the opening's edge: pulled onto the oval (the faces left it in steps), then turned in
+    mid, half = eye - 0.028, 0.098
+    for v in bm.verts:
+        q = math.hypot(v.co.x / 0.074, (v.co.z - mid) / half)
+        if v.is_boundary and v.co.y < hcy and q < 1.6:
+            v.co.x /= q
+            v.co.z = mid + (v.co.z - mid) / q
+    edges = [e for e in bm.edges if e.is_boundary and all(v.co.y < hcy and math.hypot(v.co.x / 0.074, (v.co.z - mid) / half) < 1.1 for v in e.verts)]
+    ret = bmesh.ops.extrude_edge_only(bm, edges=edges)
+    for v in [g for g in ret["geom"] if isinstance(g, bmesh.types.BMVert)]:
+        v.co.y += 0.014
+        v.co.x *= 0.96
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(ob.data)
     bm.free()
+    for p in ob.data.polygons:
+        p.use_smooth = True
+    g = {nm: ob.vertex_groups.new(name=nm) for nm in ("Head", "neck_01", "spine_03")}
+    for v in ob.data.vertices:
+        h = smoothstep(1.50, 1.62, v.co.z)
+        s = smoothstep(1.52, 1.42, v.co.z)
+        for nm, w in (("Head", h), ("spine_03", s), ("neck_01", max(0.0, 1 - h - s))):
+            if w > 1e-4:
+                g[nm].add([v.index], w, "REPLACE")
+    return ob, max(v.co.z for v in ob.data.vertices)
 
 
-cut_hidden(seluar, lambda p: p.z > KNEE + 0.17)
-cut_hidden(baju, lambda p: p.z < WAIST - 0.05 and abs(p.x) < 0.35)
+if WOMAN:
+    say("wrapping the sarung and the long baju")
+    samping = finish_skirt("sarung", long_skirt("sarung", 0.11, 0.66, 0.012, 22), 0.11, 0.66, 0.012)
+    seluar = finish_skirt("labuh", long_skirt("labuh", 0.57, 1.02, 0.03, 20), 0.57, 1.02, 0.03)
+    say("draping the selendang")
+    tengkolok, FIG_TOP = selendang_cloth()
+    TOP = max(BODY_CO[i].z for i, d in enumerate(BODY_DOM) if d == "Head")
+else:
+    say("wrapping the samping")
+    NS = 56
+    rows = 24
+    rings = []
+    last = None
+    for i in range(rows + 1):
+        t = i / rows  # 0 at the knee, 1 at the waist
+        z = KNEE + (WAIST - KNEE) * t
+        r = ring_radii([baju, seluar], z, NS, CY, slab=0.03)
+        r = [max(r[k], r[k - 1] * 0.97, r[(k + 1) % NS] * 0.97) for k in range(NS)]
+        rings.append([z, r])
+    # the cloth falls straight: going down from the waist, a ring is never narrower than the one above it
+    for i in range(rows - 1, -1, -1):
+        above = rings[i + 1][1]
+        rings[i][1] = [max(a, b) for a, b in zip(rings[i][1], above)]
+    for i, (z, r) in enumerate(rings):
+        t = i / rows
+        down = 1 - t
+        out = []
+        for k in range(NS):
+            a = 2 * math.pi * k / NS
+            rr = r[k] + 0.012 + 0.03 * down * down
+            # soft pleats towards the hem, and the overlap of the wrap at the front left
+            rr *= 1 + 0.03 * down * math.sin(a * 7 + 0.6) + 0.012 * down * math.sin(a * 13)
+            if 0.25 < a < 0.45:
+                rr += 0.006
+            out.append(rr)
+        # the rolled sash at the top
+        if t > 0.9:
+            out = [x + 0.012 * math.sin((t - 0.9) / 0.1 * math.pi) for x in out]
+        rings[i][1] = out
+    samping = lathe_mesh("samping", rings, [i / rows for i in range(rows + 1)], CY)
+    hem_in(samping, 0.014, lambda e: all(v.co.z < KNEE + 0.01 for v in e.verts))
+    hem_in(samping, 0.02, lambda e: all(v.co.z > WAIST - 0.01 for v in e.verts))
+    fix_normals_out(samping)
 
-# ---------------------------------------------------------------- the tengkolok
 
-say("tying the tengkolok")
-head_verts = [BODY_CO[i] for i, d in enumerate(BODY_DOM) if d == "Head"]
-TOP = max(p.z for p in head_verts)
-eye_z = sum(v.co.z for v in EYES.data.vertices) / len(EYES.data.vertices)
-HCY = sum(p.y for p in head_verts) / len(head_verts)
-NT = 48
-krows = 14
-front_z = eye_z + 0.05  # across the brow
-back_z = eye_z - 0.025  # lower behind, over the nape
-cap = []
-for i in range(krows + 1):
-    t = i / krows
-    rad = []
-    zs = []
-    for k in range(NT):
-        a = 2 * math.pi * k / NT
-        zb = back_z + (front_z - back_z) * (1 + math.cos(a)) / 2
-        zs.append(zb + (TOP + 0.03 - zb) * (t ** 0.85))
-    cap.append((t, zs))
-# radii: the skull's reach at each height and direction, plus the cloth; built ring by ring
-NTK = NT
-kv, kf, kuv = [], [], []
-rad_grid = {}
-for i, (t, zs) in enumerate(cap):
-    for k in range(NTK + 1):
-        kk = k % NTK
-        a = 2 * math.pi * kk / NTK
-        z = zs[kk]
-        best = 0.0
-        for p in head_verts:
-            if abs(p.z - z) > 0.012:
-                continue
-            dx, dy = p.x, p.y - HCY
-            pa = math.atan2(dx, -dy) % (2 * math.pi)
-            da = abs((pa - a + math.pi) % (2 * math.pi) - math.pi)
-            if da < 2 * math.pi / NTK:
-                best = max(best, math.hypot(dx, dy))
-        if best == 0.0:
-            best = None
-        rad_grid.setdefault(i, []).append(best)
-for i in rad_grid:
-    row = rad_grid[i][:NTK]
-    known = [r for r in row if r]
-    row = [r if r else (sum(known) / len(known) if known else 0.02) for r in row]
-    for _ in range(4):  # smooth round the ring
-        row = [(row[k - 1] + 2 * row[k] + row[(k + 1) % NTK]) / 4 for k in range(NTK)]
-    rad_grid[i] = row
-for _ in range(2):  # and from ring to ring
-    rad_grid = {i: [(rad_grid[max(i - 1, 0)][k] + 2 * rad_grid[i][k] + rad_grid[min(i + 1, krows)][k]) / 4 for k in range(NTK)] for i in rad_grid}
-# a cap never narrows going down
-for i in range(krows - 1, -1, -1):
-    rad_grid[i] = [max(a, b) for a, b in zip(rad_grid[i], rad_grid[i + 1])]
-for i, (t, zs) in enumerate(cap):
-    for k in range(NTK + 1):
-        kk = k % NTK
-        a = 2 * math.pi * kk / NTK
-        z = zs[kk]
-        best = rad_grid[i][kk]
-        # the wrapped band is thick at the bottom, thinner over the crown; the top tapers in
-        r = best + 0.012 + 0.006 * (1 - smoothstep(0.0, 0.3, t)) + 0.003 * math.sin(a * 5 + t * 9)
-        r *= 1 - 0.15 * smoothstep(0.82, 1.0, t)
-        kv.append((r * math.sin(a), HCY - r * math.cos(a), z))
-w = NTK + 1
-for i in range(krows):
+    def weigh_samping(ob, legs):
+        """
+        From the pelvis at the waist to the legs at the hem: low down each vertex takes the weights of the nearest point
+        of the seluar (so a striding thigh carries the cloth in front of it instead of pushing through)
+        """
+        from mathutils.kdtree import KDTree
+        lv = legs.data.vertices
+        names = {g.index: g.name for g in legs.vertex_groups}
+        kd = KDTree(len(lv))
+        for v in lv:
+            kd.insert(v.co, v.index)
+        kd.balance()
+        groups = {}
+
+        def grp(n):
+            if n not in groups:
+                groups[n] = ob.vertex_groups.get(n) or ob.vertex_groups.new(name=n)
+            return groups[n]
+
+        for v in ob.data.vertices:
+            down = 1 - max(0.0, min(1.0, (v.co.z - KNEE) / (WAIST - KNEE)))
+            s = smoothstep(0.1, 0.75, down)
+            acc = {"pelvis": 1 - s}
+            near = kd.find_n(v.co, 6)
+            tot = sum(1 / (d + 1e-3) for _, _, d in near)
+            for _, i, d in near:
+                k = (1 / (d + 1e-3)) / tot
+                for g in lv[i].groups:
+                    acc[names[g.group]] = acc.get(names[g.group], 0) + s * k * g.weight
+            top = sorted(acc.items(), key=lambda kv: -kv[1])[:4]
+            tw = sum(w for _, w in top)
+            for n, w in top:
+                if w > 1e-4:
+                    grp(n).add([v.index], w / tw, "REPLACE")
+
+
+    weigh_samping(samping, seluar)
+
+
+    def cut_hidden(ob, hidden):
+        """the cloth that the samping covers goes: what isn't there can't come through it"""
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(hidden(v.co) for v in f.verts)], context="FACES")
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+        bm.to_mesh(ob.data)
+        bm.free()
+
+
+    cut_hidden(seluar, lambda p: p.z > KNEE + 0.17)
+    cut_hidden(baju, lambda p: p.z < WAIST - 0.05 and abs(p.x) < 0.35)
+
+    # ---------------------------------------------------------------- the tengkolok
+
+    say("tying the tengkolok")
+    head_verts = [BODY_CO[i] for i, d in enumerate(BODY_DOM) if d == "Head"]
+    TOP = max(p.z for p in head_verts)
+    eye_z = sum(v.co.z for v in EYES.data.vertices) / len(EYES.data.vertices)
+    HCY = sum(p.y for p in head_verts) / len(head_verts)
+    NT = 48
+    krows = 14
+    front_z = eye_z + 0.05  # across the brow
+    back_z = eye_z - 0.025  # lower behind, over the nape
+    cap = []
+    for i in range(krows + 1):
+        t = i / krows
+        rad = []
+        zs = []
+        for k in range(NT):
+            a = 2 * math.pi * k / NT
+            zb = back_z + (front_z - back_z) * (1 + math.cos(a)) / 2
+            zs.append(zb + (TOP + 0.03 - zb) * (t ** 0.85))
+        cap.append((t, zs))
+    # radii: the skull's reach at each height and direction, plus the cloth; built ring by ring
+    NTK = NT
+    kv, kf, kuv = [], [], []
+    rad_grid = {}
+    for i, (t, zs) in enumerate(cap):
+        for k in range(NTK + 1):
+            kk = k % NTK
+            a = 2 * math.pi * kk / NTK
+            z = zs[kk]
+            best = 0.0
+            for p in head_verts:
+                if abs(p.z - z) > 0.012:
+                    continue
+                dx, dy = p.x, p.y - HCY
+                pa = math.atan2(dx, -dy) % (2 * math.pi)
+                da = abs((pa - a + math.pi) % (2 * math.pi) - math.pi)
+                if da < 2 * math.pi / NTK:
+                    best = max(best, math.hypot(dx, dy))
+            if best == 0.0:
+                best = None
+            rad_grid.setdefault(i, []).append(best)
+    for i in rad_grid:
+        row = rad_grid[i][:NTK]
+        known = [r for r in row if r]
+        row = [r if r else (sum(known) / len(known) if known else 0.02) for r in row]
+        for _ in range(4):  # smooth round the ring
+            row = [(row[k - 1] + 2 * row[k] + row[(k + 1) % NTK]) / 4 for k in range(NTK)]
+        rad_grid[i] = row
+    for _ in range(2):  # and from ring to ring
+        rad_grid = {i: [(rad_grid[max(i - 1, 0)][k] + 2 * rad_grid[i][k] + rad_grid[min(i + 1, krows)][k]) / 4 for k in range(NTK)] for i in rad_grid}
+    # a cap never narrows going down
+    for i in range(krows - 1, -1, -1):
+        rad_grid[i] = [max(a, b) for a, b in zip(rad_grid[i], rad_grid[i + 1])]
+    for i, (t, zs) in enumerate(cap):
+        for k in range(NTK + 1):
+            kk = k % NTK
+            a = 2 * math.pi * kk / NTK
+            z = zs[kk]
+            best = rad_grid[i][kk]
+            # the wrapped band is thick at the bottom, thinner over the crown; the top tapers in
+            r = best + 0.012 + 0.006 * (1 - smoothstep(0.0, 0.3, t)) + 0.003 * math.sin(a * 5 + t * 9)
+            r *= 1 - 0.15 * smoothstep(0.82, 1.0, t)
+            kv.append((r * math.sin(a), HCY - r * math.cos(a), z))
+    w = NTK + 1
+    for i in range(krows):
+        for k in range(NTK):
+            kf.append((i * w + k, i * w + k + 1, (i + 1) * w + k + 1, (i + 1) * w + k))
+            kuv.append([(k / NTK, i / krows * 0.8), ((k + 1) / NTK, i / krows * 0.8), ((k + 1) / NTK, (i + 1) / krows * 0.8), (k / NTK, (i + 1) / krows * 0.8)])
+    top = len(kv)
+    kv.append((0.0, HCY, TOP + 0.032))
     for k in range(NTK):
-        kf.append((i * w + k, i * w + k + 1, (i + 1) * w + k + 1, (i + 1) * w + k))
-        kuv.append([(k / NTK, i / krows * 0.8), ((k + 1) / NTK, i / krows * 0.8), ((k + 1) / NTK, (i + 1) / krows * 0.8), (k / NTK, (i + 1) / krows * 0.8)])
-top = len(kv)
-kv.append((0.0, HCY, TOP + 0.032))
-for k in range(NTK):
-    i = krows
-    kf.append((i * w + k, i * w + k + 1, top))
-    kuv.append([(k / NTK, 0.8), ((k + 1) / NTK, 0.8), ((k + 0.5) / NTK, 0.82)])
-# the folded peak (the solok): a thick crescent rising off the crown, leaning forward and to the right
-peak_base = len(kv)
-P = 9
-for j in range(P + 1):
-    s = j / P
-    a = -0.6 + 1.9 * s  # across the crown, front-right to back-left
-    x = 0.07 * math.sin(a) - 0.02
-    y = HCY - 0.07 * math.cos(a) * 0.9
-    h = math.sin(math.pi * s) ** 0.8 * 0.085
-    zb = TOP + 0.01
-    lean = Vector((0.0, -0.03, 0.0)) * (h / 0.085)
-    for side in (-1, 1):
-        nx, ny = math.cos(a) * 0.011 * side, math.sin(a) * 0.011 * side
-        kv.append((x + nx, y + ny, zb))
-        kv.append((x + nx * 0.4 + lean.x, y + ny * 0.4 + lean.y, zb + h))
-for j in range(P):
-    b0 = peak_base + j * 4
-    b1 = b0 + 4
-    # outer, inner and top faces of each slice
-    kf.append((b0, b1, b1 + 1, b0 + 1))
-    kf.append((b0 + 3, b1 + 3, b1 + 2, b0 + 2))
-    kf.append((b0 + 1, b1 + 1, b1 + 3, b0 + 3))
-    for _ in range(3):
-        kuv.append([(0.05, 0.86), (0.2, 0.86), (0.2, 0.97), (0.05, 0.97)])
-kme = bpy.data.meshes.new("tengkolok")
-kme.from_pydata(kv, [], kf)
-kuvl = kme.uv_layers.new(name="UVMap")
-for f, fu in zip(kme.polygons, kuv):
-    for j, li in enumerate(f.loop_indices):
-        kuvl.data[li].uv = fu[j]
-    f.use_smooth = True
-kme.update()
-tengkolok = bpy.data.objects.new("tengkolok", kme)
-bpy.context.scene.collection.objects.link(tengkolok)
-fix_normals_out(tengkolok)
-hem_in_head = True
-tengkolok.vertex_groups.new(name="Head").add(list(range(len(kme.vertices))), 1.0, "REPLACE")
-FIG_TOP = max(v[2] for v in kv)
+        i = krows
+        kf.append((i * w + k, i * w + k + 1, top))
+        kuv.append([(k / NTK, 0.8), ((k + 1) / NTK, 0.8), ((k + 0.5) / NTK, 0.82)])
+    # the folded peak (the solok): a thick crescent rising off the crown, leaning forward and to the right
+    peak_base = len(kv)
+    P = 9
+    for j in range(P + 1):
+        s = j / P
+        a = -0.6 + 1.9 * s  # across the crown, front-right to back-left
+        x = 0.07 * math.sin(a) - 0.02
+        y = HCY - 0.07 * math.cos(a) * 0.9
+        h = math.sin(math.pi * s) ** 0.8 * 0.085
+        zb = TOP + 0.01
+        lean = Vector((0.0, -0.03, 0.0)) * (h / 0.085)
+        for side in (-1, 1):
+            nx, ny = math.cos(a) * 0.011 * side, math.sin(a) * 0.011 * side
+            kv.append((x + nx, y + ny, zb))
+            kv.append((x + nx * 0.4 + lean.x, y + ny * 0.4 + lean.y, zb + h))
+    for j in range(P):
+        b0 = peak_base + j * 4
+        b1 = b0 + 4
+        # outer, inner and top faces of each slice
+        kf.append((b0, b1, b1 + 1, b0 + 1))
+        kf.append((b0 + 3, b1 + 3, b1 + 2, b0 + 2))
+        kf.append((b0 + 1, b1 + 1, b1 + 3, b0 + 3))
+        for _ in range(3):
+            kuv.append([(0.05, 0.86), (0.2, 0.86), (0.2, 0.97), (0.05, 0.97)])
+    kme = bpy.data.meshes.new("tengkolok")
+    kme.from_pydata(kv, [], kf)
+    kuvl = kme.uv_layers.new(name="UVMap")
+    for f, fu in zip(kme.polygons, kuv):
+        for j, li in enumerate(f.loop_indices):
+            kuvl.data[li].uv = fu[j]
+        f.use_smooth = True
+    kme.update()
+    tengkolok = bpy.data.objects.new("tengkolok", kme)
+    bpy.context.scene.collection.objects.link(tengkolok)
+    fix_normals_out(tengkolok)
+    hem_in_head = True
+    tengkolok.vertex_groups.new(name="Head").add(list(range(len(kme.vertices))), 1.0, "REPLACE")
+    FIG_TOP = max(v[2] for v in kv)
 
 # ---------------------------------------------------------------- the body under the cloth goes
 
 say("cutting the body away under the cloth")
 # (the neck and collarbones stay: the collar is open)
 cover = [((in_baju(i) and BODY_DOM[i] != "neck_01" and not (BODY_CO[i].z > 1.44 and abs(BODY_CO[i].x) < 0.115) and abs(BODY_CO[i].x) < WRIST - 0.05) or (in_seluar(i) and BODY_CO[i].z > ANKLE + 0.06)) for i in range(len(BODY_CO))]
+if WOMAN:  # the long baju and sarung cover everything from the waist to the ankles
+    cover = [c or (BODY_DOM[i] in LEGS or BODY_DOM[i] == "pelvis") and BODY_CO[i].z > 0.16 for i, c in enumerate(cover)]
 bm = bmesh.new()
 bm.from_mesh(BODY.data)
+if WOMAN:
+    brow = sum(v.co.z for v in EYES.data.vertices) / len(EYES.data.vertices) + 0.088
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(v.co.z > brow for v in f.verts)], context="FACES")
+    bm.verts.index_update()
+    # (the indices below are the old ones: match what is left by place)
+    cover_at = {tuple(round(c, 5) for c in BODY_CO[i]) for i in range(len(BODY_CO)) if cover[i]}
+    bm.verts.index_update()
+    cover = [tuple(round(c, 5) for c in v.co) in cover_at for v in bm.verts]
 gone = [f for f in bm.faces if all(cover[v.index] for v in f.verts)]
 bmesh.ops.delete(bm, geom=gone, context="FACES")
 bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")

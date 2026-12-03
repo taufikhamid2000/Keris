@@ -7,7 +7,7 @@ import { exitAt, exitsOf, gateLabel, type ExitDef } from "./worldgraph";
 import { DEFAULT_LANG, t as tr, type Lang } from "./i18n";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { buildHorse, loadHorse, type HorseRig } from "./horse";
-import { astride } from "./riding";
+import { astride, SEAT } from "./riding";
 import { holdOf, makeHalberd, wield } from "./halberd";
 import { KUNCI, lockSpot, stance as silatStance } from "./kunci";
 import { dressed, dressHeadman, isCast } from "./cloth";
@@ -721,6 +721,8 @@ export class Game {
   /** Mixamo models, once loaded (empty when public/models has none) */
   private rigs: Partial<Record<Role, RigTemplate>> = {};
   private playerRig: Rig | null = null;
+  /** the player dressed for the saddle, sat astride once: shown in place of the other on horseback */
+  private saddleRig: Rig | null = null;
   /** seconds left of the stab animation after a takedown */
   private stabT = 0;
   private disposed = false;
@@ -2875,6 +2877,12 @@ void main() {
       this.player.group.add(this.playerRig.object);
       this.playerRig.play("idle", 0);
     }
+    const st = this.rigs.berkuda;
+    if (st && !this.saddleRig) {
+      this.saddleRig = new Rig(st, cloneSkinned);
+      astride(this.saddleRig, this.player.group, SEAT.clone().setY(SEAT.y - HORSE.saddleY));
+      this.saddleRig.object.visible = false;
+    }
     for (const g of this.guards) this.attachGuardRig(g);
     this.crowdView?.setTemplate(this.rigs.pendekar ?? null, { woman: this.rigs.perempuan });
     this.homeView?.setTemplate(this.rigs.pendekar ?? null, { woman: this.rigs.perempuan, cina: this.rigs.cina, gujerat: this.rigs.gujerat, ulama: this.rigs.ulama, penghulu: this.rigs.penghulu });
@@ -2925,6 +2933,11 @@ void main() {
       pr.play(a, 0.12, a === this.playerKick);
       this.playerKick = null;
       pr.update(dt);
+      const astrideNow = !!this.saddleRig && this.horse?.kind === "kuda";
+      pr.object.visible = !astrideNow;
+      if (this.saddleRig) this.saddleRig.object.visible = astrideNow;
+      // the blades on the body come down with the seat
+      this.armsView.group.position.y = astrideNow ? -0.1 : 0;
     }
     for (const g of this.guards) {
       const speed = dt > 0 ? Math.hypot(g.x - g.px, g.z - g.pz) / dt : 0;
@@ -2966,6 +2979,7 @@ void main() {
     this.wayangLook?.dispose();
     this.clearKapitan(false);
     this.playerRig?.dispose();
+    this.saddleRig?.dispose();
     for (const g of this.guards) g.rig?.dispose();
     cancelAnimationFrame(this.raf);
     this.disposers.forEach((d) => d());
@@ -5157,6 +5171,11 @@ void main() {
     const w = this.world;
     if (!w || this.horse) {
       this.called = null;
+      return;
+    }
+    // a horse that was lying gets to its feet first
+    if ((h.rig?.down?.() ?? 0) > 0.05) {
+      h.speed = 0;
       return;
     }
     c.t += dt;

@@ -122,9 +122,9 @@ FIGURES = {
 F = FIGURES[FIGURE]
 ULAMA = F.get("ulama", False)
 NOBLE = F.get("noble", False)
-# the penghulu dressed for the saddle (RIDING=1): the samping hitched to a hip wrap and the coat cut short, so nothing
-# is stretched from knee to knee across the horse
-RIDING = NOBLE and bool(os.environ.get("RIDING"))
+# the penghulu or the player dressed for the saddle (RIDING=1): the samping hitched to a hip wrap (and the penghulu's
+# coat cut short), so nothing is stretched from knee to knee across the horse
+RIDING = (NOBLE or FIGURE == "pendekar") and bool(os.environ.get("RIDING"))
 GUJARATI = F.get("gujarati", False)
 MERCHANT = F.get("merchant", False)
 SOLDIER = F.get("soldier", False)
@@ -135,7 +135,7 @@ HEM = 0.9  # the baju's lower edge, under the samping
 WRIST = 0.69  # |x| where the sleeve ends
 ANKLE = 0.13  # where the seluar ends
 WAIST = 1.04  # the samping's top
-KNEE = 0.46  # the samping's lower edge
+KNEE = 0.6 if RIDING else 0.46  # the samping's lower edge (hitched up to ride)
 
 TORSO = {"pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r"}
 ARMS = {"upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r"}
@@ -2667,7 +2667,7 @@ for img in targets.values():
 
 # ---------------------------------------------------------------- export
 
-NAME = "penunggang" if RIDING else FIGURE
+NAME = ("penunggang" if NOBLE else "berkuda") if RIDING else FIGURE
 dest = os.path.join(REPO, "assets-src", "models", NAME, f"{NAME}.glb")
 os.makedirs(os.path.dirname(dest), exist_ok=True)
 if SOLDIER:  # the steel keeps its own material (the atlas has no metal), as one more skinned mesh

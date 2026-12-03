@@ -117,3 +117,7 @@ resting a hind leg and flicking its ears. After a long gallop it hangs its head 
 soon and for long at night, and gets up when someone comes within 5 m. A ridden horse only shakes, swishes and blows.
 
     blender -b -P scripts/blender/horse.py
+
+The player has a second build for the saddle (`FIGURE=pendekar RIDING=1`, `berkuda/`): the samping hitched round the
+hips and thighs, sat astride once like the road riders and shown in place of the walking figure on horseback. A called
+horse that was lying gets up before it comes.

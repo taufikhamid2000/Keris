@@ -39,6 +39,8 @@ const JOBS = [
   { in: "props/sampan.glb", out: "props/sampan.glb", maxTex: 1024 },
   // the player: our own figure (scripts/blender/cast.py) on the base character's skeleton, one 2048 atlas
   { in: "pendekar/pendekar.glb", out: "pendekar/character.glb", maxTex: 2048 },
+  // the player dressed for the saddle
+  { in: "berkuda/berkuda.glb", out: "berkuda/character.glb", maxTex: 2048 },
   // the townswoman, from the same base reshaped
   { in: "perempuan/perempuan.glb", out: "perempuan/character.glb", maxTex: 2048 },
   // the Chinese merchant, at the kedai cina

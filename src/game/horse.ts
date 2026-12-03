@@ -13,6 +13,8 @@ export interface HorseRig {
   object: THREE.Group;
   /** advance the gait; `walkSpeed` and `gallopSpeed` are the horse's own speed limits (m/s) */
   update(dt: number, speed: number, walkSpeed: number, gallopSpeed: number, care?: HorseCare): void;
+  /** how far down it is lying, 0..1: it goes nowhere until it is up */
+  down?(): number;
 }
 
 const COAT = new THREE.Color(0x6b4423);
@@ -124,6 +126,7 @@ export function skinnedHorse(from: THREE.Object3D, life = horseLife(), start = M
   let clock = start;
   return {
     object,
+    down: () => Math.max(life.mood.downF, life.mood.downH),
     update(dt, speed, walkSpeed, gallopSpeed, care) {
       const { t, idle, move, gal } = step(dt, speed, walkSpeed, gallopSpeed);
       const m = life.step(dt, Math.abs(speed) > 0.3, gal, care);

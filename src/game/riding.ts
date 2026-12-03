@@ -31,13 +31,13 @@ export function spread(figure: THREE.Object3D) {
   }
 }
 
-/** sit the rig in the saddle: `mount` is its parent, in the horse's frame */
-export function astride(rig: Rig, mount: THREE.Object3D) {
+/** sit the rig in the saddle: `mount` is its parent, and `seat` where the pelvis goes in its frame (the horse's, as given) */
+export function astride(rig: Rig, mount: THREE.Object3D, seat: THREE.Vector3 = SEAT) {
   mount.add(rig.object);
   rig.play("sit", 0);
   rig.update(0.5);
   spread(rig.object);
   mount.updateWorldMatrix(true, true);
   const pelvis = rig.object.getObjectByName("pelvis");
-  if (pelvis) rig.object.position.add(SEAT.clone().sub(mount.worldToLocal(pelvis.getWorldPosition(new THREE.Vector3()))));
+  if (pelvis) rig.object.position.add(seat.clone().sub(mount.worldToLocal(pelvis.getWorldPosition(new THREE.Vector3()))));
 }

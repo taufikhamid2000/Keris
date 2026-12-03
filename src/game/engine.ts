@@ -8,6 +8,7 @@ import { DEFAULT_LANG, t as tr, type Lang } from "./i18n";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { buildHorse, type HorseRig } from "./horse";
 import { astride } from "./riding";
+import { holdOf, makeHalberd, wield } from "./halberd";
 import { KUNCI, lockSpot, stance as silatStance } from "./kunci";
 import { dressed, dressHeadman, isCast } from "./cloth";
 import { buildFern, buildJungleTrees } from "./trees";
@@ -405,6 +406,9 @@ interface Guard {
   /** the procedural figure's parts, hidden when a Mixamo model replaces them */
   figure: THREE.Object3D[];
   rig: Rig | null;
+  /** the soldier's halberd, once he has his model, and his right arm's turns as the clip left them (halberd.ts) */
+  halberd?: THREE.Group;
+  armWas?: { bone: THREE.Object3D; q: THREE.Quaternion }[];
   /** position at the last render, to pick walk or run from the speed */
   px: number;
   pz: number;
@@ -2876,6 +2880,11 @@ void main() {
     g.figure.forEach((o) => (o.visible = false));
     g.group.add(g.rig.object);
     g.rig.play("idle", 0);
+    // the man marked for death is no sentry: he carries none
+    if (!g.isTarget) {
+      g.halberd = makeHalberd();
+      g.group.add(g.halberd);
+    }
   }
   /** Pick each character's animation from what it is doing, and advance the mixers. */
   private animateRigs(dt: number) {
@@ -2924,7 +2933,17 @@ void main() {
                   : "idle";
       g.rig.play(a, 0.12, a === g.animKick);
       g.animKick = null;
+      // the arm goes back to the clip's own before it plays on (the mixer leaves alone what hasn't changed)
+      for (const w of g.armWas ?? []) w.bone.quaternion.copy(w.q);
       g.rig.update(dt);
+      if (g.halberd) {
+        const figure = g.rig.object;
+        g.armWas = ["upperarm_r", "lowerarm_r"].flatMap((n) => {
+          const bone = figure.getObjectByName(n);
+          return bone ? [{ bone, q: bone.quaternion.clone() }] : [];
+        });
+        wield(g.halberd, figure, g.group, holdOf({ ...g, alert: g.brain.state === "alert", locked: this.kuncian?.g === g }));
+      }
     }
   }
   dispose() {
@@ -3569,7 +3588,7 @@ void main() {
         g.y = w.ground(g.x, g.z);
         if (this.guards.length % 2 === 0) {
           g.torch = makeTorch(1);
-          g.torch.position.set(-0.36, 1.2, 0.28);
+          g.torch.position.set(0.36, 1.2, 0.28); // in the left hand: the right has the halberd
           g.torch.rotation.x = 0.3;
           g.torch.visible = false;
           g.group.add(g.torch);

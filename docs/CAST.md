@@ -80,7 +80,8 @@ These replace the stand-and-sit stand-ins now used at prayer and silat.
    (`isWoman` in `src/game/folk.ts`). Build: `FIGURE=perempuan blender -b -P scripts/blender/cast.py -- <outdir>`.
 4. **The Portuguese soldier** (done), replacing the red-tinted guards and targets: a morion, a breastplate over a quilted
    doublet, puffed breeches, hose and boots, bearded. The steel is a second material (the atlas has no metal). He
-   carries no arquebus or halberd yet. Build with `FIGURE=soldado`.
+   carries a halberd (`src/game/halberd.ts`: set in his right hand by the game, not part of the model), no arquebus
+   yet. Build with `FIGURE=soldado`.
 5. **The Chinese merchant** (done): a cross-collared robe with wide sleeves, sash, six-panel cap and cloth shoes. The
    people of a kedai cina are him (`kindOf` in `src/game/folk.ts`), in varied robes (`dressMerchant`). Build with
    `FIGURE=cina`.

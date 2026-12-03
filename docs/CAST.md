@@ -97,6 +97,7 @@ These replace the stand-and-sit stand-ins now used at prayer and silat.
    writes `shared/poses.glb`.
 10. **Silat poses** (done): kuda-kuda, tumbuk, tangkis, and the kuncian with the one caught in it, in the pairs at
     the gelanggang (`silatPose`). Also in `scripts/blender/poses.py`.
-11. **Next:** the talking gestures.
+11. **Talking gestures** (done): explaining with one hand, and wondering with both. Two who stop to talk on the road
+    take turns with them (`talkPose` in `src/game/folk.ts`). Also in `scripts/blender/poses.py`.
 
 The budget, order and "female base" download in the sections above are the earlier plan; this section replaces them.

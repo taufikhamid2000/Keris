@@ -1,6 +1,6 @@
 import { Object3D } from "three";
 import { describe, expect, it } from "vitest";
-import { Crowd, FOLK, LANE, lanesIn, seeded, type Person , kindOf } from "./folk";
+import { Crowd, FOLK, LANE, lanesIn, seeded, type Person , kindOf, TALK, talkPose } from "./folk";
 import { along, nearestOnRoads, planToGame, roads, samplePath } from "./roads";
 import { BRIDGE, MELAKA, PATROL, bridgeHeads, melakaGuards } from "./melaka";
 
@@ -178,6 +178,32 @@ describe("kindOf", () => {
   it("leaves the other houses to the townsfolk", () => {
     expect(kindOf(1, "kedai_kecil", all)).toBe("woman");
     expect(kindOf(0, undefined, all)).toBe("man");
+  });
+});
+
+describe("two talking", () => {
+  const pair = () => {
+    const a = { x: 0, z: 0 } as Person;
+    const b = { x: 1, z: 0, with: a } as Person;
+    a.with = b;
+    return [a, b] as const;
+  };
+  it("take turns, one gesturing while the other listens, and change gestures", () => {
+    const [a, b] = pair();
+    const seen = new Set<string>();
+    for (let k = 0; k < 8; k++) {
+      const t = (k + 0.5) * TALK.turn;
+      const now = [talkPose(a, t), talkPose(b, t)];
+      expect(now.filter((p) => p === "idle")).toHaveLength(1);
+      seen.add(now.join("/"));
+    }
+    expect(seen.size).toBe(4);
+  });
+  it("leaves the word with the one being overheard", () => {
+    const [a, b] = pair();
+    b.speaking = true;
+    for (let k = 0; k < 4; k++) expect(talkPose(a, k * TALK.turn)).toBe("idle");
+    expect(talkPose(b, 0)).not.toBe("idle");
   });
 });
 

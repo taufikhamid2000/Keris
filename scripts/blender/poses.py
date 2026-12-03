@@ -1,11 +1,12 @@
-# Our own held poses on the cast's skeleton (docs/CAST.md): the postures of prayer, sitting cross-legged and silat,
-# which the shared library has no clips for.
+# Our own held poses on the cast's skeleton (docs/CAST.md): the postures of prayer, sitting cross-legged, silat
+# and two ways of talking, which the shared library has no clips for.
 #
 #   blender -b -P scripts/blender/poses.py
 #
 # Writes assets-src/models/shared/poses.glb: the armature with one looping clip per pose, no mesh. Each pose is set by
 # where the joints go (metres, Blender Z up; the figure faces -Y, its left is +X, standing on the origin), the limbs
-# solved from the hips and shoulders to the ankles and wrists. A slow breath keeps them alive.
+# solved from the hips and shoulders to the ankles and wrists. A slow breath keeps the held ones alive; the talking
+# ones move their hands through a few beats.
 import math
 import os
 
@@ -291,14 +292,45 @@ def kena(b):
     arm("_l", (0.42, 0.2, 0.98), (0.4, 1, 0.3), (0.5, 0.3, -0.8), (0, -1, 0))
 
 
+def standing(nod):
+    """at ease on both feet, as for talk"""
+    pelvis_to((0.012, 0.02, REST_Z - 0.014))
+    leg("_l", (0.115, 0.02, ANKLE), (0.15, -1, 0), (0.2, -1, -0.55))
+    leg("_r", (-0.13, -0.03, ANKLE), (-0.3, -1, 0), (-0.35, -1, -0.55))
+    back(0.04, nod * 0.5)
+    head(0.02 + nod * 0.13)
+
+
+def explain(b):
+    """telling something: the right hand goes out, palm up, and comes back with the nods; the left hangs"""
+    standing(b)
+    twist("spine_02", b * 0.08)
+    arm("_r", (-0.2 - b * 0.1, -0.2 - b * 0.18, 1.02 + b * 0.13), (-1, 0.7, -0.4), (-0.2 - b * 0.25, -1, 0.15 - b * 0.1), (0.55 - b * 0.45, -0.1, 0.85 + b * 0.1))
+    arm("_l", (0.29, 0.0, 0.9), (0.6, 1, 0), (0.05, -0.15, -1), (-1, 0, 0))
+
+
+def wonder(b):
+    """what is one to do: both hands before him, palms up, opening apart, the head to one side"""
+    standing(b * 0.4)
+    back(-0.03 * b, 0)
+    turn("Head", Matrix.Rotation(0.17 * b, 4, "Y").to_quaternion())
+    both(lambda s, g: arm(s, (g * (0.12 + 0.17 * b), -0.27 - 0.02 * b, 1.02 + 0.08 * b), (g * 1, 0.5, -0.6), (g * (0.1 + 0.45 * b), -1, 0.12), (-g * (0.35 - 0.35 * b), 0, 1)))
+
+
 reset()
 REST_Z = at("pelvis").z
 ANKLE = at("foot_l").z
 
-POSES = {"Pray_Qiyam": qiyam, "Pray_Rukuk": rukuk, "Pray_Sujud": sujud, "Pray_Tahiyat": tahiyat, "Bersila": bersila, "Silat_Kuda": kuda, "Silat_Tangkis": tangkis, "Silat_Tumbuk": tumbuk, "Silat_Kunci": kunci, "Silat_Kena": kena}
+POSES = {"Pray_Qiyam": qiyam, "Pray_Rukuk": rukuk, "Pray_Sujud": sujud, "Pray_Tahiyat": tahiyat, "Bersila": bersila, "Silat_Kuda": kuda, "Silat_Tangkis": tangkis, "Silat_Tumbuk": tumbuk, "Silat_Kunci": kunci, "Silat_Kena": kena, "Talk_Explain": explain, "Talk_Wonder": wonder}
+# (frame, how far into the movement): a breath for the held poses; the beats of the talking ones
+BREATH = ((1, 0.0), (FRAMES // 2, 1.0))
+BEATS = {
+    "Talk_Explain": ((1, 0.0), (14, 1.0), (26, 0.6), (36, 0.95), (50, 0.35), (68, 0.8), (84, 0.1)),
+    "Talk_Wonder": ((1, 0.0), (20, 0.9), (34, 0.75), (46, 1.0), (62, 0.85), (82, 0.1)),
+}
 for name, pose in POSES.items():
     keys = []
-    for frame, breath in ((1, 0.0), (FRAMES // 2, 1.0)):
+    for frame, breath in BEATS.get(name, BREATH):
         reset(0.8 if name == "Bersila" else 0.25)
         pose(breath)
         keys.append((frame, {p.name: (p.location.copy(), p.rotation_quaternion.copy()) for p in ARM.pose.bones}))

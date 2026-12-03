@@ -382,12 +382,31 @@ export function kindOf(i: number, asset: string | undefined, has: Others, ulama?
 
 const PRAYING: ReadonlySet<Anim | null> = new Set<Anim>(["qiyam", "rukuk", "sujud", "tahiyat"]);
 
+/** how long one has the word, and one gesture with it, between two who have stopped to talk (seconds) */
+export const TALK = { turn: 3.4 };
+
+/**
+ * What one of a talking pair does t seconds on: the one speaking gestures, now one way and now the other, and the one
+ * listening stands. Whoever the player is overhearing speaks (Person.speaking); otherwise they take turns.
+ */
+export function talkPose(q: Person, t: number): Anim {
+  const o = q.with;
+  if (!o) return "idle";
+  const first = q.x < o.x || (q.x === o.x && q.z < o.z);
+  const turn = Math.floor(t / TALK.turn);
+  const mine = q.speaking || o.speaking ? !!q.speaking : (turn % 2 === 0) === first;
+  if (!mine) return "idle";
+  return (Math.floor(turn / 2) + (first ? 0 : 1)) % 2 ? "wonder" : "explain";
+}
+
 /** The meshes for a crowd: one figure per person slot, the shared model when it has loaded, else a plain one. */
 export class CrowdView {
   readonly root = new THREE.Group();
   private figs: Figure[] = [];
   private mats = new Map<number, THREE.Material>();
   private tick = 0;
+  /** seconds this crowd has been drawn, for the turns of talk */
+  private t = 0;
 
   constructor(
     private template: RigTemplate | null,
@@ -415,6 +434,7 @@ export class CrowdView {
   sync(people: (Person | null)[], dt: number, eye: Vec2) {
     while (this.figs.length < people.length) this.figs.push(this.make(this.figs.length + this.salt, this.kind(this.figs.length, people[this.figs.length])));
     this.tick++;
+    this.t += dt;
     this.figs.forEach((_, i) => {
       const q = people[i];
       let f = this.figs[i];
@@ -433,7 +453,7 @@ export class CrowdView {
       if (f.hat) f.hat.visible = !q.pose || q.pose === "idle";
       if (!f.rig) return;
       const v = dt > 0 ? q.pace / dt : 0;
-      const a: Anim = q.pose ?? (q.cower ? "crouchIdle" : v > 2.5 ? "run" : v > 0.2 ? "walk" : "idle");
+      const a: Anim = q.pose ?? (q.cower ? "crouchIdle" : v > 2.5 ? "run" : v > 0.2 ? "walk" : q.with && q.fear <= 0 ? talkPose(q, this.t) : "idle");
       // from one posture of prayer to the next takes its time
       f.rig.play(a, PRAYING.has(a) || PRAYING.has(f.rig.playing) ? 0.8 : 0.25);
       // the near ones every frame, the rest every third (with three frames' time)

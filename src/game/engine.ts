@@ -8,6 +8,7 @@ import { DEFAULT_LANG, t as tr, type Lang } from "./i18n";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { buildHorse, type HorseRig } from "./horse";
 import { astride } from "./riding";
+import { KUNCI, lockSpot, stance as silatStance } from "./kunci";
 import { dressed, dressHeadman, isCast } from "./cloth";
 import { buildFern, buildJungleTrees } from "./trees";
 import { loadProp, loadRigs, MODELS_URL, Rig, type Anim, type RigTemplate, type Role } from "./models";
@@ -434,6 +435,8 @@ interface Guard {
   atk: number | null;
   atkCd: number;
   stagger: number;
+  /** reeling from a parry: open to the kuncian */
+  parried?: boolean;
   flinch: number;
   lastFlinch: number;
   /** a one-shot clip to restart on the next animation frame */
@@ -846,6 +849,8 @@ export class Game {
   private hurtT = 99;
   private hurtAnimT = 0;
   private roll: { t: number; dx: number; dz: number } | null = null;
+  /** a kuncian being made: the guard held, how long so far, and where he is drawn from and to */
+  private kuncian: { g: Guard; t: number; from: Vec2; to: Vec2 } | null = null;
   private rollCd = 0;
   private parryT = 0;
   private parryCd = 0;
@@ -1258,6 +1263,7 @@ void main() {
     this.hurtT = 99;
     this.hurtAnimT = 0;
     this.roll = null;
+    this.kuncian = null;
     this.rollCd = 0;
     this.parryT = 0;
     this.parryCd = 0;
@@ -2107,6 +2113,8 @@ void main() {
     // any other key stands a resting player up (a sleeper sleeps on)
     if (this.rest && !this.rest.sleep && code !== "KeyZ") this.rest = null;
     if (code === "KeyZ") this.tryRest();
+    // both hands are full while a lock is on
+    if (this.kuncian && ["KeyE", "Mouse0", "KeyR", "Mouse2", "KeyX", "KeyF", "KeyG", "KeyH", "KeyQ", "Space"].includes(code)) return;
     if (code === "KeyG") {
       if (this.horse) this.toggleAutoRide();
       else this.fishKey();
@@ -2751,7 +2759,7 @@ void main() {
           g.lastKnown = { x: p.x, z: p.z };
           g.lastKnownY = 0;
         }
-        Object.assign(this, { hp: this.maxHp, hurtT: 99, roll: null, rollCd: 0, swing: null, parryT: 0, parryCd: 0 });
+        Object.assign(this, { hp: this.maxHp, hurtT: 99, kuncian: null, roll: null, rollCd: 0, swing: null, parryT: 0, parryCd: 0 });
         return i;
       }
     }
@@ -2880,15 +2888,16 @@ void main() {
       let a: Anim;
       if (this.boat || this.horse || this.rest) a = "sit";
       else if (this.swim) a = p.moving || this.swim.under ? "swim" : "swimIdle";
+      else if (this.kuncian) a = "kunci";
       else if (this.roll) a = "roll";
       else if (this.hurtAnimT > 0 && pr.has("hit")) a = "hit";
       else if (this.stabT > 0 && pr.has("stab")) a = this.swing?.heavy ? "heavy" : "stab";
       else if (this.charge !== null) a = "block";
-      else if (this.parryT > 0) a = "block";
+      else if (this.parryT > 0) a = "tangkis";
       else if (this.leap || this.climb || (!p.grounded && pr.has("jump"))) a = "jump";
       else if (this.carrying) a = "carry";
       else if (this.phase !== "title" && this.crouched) a = p.moving ? "crouchWalk" : "crouchIdle";
-      else a = p.moving ? (p.running ? "run" : "walk") : "idle";
+      else a = p.moving ? (p.running ? "run" : "walk") : (this.phase === "playing" && silatStance(false, false, !!this.hostileNear(KUNCI.stance))) || "idle";
       pr.play(a, 0.12, a === this.playerKick);
       this.playerKick = null;
       pr.update(dt);
@@ -2900,7 +2909,9 @@ void main() {
       if (!g.rig || !g.group.visible) continue;
       const a: Anim = g.dead
         ? "death"
-        : g.stagger > 0 || g.flinch > 0
+        : this.kuncian?.g === g
+          ? "kena"
+          : g.stagger > 0 || g.flinch > 0
           ? "hit"
           : g.atk !== null
             ? "stab"
@@ -3111,6 +3122,9 @@ void main() {
       p.running = this.horse.speed > this.horse.spec.walk + 1;
     } else if (this.swim) {
       this.swimMove(dt, fwd, str, len);
+    } else if (this.kuncian) {
+      this.stepLock(dt);
+      p.moving = p.running = false;
     } else if (this.leap) {
       const l = this.leap;
       l.t += dt;
@@ -4383,6 +4397,7 @@ void main() {
     if (g.stagger > 0 || g.flinch > 0) {
       g.stagger = Math.max(0, g.stagger - dt);
       g.flinch = Math.max(0, g.flinch - dt);
+      if (g.stagger <= 0) g.parried = false;
       return;
     }
     if (g.stun > 0) {
@@ -4764,7 +4779,50 @@ void main() {
       p.vy = 0;
       return;
     }
+    if (guard.parried && guard.stagger > 0 && this.p.grounded && Math.abs(guard.y - this.p.y) < 0.5) {
+      this.startLock(guard);
+      return;
+    }
     this.killGuard(guard, guard.stagger > 0 ? "counter" : "silent");
+  }
+
+  /** E on a guard still reeling from a parry: his arm is taken and locked, and then he is finished (kunci.ts) */
+  private startLock(g: Guard) {
+    const p = this.p;
+    const to = lockSpot(p, g);
+    const free = { x: to.x, z: to.z };
+    pushOut(free, PLAYER_R, this.level.colliders, g.y);
+    // no room for him there (a wall, the water): the lock is made where they stand
+    const fits = !this.wet(to.x, to.z) && dist2D(free, to) < 0.1 && dist2D(g, to) < KUNCI.pull;
+    this.kuncian = { g, t: 0, from: { x: g.x, z: g.z }, to: fits ? to : { x: g.x, z: g.z } };
+    this.swing = null;
+    this.charge = null;
+    this.parryT = 0;
+    this.stabT = 0;
+    this.crouchToggle = false;
+    this.feel.kick(KICK.parry);
+  }
+
+  private stepLock(dt: number) {
+    const l = this.kuncian!;
+    const { g } = l;
+    const p = this.p;
+    if (g.dead) {
+      this.kuncian = null;
+      return;
+    }
+    l.t += dt;
+    const k = clamp(l.t / KUNCI.settle, 0, 1);
+    g.x = l.from.x + (l.to.x - l.from.x) * k;
+    g.z = l.from.z + (l.to.z - l.from.z) * k;
+    p.yaw = yawTo(p, g);
+    g.yaw = yawTo(g, p);
+    g.atk = null;
+    g.stagger = Math.max(g.stagger, 0.5);
+    if (l.t >= KUNCI.dur) {
+      this.kuncian = null;
+      this.killGuard(g, "counter");
+    }
   }
 
   // ------------------------------------------------------------------ boats
@@ -5268,6 +5326,7 @@ void main() {
     if (heavy) {
       // a heavy blow breaks his guard whatever his poise
       g.stagger = w.stagger;
+      g.parried = false;
       g.atk = null;
       g.atkCd = Math.max(g.atkCd, w.stagger + 0.4);
       if (w.shove > 0) {
@@ -5322,6 +5381,8 @@ void main() {
     const p = this.p;
     const facing = Math.abs(wrapAngle(yawTo(g, p) - g.yaw)) < 0.9;
     if (dist2D(g, p) > GUARD_ATK.reach + 0.5 || Math.abs(p.y - g.y) > 1.3 || !facing) return;
+    // the one held in a lock shields from the rest
+    if (this.kuncian) return;
     if (this.roll && this.roll.t < ROLL.iframes) {
       this.toast(hudMsg("play.toast.dodged"));
       return;
@@ -5329,6 +5390,7 @@ void main() {
     if (this.parryT > 0) {
       g.atk = null;
       g.stagger = STAGGER;
+      g.parried = true;
       g.atkCd = STAGGER + 0.6;
       g.animKick = "hit";
       this.parryT = 0;
@@ -5513,7 +5575,7 @@ void main() {
     else if (this.nearCharm() && !this.carrying && this.charm) prompt = hudMsg("play.prompt.takeCharm", { name: this.charm.name });
     else if (this.nearLoot() && !this.carrying) prompt = missionText(this.lang, this.def, "take") ? `E  ${missionText(this.lang, this.def, "take")}` : hudMsg("play.prompt.take");
     else if (tg.guard && tg.air) prompt = tg.guard.isTarget && missionText(this.lang, this.def, "leap") ? `E  ${missionText(this.lang, this.def, "leap")}` : hudMsg("play.prompt.air");
-    else if (tg.guard) prompt = tg.guard.isTarget && missionText(this.lang, this.def, "strike") ? `E  ${missionText(this.lang, this.def, "strike")}` : tg.guard.stagger > 0 ? hudMsg("play.prompt.finish") : tg.guard.stun > 0 ? hudMsg("play.prompt.finishStunned") : hudMsg("play.prompt.takedown");
+    else if (tg.guard) prompt = tg.guard.isTarget && missionText(this.lang, this.def, "strike") ? `E  ${missionText(this.lang, this.def, "strike")}` : tg.guard.parried && tg.guard.stagger > 0 ? hudMsg("play.prompt.kunci") : tg.guard.stagger > 0 ? hudMsg("play.prompt.finish") : tg.guard.stun > 0 ? hudMsg("play.prompt.finishStunned") : hudMsg("play.prompt.takedown");
     else if (foe && !this.carrying) prompt = hudMsg("play.prompt.fight");
     else if (this.carrying) prompt = hudMsg("play.prompt.dropBody");
     else if (tg.near) prompt = hudMsg("play.prompt.behind");

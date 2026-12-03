@@ -309,6 +309,7 @@ const D: Record<string, readonly [string, string]> = {
   "play.prompt.take": ["E  Ambil", "E  Take it"],
   "play.prompt.air": ["E  Bunuh dari udara", "E  Air assassination"],
   "play.prompt.finish": ["E  Tamatkan dia", "E  Finish him"],
+  "play.prompt.kunci": ["E  Kunci dan tamatkan dia", "E  Lock and finish him"],
   "play.prompt.finishStunned": ["E  Tamatkan pengawal yang pitam", "E  Finish stunned guard"],
   "play.prompt.takedown": ["E  Tikam dengan keris", "E  Keris takedown"],
   "play.prompt.fight": ["E  Serang (tahan: berat)  ·  R  Tangkis  ·  X  Guling", "E  Strike (hold: heavy)  ·  R  Parry  ·  X  Roll"],

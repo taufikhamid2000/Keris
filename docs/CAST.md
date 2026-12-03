@@ -97,6 +97,8 @@ These replace the stand-and-sit stand-ins now used at prayer and silat.
    writes `shared/poses.glb`.
 10. **Silat poses** (done): kuda-kuda, tumbuk, tangkis, and the kuncian with the one caught in it, in the pairs at
     the gelanggang (`silatPose`). Also in `scripts/blender/poses.py`.
+    In the player's fights too (`src/game/kunci.ts`): kuda-kuda standing with a foe near, tangkis as the parry, and
+    E on a guard reeling from a parry locks his arm before finishing him.
 11. **Talking gestures** (done): explaining with one hand, and wondering with both. Two who stop to talk on the road
     take turns with them (`talkPose` in `src/game/folk.ts`). Also in `scripts/blender/poses.py`.
 

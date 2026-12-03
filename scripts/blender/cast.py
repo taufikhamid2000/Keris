@@ -122,6 +122,9 @@ FIGURES = {
 F = FIGURES[FIGURE]
 ULAMA = F.get("ulama", False)
 NOBLE = F.get("noble", False)
+# the penghulu dressed for the saddle (RIDING=1): the samping hitched to a hip wrap and the coat cut short, so nothing
+# is stretched from knee to knee across the horse
+RIDING = NOBLE and bool(os.environ.get("RIDING"))
 GUJARATI = F.get("gujarati", False)
 MERCHANT = F.get("merchant", False)
 SOLDIER = F.get("soldier", False)
@@ -470,7 +473,7 @@ if ULAMA:
     elder_face()
 
 if NOBLE:
-    KNEE = 0.34  # his samping is longer
+    KNEE = 0.6 if RIDING else 0.34  # his samping is longer (hitched up to ride)
     HEM = 0.97
     elder_face()
     for v in BODY.data.vertices:  # and a heavier jaw and neck
@@ -1735,6 +1738,28 @@ else:
     cut_hidden(seluar, lambda p: p.z > KNEE + 0.17)
     cut_hidden(baju, lambda p: p.z < WAIST - 0.05 and abs(p.x) < 0.35)
 
+    def hitched():
+        """
+        astride, a tube round both thighs would be cut through by them: the samping hitched up is wrapped close round
+        the hips and each thigh instead, a copy of the body there, so it parts and bends with the legs
+        """
+        ob = garment("hitched", lambda i: (BODY_DOM[i] in LEGS or BODY_DOM[i] in ("pelvis", "spine_01")) and KNEE - 0.02 <= BODY_CO[i].z <= WAIST + 0.015)
+        loosen(ob, lambda b, t, p: seluar_loose(b, t, p) + 0.011, hem=0.012)
+        uv = ob.data.uv_layers["UVMap"]
+        for face in ob.data.polygons:
+            us = [(math.atan2(ob.data.vertices[v].co.x, -(ob.data.vertices[v].co.y - CY)) / (2 * math.pi)) % 1.0 for v in face.vertices]
+            if max(us) - min(us) > 0.5:  # a face across the seam at the front
+                us = [u + 1.0 if u < 0.5 else u for u in us]
+            for u, li, v in zip(us, face.loop_indices, face.vertices):
+                uv.data[li].uv = (u, max(0.0, min(1.0, (ob.data.vertices[v].co.z - KNEE) / (WAIST - KNEE))))
+        ob.data.materials.clear()
+        return ob
+
+
+    if RIDING:
+        bpy.data.objects.remove(samping)
+        samping = hitched()
+
     # ---------------------------------------------------------------- the tengkolok
 
     say("tying the tengkolok")
@@ -1862,9 +1887,12 @@ def coat_edge(z):
     return 0.034 + 0.075 * smoothstep(1.04, 0.45, z)
 
 
+COAT_LOW = 0.80 if RIDING else 0.46
+
+
 def coat_skirt():
     """the coat below the waist: round the samping from one front edge to the other"""
-    lo, hi, rows, n = 0.46, 1.05, 30, 56
+    lo, hi, rows, n = COAT_LOW, 1.05, 30, 56
     verts, faces, uvs = [], [], []
     for i in range(rows + 1):
         z = lo + (hi - lo) * i / rows
@@ -2199,7 +2227,7 @@ def plain_cloth(name, color, trim):
         band_ = mth("MULTIPLY", mth("MULTIPLY", front, mth("LESS_THAN", ax, mth("ADD", edge, 0.019))), mth("GREATER_THAN", ax, mth("SUBTRACT", edge, 0.004)))
         cuffs = mth("GREATER_THAN", ax, WRIST - 0.03)
         band_ = mth("MULTIPLY", band_, mth("GREATER_THAN", Z, 0.4))
-        hemline = mth("MULTIPLY", mth("LESS_THAN", Z, 0.495), mth("GREATER_THAN", Z, 0.465))
+        hemline = mth("MULTIPLY", mth("LESS_THAN", Z, COAT_LOW + 0.035), mth("GREATER_THAN", Z, COAT_LOW + 0.005))
         slit = mth("MULTIPLY", torso, mth("LESS_THAN", ax, 0.0028))
         marks = ((inner, F["inner"]), (mth("MAXIMUM", mth("MAXIMUM", band_, cuffs), hemline), trim), (slit, (0.05, 0.035, 0.015)))
     if name == "jama":
@@ -2443,7 +2471,7 @@ elif SOLDIER:
         ob.data.materials.append(m)
 else:
     sp = F["samping"]
-    col, g = songket(1024, sp["base"], sp["gold"], sp["sash"])
+    col, g = songket(1024, sp["base"], sp["gold"], sp["sash"], **({"tall": WAIST - KNEE} if RIDING else {}))
     samping.data.materials.append(image_cloth("samping", col, g))
     kp = F["kepala"]
     col, g = kepala_cloth(512, kp["base"], kp["gold"])
@@ -2639,7 +2667,8 @@ for img in targets.values():
 
 # ---------------------------------------------------------------- export
 
-dest = os.path.join(REPO, "assets-src", "models", FIGURE, f"{FIGURE}.glb")
+NAME = "penunggang" if RIDING else FIGURE
+dest = os.path.join(REPO, "assets-src", "models", NAME, f"{NAME}.glb")
 os.makedirs(os.path.dirname(dest), exist_ok=True)
 if SOLDIER:  # the steel keeps its own material (the atlas has no metal), as one more skinned mesh
     armour = join(*ARMOUR)

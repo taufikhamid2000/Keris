@@ -3685,7 +3685,7 @@ void main() {
     for (const r of rd.list) {
       let v = this.riderViews.get(r.id);
       if (!v) {
-        v = makeRiderView(r.look, this.rigs.penghulu);
+        v = makeRiderView(r.look, this.rigs.penunggang);
         this.level.root.add(v.group);
         this.riderViews.set(r.id, v);
       }

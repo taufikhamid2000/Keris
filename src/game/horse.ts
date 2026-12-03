@@ -1,9 +1,11 @@
-// Procedural low-poly horse replacing props/horse.glb (original kept in assets-src/). Same frame as the old model:
-// faces +z, feet on y = 0, about 2.4 long nose to tail, back ~1.4 high (the rider is placed by HORSE.saddleY).
-// Body, head/neck, tail and four two-segment legs are separate meshes so a simple gait can swing them:
+// The horse: our own skinned model (props/kuda.glb, built by scripts/blender/horse.py), with a block horse standing in
+// until it has loaded or when it is missing. Both face +z, feet on y = 0, about 2.4 long nose to tail, saddle ~1.43 high
+// (the rider is placed by HORSE.saddleY and riding.ts). Neck, head, tail and the legs are moved by a simple gait:
 // legs by speed (walk is diagonal pairs, gallop bounds), body bob and pitch, head nod, plus an idle breath and tail sway.
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { loadBuilt } from "./models";
 
 export interface HorseRig {
   object: THREE.Group;
@@ -39,7 +41,92 @@ const limb = (rTop: number, rBot: number, len: number, color: THREE.Color) => {
   return part(g, color);
 };
 
+let template: THREE.Object3D | null = null;
+
+/** Fetch the model once; true when horses built from now on will be it. */
+export async function loadHorse(): Promise<boolean> {
+  template ??= await loadBuilt("kuda");
+  return !!template;
+}
+
 export function buildHorse(): HorseRig {
+  return template ? skinnedHorse(template) : blockHorse();
+}
+
+/** where the legs are in their stride, shared by both horses */
+function stride() {
+  let t = 0;
+  let idle = 0;
+  return (dt: number, speed: number, walkSpeed: number, gallopSpeed: number) => {
+    const s = Math.abs(speed);
+    const going = s > 0.3;
+    const move = going ? Math.min(1, s / walkSpeed) : 0;
+    const gal = THREE.MathUtils.clamp((s - walkSpeed) / Math.max(gallopSpeed - walkSpeed, 1e-3), 0, 1);
+    idle += dt;
+    t += going ? dt * Math.PI * 2 * (0.9 * move + 1.4 * gal) : 0;
+    return { t, idle, move, gal };
+  };
+}
+
+/** one clone of the model, its bones swung about the horse's own axes */
+export function skinnedHorse(from: THREE.Object3D): HorseRig {
+  const object = new THREE.Group();
+  const model = cloneSkinned(from);
+  object.add(model);
+  model.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh) o.castShadow = true;
+  });
+  object.updateWorldMatrix(true, true);
+  const X = new THREE.Vector3(1, 0, 0);
+  const Z = new THREE.Vector3(0, 0, 1);
+  const q = new THREE.Quaternion();
+  /** a bone, turned from its rest by `pitch` about the horse's x (positive swings a leg back, lowers the neck) and `yaw`-wise sway about z */
+  const joint = (name: string) => {
+    const bone = model.getObjectByName(name);
+    if (!bone) return () => {};
+    const rest = bone.quaternion.clone();
+    const inv = bone.parent!.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const x = X.clone().applyQuaternion(inv);
+    const z = Z.clone().applyQuaternion(inv);
+    return (pitch: number, sway = 0) => {
+      bone.quaternion.setFromAxisAngle(x, pitch).multiply(q.setFromAxisAngle(z, sway)).multiply(rest);
+    };
+  };
+  const neck = joint("neck");
+  const head = joint("head");
+  const tail = joint("tail");
+  const legs = (["fl", "fr", "bl", "br"] as const).map((n) => {
+    const front = n[0] === "f";
+    // walk: diagonal pairs; gallop: fronts together, backs together, a beat behind
+    return { front, phase: (n[1] === "r") === front ? 0 : Math.PI, up: joint("leg_" + n), low: joint("low_" + n), foot: joint("foot_" + n) };
+  });
+  const step = stride();
+  const baseY = model.position.y;
+  return {
+    object,
+    update(dt, speed, walkSpeed, gallopSpeed) {
+      const { t, idle, move, gal } = step(dt, speed, walkSpeed, gallopSpeed);
+      const amp = 0.34 * move + 0.24 * gal;
+      for (const l of legs) {
+        const ph = t + (l.front ? 0 : 0.35 * gal) + l.phase * (1 - gal);
+        // the leg folds while it comes forward through the air: the knee back, the hock the other way
+        const lift = Math.max(0, -Math.cos(ph)) * (move + 0.7 * gal);
+        l.up(Math.sin(ph) * amp - (l.front ? 0.12 * lift : 0));
+        l.low(l.front ? 1.05 * lift : -0.45 * lift);
+        l.foot(0.7 * lift);
+      }
+      const breath = Math.sin(idle * 1.6);
+      model.position.y = baseY + Math.abs(Math.sin(t)) * 0.04 * (move + gal) + breath * 0.004;
+      model.rotation.x = Math.sin(t) * 0.04 * gal;
+      const nod = Math.sin(t * 2) * 0.05 * move + breath * 0.015;
+      neck(0.3 * gal + nod + Math.sin(t) * 0.08 * gal);
+      head(-0.14 * gal + nod * 0.5);
+      tail(0.06 * move + 0.65 * gal + Math.sin(t * 2) * 0.05 * move, Math.sin(idle * 1.1) * 0.1 + Math.sin(t) * 0.1 * move);
+    },
+  };
+}
+
+function blockHorse(): HorseRig {
   mat ??= new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 });
   const mesh = (g: THREE.BufferGeometry) => {
     const m = new THREE.Mesh(g, mat!);

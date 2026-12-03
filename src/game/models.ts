@@ -390,6 +390,13 @@ export async function loadCreature(name: string, length: number, by: "length" | 
   return { object: fitModel(loaded.scene, length, by), clips: loaded.animations };
 }
 
+/** A skinned prop from props/ just as it was built (our own horse): not refitted, so its bones stay where they are. */
+export async function loadBuilt(name: string): Promise<THREE.Object3D | null> {
+  const m = await fetchJson<Manifest>(`${MODELS_URL}/manifest.json`);
+  const file = m?.folders.props?.find((f) => MODEL_EXT.test(f) && f.replace(MODEL_EXT, "").toLowerCase() === name);
+  return file ? (await loadFile(`${MODELS_URL}/props/${file}`)).scene : null;
+}
+
 /** Scale so the long side (along z) or the height is `length`; plants keep their own facing. */
 function fitModel(obj: THREE.Object3D, length: number, by: "length" | "height"): THREE.Object3D {
   const wrap = new THREE.Group();

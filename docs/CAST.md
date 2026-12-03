@@ -105,3 +105,11 @@ These replace the stand-and-sit stand-ins now used at prayer and silat.
     take turns with them (`talkPose` in `src/game/folk.ts`). Also in `scripts/blender/poses.py`.
 
 The budget, order and "female base" download in the sections above are the earlier plan; this section replaces them.
+
+## The horse
+
+`scripts/blender/horse.py` builds it (`props/kuda.glb`): one smooth body of lofted parts remeshed together, skinned to a
+small skeleton, vertex coloured (bay with black points), with mane, tail, red saddle cloth, leather saddle, girth,
+bridle and reins. `src/game/horse.ts` swings the bones for the walk and gallop, and keeps a block horse until it loads.
+
+    blender -b -P scripts/blender/horse.py

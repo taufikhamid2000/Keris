@@ -6,7 +6,7 @@ import { HARBOUR, LEVELS, missionText, type GuardDef, type LevelDef, type Placed
 import { exitAt, exitsOf, gateLabel, type ExitDef } from "./worldgraph";
 import { DEFAULT_LANG, t as tr, type Lang } from "./i18n";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { buildHorse, type HorseRig } from "./horse";
+import { buildHorse, loadHorse, type HorseRig } from "./horse";
 import { astride } from "./riding";
 import { holdOf, makeHalberd, wield } from "./halberd";
 import { KUNCI, lockSpot, stance as silatStance } from "./kunci";
@@ -1087,6 +1087,15 @@ void main() {
         this.attachRigs();
       })
       .catch((e) => console.warn("[models] loading failed, keeping the built-in figures", e));
+    loadHorse()
+      .then((ok) => {
+        if (this.disposed || !ok) return;
+        for (const h of this.horses) if (h.kind === "kuda") this.dressHorse(h);
+        // riders already on the road are made again on the new horse
+        for (const v of this.riderViews.values()) v.group.removeFromParent();
+        this.riderViews.clear();
+      })
+      .catch((e) => console.warn("[models] no horse model, keeping the block horse", e));
     // the Quaternius CC0 boat (props/sampan.glb) replaces the built-in sampan mesh when it is there
     loadProp("sampan", BOAT.modelLength)
       .then((m) => {

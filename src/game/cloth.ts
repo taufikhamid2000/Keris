@@ -13,6 +13,8 @@ export interface Dress {
   baju: number;
   samping: number;
   kepala: number;
+  /** what the bright figures become (default: pale thread; gold was for the court) */
+  gold?: number;
 }
 
 /** what the commoners of 1511 wore: indigo, brown, madder red, undyed white, dull greens; never royal yellow */
@@ -52,6 +54,14 @@ export function dressUlama(i: number): Dress {
   return { skin: 0xffffff, baju: 0xd6d2c8, samping: pick(RIDA, i, 1), kepala: 0xdedad0 };
 }
 
+/** the orang besar: dark rich coats and songket whose gold stays gold (never royal yellow for the cloth itself) */
+const COAT = [0x4b1b22, 0x173628, 0x232c54, 0x361d40, 0x262624];
+const SONGKET = [0x1e1a3e, 0x4a1a1c, 0x14302c, 0x2e1830];
+
+export function dressHeadman(i: number): Dress {
+  return { skin: 0xffffff, baju: pick(COAT, i, 2), samping: pick(SONGKET, i, 3), kepala: pick(SONGKET, i, 3), gold: 0xd9ac52 };
+}
+
 /** the quarters' plain colours Blender measured, or null for a material that isn't a cast figure's */
 function averages(m: THREE.Material): Record<string, number[]> | null {
   const avg = (m.userData as { avg?: Record<string, number[]> }).avg;
@@ -75,16 +85,21 @@ export function dressed(m: THREE.Material, d: Dress): THREE.Material {
     return new THREE.Vector4(t.r, t.g, t.b, 1 / Math.max(lum(a[0], a[1], a[2]), 1e-3));
   };
   const s = lin(d.skin);
+  const gold = d.gold === undefined ? null : lin(d.gold);
   const u = {
     uSkin: { value: new THREE.Vector3(s.r, s.g, s.b) },
     uBaju: { value: cloth(d.baju, avg.baju) },
     uSamping: { value: cloth(d.samping, avg.samping) },
     uKepala: { value: cloth(d.kepala, avg.kepala) },
+    // the figures' colour, and how much of it (the rest is the cloth's own)
+    uThread: { value: gold ? new THREE.Vector4(gold.r, gold.g, gold.b, 1) : new THREE.Vector4(0.42, 0.36, 0.26, 0.45) },
+    // glTF v up to which the samping quarter keeps its own colours (a noble's keris and buckle); 0.5: none
+    uKeep: { value: avg.keep?.[0] ?? 0.5 },
   };
   c.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec3 uSkin;\nuniform vec4 uBaju, uSamping, uKepala;")
+      .replace("#include <common>", "#include <common>\nuniform vec3 uSkin;\nuniform vec4 uBaju, uSamping, uKepala, uThread;\nuniform float uKeep;")
       .replace(
         "#include <map_fragment>",
         `#include <map_fragment>
@@ -92,10 +107,10 @@ export function dressed(m: THREE.Material, d: Dress): THREE.Material {
   // the atlas quarters (glTF v runs down): skin top-left, baju top-right, samping bottom-left, headcloth bottom-right
   if (vMapUv.x < 0.5 && vMapUv.y < 0.5) {
     diffuseColor.rgb *= uSkin;
-  } else {
+  } else if (!(vMapUv.x < 0.5 && vMapUv.y > 0.5 && vMapUv.y < uKeep)) {
     vec4 k = vMapUv.y < 0.5 ? uBaju : (vMapUv.x < 0.5 ? uSamping : uKepala);
     float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) * k.w;
-    vec3 thread = mix(k.rgb, vec3(0.42, 0.36, 0.26), 0.45);
+    vec3 thread = mix(k.rgb, uThread.rgb, uThread.a);
     diffuseColor.rgb = mix(k.rgb * min(l, 1.6), thread, smoothstep(2.5, 6.0, l));
   }
 #endif`,

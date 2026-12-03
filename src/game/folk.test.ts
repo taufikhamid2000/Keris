@@ -181,6 +181,15 @@ describe("kindOf", () => {
   });
 });
 
+describe("the headman", () => {
+  const t = { role: "pendekar", object: new Object3D(), clips: {} } as const;
+  it("is the head of his own house, once his figure is there", () => {
+    expect(kindOf(0, "rumah_serambi", { penghulu: t }, false, true)).toBe("penghulu");
+    expect(kindOf(0, "rumah_serambi", { penghulu: t })).toBe("man");
+    expect(kindOf(0, "rumah_serambi", {}, false, true)).toBe("man");
+  });
+});
+
 describe("the ulama", () => {
   const t = { role: "pendekar", object: new Object3D(), clips: {} } as const;
   it("is the teacher himself, not the rest of his house", () => {

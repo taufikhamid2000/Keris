@@ -7,6 +7,8 @@ import { exitAt, exitsOf, gateLabel, type ExitDef } from "./worldgraph";
 import { DEFAULT_LANG, t as tr, type Lang } from "./i18n";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { buildHorse, type HorseRig } from "./horse";
+import { astride } from "./riding";
+import { dressed, dressHeadman, isCast } from "./cloth";
 import { buildFern, buildJungleTrees } from "./trees";
 import { loadProp, loadRigs, MODELS_URL, Rig, type Anim, type RigTemplate, type Role } from "./models";
 import { World } from "./world";
@@ -602,13 +604,25 @@ function makeTorch(k: number): THREE.Group {
   return g;
 }
 
-/** a rider on the road: a horse and a seated figure, dressed by `look` (a merchant's, a messenger's, a chief's man's) */
+/** a rider on the road: a horse and an orang besar in the saddle, dressed by `look`; a block figure until his model is there */
 const RIDER_BAJU = [0x2d3f7a, 0x7a2a2a, 0x3f5a32, 0x8a6a2a, 0xe8e0d0, 0x5a2d5a];
 const RIDER_TENGKOLOK = [0x9a2b22, 0xd9a93a, 0x2a2a2a, 0xe8e0d0];
-function makeRiderView(look: number): { group: THREE.Group; rig: HorseRig } {
+function makeRiderView(look: number, t?: RigTemplate): { group: THREE.Group; rig: HorseRig; man: Rig | null } {
   const group = new THREE.Group();
   const rig = buildHorse();
   group.add(rig.object);
+  if (t) {
+    const seated = new Rig(t, cloneSkinned);
+    const dress = dressHeadman(look);
+    seated.object.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const one = (m: THREE.Material) => (isCast(m) ? dressed(m, dress) : m);
+      mesh.material = Array.isArray(mesh.material) ? mesh.material.map(one) : one(mesh.material);
+    });
+    astride(seated, group);
+    return { group, rig, man: seated };
+  }
   const man = new THREE.Group();
   const baju = std(RIDER_BAJU[look % RIDER_BAJU.length]);
   add(man, shadowMesh(new THREE.CylinderGeometry(0.24, 0.3, 0.7, 8), baju), 0, 0.42);
@@ -621,7 +635,7 @@ function makeRiderView(look: number): { group: THREE.Group; rig: HorseRig } {
   }
   man.position.y = HORSE.saddleY + 0.75;
   group.add(man);
-  return { group, rig };
+  return { group, rig, man: null };
 }
 
 /** The blades carried on the body: the tombak slung across the back, the parang at the hip, the sumpit on the back.
@@ -711,7 +725,7 @@ export class Game {
   private crowd: Crowd | null = null;
   /** riders on the main roads (riders.ts), and their horses and figures */
   private riders: Riders | null = null;
-  private riderViews = new Map<number, { group: THREE.Group; rig: HorseRig }>();
+  private riderViews = new Map<number, ReturnType<typeof makeRiderView>>();
   private crowdView: CrowdView | null = null;
   private scareT = 0;
   /** the families in the kampung houses round the player and their doors (homes.ts) */
@@ -2840,7 +2854,10 @@ void main() {
     }
     for (const g of this.guards) this.attachGuardRig(g);
     this.crowdView?.setTemplate(this.rigs.pendekar ?? null, { woman: this.rigs.perempuan });
-    this.homeView?.setTemplate(this.rigs.pendekar ?? null, { woman: this.rigs.perempuan, cina: this.rigs.cina, gujerat: this.rigs.gujerat, ulama: this.rigs.ulama });
+    this.homeView?.setTemplate(this.rigs.pendekar ?? null, { woman: this.rigs.perempuan, cina: this.rigs.cina, gujerat: this.rigs.gujerat, ulama: this.rigs.ulama, penghulu: this.rigs.penghulu });
+    // riders already on the road are made again with the model
+    for (const v of this.riderViews.values()) v.group.removeFromParent();
+    this.riderViews.clear();
     this.jemaahView?.setTemplate(this.rigs.pendekar ?? null, { ulama: this.rigs.ulama });
     this.silatView?.setTemplate(this.rigs.pendekar ?? null);
   }
@@ -3563,7 +3580,7 @@ void main() {
     this.crowdView = new CrowdView(this.rigs.pendekar ?? null, 0, { woman: this.rigs.perempuan });
     this.scene.add(this.crowdView.root);
     this.homes = new Homes();
-    this.homeView = new CrowdView(this.rigs.pendekar ?? null, 11, { woman: this.rigs.perempuan, cina: this.rigs.cina, gujerat: this.rigs.gujerat, ulama: this.rigs.ulama });
+    this.homeView = new CrowdView(this.rigs.pendekar ?? null, 11, { woman: this.rigs.perempuan, cina: this.rigs.cina, gujerat: this.rigs.gujerat, ulama: this.rigs.ulama, penghulu: this.rigs.penghulu });
     this.scene.add(this.homeView.root);
     this.jemaahView = new CrowdView(this.rigs.pendekar ?? null, 23, { ulama: this.rigs.ulama });
     this.scene.add(this.jemaahView.root);
@@ -3635,7 +3652,7 @@ void main() {
     for (const r of rd.list) {
       let v = this.riderViews.get(r.id);
       if (!v) {
-        v = makeRiderView(r.look);
+        v = makeRiderView(r.look, this.rigs.penghulu);
         this.level.root.add(v.group);
         this.riderViews.set(r.id, v);
       }

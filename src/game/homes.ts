@@ -210,6 +210,9 @@ export function hash01(x: number, z: number, salt = 0): number {
   return (h >>> 0) / 4294967296;
 }
 
+/** one verandah house in eight is an orang besar's: the first of its household is him */
+export const isHeadman = (h: HouseAt) => h.asset === "rumah_serambi" && hash01(h.x, h.z, 23) < 0.125;
+
 /** how many live in the house (0: empty) */
 export function household(h: HouseAt): number {
   const k = HOUSES[h.asset];
@@ -508,6 +511,7 @@ export class Homes {
           asset: h.asset,
           // the first of the scholar's household is the ulama himself, the rest his family and students
           ulama: h.asset === "rumah_ulama" && j === 0,
+          penghulu: isHeadman(h) && j === 0,
         });
       }
     }

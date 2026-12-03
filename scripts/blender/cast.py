@@ -102,9 +102,26 @@ FIGURES = {
         "cap": (0.62, 0.60, 0.55),
         "beads": (0.030, 0.012, 0.006),
     },
+    # a penghulu, an orang besar: a long coat open down the front over his baju and a songket samping, a waist band with
+    # a gold pending, a keris with its hilt standing out of it, a tall tanjak, a moustache; a man of some girth
+    "penghulu": {
+        "noble": True,
+        "skin": (0.80, 0.62, 0.48),
+        "brow": (0.030, 0.024, 0.020),
+        "beard": (0.030, 0.024, 0.020),
+        "baju": (0.070, 0.010, 0.016),  # the coat: deep madder
+        "inner": (0.135, 0.034, 0.030),  # the baju at the breast: a lighter madder (under the game's gold-thread cut)
+        "seluar": (0.012, 0.014, 0.030),
+        "trim": (0.42, 0.25, 0.055),
+        "wood": (0.23, 0.105, 0.022),
+        "band": (0.024, 0.019, 0.034),  # dark: under the cut, so the game dyes it with the songket
+        "samping": {"base": (30, 26, 62), "gold": (222, 178, 80), "sash": (30, 26, 62)},
+        "kepala": {"base": (34, 28, 66), "gold": (214, 168, 74)},
+    },
 }
 F = FIGURES[FIGURE]
 ULAMA = F.get("ulama", False)
+NOBLE = F.get("noble", False)
 GUJARATI = F.get("gujarati", False)
 MERCHANT = F.get("merchant", False)
 SOLDIER = F.get("soldier", False)
@@ -452,6 +469,15 @@ if ULAMA:
     HEM = 0.98
     elder_face()
 
+if NOBLE:
+    KNEE = 0.34  # his samping is longer
+    HEM = 0.97
+    elder_face()
+    for v in BODY.data.vertices:  # and a heavier jaw and neck
+        if 1.5 < v.co.z < 1.66:
+            v.co.x *= 1 + 0.07 * math.exp(-((v.co.z - 1.6) / 0.035) ** 2)
+    BODY_CO = [v.co.copy() for v in BODY.data.vertices]
+
 def in_baju(i):
     d, p = BODY_DOM[i], BODY_CO[i]
     if d in TORSO:
@@ -589,6 +615,8 @@ def baju_loose(bone, t, p):
     bust = 0.0
     if WOMAN and p.y < 0:
         bust = 0.022 * math.exp(-(((abs(p.x) - 0.075) / 0.07) ** 2) - ((p.z - 1.31) / 0.065) ** 2)
+    if NOBLE and p.y < 0:
+        bust = 0.024 * math.exp(-((p.x / 0.13) ** 2) - ((p.z - 1.11) / 0.1) ** 2)  # his girth
     return 0.026 + 0.008 * smoothstep(1.3, 0.95, p.z) + bust
 
 
@@ -1075,11 +1103,11 @@ def belt():
     return ob
 
 
-def beard_and_hair(color=(0.030, 0.015, 0.007)):
-    """a full short beard and moustache, and cropped brown hair, painted on the skin"""
+def beard_and_hair(color=(0.030, 0.015, 0.007), full=True):
+    """a full short beard (or, not full, the moustache alone) and cropped hair, painted on the skin"""
     for v in BODY.data.vertices:  # the beard stands off the chin a little
         p = v.co
-        w = math.exp(-((p.x / 0.045) ** 2) - ((p.z - 1.592) / 0.022) ** 2) * smoothstep(-0.03, -0.07, p.y)
+        w = full * math.exp(-((p.x / 0.045) ** 2) - ((p.z - 1.592) / 0.022) ** 2) * smoothstep(-0.03, -0.07, p.y)
         v.co.y -= 0.008 * w
         v.co.z -= 0.006 * w
     for m in BODY.data.materials:
@@ -1118,6 +1146,8 @@ def beard_and_hair(color=(0.030, 0.015, 0.007)):
         # the jaw's beard: below a line from under the lip up to the ears
         jaw = less(Z, mth("ADD", 1.607, mth("MULTIPLY", x2, 17.0)), 0.007)
         jaw = both(jaw, less(Y, 0.01, 0.02), less(Z, 1.69, 0.01))
+        if not full:
+            jaw = mth("MULTIPLY", jaw, 0.0)
         tache = both(less(ax, 0.03, 0.006), soft(Z, mth("SUBTRACT", 1.6325, mth("MULTIPLY", x2, 6.0)), 0.003), less(Z, 1.6415, 0.003), less(Y, -0.07, 0.006))
         # hair: the crown, the back and the sides behind the face
         top = soft(Z, 1.758, 0.006)
@@ -1782,17 +1812,21 @@ else:
         kuv.append([(k / NTK, 0.8), ((k + 1) / NTK, 0.8), ((k + 0.5) / NTK, 0.82)])
     # the folded peak (the solok): a thick crescent rising off the crown, leaning forward and to the right
     peak_base = len(kv)
-    P = 9
+    PEAK = 0.135 if NOBLE else 0.085
+    P = 24 if NOBLE else 9
     for j in range(P + 1):
         s = j / P
         a = -0.6 + 1.9 * s  # across the crown, front-right to back-left
         x = 0.07 * math.sin(a) - 0.02
         y = HCY - 0.07 * math.cos(a) * 0.9
-        h = math.sin(math.pi * s) ** 0.8 * 0.085
+        h = math.sin(math.pi * s) ** 0.8 * PEAK
+        if NOBLE:  # a sharp tall point toward the right, a lower second fold behind it
+            h = PEAK * max(max(0.0, 1 - abs(s - 0.38) / 0.36) ** 1.3, 0.55 * max(0.0, 1 - abs(s - 0.75) / 0.22) ** 1.2) + 0.012 * math.sin(math.pi * s)
         zb = TOP + 0.01
-        lean = Vector((0.0, -0.03, 0.0)) * (h / 0.085)
+        lean = Vector((0.0, -0.03, 0.0)) * (h / PEAK)
         for side in (-1, 1):
-            nx, ny = math.cos(a) * 0.011 * side, math.sin(a) * 0.011 * side
+            thick = 0.007 if NOBLE else 0.011
+            nx, ny = math.cos(a) * thick * side, math.sin(a) * thick * side
             kv.append((x + nx, y + ny, zb))
             kv.append((x + nx * 0.4 + lean.x, y + ny * 0.4 + lean.y, zb + h))
     for j in range(P):
@@ -1802,8 +1836,9 @@ else:
         kf.append((b0, b1, b1 + 1, b0 + 1))
         kf.append((b0 + 3, b1 + 3, b1 + 2, b0 + 2))
         kf.append((b0 + 1, b1 + 1, b1 + 3, b0 + 3))
-        for _ in range(3):
-            kuv.append([(0.05, 0.86), (0.2, 0.86), (0.2, 0.97), (0.05, 0.97)])
+        for face in range(3):
+            v0, v1 = (0.052, 0.068) if NOBLE and face == 2 else (0.86, 0.97)  # his fold's top edge is gold
+            kuv.append([(0.05, v0), (0.2, v0), (0.2, v1), (0.05, v1)])
     kme = bpy.data.meshes.new("tengkolok")
     kme.from_pydata(kv, [], kf)
     kuvl = kme.uv_layers.new(name="UVMap")
@@ -1818,6 +1853,138 @@ else:
     hem_in_head = True
     tengkolok.vertex_groups.new(name="Head").add(list(range(len(kme.vertices))), 1.0, "REPLACE")
     FIG_TOP = max(v[2] for v in kv)
+
+# ---------------------------------------------------------------- the penghulu's coat, band and keris
+
+
+def coat_edge(z):
+    """how far from the middle the coat's front edge stands, at height z"""
+    return 0.034 + 0.075 * smoothstep(1.04, 0.45, z)
+
+
+def coat_skirt():
+    """the coat below the waist: round the samping from one front edge to the other"""
+    lo, hi, rows, n = 0.46, 1.05, 30, 56
+    verts, faces, uvs = [], [], []
+    for i in range(rows + 1):
+        z = lo + (hi - lo) * i / rows
+        r = ring_radii([baju, samping], z, n, CY, slab=0.03, pick=lambda p: abs(p.x) < 0.27)
+        for _ in range(4):
+            r = [max(r[k], (r[k - 1] + r[(k + 1) % n]) / 2) for k in range(n)]
+        down = smoothstep(1.0, lo, z)
+        r = [x + 0.013 + 0.022 * down for x in r]
+        gap = math.asin(min(0.9, coat_edge(z) / r[0]))
+        for k in range(n + 1):
+            a = gap + (2 * math.pi - 2 * gap) * k / n
+            t = a / (2 * math.pi) * n
+            j = int(t) % n
+            rr = r[j] + (r[(j + 1) % n] - r[j]) * (t - int(t))
+            rr *= 1 + 0.028 * down * math.sin(a * 9 + 1.1)
+            verts.append((rr * math.sin(a), CY - rr * math.cos(a), z))
+    w = n + 1
+    for i in range(rows):
+        for k in range(n):
+            faces.append((i * w + k, i * w + k + 1, (i + 1) * w + k + 1, (i + 1) * w + k))
+            uvs.append([(k / n, i / rows), ((k + 1) / n, i / rows), ((k + 1) / n, (i + 1) / rows), (k / n, (i + 1) / rows)])
+    me = bpy.data.meshes.new("coat")
+    me.from_pydata(verts, [], faces)
+    uv = me.uv_layers.new(name="UVMap")
+    for f, fu in zip(me.polygons, uvs):
+        for j, li in enumerate(f.loop_indices):
+            uv.data[li].uv = fu[j]
+        f.use_smooth = True
+    ob = bpy.data.objects.new("coat", me)
+    bpy.context.scene.collection.objects.link(ob)
+    hem_in(ob, 0.012, lambda e: all(v.co.z < lo + 0.005 for v in e.verts))
+    fix_normals_out(ob)
+    take_weights(ob, [samping, baju])
+    return ob
+
+
+def solid(name, bm, bone):
+    uv = bm.loops.layers.uv.get("UVMap") or bm.loops.layers.uv.new("UVMap")
+    for f in bm.faces:
+        for loop in f.loops:
+            loop[uv].uv = (0.5 + loop.vert.co.x, loop.vert.co.z * 0.5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.vertex_groups.new(name=bone).add(list(range(len(me.vertices))), 1.0, "REPLACE")
+    return ob
+
+
+def swept(name, path, radii, sides=10):
+    """a tube along path, radii[i] = (across, through)"""
+    bm = bmesh.new()
+    rings = []
+    for i, p in enumerate(path):
+        p = Vector(p)
+        d = (Vector(path[min(i + 1, len(path) - 1)]) - Vector(path[max(i - 1, 0)])).normalized()
+        u = d.cross(Vector((0, 1, 0))).normalized()
+        v = d.cross(u).normalized()
+        a, b = radii[i]
+        rings.append([bm.verts.new(p + u * a * math.cos(2 * math.pi * k / sides) + v * b * math.sin(2 * math.pi * k / sides)) for k in range(sides)])
+    for r0, r1 in zip(rings, rings[1:]):
+        for k in range(sides):
+            bm.faces.new((r0[k], r0[(k + 1) % sides], r1[(k + 1) % sides], r1[k]))
+    bm.faces.new(rings[0][::-1])
+    bm.faces.new(rings[-1])
+    return solid(name, bm, "pelvis")
+
+
+def waist_band():
+    z0, z1 = 0.99, 1.048
+    rings = []
+    for z in (z0, z0 + 0.01, z1 - 0.01, z1):
+        r = ring_radii([baju, coat, samping], z, NS, CY, slab=0.03, pick=lambda p: abs(p.x) < 0.25)
+        for _ in range(3):
+            r = [max(r[k], (r[k - 1] + r[(k + 1) % NS]) / 2) for k in range(NS)]
+        rings.append((z, [x + (0.007 if z0 < z < z1 else 0.001) for x in r]))
+    ob = lathe_mesh("band", rings, [0, 0.12, 0.88, 1], CY)
+    fix_normals_out(ob)
+    take_weights(ob, [baju, samping])
+    return ob
+
+
+def front_of(ob, x, z):
+    """the foremost reach of ob near (x, z)"""
+    return min(v.co.y for v in ob.data.vertices if abs(v.co.x - x) < 0.04 and abs(v.co.z - z) < 0.05)
+
+
+def pending():
+    """the gold buckle"""
+    bm = bmesh.new()
+    y = front_of(band, 0.0, 1.015)
+    ball = bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0)
+    for v in ball["verts"]:
+        v.co = Vector((v.co.x * 0.054, y - 0.002 + v.co.y * 0.01, 1.015 + v.co.z * 0.034))
+    return solid("pending", bm, "pelvis")
+
+
+def keris():
+    """tucked into the band left of the middle: the sheath slanting down inside it, the broad sampir, the bent hilt"""
+    y = front_of(band, 0.085, 1.03) - 0.014
+    sheath = swept("sheath", [(0.07, y + 0.004, 1.062), (0.088, y, 0.98), (0.118, y - 0.008, 0.86), (0.14, y - 0.012, 0.78)], [(0.021, 0.011), (0.019, 0.01), (0.015, 0.009), (0.011, 0.008)])
+    sampir = swept("sampir", [(0.018, y, 1.082), (0.04, y, 1.066), (0.072, y, 1.064), (0.112, y, 1.076), (0.128, y, 1.092)], [(0.006, 0.008), (0.012, 0.014), (0.016, 0.016), (0.01, 0.012), (0.004, 0.006)])
+    hilt = swept("hilt", [(0.07, y, 1.078), (0.066, y - 0.002, 1.115), (0.055, y - 0.008, 1.147), (0.034, y - 0.014, 1.162)], [(0.011, 0.011), (0.0135, 0.013), (0.014, 0.014), (0.0085, 0.0085)])
+    collar = swept("collar", [(0.071, y, 1.072), (0.069, y, 1.094)], [(0.018, 0.017), (0.0155, 0.0155)])
+    foot = swept("foot", [(0.138, y - 0.012, 0.786), (0.148, y - 0.013, 0.752)], [(0.0135, 0.0105), (0.008, 0.007)])
+    for ob in (sheath, sampir, hilt, collar, foot):
+        for v in ob.data.vertices:  # a hand's breadth bigger about the sampir
+            v.co.x = 0.08 + (v.co.x - 0.08) * 1.22
+            v.co.z = 1.065 + (v.co.z - 1.065) * 1.2
+    return [sheath, sampir], [hilt, collar, foot]
+
+
+if NOBLE:
+    say("putting on his coat")
+    coat = coat_skirt()
+    band = waist_band()
+    buckle = pending()
+    kwood, kgold = keris()
 
 # ---------------------------------------------------------------- the body under the cloth goes
 
@@ -2019,6 +2186,22 @@ def plain_cloth(name, color, trim):
         neck = mth("MULTIPLY", mth("GREATER_THAN", Z, 1.515), mth("LESS_THAN", ax, 0.075))
         cuffs = mth("GREATER_THAN", ax, WRIST - 0.016)
         marks = ((mth("MAXIMUM", mth("MAXIMUM", open_, neck), cuffs), trim),)
+    if name == "coat":
+        X, Y, Z = sep.outputs[0], sep.outputs[1], sep.outputs[2]
+        # coat_edge in nodes: the inner baju between the edges (above the waist), a gold band along them, at the cuffs and hem
+        s = mth("MINIMUM", mth("MAXIMUM", mth("DIVIDE", mth("SUBTRACT", 1.04, Z), 0.59), 0.0), 1.0)
+        s = mth("MULTIPLY", mth("MULTIPLY", s, s), mth("SUBTRACT", 3.0, mth("MULTIPLY", s, 2.0)))
+        v = mth("MINIMUM", mth("MAXIMUM", mth("DIVIDE", mth("SUBTRACT", Z, 1.1), 0.38), 0.0), 1.0)
+        edge = mth("ADD", mth("ADD", 0.026, mth("MULTIPLY", s, 0.083)), mth("MULTIPLY", v, 0.05))
+        front = mth("LESS_THAN", Y, -0.02)
+        torso = mth("MULTIPLY", front, mth("MULTIPLY", mth("GREATER_THAN", Z, 1.03), mth("LESS_THAN", ax, 0.2)))
+        inner = mth("MULTIPLY", torso, mth("LESS_THAN", ax, edge))
+        band_ = mth("MULTIPLY", mth("MULTIPLY", front, mth("LESS_THAN", ax, mth("ADD", edge, 0.019))), mth("GREATER_THAN", ax, mth("SUBTRACT", edge, 0.004)))
+        cuffs = mth("GREATER_THAN", ax, WRIST - 0.03)
+        band_ = mth("MULTIPLY", band_, mth("GREATER_THAN", Z, 0.4))
+        hemline = mth("MULTIPLY", mth("LESS_THAN", Z, 0.495), mth("GREATER_THAN", Z, 0.465))
+        slit = mth("MULTIPLY", torso, mth("LESS_THAN", ax, 0.0028))
+        marks = ((inner, F["inner"]), (mth("MAXIMUM", mth("MAXIMUM", band_, cuffs), hemline), trim), (slit, (0.05, 0.035, 0.015)))
     if name == "jama":
         X, Z = sep.outputs[0], sep.outputs[2]
         at = mth("DIVIDE", mth("SUBTRACT", Z, 1.525), 1.27 - 1.525)
@@ -2193,6 +2376,8 @@ if WOMAN:
     lashes()
 if GUJARATI or ULAMA:
     beard_and_hair(F["beard"])
+if NOBLE:
+    beard_and_hair(F["beard"], full=False)
 if SOLDIER:
     beard_and_hair()
 if MERCHANT:
@@ -2263,10 +2448,20 @@ else:
     kp = F["kepala"]
     col, g = kepala_cloth(512, kp["base"], kp["gold"])
     tengkolok.data.materials.append(image_cloth("kepala", col, g, bump=0.25))
-    cloth = plain_cloth("baju", F["baju"], F["trim"])
-    for ob in (baju, seluar):
+    cloth = plain_cloth("coat" if NOBLE else "baju", F["baju"], F["trim"])
+    for ob in (baju, seluar, *([coat] if NOBLE else [])):
         ob.data.materials.clear()
         ob.data.materials.append(cloth)
+    if NOBLE:
+        seluar.data.materials.clear()
+        seluar.data.materials.append(plain_cloth("celana", F["seluar"], F["seluar"]))
+        band.data.materials.append(plain_cloth("band", F["band"], F["band"]))
+        gold = plain_cloth("gold", [min(1.0, c * 1.9) for c in F["trim"]], F["trim"])
+        wood = plain_cloth("wood", F["wood"], F["wood"])
+        for ob in (buckle, *kgold):
+            ob.data.materials.append(gold)
+        for ob in kwood:
+            ob.data.materials.append(wood)
 
 # ---------------------------------------------------------------- the atlas
 
@@ -2319,12 +2514,22 @@ if ULAMA:
 if GUJARATI:
     seluar = join(seluar, dhoti)
     samping = join(samping, wrap, shoes)
-cloth_ob = join(baju, seluar)
+if NOBLE:
+    samping = join(samping, band)
+    regalia = join(buckle, *kwood, *kgold)
+cloth_ob = join(baju, seluar, *([coat] if NOBLE else []))
 hat = tengkolok
 atlas_quadrant(BODY, 0, 1, unwrap=False)
 atlas_quadrant(cloth_ob, 1, 1)
 atlas_quadrant(samping, 0, 0)
 atlas_quadrant(hat, 1, 0)
+if NOBLE:  # his gold and keris keep their own colours: a strip along the top of the samping's quarter that the game leaves be
+    atlas_quadrant(regalia, 0, 0)
+    for d in samping.data.uv_layers["atlas"].data:
+        d.uv.y *= 0.875
+    for d in regalia.data.uv_layers["atlas"].data:
+        d.uv.y = 0.4375 + d.uv.y * 0.125
+    samping = join(samping, regalia)
 for ob in (samping, hat):
     # match the body's UV layer order (UVMap, atlas) so the join keeps both
     pass
@@ -2421,6 +2626,8 @@ for name, (qx, qy) in (("skin", (0, 1)), ("baju", (1, 1)), ("samping", (0, 0)), 
     q = q[q.sum(1) > 0.003]
     avg[name] = [round(float(x), 4) for x in np.median(q, 0)]
     say("avg", name, avg[name])
+if NOBLE:
+    avg["keep"] = [0.5625]  # glTF v: the samping quarter's strip from 0.5 to this is not recoloured
 # glTF extras on the material: the game dresses the folk from these (src/game/cloth.ts)
 if not SOLDIER:
     mat["avg"] = avg

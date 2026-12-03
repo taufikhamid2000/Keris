@@ -41,6 +41,8 @@ const JOBS = [
   { in: "cina/cina.glb", out: "cina/character.glb", maxTex: 2048 },
   // the Gujarati merchant, at the cloth shops and spice stalls
   { in: "gujerat/gujerat.glb", out: "gujerat/character.glb", maxTex: 2048 },
+  // the penghulu, the orang besar: at home in some verandah houses, and the riders on the roads
+  { in: "penghulu/penghulu.glb", out: "penghulu/character.glb", maxTex: 2048 },
   // the ulama, at his balai and leading the prayers
   { in: "ulama/ulama.glb", out: "ulama/character.glb", maxTex: 2048 },
   // the guards: the Portuguese soldier

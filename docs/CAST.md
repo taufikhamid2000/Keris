@@ -89,6 +89,9 @@ These replace the stand-and-sit stand-ins now used at prayer and silat.
 7. **The ulama** (done): a long white jubah, a serban with its tail, a shoulder cloth, prayer beads, a grey beard,
    barefoot. He is the teacher at a rumah ulama (the first of the household) and the imam at prayer. Build with
    `FIGURE=ulama`.
-8. **Next:** the headman, and the prayer, silat and talking poses.
+8. **The penghulu** (done): a long coat open over his baju and songket samping, a waist band with a gold pending, a
+   keris, a tall tanjak, a moustache. He heads one verandah house in eight (`isHeadman` in `src/game/homes.ts`) and is
+   every rider on the roads, sat astride by `src/game/riding.ts`. Build with `FIGURE=penghulu`.
+9. **Next:** the prayer, silat and talking poses.
 
 The budget, order and "female base" download in the sections above are the earlier plan; this section replaces them.

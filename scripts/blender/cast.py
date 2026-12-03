@@ -42,6 +42,7 @@ FIGURES = {
         "skin": (0.80, 0.62, 0.48),  # multiplied into the base texture
         "brow": (0.06, 0.045, 0.04),
         "baju": (0.016, 0.018, 0.032),  # linear: hitam, an indigo near black
+        "trim": (0.30, 0.17, 0.05),
         "samping": {"base": (92, 18, 22), "gold": (214, 168, 74), "sash": (40, 30, 26)},  # sRGB
         "kepala": {"base": (70, 20, 16), "gold": (196, 150, 70)},
     },
@@ -146,6 +147,14 @@ def garment(name, keep):
     return ob
 
 
+# each limb's tube of cloth: its radius at the bone's start and end
+TUBE = {}
+for _s in ("_l", "_r"):
+    TUBE["upperarm" + _s] = (0.092, 0.078)
+    TUBE["lowerarm" + _s] = (0.078, 0.082)
+    TUBE["calf" + _s] = (0.102, 0.108)
+
+
 def loosen(ob, how, smooth=6, hem=0.012):
     """
     Lift a garment off the body: smooth the muscles out, push each vertex out from its bone by how(bone, t, p),
@@ -177,13 +186,17 @@ def loosen(ob, how, smooth=6, hem=0.012):
         out.normalize()
         d = out.lerp(v.normal, 0.35).normalized()
         amount = how(bone, t, v.co)
+        if bone in TUBE:
+            # sleeves and trouser legs hang as straight tubes, not round the muscles
+            a, b = TUBE[bone]
+            amount = max(0.01, 0.8 * (a + (b - a) * t - (v.co - q).length) + 0.2 * amount)
         # creases: long soft folds plus a little crumple
         n = noise.noise(v.co * 9.0) * 0.006 + noise.noise(v.co * 23.0) * 0.002
         v.co += d * (amount + n)
     for _ in range(2):
         bmesh.ops.smooth_vert(bm, verts=inner, factor=0.35, use_axis_x=True, use_axis_y=True, use_axis_z=True)
     # the open edges run smooth (the body's triangles left them ragged)
-    rim = [v for v in bm.verts if v.is_boundary]
+    rim = [v for v in bm.verts if v.is_boundary and dom[v.index]]
     for _ in range(8):
         new = {}
         for v in rim:
@@ -191,7 +204,13 @@ def loosen(ob, how, smooth=6, hem=0.012):
             if len(ns) == 2:
                 new[v] = v.co * 0.5 + (ns[0].co + ns[1].co) * 0.25
         for v, c in new.items():
-            v.co = c
+            # along the limb only: a rim smoothed all round would draw in like elastic
+            if dom[v.index] in ARMS:
+                v.co.x = c.x
+            elif v.co.z < 1.3:
+                v.co.z = c.z
+            else:
+                v.co = c
     # the hem: the open edges turned in towards the body
     edges = [e for e in bm.edges if e.is_boundary]
     if edges and hem > 0:
@@ -373,7 +392,7 @@ def weigh_samping(ob, legs):
 
     for v in ob.data.vertices:
         down = 1 - max(0.0, min(1.0, (v.co.z - KNEE) / (WAIST - KNEE)))
-        s = smoothstep(0.0, 0.5, down)
+        s = smoothstep(0.1, 0.75, down)
         acc = {"pelvis": 1 - s}
         near = kd.find_n(v.co, 6)
         tot = sum(1 / (d + 1e-3) for _, _, d in near)
@@ -389,6 +408,20 @@ def weigh_samping(ob, legs):
 
 
 weigh_samping(samping, seluar)
+
+
+def cut_hidden(ob, hidden):
+    """the cloth that the samping covers goes: what isn't there can't come through it"""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(hidden(v.co) for v in f.verts)], context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
+cut_hidden(seluar, lambda p: p.z > KNEE + 0.17)
+cut_hidden(baju, lambda p: p.z < WAIST - 0.05 and abs(p.x) < 0.35)
 
 # ---------------------------------------------------------------- the tengkolok
 
@@ -507,7 +540,8 @@ FIG_TOP = max(v[2] for v in kv)
 # ---------------------------------------------------------------- the body under the cloth goes
 
 say("cutting the body away under the cloth")
-cover = [((in_baju(i) and BODY_DOM[i] != "neck_01" and abs(BODY_CO[i].x) < WRIST - 0.05) or (in_seluar(i) and BODY_CO[i].z > ANKLE + 0.06)) for i in range(len(BODY_CO))]
+# (the neck and collarbones stay: the collar is open)
+cover = [((in_baju(i) and BODY_DOM[i] != "neck_01" and not (BODY_CO[i].z > 1.44 and abs(BODY_CO[i].x) < 0.115) and abs(BODY_CO[i].x) < WRIST - 0.05) or (in_seluar(i) and BODY_CO[i].z > ANKLE + 0.06)) for i in range(len(BODY_CO))]
 bm = bmesh.new()
 bm.from_mesh(BODY.data)
 gone = [f for f in bm.faces if all(cover[v.index] for v in f.verts)]
@@ -626,7 +660,10 @@ def image_cloth(name, col, gmask, rough_cloth=0.88, rough_gold=0.4, bump=0.35):
     return m
 
 
-def plain_cloth(name, color):
+SLIT = 1.36  # how far down the breast the neck slit reaches
+
+
+def plain_cloth(name, color, trim):
     """cotton: a dyed colour, uneven, with a weave and soft folds (in the object's space, so seamless)"""
     m, nt, bsdf = node_mat(name)
     tc = nt.nodes.new("ShaderNodeTexCoord")
@@ -640,7 +677,34 @@ def plain_cloth(name, color):
     ramp.color_ramp.elements[0].color = c0
     ramp.color_ramp.elements[1].color = c1
     nt.links.new(nz.outputs["Fac"], ramp.inputs[0])
-    nt.links.new(ramp.outputs[0], bsdf.inputs["Base Color"])
+    # the trim: the neck slit down the breast with a band each side, and a band round the cuffs
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sep.inputs[0])
+
+    def mth(op, a, b):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = op
+        for i, x in enumerate((a, b)):
+            if isinstance(x, (int, float)):
+                n.inputs[i].default_value = x
+            elif x is not None:
+                nt.links.new(x, n.inputs[i])
+        return n.outputs[0]
+
+    ax = mth("ABSOLUTE", sep.outputs[0], None)
+    breast = mth("MULTIPLY", mth("GREATER_THAN", sep.outputs[2], SLIT), mth("LESS_THAN", sep.outputs[1], 0.0))
+    band = mth("MULTIPLY", breast, mth("LESS_THAN", ax, 0.013))
+    slit = mth("MULTIPLY", breast, mth("LESS_THAN", ax, 0.0025))
+    cuff = mth("MULTIPLY", mth("GREATER_THAN", ax, WRIST - 0.035), mth("LESS_THAN", ax, WRIST - 0.02))
+    last = ramp.outputs[0]
+    for mask, c in ((mth("MAXIMUM", band, cuff), trim), (slit, (0.004, 0.004, 0.004))):
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        nt.links.new(mask, mix.inputs["Factor"])
+        nt.links.new(last, mix.inputs[6])
+        mix.inputs[7].default_value = (*c, 1.0)
+        last = mix.outputs[2]
+    nt.links.new(last, bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.9
     weave = nt.nodes.new("ShaderNodeTexWave")
     weave.inputs["Scale"].default_value = 220.0
@@ -704,7 +768,7 @@ samping.data.materials.append(image_cloth("samping", col, g))
 kp = F["kepala"]
 col, g = kepala_cloth(512, kp["base"], kp["gold"])
 tengkolok.data.materials.append(image_cloth("kepala", col, g, bump=0.25))
-cloth = plain_cloth("baju", F["baju"])
+cloth = plain_cloth("baju", F["baju"], F["trim"])
 for ob in (baju, seluar):
     ob.data.materials.clear()
     ob.data.materials.append(cloth)
@@ -840,7 +904,7 @@ me.uv_layers["atlas"].active_render = True
 for a in list(me.color_attributes):
     me.color_attributes.remove(a)
 
-# the average colour of each quarter's cloth, for the game's recolouring of the folk
+# the plain colour of each quarter's cloth (the median: the gold figures left out), for the game's recolouring of the folk
 arr = np.empty(ATLAS * ATLAS * 4, np.float32)
 targets["col"].pixels.foreach_get(arr)
 arr = arr.reshape(ATLAS, ATLAS, 4)[..., :3]
@@ -850,8 +914,7 @@ avg = {}
 for name, (qx, qy) in (("skin", (0, 1)), ("baju", (1, 1)), ("samping", (0, 0)), ("kepala", (1, 0))):
     q = arr[qy * h:(qy + 1) * h, qx * h:(qx + 1) * h].reshape(-1, 3)
     q = q[q.sum(1) > 0.003]
-    q = q[q.sum(1) > 0.0005]
-    avg[name] = [round(float(x), 4) for x in q.mean(0)]
+    avg[name] = [round(float(x), 4) for x in np.median(q, 0)]
     say("avg", name, avg[name])
 # glTF extras on the material: the game dresses the folk from these (src/game/cloth.ts)
 mat["avg"] = avg

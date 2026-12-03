@@ -106,6 +106,16 @@ These replace the stand-and-sit stand-ins now used at prayer and silat.
 
 The budget, order and "female base" download in the sections above are the earlier plan; this section replaces them.
 
+## The ground
+
+`src/game/groundPaint.ts` paints eight tiling surfaces as the game loads (sand, mud, grass, jungle litter, laterite
+path, rice, rock, beaten earth), each with a height and normals. `src/game/ground.ts` lays them by the terrain's
+weights (`terrain_splat.png`, written by `scripts/blender/terrain.py` and copied by `npm run world:data`): blended
+by height, ragged at the borders, wet at the shore, and puddled after rain (`Weather.soak`). `src/game/cover.ts`
+grows tufts, lalang, weeds, ferns, flowers, litter, pebbles, stones and rice round the camera; it sways and parts
+where the player walks. The district maps use the same surfaces, with weights made from their layout
+(`src/game/groundFloor.ts`).
+
 ## The horse
 
 `scripts/blender/horse.py` builds it (`props/kuda.glb`): one smooth body of lofted parts remeshed together, skinned to a

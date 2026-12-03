@@ -8,6 +8,7 @@ Writes to <out_dir>:
   terrain_splat0.png   RGBA weights: sand, mud, grass, jungle
   terrain_splat1.png   RGBA weights: path, padi, rock, town (beaten earth)
                        (all eight weights sum to 1 per pixel)
+  terrain_splat.png    the same weights for the game: RGB blocks (sand mud jungle / path padi rock / town)
   terrain_map.png      shaded top view for checking against the plan
   terrain.json         scale, height range, water levels, landmark positions
   terrain.png          Cycles blockout render (landmarks as boxes)
@@ -389,6 +390,10 @@ def export(t, w):
     sv = max(1, (N - 1) // 1024)
     h[::sv, ::sv].astype("<f4").tofile(os.path.join(kit.OUT, "terrain_h.f32"))
     np.nan_to_num(t["water_z"][::sv, ::sv], nan=-9999.0).astype("<f4").tofile(os.path.join(kit.OUT, "terrain_w.f32"))
+    # the game's ground shader (src/game/ground.ts): the weights in three RGB blocks one above another (no alpha, so
+    # no browser premultiplies them); grass is what is left over
+    z = np.zeros_like(h)
+    png("terrain_splat.png", np.concatenate([u8(w["sand"], w["mud"], w["jungle"]), u8(w["path"], w["padi"], w["rock"]), u8(w["town"], z, z)], 0))
     alb = albedo(w)  # full resolution (about 4 m a pixel): the game samples it close up
     png("terrain_albedo.png", u8(*(alb[..., i] ** (1 / 2.2) for i in range(3))))
     # shaded top view

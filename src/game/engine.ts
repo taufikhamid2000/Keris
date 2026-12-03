@@ -3443,6 +3443,7 @@ void main() {
         if (done === total) this.toast(hudMsg("play.toast.worldReady"));
       },
       this.def.world === "melaka" ? pasarPlacements() : [],
+      this.quality === "low" ? "low" : "high",
     );
     this.world = w;
     TERRAIN = w;
@@ -6053,7 +6054,11 @@ void main() {
     }
     this.sky.position.copy(this.camera.position);
     this.world?.stepMapArt();
-    this.world?.update(this.camera.position, (this.scene.fog as THREE.Fog).far, (this.scene.fog as THREE.Fog).color);
+    this.world?.update(this.camera.position, (this.scene.fog as THREE.Fog).far, (this.scene.fog as THREE.Fog).color, {
+      wet: this.weather.soak,
+      // the grass parts for him, on foot or in the saddle
+      walker: this.phase === "title" || this.phase === "intro" || this.swim || this.boat ? null : { x: p.x, y: this.mounted ? p.y - HORSE.saddleY : p.y, z: p.z },
+    });
     // the open sea takes the map's water once the terrain is in: depth-coloured, rippling, foam at the beaches (water.ts)
     const ww = this.world?.water;
     const sea = this.level.tide.sea;

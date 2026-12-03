@@ -202,6 +202,8 @@ export class Weather {
   rain = 0;
   /** a shower is on its way or falling */
   wet = false;
+  /** how soaked the ground is, 0..1: rain fills it in half a minute, the sun takes some minutes to dry it */
+  soak = 0;
   private left: number;
   private rand: () => number;
 
@@ -229,5 +231,6 @@ export class Weather {
     this.cloud = ease(this.cloud, this.wet ? 1 : 0, WEATHER.cloudEase);
     const want = Math.max(0, (this.cloud - WEATHER.rainFrom) / (1 - WEATHER.rainFrom));
     this.rain = ease(this.rain, this.wet ? want : 0, WEATHER.rainEase);
+    this.soak = Math.max(0, Math.min(1, this.soak + (this.rain > 0.08 ? (this.rain * dt) / 30 : -dt / 200)));
   }
 }

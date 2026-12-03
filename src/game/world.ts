@@ -2,7 +2,8 @@
 // (scripts/blender/place_map.py), streamed into the game around the player.
 //
 // Files (public/models/world/, or the models bucket): terrain_h.f32 and terrain_w.f32 (1025 x 1025 little-endian
-// float32 heights and river water levels, -9999 = dry; row 0 = north, column 0 = west), terrain_albedo.png,
+// float32 heights and river water levels, -9999 = dry; row 0 = north, column 0 = west), terrain_splat.png (what the
+// ground is made of: ground.ts draws it, cover.ts grows things on it), terrain_albedo.png (the plain colours),
 // placements.json ([{asset, x, y, z, yaw_deg}] in Blender metres) and one <asset>.glb each. `npm run world:data` copies
 // them in from build/viewer_data.
 //
@@ -12,6 +13,8 @@
 // (x, y, z) = (X, Z, -Y).
 import * as THREE from "three";
 import { makeWater, waterData, type Water } from "./water";
+import { loadSplat, makeGround, weightsAt, type Ground, type Splat } from "./ground";
+import { COVER, GroundCover } from "./cover";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Box } from "./logic";
@@ -145,38 +148,6 @@ const bilinear = (A: Float32Array, c: number, r: number) => {
   const i = r0 * N + c0;
   return (A[i] * (1 - fc) + A[i + 1] * fc) * (1 - fr) + (A[i + N] * (1 - fc) + A[i + N + 1] * fc) * fr;
 };
-
-/** A tiling grey noise for close-up ground detail (r: fine, g: coarse). */
-function detailTexture() {
-  const n = 128;
-  const data = new Uint8Array(n * n * 4);
-  let s = 1511;
-  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  const coarse = new Float32Array(16 * 16).map(() => rnd());
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) {
-      const i = (y * n + x) * 4;
-      const cx = (x / n) * 16;
-      const cy = (y / n) * 16;
-      const x0 = Math.floor(cx);
-      const y0 = Math.floor(cy);
-      const fx = cx - x0;
-      const fy = cy - y0;
-      const at = (a: number, b: number) => coarse[(b & 15) * 16 + (a & 15)];
-      const c = (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy;
-      data[i] = 90 + rnd() * 120;
-      data[i + 1] = 60 + c * 190;
-      data[i + 2] = 128;
-      data[i + 3] = 255;
-    }
-  const t = new THREE.DataTexture(data, n, n);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.magFilter = THREE.LinearFilter;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = true;
-  t.needsUpdate = true;
-  return t;
-}
 
 /** One vertex-coloured geometry for a whole GLB (each mesh keeps its material's colour), in the file's own frame. */
 function mergeAsset(scene: THREE.Object3D): THREE.BufferGeometry | null {
@@ -316,8 +287,10 @@ export class World {
   private buckets = new Map<number, number[]>();
   private disposed = false;
   private terrainMat: THREE.MeshLambertMaterial | null = null;
+  private groundLook: Ground | null = null;
+  private splat: Splat | null = null;
+  private cover: GroundCover | null = null;
   private assetMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  private detail = detailTexture();
   /** the sea's and the rivers' material (water.ts), once the terrain is in */
   water: Water | null = null;
 
@@ -326,6 +299,7 @@ export class World {
     private onProgress: (done: number, total: number) => void = () => {},
     /** placements kept in code rather than in placements.json (the Pasar, pasar.ts) */
     private extra: WorldPlacement[] = [],
+    private quality: "low" | "high" = "high",
   ) {
     this.root.rotation.y = Math.PI;
     this.root.name = "world";
@@ -700,8 +674,16 @@ export class World {
 
   /** Terrain detail and asset squares by distance from the camera (game coordinates); nothing past `far` is drawn. */
   /** Once a frame: `sky` is the scene's fog colour, which the water mirrors. */
-  update(cam: THREE.Vector3, far: number, sky?: THREE.Color) {
-    if (sky) this.water?.update(performance.now() / 1000, sky);
+  update(cam: THREE.Vector3, far: number, sky?: THREE.Color, env?: { wet: number; walker: { x: number; y: number; z: number } | null }) {
+    const now = performance.now() / 1000;
+    if (sky) this.water?.update(now, sky);
+    const look = this.groundLook?.uniforms;
+    if (look) {
+      look.uTime.value = now % 3600;
+      look.uWet.value = env?.wet ?? 0;
+      if (sky) look.uSky.value.copy(sky);
+    }
+    this.cover?.update(now, cam, env?.walker ?? null);
     const diag = (CH * STEP) / Math.SQRT2;
     for (const ch of this.chunks) {
       const d = Math.max(0, Math.hypot(ch.x - cam.x, ch.z - cam.z) - diag);
@@ -756,11 +738,16 @@ export class World {
         if (!r.ok) throw new Error(`${f}: ${r.status}`);
         return r;
       });
-    const [h, w, tex, placements] = await Promise.all([
+    const [h, w, tex, placements, splat] = await Promise.all([
       get("terrain_h.f32").then((r) => r.arrayBuffer()),
       get("terrain_w.f32").then((r) => r.arrayBuffer()),
       new THREE.TextureLoader().loadAsync(`${this.url}/terrain_albedo.png`),
       get("placements.json").then((r) => r.json() as Promise<WorldPlacement[]>),
+      // without it the ground is only its plain colours
+      loadSplat(`${this.url}/terrain_splat.png`).catch((e) => {
+        console.warn("[world] no ground weights", e);
+        return null;
+      }),
     ]);
     if (this.disposed) return;
     this.H = new Float32Array(h);
@@ -768,9 +755,11 @@ export class World {
     this.water = makeWater(waterData(this.H!, this.W, DRY), N, HALF);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
+    this.splat = splat;
     this.buildTerrain(tex);
     this.buildRivers();
     this.ready = true;
+    this.growCover();
 
     const byAsset = new Map<string, WorldPlacement[]>();
     for (const p of [...placements.map(stallTrade), ...this.extra]) {
@@ -811,19 +800,89 @@ export class World {
     this.loaded = true;
   }
 
+  /** grass, leaves and stones round the camera (cover.ts), laid by the ground's weights */
+  private growCover() {
+    const splat = this.splat;
+    if (!splat) return;
+    const version = () => this.version;
+    this.cover = new GroundCover(
+      {
+        get version() {
+          return version();
+        },
+        weights: (x, z, out) => weightsAt(splat, (HALF - x) / SIZE, (HALF - z) / SIZE, out),
+        height: (x, z) => this.ground(x, z),
+        wet: (x, z) => {
+          const level = this.waterLevel(x, z);
+          return level !== null && level > this.ground(x, z) - 0.05;
+        },
+        blocked: (x0, z0, x1, z1) => this.footprints(x0, z0, x1, z1),
+      },
+      COVER[this.quality],
+    );
+    this.root.add(this.cover.group);
+  }
+
+  /**
+   * The ground each placed thing takes up: a tree's trunk, or the rectangle round whatever of a building comes down
+   * to the ground (its walls or its posts), turned as it stands. Answers for those near the box.
+   */
+  private footprints(x0: number, z0: number, x1: number, z1: number): ((x: number, z: number) => boolean)[] {
+    const out: ((x: number, z: number) => boolean)[] = [];
+    const reach = 70;
+    for (let bx = Math.floor((x0 - reach) / BUCKET); bx <= Math.floor((x1 + reach) / BUCKET); bx++)
+      for (let bz = Math.floor((z0 - reach) / BUCKET); bz <= Math.floor((z1 + reach) / BUCKET); bz++)
+        for (const i of this.buckets.get(bx * 100000 + bz) ?? []) {
+          const q = this.placed[i];
+          const a = this.assets.get(q.p.asset);
+          if (!a || a.foot <= 0) continue;
+          if (q.x + a.foot < x0 || q.x - a.foot > x1 || q.z + a.foot < z0 || q.z - a.foot > z1) continue;
+          if (!a.cells) {
+            const r = a.foot;
+            out.push((x, z) => (x - q.x) * (x - q.x) + (z - q.z) * (z - q.z) < r * r);
+            continue;
+          }
+          const base = this.baseOf(a);
+          if (!base) continue;
+          const c = Math.cos(q.yaw);
+          const s = Math.sin(q.yaw);
+          out.push((x, z) => {
+            // the point in the asset's own frame (the inverse of boxesOf's turn)
+            const dx = q.x - x;
+            const dz = q.z - z;
+            const lx = dx * c - dz * s;
+            const lz = dx * s + dz * c;
+            return lx > base[0] && lx < base[1] && lz > base[2] && lz < base[3];
+          });
+        }
+    return out;
+  }
+
+  /** the rectangle (x0, x1, z0, z1 in its own frame) round an asset's solid spans that come near its origin's height */
+  private baseOf(a: Asset): number[] | null {
+    let base = this.bases.get(a.name);
+    if (base === undefined) {
+      base = [Infinity, -Infinity, Infinity, -Infinity];
+      const cl = a.cells!;
+      for (let i = 0; i < cl.length; i += 6) {
+        if (cl[i + 4] > 0.6 || cl[i + 5] < 0.15) continue;
+        base[0] = Math.min(base[0], cl[i] - cl[i + 2] - 0.15);
+        base[1] = Math.max(base[1], cl[i] + cl[i + 2] + 0.15);
+        base[2] = Math.min(base[2], cl[i + 1] - cl[i + 3] - 0.15);
+        base[3] = Math.max(base[3], cl[i + 1] + cl[i + 3] + 0.15);
+      }
+      if (base[0] > base[1]) base = null;
+      this.bases.set(a.name, base);
+    }
+    return base;
+  }
+  private bases = new Map<string, number[] | null>();
+
   private buildTerrain(tex: THREE.Texture) {
     const H = this.H!;
-    const mat = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
-    const detail = this.detail;
-    mat.onBeforeCompile = (sh) => {
-      sh.uniforms.detail = { value: detail };
-      sh.vertexShader = sh.vertexShader
-        .replace("#include <common>", "#include <common>\nvarying vec2 vDetail;")
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvDetail = position.xz * 0.3;");
-      sh.fragmentShader = sh.fragmentShader
-        .replace("#include <common>", "#include <common>\nuniform sampler2D detail;\nvarying vec2 vDetail;")
-        .replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb *= 0.72 + 0.28 * texture2D(detail, vDetail).r + 0.3 * (texture2D(detail, vDetail * 0.07).g - 0.5);");
-    };
+    if (this.splat) this.groundLook = makeGround({ size: this.quality === "low" ? 256 : 512, splat: { map: this.splat, span: SIZE } });
+    const mat = this.groundLook?.material ?? new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
+    if (this.splat) tex.dispose();
     this.terrainMat = mat;
 
     const side = CH + 1;
@@ -893,12 +952,27 @@ export class World {
     const idx: number[] = [];
     const used = new Map<number, number>();
     const pos: number[] = [];
+    // a dry corner takes its neighbours' level and runs on into the bank, so the water's edge is where it meets the
+    // ground and not the grid's saw teeth
+    const level = (i: number) => {
+      if (W[i] > 0.05) return W[i];
+      let sum = 0;
+      let n = 0;
+      for (const d of [-N - 1, -N, -N + 1, -1, 1, N - 1, N, N + 1]) {
+        const w = W[i + d];
+        if (w > 0.05) {
+          sum += w;
+          n++;
+        }
+      }
+      return n ? sum / n : 0;
+    };
     const vert = (i: number) => {
       let v = used.get(i);
       if (v === undefined) {
         v = pos.length / 3;
         used.set(i, v);
-        pos.push(-HALF + (i % N) * STEP, W[i] + 0.04, -HALF + Math.floor(i / N) * STEP);
+        pos.push(-HALF + (i % N) * STEP, level(i) + 0.04, -HALF + Math.floor(i / N) * STEP);
       }
       return v;
     };
@@ -906,7 +980,9 @@ export class World {
       for (let c = 0; c < N - 1; c++) {
         const a = r * N + c;
         const q = [a, a + 1, a + N, a + N + 1];
-        if (q.some((k) => W[k] <= 0.05)) continue;
+        if (!q.some((k) => W[k] > 0.05)) continue;
+        // not where the bank falls away below the water: it would hang in the air over a drop
+        if (q.some((k) => W[k] <= 0.05 && this.H![k] < level(k) - 0.6)) continue;
         const [va, vb, vd, ve] = q.map(vert);
         idx.push(va, vd, vb, vb, vd, ve);
       }
@@ -974,6 +1050,8 @@ export class World {
     this.disposed = true;
     if (this.art?.url) URL.revokeObjectURL(this.art.url);
     this.art = null;
+    this.cover?.dispose();
+    this.cover = null;
     const geos = new Set<THREE.BufferGeometry>();
     this.root.traverse((o) => {
       const m = o as THREE.Mesh;
@@ -984,8 +1062,8 @@ export class World {
     for (const g of geos) g.dispose();
     this.terrainMat?.map?.dispose();
     this.terrainMat?.dispose();
+    this.groundLook?.dispose();
     this.assetMat.dispose();
-    this.detail.dispose();
     this.root.removeFromParent();
   }
 }

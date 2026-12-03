@@ -4,6 +4,8 @@ import type { Box, Vec2 } from "./logic";
 import { HARBOUR, type GuardDef, type LevelDef, type Placed } from "./levels";
 import { spreadIndices } from "./touch";
 import { addTideScene, type TideScene } from "./tideScene";
+import { makeGround } from "./ground";
+import { FLOOR_SPAN, floorSplat } from "./groundFloor";
 import { exitsOf, type ExitDef } from "./worldgraph";
 
 // Fully procedural kit for a Malacca-1511 kampung: timber stilt houses with atap roofs,
@@ -387,29 +389,13 @@ export function buildLevel(def: LevelDef = HARBOUR, opts: { lampLights?: number 
   }
 
   // ---------------------------------------------------------------- ground + sea
-  const groundTex = (() => {
-    const c = document.createElement("canvas");
-    c.width = c.height = 256;
-    const g = c.getContext("2d")!;
-    g.fillStyle = "#8c6c48";
-    g.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 2600; i++) {
-      const v = 90 + Math.floor(rnd() * 70);
-      g.fillStyle = `rgba(${v + 40},${v + 12},${v - 20},0.35)`;
-      g.fillRect(rnd() * 256, rnd() * 256, 2 + rnd() * 3, 2 + rnd() * 3);
-    }
-    const t = new THREE.CanvasTexture(c);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(40, 40);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
-  })();
-  groundTex.repeat.set(40, 56);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 280), own(new THREE.MeshStandardMaterial({ map: groundTex, roughness: 1 })));
+  // the open map brings its own terrain (world.ts): no flat ground, and the sea reaches past every edge. Elsewhere
+  // the floor is drawn like the map's (ground.ts), its trails, clearings and banks blended in (groundFloor.ts)
+  const floor = def.world ? null : makeGround({ size: 256, splat: { map: floorSplat(def), span: FLOOR_SPAN }, ragged: 0.3, shore: false });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 280), floor ? own(floor.material) : undefined);
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(0, 0, def.shoreZ + 140);
   ground.receiveShadow = true;
-  // the open map brings its own terrain (world.ts): no flat ground, and the sea reaches past every edge
   if (!def.world) root.add(ground);
 
   // the sea and every river sheet share one water material
@@ -422,9 +408,7 @@ export function buildLevel(def: LevelDef = HARBOUR, opts: { lampLights?: number 
     water.position.set(0, -0.3, 0);
   }
   root.add(water);
-  // wet shore line
-  if (!def.world) root.add(mesh(new THREE.BoxGeometry(70, 0.12, 1.2), mat(0x5b4a35), 0, 0.02, def.shoreZ - 0.2, false));
-  // rivers: a water sheet just above the ground, with muddy banks
+  // rivers: a water sheet just above the ground (its muddy banks are in the floor's weights)
   const sheets: THREE.Mesh[] = [];
   for (const r of def.water) {
     const w = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d), waterMat);
@@ -433,37 +417,9 @@ export function buildLevel(def: LevelDef = HARBOUR, opts: { lampLights?: number 
     w.receiveShadow = true;
     root.add(w);
     sheets.push(w);
-    for (const s of [-1, 1]) root.add(mesh(new THREE.BoxGeometry(r.w, 0.1, 1.0), mat(0x5b4a35), r.x, 0.03, r.z + s * (r.d / 2 + 0.3), false));
   }
   // pasang surut: mudflats under the shore and the river beds, and the water sheets the tide moves
   const tide = addTideScene(root, def.shoreZ, water, def.water, sheets);
-
-  // ---------------------------------------------------------------- jungle: forest floor, trails, clearings
-  for (const r of def.forestFloor ?? []) {
-    const f = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d), mat(def.floorColor ?? 0x3e4a2a));
-    f.rotation.x = -Math.PI / 2;
-    f.position.set(r.x, 0.006, r.z);
-    f.receiveShadow = true;
-    root.add(f);
-  }
-  for (const c of def.clearings ?? []) {
-    const f = new THREE.Mesh(new THREE.CircleGeometry(c.r, 20), mat(0x6a5236));
-    f.rotation.x = -Math.PI / 2;
-    f.position.set(c.x, 0.012, c.z);
-    f.receiveShadow = true;
-    root.add(f);
-  }
-  for (const t of def.trails ?? [])
-    for (let i = 1; i < t.length; i++) {
-      const a = t[i - 1];
-      const b = t[i];
-      const len = Math.hypot(b.x - a.x, b.z - a.z);
-      const f = new THREE.Mesh(new THREE.PlaneGeometry(2.6, len + 2.6), mat(0x5e4a33));
-      f.rotation.set(-Math.PI / 2, 0, Math.atan2(b.x - a.x, b.z - a.z));
-      f.position.set((a.x + b.x) / 2, 0.015 + i * 0.001, (a.z + b.z) / 2);
-      f.receiveShadow = true;
-      root.add(f);
-    }
 
   // ---------------------------------------------------------------- jungle trees (solid trunks) and ferns
   const trees = def.trees ?? [];

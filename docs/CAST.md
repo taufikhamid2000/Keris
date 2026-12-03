@@ -95,6 +95,8 @@ These replace the stand-and-sit stand-ins now used at prayer and silat.
 9. **Prayer and sitting poses** (done): qiyam, rukuk, sujud and duduk tahiyat for the rows at prayer
    (`prayerPose`), and bersila for people sitting at home. Keyed by joint positions in `scripts/blender/poses.py`, which
    writes `shared/poses.glb`.
-10. **Next:** the silat poses, then the talking gestures.
+10. **Silat poses** (done): kuda-kuda, tumbuk, tangkis, and the kuncian with the one caught in it, in the pairs at
+    the gelanggang (`silatPose`). Also in `scripts/blender/poses.py`.
+11. **Next:** the talking gestures.
 
 The budget, order and "female base" download in the sections above are the earlier plan; this section replaces them.

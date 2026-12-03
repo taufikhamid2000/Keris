@@ -1,5 +1,5 @@
-# Our own held poses on the cast's skeleton (docs/CAST.md): the postures of prayer and sitting cross-legged, which the
-# shared library has no clips for.
+# Our own held poses on the cast's skeleton (docs/CAST.md): the postures of prayer, sitting cross-legged and silat,
+# which the shared library has no clips for.
 #
 #   blender -b -P scripts/blender/poses.py
 #
@@ -39,6 +39,13 @@ use(next(a for a in bpy.data.actions if a.name.startswith("Idle_Loop")))
 SC.frame_set(1)
 bpy.context.view_layer.update()
 LOOSE = {p.name: p.matrix_basis.copy() for p in ARM.pose.bones if any(k in p.name for k in ("index_", "middle_", "ring_", "pinky_", "thumb_"))}
+ARM.animation_data_clear()
+# and the punch's, for fists
+punch = next(a for a in bpy.data.actions if a.name.startswith("Punch_Cross"))
+use(punch)
+SC.frame_set(int(sum(punch.frame_range) / 2))
+bpy.context.view_layer.update()
+FIST = {n: ARM.pose.bones[n].matrix_basis.copy() for n in LOOSE}
 ARM.animation_data_clear()
 for a in list(bpy.data.actions):
     bpy.data.actions.remove(a)
@@ -140,6 +147,19 @@ def arm(s, wrist, elbow_to, fingers, palm):
     hand(s, fingers, palm)
 
 
+def twist(name, angle):
+    """turn about the upright: a positive angle brings the right shoulder forward"""
+    turn(name, Matrix.Rotation(angle, 4, "Z").to_quaternion())
+
+
+def fingers(s, shape):
+    """a hand's fingers: FIST, or open (curl 0..1 of the idle's loose ones)"""
+    for n in LOOSE:
+        if n.endswith(s) or n.endswith(s + "_leaf") or (s + "_") in n[-8:]:
+            ARM.pose.bones[n].matrix_basis = FIST[n].copy() if shape == "fist" else Matrix().to_quaternion().slerp(LOOSE[n].to_quaternion(), shape).to_matrix().to_4x4()
+    update()
+
+
 def back(lean, breath):
     """the spine leaning forward from upright, a little more in each joint"""
     for n, k in (("spine_01", 0.5), ("spine_02", 0.3), ("spine_03", 0.2)):
@@ -202,11 +222,80 @@ def bersila(b):
     both(lambda s, g: arm(s, (g * 0.27, -0.2, 0.27), (g * 1, 0.5, -0.1), (g * 0.05, -1, -0.45), (-g * 0.25, 0, -1)))
 
 
+def kuda(b):
+    """the horse stance: low and wide, the left foot ahead, the open left hand reaching, the right guarding the breast"""
+    pelvis_to((0, 0.02, REST_Z - 0.2 + b * 0.012))
+    twist("pelvis", -0.35)
+    leg("_l", (0.17, -0.32, ANKLE), (0.35, -1, 0), (0.15, -1, -0.5))
+    leg("_r", (-0.27, 0.24, ANKLE), (-1, -0.35, 0), (-1, -0.45, -0.5))
+    back(0.16, b)
+    head(0.0)
+    twist("Head", 0.25)
+    arm("_l", (0.07, -0.47, 1.14 + b * 0.025), (1, 0.3, -0.8), (0.05, -0.5, 1), (-0.5, -1, 0.1))
+    arm("_r", (-0.07, -0.21, 1.02 - b * 0.015), (-1, 0.4, -0.5), (0.7, -0.5, 0.5), (0.2, -1, -0.2))
+
+
+def tangkis(b):
+    """the block: weight back, the left forearm raised across in front of the face, the right hand low"""
+    pelvis_to((0, 0.11, REST_Z - 0.17 + b * 0.006))
+    twist("pelvis", -0.3)
+    leg("_l", (0.14, -0.28, ANKLE), (0.3, -1, 0), (0.12, -1, -0.5))
+    leg("_r", (-0.24, 0.3, ANKLE), (-1, -0.3, 0), (-1, -0.5, -0.5))
+    back(0.06, b)
+    head(0.08)
+    twist("Head", 0.2)
+    arm("_l", (-0.03, -0.5, 1.24), (1, -0.2, -0.9), (-0.45, -0.15, 1), (-0.2, -1, 0))
+    arm("_r", (-0.17, -0.2, 0.94), (-1, 0.5, -0.2), (0.4, -1, 0), (0, 0, -1))
+
+
+def tumbuk(b):
+    """the strike: lunging off the back foot, the right fist driven out"""
+    pelvis_to((0, -0.1, REST_Z - 0.17))
+    twist("pelvis", 0.3)
+    leg("_l", (0.15, -0.5, ANKLE), (0.15, -1, 0), (0.1, -1, -0.5))
+    leg("_r", (-0.17, 0.35, ANKLE + 0.03), (-0.2, -1, -0.2), (-0.35, -1, -0.8))
+    back(0.24, b)
+    twist("spine_02", 0.28)
+    head(-0.12)
+    twist("Head", -0.5)
+    arm("_r", (-0.04, -0.7, 1.18), (-1, 0.3, -0.5), (0.05, -1, 0), (0, 0, -1))
+    fingers("_r", "fist")
+    arm("_l", (0.17, -0.12, 1.07), (1, 0.8, -0.2), (-0.4, -1, 0.4), (-1, 0, 0))
+
+
+def kunci(b):
+    """the lock: stepped in low, the striking wrist held in the left hand, the right forearm bearing on the arm"""
+    pelvis_to((0, -0.03, REST_Z - 0.22 - b * 0.012))
+    twist("pelvis", -0.15)
+    leg("_l", (0.2, -0.38, ANKLE), (0.4, -1, 0), (0.2, -1, -0.5))
+    leg("_r", (-0.23, 0.25, ANKLE), (-1, -0.5, 0), (-1, -0.6, -0.5))
+    back(0.3, b)
+    head(0.12)
+    arm("_l", (0.1, -0.56, 1.0 - b * 0.015), (1, 0.2, -0.5), (-0.7, -0.7, 0), (0, 0, -1))
+    fingers("_l", "fist")
+    arm("_r", (0.0, -0.45, 1.13 - b * 0.025), (-1, 0, 0.4), (1, -0.35, -0.15), (0, 0, -1))
+    fingers("_r", 0.6)
+
+
+def kena(b):
+    """caught in the lock: dragged forward and down by the right arm, the other flung back"""
+    pelvis_to((0, 0.07, REST_Z - 0.18 - b * 0.012))
+    pitch("pelvis", 0.25)
+    leg("_l", (0.2, 0.18, ANKLE), (0.1, -1, 0), (0.2, -1, -0.5))
+    leg("_r", (-0.14, -0.27, ANKLE), (-0.15, -1, 0), (-0.1, -1, -0.5))
+    back(0.58 + b * 0.025, b)
+    twist("spine_02", 0.25)
+    head(-0.2 + b * 0.1)
+    arm("_r", (-0.05, -0.64, 0.98 - b * 0.015), (-0.6, 0.2, 1), (0.1, -1, -0.2), (-1, 0, 0.2))
+    fingers("_r", "fist")
+    arm("_l", (0.42, 0.2, 0.98), (0.4, 1, 0.3), (0.5, 0.3, -0.8), (0, -1, 0))
+
+
 reset()
 REST_Z = at("pelvis").z
 ANKLE = at("foot_l").z
 
-POSES = {"Pray_Qiyam": qiyam, "Pray_Rukuk": rukuk, "Pray_Sujud": sujud, "Pray_Tahiyat": tahiyat, "Bersila": bersila}
+POSES = {"Pray_Qiyam": qiyam, "Pray_Rukuk": rukuk, "Pray_Sujud": sujud, "Pray_Tahiyat": tahiyat, "Bersila": bersila, "Silat_Kuda": kuda, "Silat_Tangkis": tangkis, "Silat_Tumbuk": tumbuk, "Silat_Kunci": kunci, "Silat_Kena": kena}
 for name, pose in POSES.items():
     keys = []
     for frame, breath in ((1, 0.0), (FRAMES // 2, 1.0)):

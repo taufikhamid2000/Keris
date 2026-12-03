@@ -100,18 +100,20 @@ export function prayerPose(t: number, imam: boolean): Anim {
 // ---------------------------------------------------------------- silat
 
 /** the hours of practice (fractions of the day) */
-export const SILAT = { times: [[0.29, 0.36], [0.71, 0.78]] as [number, number][], pairs: 3, gap: 2.6, apart: 1.5, beat: 1.1, see: 130, hear: 12 };
+export const SILAT = { times: [[0.29, 0.36], [0.71, 0.78]] as [number, number][], pairs: 3, gap: 2.6, apart: 1.3, beat: 1.1, see: 130, hear: 12 };
 
 export const silatOn = (f: number) => SILAT.times.some(([a, b]) => f >= a && f < b);
 
 /** the moves in turn, the one attacking and the one answering; then they change over */
 const BOUT: [Anim, Anim][] = [
-  ["idle", "idle"],
-  ["stab", "block"],
-  ["idle", "idle"],
+  ["kuda", "kuda"],
+  ["tumbuk", "tangkis"],
+  ["kuda", "kuda"],
   ["heavy", "roll"],
-  ["idle", "idle"],
-  ["stab", "hit"],
+  ["kuda", "kuda"],
+  ["tumbuk", "tangkis"],
+  ["kena", "kunci"], // the striking arm is taken and locked
+  ["kuda", "kuda"],
 ];
 
 /** what each of a pair does on beat b: the two change over every bout */

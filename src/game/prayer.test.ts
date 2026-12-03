@@ -52,7 +52,9 @@ describe("silat", () => {
     expect(silatOn(0.5)).toBe(false);
     const seen = new Set<string>();
     for (let b = 0; b < 24; b++) seen.add(silatPose(b, 0).join("/"));
-    expect(seen.has("stab/block")).toBe(true);
-    expect(seen.has("block/stab")).toBe(true);
+    expect(seen.has("tumbuk/tangkis")).toBe(true);
+    expect(seen.has("tangkis/tumbuk")).toBe(true);
+    expect(seen.has("kena/kunci")).toBe(true);
+    expect(seen.has("kunci/kena")).toBe(true);
   });
 });

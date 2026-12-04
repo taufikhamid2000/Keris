@@ -299,12 +299,19 @@ async function loadRole(role: Role, m: Manifest): Promise<RigTemplate | null> {
 }
 
 /** Load every role in parallel. Roles without files are left out; the target borrows the guard's. */
-export async function loadRigs(): Promise<Partial<Record<Role, RigTemplate>>> {
+export async function loadRigs(onRole: (done: number, total: number) => void = () => {}): Promise<Partial<Record<Role, RigTemplate>>> {
   const out: Partial<Record<Role, RigTemplate>> = {};
   const m = await fetchJson<Manifest>(`${MODELS_URL}/manifest.json`);
   if (!m?.folders) return out;
   const roles: Role[] = ["pendekar", "berkuda", "perempuan", "cina", "gujerat", "ulama", "penghulu", "penunggang", "guard", "target"];
-  const loaded = await Promise.all(roles.map((r) => loadRole(r, m).catch((e) => (console.warn(`[models] ${r} failed`, e), null))));
+  let done = 0;
+  const loaded = await Promise.all(
+    roles.map((r) =>
+      loadRole(r, m)
+        .catch((e) => (console.warn(`[models] ${r} failed`, e), null))
+        .finally(() => onRole(++done, roles.length)),
+    ),
+  );
   roles.forEach((r, i) => {
     const t = loaded[i];
     if (t) out[r] = t;

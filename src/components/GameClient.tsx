@@ -26,6 +26,8 @@ import {
   type Checkpoint,
   type MissionStats,
 } from "@/game/save";
+import MapLoader, { Bar } from "./MapLoader";
+import type { LoadView } from "@/game/loadProgress";
 import KerisEmblem from "./KerisEmblem";
 import PauseMenu, { PAUSE_TABS } from "./PauseMenu";
 import SettingsPanel from "./SettingsPanel";
@@ -273,6 +275,8 @@ export default function GameClient() {
   const [phase, setPhase] = useState<Phase>("title");
   const [reason, setReason] = useState<LoseReason>(null);
   const [hud, setHud] = useState<HudState>(EMPTY);
+  /** how far the open map has loaded (null: no map to load) */
+  const [load, setLoad] = useState<LoadView | null>(null);
   const [failed, setFailed] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [win, setWin] = useState<WinResult | null>(null);
@@ -321,6 +325,7 @@ export default function GameClient() {
           mount.current,
           {
             onHud: keepSameHud(setHud),
+            onLoad: setLoad,
             onPhase: (p, r) => {
               if (p === "won" && inst) {
                 const before = store.get();
@@ -629,6 +634,8 @@ export default function GameClient() {
   return (
     <div className={`root${touch ? " touch-ui" : ""}`} onContextMenu={(e) => touch && e.preventDefault()}>
       <div ref={mount} className="stage" />
+      {/* the title shows the town from above: until there is ground to show, a plain night sky stands in */}
+      {phase === "title" && !classic && !failed && <div className={`title-veil${load?.playable || (load && load.stage !== "ground" && load.stage !== "shape") ? " gone" : ""}`} aria-hidden="true" />}
       {/* gate travel: the screen dips to black while the next map loads (HudState.fade, cast until engine types merge) */}
       {(hud.fade ?? 0) > 0 && <div className="intro-fade" style={{ opacity: hud.fade }} />}
       {level.wayang && game && <WayangOverlay hud={hud} playing={phase === "playing"} lang={lang} />}
@@ -722,6 +729,7 @@ export default function GameClient() {
               <>
                 <KerisEmblem />
                 <p>{t("play.world.loading")}</p>
+                {load && <Bar label={t(`play.load.${load.playable ? "far" : load.stage}`)} pct={load.ready} />}
               </>
             ) : (
               <>
@@ -732,6 +740,12 @@ export default function GameClient() {
               </>
             )}
           </div>
+        </div>
+      )}
+
+      {phase === "playing" && !hud.worldLoad && load?.playable && !load.done && !load.failed && (
+        <div className="load-chip">
+          <Bar label={t("play.load.far")} pct={load.all} />
         </div>
       )}
 
@@ -765,6 +779,7 @@ export default function GameClient() {
             <h1>Keris</h1>
             <p className="kicker">{t("title.kicker")}</p>
             <p className="press">{touch ? t("title.splash.touch") : t("title.splash.key")}</p>
+            {!classic && <MapLoader load={load} booting={!game && !failed} lang={lang} />}
           </div>
         </div>
       )}
@@ -792,6 +807,7 @@ export default function GameClient() {
             <button className={`st-item${startPanel === "credits" ? " on" : ""}`} onClick={() => togglePanel("credits")}>
               {t("title.credits")}
             </button>
+            <MapLoader load={load} booting={!game && !failed} lang={lang} />
           </nav>
           {startPanel ? (
             <section className="songket menu-pane st-panel" aria-live="polite">

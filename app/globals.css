@@ -577,7 +577,7 @@ kbd { white-space: nowrap; background: #3a2a40; border: 1px solid #6a5470; borde
 }
 
 /* the open map's terrain still coming in (or failed): over the game, the player held until it is in */
-.overlay.world-load { z-index: 12; background: radial-gradient(ellipse at center, rgba(20, 10, 24, .55), rgba(20, 10, 24, .92)); }
+.overlay.world-load { z-index: 12; background: radial-gradient(ellipse at 50% 62%, #3a2436, #140a18 70%); }
 .overlay.world-load .panel { text-align: center; max-width: 420px; }
 .overlay.world-load .emblem { width: 30px; height: 90px; animation: world-load 1.6s ease-in-out infinite; }
 @keyframes world-load { 50% { opacity: .35; } }
@@ -598,3 +598,26 @@ kbd { white-space: nowrap; background: #3a2a40; border: 1px solid #6a5470; borde
 .travel-list ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
 .travel-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .travel-list p { margin: 2px 0 6px; }
+
+/* loading bars (MapLoader): transforms only, so they keep moving while the map is being built */
+.load { width: min(320px, 70vw); text-align: left; }
+.load p { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 6px; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: #f4e6d4; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+.load b { font-variant-numeric: tabular-nums; color: var(--gold); }
+.load-bar { position: relative; height: 5px; overflow: hidden; border-radius: 3px; background: rgba(255,255,255,.16); }
+.load-bar i { position: absolute; inset: 0; background: linear-gradient(90deg, #b8862f, var(--gold)); transform-origin: left; transform: scaleX(0); transition: transform .35s ease-out; }
+.load-bar u { position: absolute; top: 0; bottom: 0; left: 0; width: 35%; background: linear-gradient(90deg, transparent, rgba(255,243,214,.75), transparent); animation: load-run 1.4s linear infinite; }
+.load-bar.wait i { display: none; }
+@keyframes load-run { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+.load-note { margin: 0; font-size: .8rem; color: #ffd9a0; }
+.splash-inner .load { margin: 26px auto 0; }
+.st-list .load, .st-list .load-note { margin: 16px 6px 0; }
+.boot { gap: 22px; }
+.boot .emblem { width: 44px; height: 132px; }
+.overlay.world-load .load { margin: 0 auto; }
+.load-chip { position: absolute; right: 16px; bottom: 34px; z-index: 5; pointer-events: none; opacity: .85; }
+.load-chip .load { width: min(240px, 44vw); }
+.load-chip .load p { font-size: .62rem; }
+.root.touch-ui .load-chip { left: 50%; right: auto; transform: translateX(-50%); bottom: auto; top: max(6px, env(safe-area-inset-top)); }
+@media (prefers-reduced-motion: reduce) { .load-bar u { animation: none; opacity: 0; } .load-bar i { transition: none; } }
+.title-veil { position: absolute; inset: 0; z-index: 9; pointer-events: none; background: radial-gradient(ellipse at 50% 62%, #3a2436, #140a18 70%); transition: opacity .9s ease; }
+.title-veil.gone { opacity: 0; }

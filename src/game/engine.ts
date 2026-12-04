@@ -13,6 +13,7 @@ import { KUNCI, lockSpot, stance as silatStance } from "./kunci";
 import { dressed, dressHeadman, isCast } from "./cloth";
 import { buildFern, buildJungleTrees } from "./trees";
 import { wind } from "./plants";
+import { loadView, sameLoad, type LoadView } from "./loadProgress";
 import { loadProp, loadRigs, MODELS_URL, Rig, type Anim, type RigTemplate, type Role } from "./models";
 import { World } from "./world";
 import { Crowd, CrowdView, LANE, lanesIn, seeded } from "./folk";
@@ -140,7 +141,7 @@ export interface HudState {
   chat?: ChatHud | null;
   /** coins in the purse */
   pitis?: number;
-  /** the open map's terrain is still coming in, or could not be fetched: the player is held until it is in */
+  /** the open map is still coming in, or could not be fetched: the player is held until there is enough to walk on */
   worldLoad?: "loading" | "failed" | null;
   /** the tool in hand, how many of each are left, and the wheel (open: the highlighted tool) */
   tool: ToolId;
@@ -202,6 +203,8 @@ export interface RunStats {
 
 export interface GameCallbacks {
   onHud: (h: HudState) => void;
+  /** how far the open map and the people have loaded (null on maps without them), whenever it changes, in any phase */
+  onLoad?: (v: LoadView | null) => void;
   onPhase: (p: Phase, reason: LoseReason) => void;
   /** a checkpoint was reached: at mission start, or when the target goes down */
   onCheckpoint?: (cp: Checkpoint) => void;
@@ -999,6 +1002,8 @@ export class Game {
     this.quality = opts.quality ?? "high";
     const Q = QUALITY[this.quality];
     this.renderer = new THREE.WebGLRenderer({ antialias: Q.antialias, powerPreference: "high-performance" });
+    // asking after every new shader's errors makes the page wait for each one to compile
+    this.renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
     this.renderer.setPixelRatio(pixelRatioFor(this.quality, window.devicePixelRatio));
     this.renderer.shadowMap.enabled = true;
     // PCFSoftShadowMap was removed in r182 (three falls back to PCF with a warning), so ask for PCF directly
@@ -1094,7 +1099,8 @@ void main() {
     this.heldTorch.visible = false;
     this.player.group.add(this.heldTorch);
     this.showArms();
-    loadRigs()
+    loadRigs((done, total) => (this.rigsIn = [done, total]))
+      .finally(() => (this.rigsDone = true))
       .then((r) => {
         if (this.disposed) return;
         this.rigs = r;
@@ -1102,6 +1108,7 @@ void main() {
       })
       .catch((e) => console.warn("[models] loading failed, keeping the built-in figures", e));
     loadHorse()
+      .finally(() => (this.horseDone = true))
       .then((ok) => {
         if (this.disposed || !ok) return;
         for (const h of this.horses) if (h.kind === "kuda") this.dressHorse(h);
@@ -3031,6 +3038,7 @@ void main() {
     this.last = now;
     this.time += dt;
     this.pollPad(dt);
+    this.reportLoad();
     // hit-stop slows the world for a beat; input still lands (keys are events)
     const ts = this.phase === "playing" ? this.feel.step(dt) : 1;
     if (this.phase === "playing") this.update((this.wheel ? dt * TOOL.slow : dt) * ts);
@@ -3134,7 +3142,15 @@ void main() {
       }
       return;
     }
-    if (this.world && !this.worldTick()) return;
+    if (this.world && !this.worldTick()) {
+      // held: the screen must still say why (the loading overlay is drawn from the HUD)
+      this.hudTimer -= dt;
+      if (this.hudTimer <= 0) {
+        this.hudTimer = 0.08;
+        this.cb.onHud(this.buildHud());
+      }
+      return;
+    }
     this.run.time += dt;
     this.tideTick();
     this.toastT = Math.max(0, this.toastT - dt);
@@ -3440,9 +3456,6 @@ void main() {
     if (!this.def.world) return;
     const w = new World(
       `${MODELS_URL}/world`,
-      (done, total) => {
-        if (done === total) this.toast(hudMsg("play.toast.worldReady"));
-      },
       this.def.world === "melaka" ? pasarPlacements() : [],
       this.quality === "low" ? "low" : "high",
     );
@@ -3483,6 +3496,23 @@ void main() {
     });
   }
   private worldFailed = false;
+  /** character models and the horse, for the loader */
+  private rigsIn: [number, number] = [0, 10];
+  private rigsDone = false;
+  private horseDone = false;
+  private loadSent: LoadView | null | undefined;
+  private loading(): LoadView | null {
+    const w = this.world;
+    if (!w) return null;
+    const [done, total] = this.rigsDone ? [1, 1] : this.rigsIn;
+    return loadView({ ...w.counts, ground: w.ready, people: [done + (this.horseDone ? 1 : 0), total + 1], failed: this.worldFailed });
+  }
+  private reportLoad() {
+    const v = this.loading();
+    if (this.loadSent !== undefined && sameLoad(this.loadSent, v)) return;
+    this.loadSent = v;
+    this.cb.onLoad?.(v);
+  }
   private detachWorld() {
     this.rain?.dispose();
     this.rain = null;
@@ -3542,12 +3572,13 @@ void main() {
     this.camera.updateProjectionMatrix();
   }
   /**
-   * Once a frame on the open map: false (hold still) until the terrain is in; then stand the player on it once, and
+   * Once a frame on the open map: false (hold still) until the ground, the places near the start and the people are
+   * in (loadProgress.ts); then stand the player on it once, and
    * gather the solid assets round them whenever they have moved a few metres or more assets have loaded.
    */
   private worldTick(): boolean {
     const w = this.world!;
-    if (!w.ready) return false;
+    if (!this.worldPlaced && !this.loading()?.playable) return false;
     const p = this.p;
     const C = this.level.colliders;
     if (!this.worldAt || Math.hypot(p.x - this.worldAt.x, p.z - this.worldAt.z) > 6 || this.worldAt.v !== w.version) {
@@ -3563,6 +3594,7 @@ void main() {
       this.worldPlaced = true;
       p.y = groundHeight(p.x, p.z, 99, C);
       p.vy = 0;
+      this.camPos.set(0, 0, 0); // start behind the player, not on the way there from the title's view
     }
     if (!this.worldPeople) this.peopleTheWorld(w);
     if (!this.horsesLaid && w.loaded) {
@@ -5720,7 +5752,7 @@ void main() {
       mode,
       guardsNear,
       use,
-      worldLoad: this.world && !this.world.ready ? (this.worldFailed ? "failed" : "loading") : null,
+      worldLoad: this.world && !this.worldPlaced ? (this.worldFailed ? "failed" : "loading") : null,
       breath: this.swim ? this.swim.breath / (SWIM.breath * this.mods.breath) : null,
       alert,
       objective: free ? "" : ((this.objective === "main" ? missionText(this.lang, this.def, "objective") : missionText(this.lang, this.def, "escape")) ?? ""),

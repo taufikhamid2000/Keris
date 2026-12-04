@@ -21,6 +21,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Box } from "./logic";
 import { solidSpans } from "./solid";
 import { makeSolver } from "./solver";
+import { unshuffle } from "./packed";
 import { stallTrade } from "./pasar";
 
 const SIZE = 8000;
@@ -698,7 +699,19 @@ export class World {
         this.counts.files[0] += weight;
         return v;
       });
-    const big = (f: string) => get(f).then((r) => counted(r, N * N * 4, (share) => (this.counts.files[0] += share * 4)));
+    const add = (share: number) => (this.counts.files[0] += share * 4);
+    // packed first (packed.ts), the plain file where there is no packed copy or the browser cannot open it
+    const big = async (f: string) => {
+      if (typeof DecompressionStream !== "undefined")
+        try {
+          const r = await get(f + ".sgz");
+          const raw = await counted(new Response(r.body!.pipeThrough(new DecompressionStream("gzip"))), N * N * 4, add);
+          if (raw.byteLength === N * N * 4) return unshuffle(raw);
+        } catch {
+          // fall through to the plain file
+        }
+      return counted(await get(f), N * N * 4, add);
+    };
     const [h, w, tex, placements, splat] = await Promise.all([
       big("terrain_h.f32"),
       big("terrain_w.f32"),

@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { ROOT, writeManifest } from "./models-manifest.mjs";
+import { pack } from "./pack.mjs";
 
 const REF = "hmkjszolqnpcsoatrgcu";
 const BUCKET = "keris-models";
@@ -51,24 +52,30 @@ if (!service) throw new Error("no service_role key on the project");
 // the manifest goes last, so the game never sees files listed before they exist
 files.sort((a, b) => (a.endsWith("manifest.json") ? 1 : b.endsWith("manifest.json") ? -1 : 0));
 let failed = 0;
+let sent = 0;
 for (const f of files) {
   const key = path.relative(ROOT, f).split(path.sep).join("/");
   const body = fs.readFileSync(f);
-  const r = await fetch(`https://${REF}.supabase.co/storage/v1/object/${BUCKET}/${key}`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${service}`,
-      "Content-Type": TYPES[path.extname(f).toLowerCase()],
-      "x-upsert": "true",
-      "Cache-Control": key === "manifest.json" ? "max-age=60" : "max-age=3600",
-    },
-    body,
-  });
-  if (r.ok) console.log(`ok   ${key} (${(body.length / 1e6).toFixed(1)} MB)`);
-  else {
-    failed++;
-    console.log(`FAIL ${key}: ${r.status} ${await r.text()}`);
+  // the float files also go up packed, which is what the game asks for first
+  const copies = key.endsWith(".f32") ? [[`${key}.sgz`, pack(body)], [key, body]] : [[key, body]];
+  for (const [name, bytes] of copies) {
+    sent++;
+    const r = await fetch(`https://${REF}.supabase.co/storage/v1/object/${BUCKET}/${name}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${service}`,
+        "Content-Type": TYPES[path.extname(f).toLowerCase()],
+        "x-upsert": "true",
+        "Cache-Control": name === "manifest.json" ? "max-age=60" : "max-age=3600",
+      },
+      body: bytes,
+    });
+    if (r.ok) console.log(`ok   ${name} (${(bytes.length / 1e6).toFixed(1)} MB)`);
+    else {
+      failed++;
+      console.log(`FAIL ${name}: ${r.status} ${await r.text()}`);
+    }
   }
 }
-console.log(`\n${files.length - failed}/${files.length} uploaded to https://${REF}.supabase.co/storage/v1/object/public/${BUCKET}/`);
+console.log(`\n${sent - failed}/${sent} uploaded to https://${REF}.supabase.co/storage/v1/object/public/${BUCKET}/`);
 process.exit(failed ? 1 : 0);

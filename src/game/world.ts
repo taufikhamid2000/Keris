@@ -20,7 +20,8 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Box } from "./logic";
 import { placedBoxes, solidSpans } from "./solid";
-import { HOUSES, withStairs } from "./homes";
+import { HOUSES, STAIRS, withStairs } from "./homes";
+import { levelGround } from "./pads";
 import { makeSolver } from "./solver";
 import { unshuffle } from "./packed";
 import { stallTrade } from "./pasar";
@@ -597,7 +598,7 @@ export class World {
       const h = TRUNK[a.name];
       boxes.push({ minX: q.x - h, maxX: q.x + h, minZ: q.z - h, maxZ: q.z + h, minY: q.y - 3, maxY: q.y + 4.5 });
     } else if (a.cells) {
-      const stairs = HOUSES[a.name]?.stairs;
+      const stairs = HOUSES[a.name]?.stairs ?? STAIRS[a.name];
       const solid = placedBoxes(a.cells, q);
       for (const b of stairs ? withStairs(solid, q, stairs) : solid) boxes.push(b);
     }
@@ -718,6 +719,7 @@ export class World {
     if (this.disposed) return;
     this.H = new Float32Array(h);
     this.W = new Float32Array(w);
+    levelGround({ H: this.H, W: this.W, n: N, step: STEP, half: HALF }, placements, DRY);
     this.water = makeWater(waterData(this.H!, this.W, DRY), N, HALF);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;

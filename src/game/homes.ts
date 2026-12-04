@@ -83,6 +83,11 @@ export interface Stair {
   w: number;
 }
 
+/** stairs of the models nobody lives in */
+export const STAIRS: Record<string, Stair[]> = {
+  masjid: [{ bx: 0, foot: -18.7, head: -17.1, top: 1.0, w: 5.0 }],
+};
+
 /** a stair's slope is walked as square steps this wide */
 const TREAD = 0.15;
 /** how far a stair's top step reaches in over the floor it comes up to */

@@ -127,9 +127,9 @@ for s in (-1, 1):
 box((2 * H + 4.0, 2 * H + 10.5, FZ), (0, -2.75, FZ / 2), mat=LATERITE, coll=c, name="tapak")
 box((2 * H + 4.2, 2 * H + 10.7, 0.12), (0, -2.75, FZ - 0.06), mat=STONE, coll=c, name="bibir_tapak")
 box((2 * H - 0.2, 2 * H - 0.2, 0.1), (0, 0, FZ + 0.05), mat=M["floor"], coll=c, name="lantai")
-for k in range(4):
+for k in range(4):  # out in front of the plinth, whose face (and lip) is at y = -17.1
     zt = FZ - k * 0.25
-    box((5.0, 0.4, zt), (0, -15.2 - 0.4 * k, zt / 2), mat=LATERITE, coll=c, name="anak_tangga")
+    box((5.0, 0.4, zt), (0, -17.3 - 0.4 * k, zt / 2), mat=LATERITE, coll=c, name="anak_tangga")
 
 SY = -15.0
 for i in range(6):

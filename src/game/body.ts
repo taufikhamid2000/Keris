@@ -9,7 +9,7 @@ export const STEP_H = 0.6;
 const FOOT = 0.12;
 export const HEAD_H = 1.75;
 /** the head's height at a crouch: low enough for the open space under a stilt house */
-export const CROUCH_H = 1.1;
+export const CROUCH_H = 1.0;
 /** standing needs this much headroom; under a stilt house the player is held in a crouch */
 export const STAND_H = 2.1;
 

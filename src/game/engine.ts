@@ -5817,7 +5817,8 @@ void main() {
   /** Under a house's roof on the open map: something solid 1.6 to 7 m over the player's head. */
   private underRoof() {
     const p = this.p;
-    return this.level.colliders.some((b) => b.minY > p.y + 1.6 && b.minY < p.y + 7 && p.x > b.minX && p.x < b.maxX && p.z > b.minZ && p.z < b.maxZ);
+    // ducked in the open space under a stilt house is not indoors
+    return !this.lowCeiling && this.level.colliders.some((b) => b.minY > p.y + 1.6 && b.minY < p.y + 7 && p.x > b.minX && p.x < b.maxX && p.z > b.minZ && p.z < b.maxZ);
   }
 
   /**

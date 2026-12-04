@@ -6,13 +6,13 @@ import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { MeshoptDecoder } from "meshoptimizer";
 import { describe, expect, it } from "vitest";
 import { CROUCH_H, PLAYER_R, floorUnder, lowOverhead, pushOut } from "./body";
-import { HOUSES, toWorld, withStairs, type HouseAt } from "./homes";
+import { HOUSES, STAIRS, toWorld, withStairs, type HouseAt } from "./homes";
 import type { Box } from "./logic";
 import { placedBoxes, solidSpans } from "./solid";
 
 const dir = "public/models/world";
 const names = Object.keys(HOUSES).filter((n) => HOUSES[n].doors.length);
-const have = names.every((n) => fs.existsSync(`${dir}/${n}.glb`));
+const have = [...names, "masjid"].every((n) => fs.existsSync(`${dir}/${n}.glb`));
 
 async function spans(name: string) {
   await MeshoptDecoder.ready;
@@ -87,6 +87,16 @@ describe.skipIf(!have)("walking into the houses", () => {
         }
         expect(failed).toEqual([]);
       });
+
+  it("the mosque: through the gate, up the steps and into the prayer hall", async () => {
+    for (const yaw of [0, (68 * Math.PI) / 180]) {
+      const at = { ...h, yaw };
+      const boxes = withStairs(placedBoxes(await spans("masjid"), at), at, STAIRS.masjid);
+      const r = walk(at, boxes, [[0, -30], [0, -20], [0, -16], [0, -11], [0, -7]]);
+      expect(r.stuck).toBeUndefined();
+      expect(r.y).toBeGreaterThan(0.9);
+    }
+  });
 
   it("a crouch takes the player in under a stilt house, ducked", async () => {
     // between the posts, from the back of the one house and (a sampan lies under its back half) the front of the other

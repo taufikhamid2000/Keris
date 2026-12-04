@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import BindingList from "./BindingList";
+import { DEADZONE_MAX, DEADZONE_MIN, PAD_SENS_MAX, PAD_SENS_MIN } from "@/game/controls";
 import { useT } from "./useT";
 import { LANGS, type Lang } from "@/game/i18n";
 import { LOOK_SENS_MAX, LOOK_SENS_MIN, hasProgress, updateSettings, type QualityPref, type SaveData, type SaveStore } from "@/game/save";
@@ -24,6 +26,12 @@ export default function SettingsPanel({ store, save, canChangeQuality, urlQualit
   const [code, setCode] = useState("");
   const [msg, setMsg] = useState("");
   const set = (patch: Partial<typeof s>) => store.update((d) => updateSettings(d, patch));
+  // Esc (or B on a controller) closes
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => e.key === "Escape" && !e.repeat && onClose();
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [onClose]);
 
   return (
     <div className="overlay settings" role="dialog" aria-label={t("settings.title")}>
@@ -32,7 +40,7 @@ export default function SettingsPanel({ store, save, canChangeQuality, urlQualit
 
         <label className="row">
           <span>{t("lang.label")}</span>
-          <select value={s.lang} onChange={(e) => set({ lang: e.target.value as Lang })} aria-label={t("lang.label")}>
+          <select className="padnav" value={s.lang} onChange={(e) => set({ lang: e.target.value as Lang })} aria-label={t("lang.label")}>
             {LANGS.map((l) => (
               <option key={l} value={l}>
                 {t(`lang.${l}`)}
@@ -44,6 +52,7 @@ export default function SettingsPanel({ store, save, canChangeQuality, urlQualit
         <label className="row">
           <span>{t("settings.quality")}</span>
           <select
+            className="padnav"
             value={s.quality}
             disabled={!canChangeQuality || !!urlQuality}
             onChange={(e) => set({ quality: e.target.value as QualityPref })}
@@ -57,9 +66,11 @@ export default function SettingsPanel({ store, save, canChangeQuality, urlQualit
         {urlQuality && <p className="dim small">{t("settings.quality.url", { q: urlQuality })}</p>}
         {!urlQuality && !canChangeQuality && <p className="dim small">{t("settings.quality.titleOnly")}</p>}
 
+        <h3>{t("settings.controls")}</h3>
         <label className="row">
           <span>{t("settings.lookSens", { x: s.lookSens.toFixed(1) })}</span>
           <input
+            className="padnav"
             type="range"
             min={LOOK_SENS_MIN}
             max={LOOK_SENS_MAX}
@@ -70,17 +81,48 @@ export default function SettingsPanel({ store, save, canChangeQuality, urlQualit
           />
         </label>
         <label className="row">
+          <span>{t("settings.padSens", { x: s.padSens.toFixed(1) })}</span>
+          <input
+            className="padnav"
+            type="range"
+            min={PAD_SENS_MIN}
+            max={PAD_SENS_MAX}
+            step={0.1}
+            value={s.padSens}
+            onChange={(e) => set({ padSens: Number(e.target.value) })}
+            aria-label={t("settings.padSens.aria")}
+          />
+        </label>
+        <label className="row">
+          <span>{t("settings.deadzone", { x: Math.round(s.deadzone * 100) })}</span>
+          <input
+            className="padnav"
+            type="range"
+            min={DEADZONE_MIN}
+            max={DEADZONE_MAX}
+            step={0.01}
+            value={s.deadzone}
+            onChange={(e) => set({ deadzone: Number(e.target.value) })}
+            aria-label={t("settings.deadzone.aria")}
+          />
+        </label>
+        <label className="row">
           <span>{t("settings.invertY")}</span>
-          <input type="checkbox" checked={s.invertY} onChange={(e) => set({ invertY: e.target.checked })} aria-label={t("settings.invertY")} />
+          <input className="padnav" type="checkbox" checked={s.invertY} onChange={(e) => set({ invertY: e.target.checked })} aria-label={t("settings.invertY")} />
+        </label>
+        <label className="row">
+          <span>{t("settings.invertX")}</span>
+          <input className="padnav" type="checkbox" checked={s.invertX} onChange={(e) => set({ invertX: e.target.checked })} aria-label={t("settings.invertX")} />
         </label>
         <label className="row">
           <span>{t("settings.autoCam")}</span>
-          <input type="checkbox" checked={s.autoCam} onChange={(e) => set({ autoCam: e.target.checked })} aria-label={t("settings.autoCam.aria")} />
+          <input className="padnav" type="checkbox" checked={s.autoCam} onChange={(e) => set({ autoCam: e.target.checked })} aria-label={t("settings.autoCam.aria")} />
         </label>
+        <BindingList lang={s.lang} keys={s.keys} pad={s.pad} set={set} />
 
         <label className="row">
           <span>{t("settings.reduceShake")}</span>
-          <input type="checkbox" checked={s.reduceShake} onChange={(e) => set({ reduceShake: e.target.checked })} aria-label={t("settings.reduceShake.aria")} />
+          <input className="padnav" type="checkbox" checked={s.reduceShake} onChange={(e) => set({ reduceShake: e.target.checked })} aria-label={t("settings.reduceShake.aria")} />
         </label>
 
         {onReplayIntro && (
@@ -90,7 +132,9 @@ export default function SettingsPanel({ store, save, canChangeQuality, urlQualit
         )}
 
         <details className="codebox">
-          <summary>{t("settings.backup")}</summary>
+          <summary className="padnav" tabIndex={0}>
+            {t("settings.backup")}
+          </summary>
           <textarea value={code} onChange={(e) => setCode(e.target.value)} rows={3} placeholder={t("settings.saveCode")} aria-label={t("settings.saveCode")} spellCheck={false} />
           <div>
             <button className="btn ghost sm" onClick={() => (setCode(store.exportCode()), setMsg(t("settings.codeReady")))}>

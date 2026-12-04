@@ -50,10 +50,10 @@ export function deadzone(x: number, y: number, dz = 0.15): { x: number; y: numbe
   return { x: x * k, y: y * k };
 }
 
-export function readPad(pad: PadLike): PadState {
+export function readPad(pad: PadLike, dz = 0.15): PadState {
   const a = (i: number) => pad.axes[i] ?? 0;
-  const mv = deadzone(a(0), a(1));
-  const lk = deadzone(a(2), a(3));
+  const mv = deadzone(a(0), a(1), dz);
+  const lk = deadzone(a(2), a(3), dz);
   // squared response curve: fine aim near centre, fast turns at the edge
   const curve = (v: number) => Math.sign(v) * v * v;
   return {

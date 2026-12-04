@@ -10,6 +10,7 @@ import { MapView, type MapLayer } from "./PauseMenu";
 import { gateText, mapExits } from "./MapSide";
 import { DEFAULT_LANG, type Lang } from "@/game/i18n";
 import { useT } from "./useT";
+import { useButtons } from "./useInput";
 
 const MIN = 1;
 /** zoom limits: a district map, and the 8 km open map */
@@ -87,6 +88,8 @@ export default function PetaMap({
   const world = !!def.world;
   const MAX = world ? MAX_WORLD : MAX_DISTRICT;
   const t = useT(lang);
+  const buttons = useButtons(lang);
+  const keyed = buttons.device === "keys";
   const frame = useRef<HTMLDivElement>(null);
   const down = useRef<{ x: number; y: number; moved: boolean; right: boolean } | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -258,12 +261,12 @@ export default function PetaMap({
     ? t("map.pin.hint")
     : world && s?.dest
       ? s.route
-        ? t("map.dest.km", { km: km.toFixed(1) })
+        ? buttons.name(t("map.dest.km", { km: km.toFixed(1) }))
         : t("map.dest.noWay")
       : world
         ? t("map.dest.hint")
         : "";
-  const click = touch ? t("map.key.tap") : t("map.key.click");
+  const click = touch ? t("map.key.tap") : keyed ? t("map.key.click") : buttons.button(0);
 
   return (
     <div
@@ -356,11 +359,11 @@ export default function PetaMap({
       <div className="peta-ui peta-keys">
         {status && <p className="peta-status">{status}</p>}
         <button type="button" onClick={recentre} disabled={!s}>
-          {t("map.act.recentre")} {!touch && <kbd>C</kbd>}
+          {t("map.act.recentre")} {keyed && <kbd>C</kbd>}
         </button>
         {onPin && (
           <button type="button" className={pinMode ? "on" : ""} onClick={() => setPinMode(!pinMode)}>
-            {t("map.act.pin")} {!touch && <kbd>{t("map.key.rclick")}</kbd>}
+            {t("map.act.pin")} {keyed && <kbd>{t("map.key.rclick")}</kbd>}
           </button>
         )}
         {onPick && (
@@ -375,7 +378,7 @@ export default function PetaMap({
         )}
         {onHome && (
           <button type="button" onClick={onHome}>
-            {t("map.act.menu")} {!touch && <kbd>Esc</kbd>}
+            {t("map.act.menu")} {!touch && <kbd>{keyed ? "Esc" : buttons.button(1)}</kbd>}
           </button>
         )}
       </div>

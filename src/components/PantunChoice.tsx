@@ -5,6 +5,7 @@ import type { Lang } from "@/game/i18n";
 import type { PantunHud } from "@/game/pantun";
 import { sentryWhere } from "@/game/pantun";
 import { useT } from "./useT";
+import { useButtons } from "./useInput";
 
 /**
  * The pantun password at a gate: the sentry's couplet and four possible answers. Keys 1-4, W / S or the
@@ -13,6 +14,7 @@ import { useT } from "./useT";
  */
 export function PantunChoice({ view, game, lang = "ms" }: { view: NonNullable<PantunHud["choice"]>; game: Game | null; lang?: Lang }) {
   const t = useT(lang);
+  const buttons = useButtons(lang);
   const gloss = lang === "en";
   return (
     <div className="pantun-choice" role="dialog" aria-label={t("pantun.ui.aria")}>
@@ -49,7 +51,7 @@ export function PantunChoice({ view, game, lang = "ms" }: { view: NonNullable<Pa
           </li>
         ))}
       </ol>
-      <p className="pantun-help dim small">{t("pantun.ui.help")}</p>
+      {buttons.device !== "touch" && <p className="pantun-help dim small">{buttons.name(t(buttons.device === "pad" ? "pantun.ui.help.pad" : "pantun.ui.help"))}</p>}
     </div>
   );
 }

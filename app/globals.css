@@ -187,10 +187,15 @@ kbd { white-space: nowrap; background: #3a2a40; border: 1px solid #6a5470; borde
 
 /* settings and saved progress */
 .overlay.settings { z-index: 20; }
+.overlay.settings .panel { max-height: calc(100dvh - 16px); overflow-y: auto; }
 .panel .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; text-align: left; font-size: .9rem; }
 .panel .row select, .panel .row input[type="range"] { max-width: 220px; }
 .panel .row select { background: #2a1a30; color: #f4e6d4; border: 1px solid rgba(255,255,255,.3); border-radius: 4px; padding: 4px; }
 .panel .codebox { margin: 10px 0; text-align: left; font-size: .85rem; }
+.panel h3 { margin: 14px 0 4px; font-size: .95rem; text-align: left; }
+.panel .row.bind { margin: 4px 0; font-size: .85rem; }
+.panel .row.bind .btn { width: auto; min-width: 90px; margin: 0; }
+.padnav:focus-visible, .padnav:focus { outline: 2px solid #e2b45a; outline-offset: 2px; }
 .panel .codebox textarea { width: 100%; margin-top: 6px; background: #2a1a30; color: #f4e6d4; border: 1px solid rgba(255,255,255,.3); border-radius: 4px; font-family: ui-monospace, monospace; font-size: .7rem; }
 .btn.sm { padding: 6px 14px; margin: 8px 8px 0 0; font-size: .8rem; }
 .btn.danger { background: #8e1b12; }

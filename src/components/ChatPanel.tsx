@@ -6,10 +6,12 @@ import { trMsg } from "@/game/hudMsg";
 import { BAG_CAP, ITEMS, ITEM_IDS, type ItemId } from "@/game/trade";
 import { WEAPON_IDS, type ArmId, type WeaponId } from "@/game/weapons";
 import { useT } from "./useT";
+import { useButtons } from "./useInput";
 
 /** Talking to someone (T / d-pad up / Cakap), trading at a shop, or the peti at home. The world holds still meanwhile. */
 export function ChatPanel({ view, game, lang }: { view: ChatHud; game: Game | null; lang: Lang }) {
   const t = useT(lang);
+  const buttons = useButtons(lang);
   const say = view.line.map((m) => trMsg(lang, m)).join(" ");
   const p = view.panel;
   const stop = (e: React.PointerEvent) => e.stopPropagation();
@@ -30,7 +32,7 @@ export function ChatPanel({ view, game, lang }: { view: ChatHud; game: Game | nu
               </li>
             ))}
           </ol>
-          <p className="pantun-help dim small">{t("chat.help")}</p>
+          {buttons.device !== "touch" && <p className="pantun-help dim small">{buttons.name(t(buttons.device === "pad" ? "chat.help.pad" : "chat.help"))}</p>}
         </>
       )}
 
@@ -71,7 +73,7 @@ export function ChatPanel({ view, game, lang }: { view: ChatHud; game: Game | nu
             </>
           )}
           <button className="btn ghost" onClick={() => game?.chatBack()}>
-            {t("chat.trade.back")} <kbd>X</kbd>
+            {t("chat.trade.back")} {buttons.device !== "touch" && <kbd>{buttons.device === "pad" ? buttons.button(1) : buttons.key("KeyX")}</kbd>}
           </button>
         </div>
       )}
@@ -118,7 +120,7 @@ export function ChatPanel({ view, game, lang }: { view: ChatHud; game: Game | nu
             {t("chat.store.bag")} · {t(`chat.store.in.${p.store}`)}
           </p>
           <button className="btn ghost" onClick={() => game?.chatBack()}>
-            {t("chat.store.close")} <kbd>X</kbd>
+            {t("chat.store.close")} {buttons.device !== "touch" && <kbd>{buttons.device === "pad" ? buttons.button(1) : buttons.key("KeyX")}</kbd>}
           </button>
         </div>
       )}

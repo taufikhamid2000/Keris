@@ -74,7 +74,8 @@ import { DART, DARTS, DARTS_MAX, WEAPONS, nextWeapon, type WeaponId } from "./we
 import { Chronicle, type ChronicleData } from "./chronicle";
 import { Dalang, shadowOnScreen, shadowVision } from "./wayang";
 import { WayangLook } from "./wayangLook";
-import { Held, ctxFromHud, padCircle, padCross, type Mode, type UseKind } from "./context";
+import { Held, ctxFromHud, padCircle, padCross, padExtra, type Mode, type UseKind } from "./context";
+import { DEADZONE, padCapture, padSlot, padStyle, translateKey, PAD_VIEW, type KeyBinds, type PadBinds, type PadStyle } from "./controls";
 import { PAD_CIRCLE, PAD_CONFIRM, PAD_CROSS, PAD_DOWN, PAD_KEYS, PAD_TOOL, PAD_WHEEL_HOLD, PAD_LOOK_RATE, PAD_RUN, PAD_START, PAD_TAB_NEXT, PAD_TAB_PREV, PAD_UP, diffButtons, pickPad, readPad } from "./gamepad";
 import { KAPITAN, round1, type GuardTuple, type KapitanWorld } from "./kapitan";
 import { PathAgent, buildNav, climbDuration, inArea, isWet, pathLen, sampleClimb, type ClimbLink, type NavGrid } from "./nav";
@@ -215,6 +216,10 @@ export interface GameCallbacks {
   onIntroEnd?: (skipped: boolean) => void;
   /** gamepad A or Start pressed on a menu screen (title, paused, won, lost) */
   onPadConfirm?: () => void;
+  /** the controller was just used (a button, or a stick well off centre) */
+  onPadUse?: (style: PadStyle) => void;
+  /** B / Circle on a menu screen */
+  onPadBack?: () => void;
   /** any gamepad button pressed on a menu screen; return true to consume it (the "press any button" splash) */
   onPadAny?: () => boolean;
   /** d-pad up (-1) or down (+1) on a menu screen */
@@ -932,6 +937,11 @@ export class Game {
   private padTool: { t: number; wheel: boolean } | null = null;
   private lookSens = 1;
   private invertY = false;
+  private invertX = false;
+  private padSens = 1;
+  private deadzone = DEADZONE;
+  private keyBinds: KeyBinds = {};
+  private padBinds: PadBinds = {};
   /** ease the camera back behind the player while moving without touching the look controls */
   private autoCam = true;
   /** seconds since the last look input (mouse, touch drag or right stick) */
@@ -1349,11 +1359,15 @@ void main() {
         return;
       }
       if (this.phase !== "playing") return;
-      if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].includes(e.code)) e.preventDefault();
-      if (e.repeat) return;
-      this.pressKey(e.code);
+      const code = translateKey(this.keyBinds, e.code);
+      if ([e.code, code].some((c) => c && ["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].includes(c))) e.preventDefault();
+      if (e.repeat || !code) return;
+      this.pressKey(code);
     });
-    on("keyup", (e) => this.releaseKey(e.code));
+    on("keyup", (e) => {
+      const code = translateKey(this.keyBinds, e.code);
+      if (code) this.releaseKey(code);
+    });
     // mouse look needs the pointer captured; after an intro that ended on its own there was no click to do it
     el.addEventListener("click", () => {
       if (this.phase === "playing" && document.pointerLockElement !== el) this.lock();
@@ -2066,6 +2080,15 @@ void main() {
     this.invertY = invertY;
     this.autoCam = autoCam;
   }
+  /** the player's own bindings, inverted horizontal look, and the controller's look speed and dead zone */
+  setControls(c: { keys: KeyBinds; pad: PadBinds; invertX: boolean; padSens: number; deadzone: number }) {
+    this.keyBinds = c.keys;
+    this.padBinds = c.pad;
+    this.invertX = c.invertX;
+    this.padSens = c.padSens;
+    this.deadzone = c.deadzone;
+    this.keys.clear();
+  }
   /** "Kurangkan gegaran": no camera shake or dip (also on when the system asks for reduced motion) */
   setReduceShake(on: boolean) {
     this.feel.reduce = on;
@@ -2617,7 +2640,7 @@ void main() {
     }
     const k = 0.0022 * this.lookSens;
     if (dx || dy) this.lookIdle = 0;
-    this.camYaw -= dx * k;
+    this.camYaw -= dx * k * (this.invertX ? -1 : 1);
     this.camPitch = clamp(this.camPitch + dy * k * (this.invertY ? -1 : 1), -0.25, 1.2);
   }
   /** Small read-only snapshot used by the automated browser check. */
@@ -3019,10 +3042,15 @@ void main() {
   /** Gamepad buttons act as their key codes; sticks move and look. Polled each frame (the Gamepad API has no input events). */
   private pollPad(dt: number) {
     const pad = typeof navigator !== "undefined" && navigator.getGamepads ? pickPad([...navigator.getGamepads()]) : null;
-    const s = pad ? readPad(pad) : null;
-    const { down, up } = diffButtons(this.padPrev, s?.buttons ?? []);
+    const s = pad ? readPad(pad, this.deadzone) : null;
+    const raw = diffButtons(this.padPrev, s?.buttons ?? []);
     this.padPrev = s?.buttons ?? [];
-    for (const i of up) {
+    if (pad && s && (raw.down.length || Math.hypot(s.move.x, s.move.y) > 0.5 || Math.hypot(s.look.x, s.look.y) > 0.25)) this.cb.onPadUse?.(padStyle(pad.id));
+    // in play the player's own layout applies; menus keep the buttons where they are printed
+    const slot = (i: number) => padSlot(this.padBinds, i);
+    const playing = this.phase === "playing";
+    const down = playing ? raw.down.map(slot) : raw.down;
+    for (const i of raw.up.map(slot)) {
       if (i === PAD_TOOL) {
         const r = this.padTool;
         this.padTool = null;
@@ -3041,7 +3069,9 @@ void main() {
       return;
     }
     if (this.phase !== "playing") {
+      if (padCapture.on) return;
       if (down.length && this.cb.onPadAny?.()) return;
+      if (pressed(PAD_CIRCLE)) this.cb.onPadBack?.();
       if (pressed(PAD_UP)) this.cb.onPadNav?.(-1);
       if (pressed(PAD_DOWN)) this.cb.onPadNav?.(1);
       if (PAD_TAB_PREV.some(pressed)) this.cb.onPadTab?.(-1);
@@ -3055,7 +3085,8 @@ void main() {
     }
     const choosing = this.pantun.choosing || !!this.chat;
     if (choosing && pressed(PAD_DOWN)) this.pressKey("PadDown");
-    const ctx = ctxFromHud(this.buildHud());
+    const hud = this.buildHud();
+    const ctx = ctxFromHud(hud);
     for (const i of down) {
       if (i === PAD_TOOL) {
         this.padTool = { t: this.time, wheel: false };
@@ -3067,14 +3098,17 @@ void main() {
       else if (choosing && i === PAD_UP) code = "ArrowUp";
       else if (!choosing && i === PAD_UP) code = "KeyT"; // d-pad up: talk to whoever is near
       else if (!choosing && i === PAD_DOWN) code = "KeyH"; // d-pad down: whistle for your horse
+      else if (!choosing && i === PAD_VIEW) code = padExtra(hud.use ?? []);
       if (code) this.pressKey(this.padHeld.press(i, code));
     }
     if (this.padTool && !this.padTool.wheel && this.time - this.padTool.t >= PAD_WHEEL_HOLD) {
       this.padTool.wheel = true;
       this.pressKey("Tab");
     }
-    this.padMove = { ...s.move, run: PAD_RUN.some((i) => s.buttons[i]) };
-    if (s.look.x || s.look.y) this.look(s.look.x * PAD_LOOK_RATE * dt, s.look.y * PAD_LOOK_RATE * dt);
+    this.padMove = { ...s.move, run: s.buttons.some((on, i) => on && PAD_RUN.includes(slot(i))) };
+    // the stick has its own speed, apart from the mouse and touch one that look() applies
+    const rate = PAD_LOOK_RATE * dt * (this.wheel ? 1 : this.padSens / this.lookSens);
+    if (s.look.x || s.look.y) this.look(s.look.x * rate, s.look.y * rate);
   }
 
   private attractCamera() {

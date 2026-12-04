@@ -8,6 +8,7 @@ import { toolName } from "@/game/tools";
 import { formatTime } from "@/game/save";
 import { DEFAULT_LANG, type Lang } from "@/game/i18n";
 import { useT } from "./useT";
+import { useButtons } from "./useInput";
 import { TideNote } from "./Tide";
 import PetaMap from "./PetaMap";
 import KerisEmblem from "./KerisEmblem";
@@ -322,6 +323,9 @@ export default function PauseMenu({
 }) {
   const t = useT(lang);
   const [home, setHome] = useState(false);
+  const buttons = useButtons(lang);
+  const pad = buttons.device === "pad";
+  const back = pad ? buttons.button(1) : "Esc";
   const [panel, setPanel] = useState<"bab" | "credits" | null>(null);
   const cur = PAUSE_TABS[tab]?.id ?? "peta";
   const worn = amuletById(charms.found.includes(charms.worn ?? "") ? charms.worn : null);
@@ -397,11 +401,11 @@ export default function PauseMenu({
         <footer className="pause-keys">
           {panel ? (
             <button type="button" onClick={() => setPanel(null)}>
-              {t("common.back")} {!touch && <kbd>Esc</kbd>}
+              {t("common.back")} {!touch && <kbd>{back}</kbd>}
             </button>
           ) : (
             <button type="button" onClick={() => setHome(false)}>
-              {t("pause.backToMap")} {!touch && <kbd>Esc</kbd>}
+              {t("pause.backToMap")} {!touch && <kbd>{back}</kbd>}
             </button>
           )}
         </footer>
@@ -461,13 +465,13 @@ export default function PauseMenu({
           )}
         </div>
         <nav className="pt-tabs" role="tablist">
-          {!touch && <kbd onClick={() => step(-1)}>Q</kbd>}
+          {!touch && <kbd onClick={() => step(-1)}>{pad ? buttons.button(4) : "Q"}</kbd>}
           {PAUSE_TABS.map((tb, i) => (
             <button key={tb.id} role="tab" aria-selected={i === tab} className={`pt-tab${i === tab ? " on" : ""}`} onClick={() => setTab(i)}>
               {t(`pause.tab.${tb.id}`)}
             </button>
           ))}
-          {!touch && <kbd onClick={() => step(1)}>E</kbd>}
+          {!touch && <kbd onClick={() => step(1)}>{pad ? buttons.button(5) : "E"}</kbd>}
         </nav>
         {s && (
           <div className="pt-stats">
@@ -554,7 +558,7 @@ export default function PauseMenu({
               {t("pause.resume")}
             </button>
             <button type="button" onClick={() => setHome(true)}>
-              {t("map.act.menu")} {!touch && <kbd>Esc</kbd>}
+              {t("map.act.menu")} {!touch && <kbd>{back}</kbd>}
             </button>
           </footer>
         </>

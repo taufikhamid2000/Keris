@@ -667,7 +667,8 @@ D["pantun.hint.somewhere"] = ["Terdengar entah di mana", "Overheard somewhere"];
 D["pantun.ui.aria"] = ["Jawab pantun", "Answer the pantun"];
 D["pantun.ui.where"] = ["Penjaga pintu di {where}", "Gatekeeper at {where}"];
 D["pantun.ui.known"] = ["Pernah didengar", "Overheard"];
-D["pantun.ui.help"] = ["1-4 atau W / S dan E untuk menjawab · X untuk berundur", "1-4 or W / S and E to answer · X to step back"];
+D["pantun.ui.help.pad"] = ["D-pad dan [Pad0] untuk menjawab · [Pad1] untuk berundur", "D-pad and [Pad0] to answer · [Pad1] to step back"];
+D["pantun.ui.help"] = ["1-4 atau [KeyW] / [KeyS] dan [KeyE] untuk menjawab · [KeyX] untuk berundur", "1-4 or [KeyW] / [KeyS] and [KeyE] to answer · [KeyX] to step back"];
 
 // ---------------------------------------------------------------- ghaib (ghaib.ts)
 

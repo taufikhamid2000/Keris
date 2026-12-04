@@ -6,6 +6,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import type { Game, HudState, IntroView, LoseReason, MapState, Phase } from "@/game/engine";
 import { TOOLS, toolName } from "@/game/tools";
 import { isTouchDevice, pickQuality, qualityFromUrl } from "@/game/touch";
+import { nameButtons, padName } from "@/game/controls";
+import { InputContext, useButtons, useDevice } from "./useInput";
 import { LEVELS, initialLevel, missionText, type LevelDef } from "@/game/levels";
 import { MELAKA } from "@/game/melaka";
 import { PLACES } from "@/game/kitab";
@@ -120,31 +122,56 @@ const touchSnapshot = () =>
 const subscribePortrait = subscribeMQ("(orientation: portrait)");
 const portraitSnapshot = () => mq("(orientation: portrait)");
 
-// [key label, description key]; a label without the "hud." prefix is a literal key name
+// [key label, description key]; a label without the "hud." prefix is the button itself, "[Code]" tokens included
 const CONTROLS: [string, string][] = [
-  ["W A S D", "hud.ctl.move"],
-  ["Shift", "hud.ctl.run"],
-  ["C / Ctrl", "hud.ctl.crouch"],
-  ["Space", "hud.ctl.jump"],
+  ["[KeyW] [KeyA] [KeyS] [KeyD]", "hud.ctl.move"],
+  ["[ShiftLeft]", "hud.ctl.run"],
+  ["[KeyC] / Ctrl", "hud.ctl.crouch"],
+  ["[Space]", "hud.ctl.jump"],
   ["hud.ctl.k.look", "hud.ctl.look"],
   ["hud.ctl.k.stab", "hud.ctl.stab"],
   ["hud.ctl.k.parry", "hud.ctl.parry"],
-  ["X", "hud.ctl.roll"],
-  ["Q", "hud.ctl.tool"],
+  ["[KeyX]", "hud.ctl.roll"],
+  ["[KeyQ]", "hud.ctl.tool"],
   ["hud.ctl.k.wheel", "hud.ctl.wheel"],
-  ["F", "hud.ctl.carry"],
-  ["T", "hud.ctl.talk"],
-  ["H", "hud.ctl.callHorse"],
-  ["B", "hud.ctl.weapon"],
-  ["T", "hud.ctl.pack"],
-  ["G", "hud.ctl.fish"],
-  ["E", "hud.ctl.house"],
+  ["[KeyF]", "hud.ctl.carry"],
+  ["[KeyT]", "hud.ctl.talk"],
+  ["[KeyH]", "hud.ctl.callHorse"],
+  ["[KeyB]", "hud.ctl.weapon"],
+  ["[KeyT]", "hud.ctl.pack"],
+  ["[KeyG]", "hud.ctl.fish"],
+  ["[KeyZ]", "hud.ctl.rest"],
+  ["[KeyE]", "hud.ctl.house"],
   ["hud.ctl.k.horse", "hud.ctl.horse"],
   ["hud.ctl.k.sampan", "hud.ctl.sampan"],
   ["hud.ctl.k.swim", "hud.ctl.swim"],
-  ["V", "hud.ctl.eagle"],
+  ["[KeyV]", "hud.ctl.eagle"],
   ["Esc", "hud.ctl.pause"],
-  ["hud.ctl.k.pad", "hud.ctl.pad"],
+];
+
+const PAD_CONTROLS: [string, string][] = [
+  ["hud.pad.k.lstick", "hud.ctl.move"],
+  ["hud.pad.k.rstick", "hud.ctl.look"],
+  ["[ShiftLeft] / [Pad10]", "hud.ctl.run"],
+  ["[KeyC]", "hud.ctl.crouch"],
+  ["[Space]", "hud.ctl.jump"],
+  ["[KeyE]", "hud.ctl.stab"],
+  ["[KeyR]", "hud.ctl.parry"],
+  ["[KeyX]", "hud.ctl.roll"],
+  ["[KeyQ]", "hud.ctl.tool"],
+  ["[Tab]", "hud.pad.wheel"],
+  ["[Pad14] [Pad15]", "hud.pad.switch"],
+  ["[KeyF]", "hud.ctl.carry"],
+  ["[KeyT]", "hud.ctl.talk"],
+  ["[KeyH]", "hud.ctl.callHorse"],
+  ["[KeyB]", "hud.ctl.weapon"],
+  ["[KeyT]", "hud.ctl.pack"],
+  ["[KeyG]", "hud.ctl.fish"],
+  ["[KeyZ]", "hud.ctl.rest"],
+  ["[KeyE]", "hud.ctl.house"],
+  ["[KeyV]", "hud.ctl.eagle"],
+  ["[Escape]", "hud.ctl.pause"],
+  ["hud.pad.k.menu", "hud.pad.menu"],
 ];
 
 const TOUCH_CONTROLS: [string, string][] = [
@@ -198,17 +225,19 @@ function Best({ m, lang, className = "" }: { m: MissionStats | undefined; lang: 
   return <p className={`best ${className}`}>{t("hud.best", { time: formatTime(m.bestTime), rating: rate(t, m.bestRating) })}</p>;
 }
 
-function Controls({ touch, lang }: { touch: boolean; lang: Lang }) {
+function Controls({ lang }: { lang: Lang }) {
   const t = useT(lang);
+  const buttons = useButtons(lang);
+  const rows = buttons.device === "touch" ? TOUCH_CONTROLS : buttons.device === "pad" ? PAD_CONTROLS : CONTROLS;
   return (
     <table className="controls">
       <tbody>
-        {(touch ? TOUCH_CONTROLS : CONTROLS).map(([k, d]) => (
-          <tr key={k}>
+        {rows.map(([k, d]) => (
+          <tr key={k + d}>
             <td>
-              <kbd>{k.startsWith("hud.") ? t(k) : k}</kbd>
+              <kbd>{buttons.name(k.startsWith("hud.") ? t(k) : k)}</kbd>
             </td>
-            <td>{t(d)}</td>
+            <td>{buttons.name(t(d))}</td>
           </tr>
         ))}
       </tbody>
@@ -239,13 +268,13 @@ const topOverlay = () => {
   const all = document.querySelectorAll<HTMLElement>(".overlay");
   return all[all.length - 1] ?? null;
 };
-const menuButtons = () => [...(topOverlay()?.querySelectorAll<HTMLButtonElement>(".btn:not(:disabled)") ?? [])];
+const menuButtons = () => [...(topOverlay()?.querySelectorAll<HTMLElement>(".btn:not(:disabled), .padnav:not(:disabled), .ph-item:not(:disabled), .st-item:not(:disabled)") ?? [])].filter((el) => el.checkVisibility?.() ?? true);
 
 /** Move focus up or down through the top menu's buttons (d-pad, arrow keys). */
 function moveFocus(dir: -1 | 1) {
   const btns = menuButtons();
   if (!btns.length) return;
-  const i = btns.indexOf(document.activeElement as HTMLButtonElement);
+  const i = btns.indexOf(document.activeElement as HTMLElement);
   const next = i < 0 ? (dir > 0 ? 0 : btns.length - 1) : (i + dir + btns.length) % btns.length;
   btns[next].focus();
 }
@@ -254,8 +283,30 @@ function moveFocus(dir: -1 | 1) {
 function padConfirm() {
   const top = topOverlay();
   const active = document.activeElement;
-  if (top && active instanceof HTMLButtonElement && top.contains(active) && !active.disabled) active.click();
-  else top?.querySelector<HTMLButtonElement>(".btn:not(.ghost):not(:disabled)")?.click();
+  if (top && active instanceof HTMLElement && active !== document.body && top.contains(active) && !active.matches(":disabled")) active.click();
+  else top?.querySelector<HTMLButtonElement>(".btn:not(.ghost):not(:disabled), .st-item:not(:disabled), .ph-item:not(:disabled)")?.click();
+}
+
+/** B / Circle on a menu: what Esc does. */
+const padBack = () => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape" }));
+
+/** D-pad left / right on a focused slider or list in Settings moves it (true: used up). */
+function padAdjust(dir: -1 | 1) {
+  const el = document.activeElement;
+  if (el instanceof HTMLInputElement && el.type === "range") {
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    const step = Number(el.step) || 1;
+    set.call(el, String(Math.round((Number(el.value) + dir * step) / step) * step));
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    return true;
+  }
+  if (el instanceof HTMLSelectElement) {
+    const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "selectedIndex")!.set!;
+    set.call(el, Math.max(0, Math.min(el.options.length - 1, el.selectedIndex + dir)));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
+  }
+  return false;
 }
 
 type MenuView = "main" | "ilmu" | "kitab" | "controls" | "credits";
@@ -307,6 +358,11 @@ export default function GameClient() {
   const qualityPref = save.settings.quality;
   const touch = useSyncExternalStore(subscribeTouch, touchSnapshot, () => false);
   const portrait = useSyncExternalStore(subscribePortrait, portraitSnapshot, () => false) && touch;
+  // what the player is holding right now: prompts, key caps and the touch buttons follow it
+  const { device, style, usedPad } = useDevice(touch);
+  const fingers = device === "touch";
+  const { keys, pad } = save.settings;
+  const hands = useMemo(() => ({ device, style, keys, pad }), [device, style, keys, pad]);
 
   useEffect(() => {
     if (!mount.current) return;
@@ -379,7 +435,11 @@ export default function GameClient() {
             },
             onPadConfirm: padConfirm,
             onPadNav: moveFocus,
-            onPadTab: (d) => setPauseTab((t) => (t + d + PAUSE_TABS.length) % PAUSE_TABS.length),
+            onPadTab: (d) => {
+              if (!padAdjust(d)) setPauseTab((t) => (t + d + PAUSE_TABS.length) % PAUSE_TABS.length);
+            },
+            onPadUse: usedPad,
+            onPadBack: padBack,
             onPadAny: () => {
               if (startedRef.current) return false;
               startedRef.current = true;
@@ -407,7 +467,7 @@ export default function GameClient() {
       setLoad(null);
       delete window.__keris;
     };
-  }, [touch, qualityPref, store]);
+  }, [touch, qualityPref, store, usedPad]);
 
   useEffect(() => {
     game?.setLang(save.settings.lang);
@@ -453,6 +513,11 @@ export default function GameClient() {
   useEffect(() => {
     game?.setLookSettings(save.settings.lookSens, save.settings.invertY, save.settings.autoCam);
   }, [game, save.settings.lookSens, save.settings.invertY, save.settings.autoCam]);
+
+  const { invertX, padSens, deadzone } = save.settings;
+  useEffect(() => {
+    game?.setControls({ keys, pad, invertX, padSens, deadzone });
+  }, [game, keys, pad, invertX, padSens, deadzone]);
 
   // camera shake is off when "Kurangkan gegaran" is on, or the system asks for reduced motion
   useEffect(() => {
@@ -552,6 +617,8 @@ export default function GameClient() {
   const savedHere = save.checkpointMission === level.missionId && save.checkpoint !== null;
   const lang = save.settings.lang;
   const t = useT(lang);
+  /** fill a line's "[KeyE]" tokens (this component provides the context, so it cannot read it) */
+  const name = (text: string) => nameButtons(text, hands, (code) => t(`btn.touch.${code}`));
   const settingsBtn = (
     <button className="btn ghost" onClick={() => setShowSettings(true)}>
       {t("pause.settings")}
@@ -636,7 +703,8 @@ export default function GameClient() {
   const alertCls = hud.alert === "calm" ? "" : hud.alert;
 
   return (
-    <div className={`root${touch ? " touch-ui" : ""}`} onContextMenu={(e) => touch && e.preventDefault()}>
+    <InputContext.Provider value={hands}>
+    <div className={`root${fingers ? " touch-ui" : ""}`} onContextMenu={(e) => touch && e.preventDefault()}>
       <div ref={mount} className="stage" />
       {/* the title shows the town from above: until there is ground to show, a plain night sky stands in */}
       {phase === "title" && !classic && !failed && <div className={`title-veil${load?.playable || (load && load.stage !== "ground" && load.stage !== "shape") ? " gone" : ""}`} aria-hidden="true" />}
@@ -658,7 +726,7 @@ export default function GameClient() {
             {hud.objective && (
               <div className="objective">
                 <span className="label">{t("hud.objective")}</span>
-                {hud.objective}
+                {name(hud.objective)}
               </div>
             )}
             <div className={`meter ${alertCls}`}>
@@ -699,8 +767,8 @@ export default function GameClient() {
               <div style={{ width: `${Math.round(hud.breath * 100)}%` }} />
             </div>
           )}
-          {hud.prompt && <div className="prompt">{touch ? trMsg(lang, hud.prompt).replace(/(^|·\s+)[A-Z]\s\s/g, "$1") : trMsg(lang, hud.prompt)}</div>}
-          {hud.toast && <div className="toast">{trMsg(lang, hud.toast)}</div>}
+          {hud.prompt && <div className="prompt">{name(trMsg(lang, hud.prompt))}</div>}
+          {hud.toast && <div className="toast">{name(trMsg(lang, hud.toast))}</div>}
           {hud.talk && <div className="talk">&ldquo;{hud.talk}&rdquo;</div>}
           {hud.pantun?.line && !hud.pantun.choice && <PantunLine line={hud.pantun.line} lang={lang} />}
           {hud.wheel && (
@@ -722,7 +790,7 @@ export default function GameClient() {
               <p className="wheel-desc">{t(`play.tool.${hud.wheel}.desc`)}</p>
             </div>
           )}
-          <div className="hint">{t("hud.hint")}</div>
+          <div className="hint">{name(t(device === "pad" ? "hud.pad.hint" : "hud.hint"))}</div>
         </div>
       )}
 
@@ -768,11 +836,11 @@ export default function GameClient() {
           >
             {t("hud.intro.skip")}
           </button>
-          {!touch && <span className="intro-hint">{t("hud.intro.hint")}</span>}
+          {!fingers && <span className="intro-hint">{name(t(device === "pad" ? "hud.intro.hint.pad" : "hud.intro.hint"))}</span>}
         </div>
       )}
 
-      {phase === "playing" && touch && <TouchControls game={game} hud={hud} lang={lang} />}
+      {phase === "playing" && fingers && <TouchControls game={game} hud={hud} lang={lang} />}
       {phase === "playing" && hud.pantun?.choice && <PantunChoice view={hud.pantun.choice} game={game} lang={lang} />}
       {phase === "playing" && hud.chat && <ChatPanel view={hud.chat} game={game} lang={lang} />}
 
@@ -782,7 +850,7 @@ export default function GameClient() {
             <KerisEmblem />
             <h1>Keris</h1>
             <p className="kicker">{t("title.kicker")}</p>
-            <p className="press">{touch ? t("title.splash.touch") : t("title.splash.key")}</p>
+            <p className="press">{fingers ? t("title.splash.touch") : t("title.splash.key")}</p>
             {!classic && <MapLoader load={load} booting={!game && !failed} lang={lang} />}
           </div>
         </div>
@@ -851,10 +919,10 @@ export default function GameClient() {
           <footer className="pause-keys start-keys">
             {startPanel ? (
               <button type="button" onClick={() => setStartPanel(null)}>
-                {t("common.back")} {!touch && <kbd>Esc</kbd>}
+                {t("common.back")} {!fingers && <kbd>{device === "pad" ? padName(style, 1) : "Esc"}</kbd>}
               </button>
             ) : (
-              <span className="st-hint">{touch ? t("title.hint.touch") : t("title.hint.mouse")}</span>
+              <span className="st-hint">{t(fingers ? "title.hint.touch" : device === "pad" ? "title.hint.pad" : "title.hint.mouse")}</span>
             )}
           </footer>
         </div>
@@ -942,7 +1010,7 @@ export default function GameClient() {
             {view === "controls" && (
               <>
                 <h2>{t("title.controls")}</h2>
-                <Controls touch={touch} lang={lang} />
+                <Controls lang={lang} />
               </>
             )}
             {view === "credits" && (
@@ -980,8 +1048,8 @@ export default function GameClient() {
           detail={(sx0, sy0, sx1, sy1, w, h, done) => (game ? game.mapDetail(sx0, sy0, sx1, sy1, w, h, done) : done(null))}
           tab={pauseTab}
           setTab={setPauseTab}
-          touch={touch}
-          controls={<Controls touch={touch} lang={lang} />}
+          touch={fingers}
+          controls={<Controls lang={lang} />}
           best={<Best m={mission} lang={lang} />}
           skills={skillTree}
           kitab={<Kitab save={save} lang={lang} />}
@@ -1089,5 +1157,6 @@ export default function GameClient() {
         </div>
       )}
     </div>
+    </InputContext.Provider>
   );
 }

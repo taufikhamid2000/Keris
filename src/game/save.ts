@@ -29,12 +29,20 @@ export interface MissionStats {
 }
 
 import { DEFAULT_LANG, isLang, t, type Lang } from "./i18n";
+import { DEADZONE, DEADZONE_MAX, DEADZONE_MIN, PAD_SENS_MAX, PAD_SENS_MIN, cleanKeys, cleanPad, type KeyBinds, type PadBinds } from "./controls";
 
 export interface SaveSettings {
   quality: QualityPref;
   /** look sensitivity multiplier, applies to mouse and touch */
   lookSens: number;
   invertY: boolean;
+  invertX: boolean;
+  /** the controller's right stick: look speed, and how far a stick must move before it counts */
+  padSens: number;
+  deadzone: number;
+  /** keys and controller buttons moved from their usual jobs (controls.ts) */
+  keys: KeyBinds;
+  pad: PadBinds;
   /** camera eases back behind the player while moving */
   autoCam: boolean;
   /** "Kurangkan gegaran": no camera shake or landing dip */
@@ -82,7 +90,7 @@ export function defaultMission(): MissionStats {
 }
 
 export function defaultSettings(): SaveSettings {
-  return { quality: "auto", lookSens: 1, invertY: false, autoCam: true, reduceShake: false, lang: DEFAULT_LANG };
+  return { quality: "auto", lookSens: 1, invertY: false, invertX: false, padSens: 1, deadzone: DEADZONE, keys: {}, pad: {}, autoCam: true, reduceShake: false, lang: DEFAULT_LANG };
 }
 
 export function defaultSave(): SaveData {
@@ -137,6 +145,11 @@ function cleanSettings(v: unknown): SaveSettings {
     quality: v.quality === "low" || v.quality === "high" ? v.quality : "auto",
     lookSens: num(v.lookSens, LOOK_SENS_MIN, LOOK_SENS_MAX, d.lookSens),
     invertY: v.invertY === true,
+    invertX: v.invertX === true,
+    padSens: num(v.padSens, PAD_SENS_MIN, PAD_SENS_MAX, d.padSens),
+    deadzone: num(v.deadzone, DEADZONE_MIN, DEADZONE_MAX, d.deadzone),
+    keys: cleanKeys(v.keys),
+    pad: cleanPad(v.pad),
     autoCam: typeof v.autoCam === "boolean" ? v.autoCam : d.autoCam,
     reduceShake: v.reduceShake === true,
     lang: isLang(v.lang) ? v.lang : d.lang,

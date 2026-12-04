@@ -42,6 +42,12 @@ export function padCircle(c: ActionCtx): "KeyF" | "KeyR" {
   return c.combat ? "KeyR" : "KeyF";
 }
 
+/** Gamepad View / Share: what the keyboard has on G (fish, ride to the marker) or Z (rest, sleep). */
+export function padExtra(use: readonly UseKind[]): "KeyG" | "KeyZ" {
+  const first = use.find((u) => USE_KEY[u] === "KeyG" || USE_KEY[u] === "KeyZ");
+  return first ? (USE_KEY[first] as "KeyG" | "KeyZ") : "KeyZ";
+}
+
 /** UI label keys (touch.* strings) for what the action button will do. */
 export function actionLabel(c: ActionCtx): "touch.stab" | "touch.strike" | "touch.carry" | "touch.drop" {
   if (action(c) === "KeyF") return c.carrying ? "touch.drop" : "touch.carry";

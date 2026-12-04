@@ -105,7 +105,7 @@ export interface LevelDef {
   shrine?: { x: number; z: number; y: number };
   /** mountain mist: the fog thickens north of this z */
   mistZ?: number;
-  /** underground or night mood, 0..1: darker, closer fog and dimmer sun (engine.ts) */
+  /** underground or night mood, 0..1: darker, closer fog and dimmer sun (engine/) */
   gloom?: number;
   /** colour of the forestFloor rects (default: jungle green) */
   floorColor?: number;

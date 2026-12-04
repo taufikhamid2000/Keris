@@ -1,0 +1,55 @@
+# Where things live
+
+## The engine: `src/game/engine/`
+
+One class, `Game`, spread over files by system. `index.ts` holds its state (every field), the constructor and
+starting, pausing and ending. Each other file exports an object of methods that `index.ts` adds to `Game`, so any
+system calls any other as `this.method()`.
+
+| File | What is in it |
+| --- | --- |
+| `index.ts` | State, constructor, start / pause / end, small getters |
+| `types.ts` | What the screen is told (`HudState`, `MapState`, ...) and the callbacks |
+| `shared.ts` | Tunables (`MAX_HP`, `BOAT`, `FISH`, ...), shapes of guards, horses and boats, small builders |
+| `loop.ts` | One step of play (`update`) |
+| `render.ts` | Camera and drawing a frame |
+| `input.ts` | Keyboard, mouse, touch, controller |
+| `hud.ts` | What the screen shows: prompts, meters, context buttons |
+| `spawn.ts` | Resetting a level, making guards |
+| `travel.ts` | Moving between levels |
+| `openWorld.ts` | Loading, unloading and dressing the open map |
+| `opening.ts` | Intro cutscene, title camera |
+| `objectives.ts` | Objectives, loot, amulets, journal, run verdict |
+| `guards.ts` | Guard senses, thinking, patrol, chase |
+| `combat.ts` | Roll, parry, strikes |
+| `stealth.ts` | Takedowns, silat locks, carrying bodies |
+| `tools.ts` | Knives, stones, torches, darts, pepper |
+| `weapons.ts` | Wallet and weapon in hand |
+| `climbing.ts` | Jumping, climbing, map edges |
+| `water.ts` | Swimming, tides, mud |
+| `boats.ts` | Boats |
+| `horses.ts` | Horses and the elephant |
+| `talk.ts` | Subtitles, conversations, shops, bag |
+| `townsfolk.ts` | Crowds, riders, households |
+| `village.ts` | Prayer, silat practice, torches |
+| `wildlife.ts` | Animals and witnesses |
+| `forage.ts` | Hunting and fishing |
+| `sky.ts` | Day and night, weather, resting, lights |
+| `map.ts` | Explored ground, travel stops, routes, auto-ride |
+| `animation.ts` | Character models and animation |
+| `coop.ts` | Two-player (Kapitan) |
+| `debug.ts` | Testing hooks |
+
+Adding a method: put it in the system file's object with `this: Game` as its first parameter and a written return
+type (without one the types can turn circular). A new field goes in `index.ts`.
+
+## The rest
+
+| Path | What is in it |
+| --- | --- |
+| `src/game/*.ts` | Rules and data, mostly free of the engine and tested beside themselves (`name.test.ts`) |
+| `src/game/levels/`, `levels.ts` | Missions |
+| `src/game/strings/`, `i18n.ts` | All text, Malay and English |
+| `src/components/` | The screens and HUD (React); `GameClient.tsx` is the root |
+| `app/` | Pages and `globals.css` |
+| `scripts/blender/` | Model and terrain builders |

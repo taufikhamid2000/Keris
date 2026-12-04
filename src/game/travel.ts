@@ -1,7 +1,7 @@
 // Perjalanan: fast travel on the open map. In 1511 one hired a perahu tambang (a ferry) along the coast and the river,
 // or a bullock cart on the roads; so: from the pause map, to any stop the player has already reached, for a few pitis
 // and the hours the journey would take. Not with guards on the player's trail, nor swimming, carrying or in a fight.
-// Pure data and rules; engine.ts does the move.
+// Pure data and rules; engine/map.ts does the move.
 import type { Vec2 } from "./logic";
 import { REGIONS } from "./melaka";
 import { planToGame } from "./roads";

@@ -1,6 +1,6 @@
 import { t, type Lang } from "./i18n";
 
-// Plain tool data, kept out of engine.ts so menus and the HUD can use it without loading three.js.
+// Plain tool data, kept out of the engine so menus and the HUD can use it without loading three.js.
 
 /** Alat: what Q / RT / the touch Q button uses. Picked on the tool wheel (hold Tab or d-pad up), 1-5, or d-pad left / right. */
 export type ToolId = "knife" | "stone" | "pepper" | "sumpit" | "obor";

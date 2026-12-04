@@ -2,7 +2,7 @@
 // place. A bubble like the crowd's: at most RIDERS.max of them round the player, set down on a road out of the way
 // and taken off again once far. They give way: a rider slows behind anyone on the road ahead and stops for the
 // player standing in it. A rider can be pulled down (E), which is a crime: the horse is the player's to take.
-// Pure movement here; engine.ts draws them and handles the pulling down.
+// Pure movement here; engine/townsfolk.ts draws them and handles the pulling down.
 import type { Vec2 } from "./logic";
 import { along, type Road } from "./roads";
 

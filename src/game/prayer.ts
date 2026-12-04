@@ -5,7 +5,7 @@
 // while it lasts. On Friday the midday prayer is the Jumaat: the masjid fills, the surau stand empty.
 //
 // Silat: in the cool of the morning and after Asar, young men practise in pairs in a gelanggang by the balairung,
-// the guru calling the moves. Pure data and timing; engine.ts places and draws the people.
+// the guru calling the moves. Pure data and timing; engine/village.ts places and draws the people.
 import type { Anim } from "./models";
 
 /** each prayer's start (a fraction of the day: 0 midnight) */

@@ -1,5 +1,5 @@
 // Pasang surut: the sea and the river rise and fall on a clock while a mission plays. Pure data and maths, no
-// three.js, so the HUD and the pause menu can read the tide too. engine.ts moves the water and uses the strips
+// three.js, so the HUD and the pause menu can read the tide too. the engine moves the water and uses the strips
 // below; tideScene.ts (three.js) draws the mudflats.
 //
 // The tide is a sine over TIDE.period seconds of play, starting at a phase picked per mission. Its level is an

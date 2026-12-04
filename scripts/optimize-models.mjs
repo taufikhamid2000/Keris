@@ -18,7 +18,7 @@ const OUT = path.resolve("public/models");
 
 // KEEP: the animation clips the game uses. Everything else in the library is dropped.
 // shared/animations.glb: the ones src/game/models.ts matchClips() picks for the 15 slots (the "carry" slot matches
-// nothing and falls back to walk). props/horse.glb: src/game/engine.ts looks up Idle, Walk and Gallop (plain names).
+// nothing and falls back to walk). props/horse.glb: the engine looks up Idle, Walk and Gallop (plain names).
 const KEEP = {
   "shared/animations.glb": [
     "Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Crouch_Idle_Loop", "Crouch_Fwd_Loop", "Sword_Attack", "Death01",

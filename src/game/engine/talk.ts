@@ -1,0 +1,335 @@
+// Subtitles, guard chatter, conversations, shops and the bag.
+import { variants } from "../tx";
+import { World } from "../world";
+import { dayPart } from "../homes";
+import { ITEMS, SHOPS, buy, buyPrice, compass, eat, lootOf, sell, sellPrice, stash, takeLoot, load, STORE_CAP, type ItemId, type Store, type Wallet } from "../trade";
+import type { Person } from "../folk";
+import { dayFraction } from "../daycycle";
+import { dist2D, yawTo, type Vec2 } from "../logic";
+import { BARK_PRIORITY, BARK_RANGE, barkLines, type BarkKind } from "../barks";
+import { DARTS_MAX } from "../weapons";
+import { hudMsg } from "../hudMsg";
+import { type ChatOpt, type ChatHud } from "./types";
+import { PEPPER_MAX, TORCH, FOLK_HEAR, type Guard } from "./shared";
+import type { Game } from "./index";
+
+export const talk = {
+  /** A guard says a line of this kind, if the player is near enough to hear and nothing louder is being said. */
+  say(this: Game, g: Guard, kind: BarkKind): void {
+    if ((g.talkCd ?? 0) > 0 && kind !== "alert") return;
+    if (dist2D(g, this.p) > BARK_RANGE[kind]) return;
+    const pri = BARK_PRIORITY[kind];
+    if (this.talk.t > 0 && pri < this.talk.pri) return;
+    const pool = barkLines(this.def.id, kind, this.lang).filter((l) => l !== this.lastLine);
+    const line = pool[Math.floor(Math.random() * pool.length)];
+    if (!line) return;
+    this.lastLine = line;
+    this.talk = { text: line, t: 2.2 + line.length * 0.035, pri };
+    g.talkCd = kind === "idle" ? 12 : 4;
+  },
+
+  /**
+   * Townsfolk talking in pairs: near enough (FOLK_HEAR m) the player overhears them, line by line, each speaking in
+   * turn. A guard's bark talks over them.
+   */
+  overhear(this: Game): void {
+    const o = this.overheard;
+    if (o) {
+      const gone = o.a.with !== o.b || dist2D(o.a, this.p) > FOLK_HEAR + 4;
+      if (gone || (this.talk.t <= 0 && o.i >= o.lines.length)) {
+        o.a.speaking = o.b.speaking = false;
+        this.overheard = null;
+        return;
+      }
+      if (this.talk.t > 0) return;
+      const line = o.lines[o.i];
+      const sp = o.i % 2 === 0;
+      o.a.speaking = sp;
+      o.b.speaking = !sp;
+      o.i++;
+      this.talk = { text: line, t: 1.8 + line.length * 0.045, pri: 0 };
+      // they keep talking while there is more to say
+      o.a.idle = o.b.idle = Math.max(o.a.idle, 2.5);
+      return;
+    }
+    if (this.talk.t > 0 || !this.crowd) return;
+    const pair = this.crowd.talking.find(([a, b]) => Math.min(dist2D(a, this.p), dist2D(b, this.p)) < FOLK_HEAR);
+    if (!pair) return;
+    const all = variants(this.lang, "folk.talk");
+    if (!all.length) return;
+    let k = Math.floor(Math.random() * all.length);
+    if (k === this.lastTalk) k = (k + 1) % all.length;
+    this.lastTalk = k;
+    this.overheard = { a: pair[0], b: pair[1], lines: all[k].split(" | "), i: 0 };
+  },
+
+  /** Patrolling guards near the player grumble now and then. */
+  chatter(this: Game, dt: number): void {
+    this.talk.t = Math.max(0, this.talk.t - dt);
+    this.overhear();
+    for (const g of this.guards) if (g.talkCd) g.talkCd = Math.max(0, g.talkCd - dt);
+    this.idleT -= dt;
+    if (this.idleT > 0 || this.talk.t > 0) return;
+    this.idleT = 9 + Math.random() * 9;
+    let best: Guard | null = null;
+    for (const g of this.guards) {
+      if (g.dead || g.stun > 0 || g.brain.state !== "patrol" || g.seesPlayer) continue;
+      if (!best || dist2D(g, this.p) < dist2D(best, this.p)) best = g;
+    }
+    if (best) this.say(best, "idle");
+  },
+
+  /** The kampung house nearest the open map's start is the player's: no family there, the peti inside. */
+  findOwnHome(this: Game, w: World): void {
+    if (this.def.world !== "melaka" || !this.homes) return;
+    const s = this.level.start;
+    const h = w.housesNear(s.x, s.z, 400, new Set(["rumah_bujang", "rumah_serambi"]))[0];
+    if (!h) return;
+    this.homes.own = h.i;
+    this.ownHome = { x: h.x, z: h.z };
+    this.homesAt = null;
+  },
+
+  /** whoever is near enough to talk to (townsfolk, or someone at home who is not asleep or afraid) */
+  talkTarget(this: Game): Person | null {
+    const p = this.p;
+    let best: Person | null = null;
+    let bd = 2.6;
+    const look = (q: Person | null) => {
+      if (!q || q.lie || q.cower || q.fear > 0) return;
+      const d = Math.hypot(q.x - p.x, q.z - p.z);
+      if (d < bd && Math.abs(q.y - p.y) < 1.6) {
+        bd = d;
+        best = q;
+      }
+    };
+    this.crowd?.live.forEach(look);
+    this.homes?.people.forEach(look);
+    return best;
+  },
+
+  canTalk(this: Game): boolean {
+    return !!this.world && !this.chat && !this.swim && !this.horse && !this.boat && !this.carrying && !this.climb && !this.leap && !this.roll && !this.hostileNear(8);
+  },
+
+  /** T / d-pad up near someone: speak to them; with no one near, the saddlebags or the hold. */
+  tryTalk(this: Game): void {
+    const q = this.canTalk() ? this.talkTarget() : null;
+    if (!q) {
+      const pk = this.packHere();
+      if (pk) this.openStore(pk);
+      else this.fishKey();
+      return;
+    }
+    const f = dayFraction(this.dayT);
+    const shopOpen = !!q.asset && q.asset in SHOPS && dayPart(f) === "day";
+    const kind: "folk" | "shop" | "ulama" = shopOpen ? "shop" : q.asset === "rumah_ulama" ? "ulama" : "folk";
+    const house = q.house ?? -1;
+    const opts: ChatOpt[] = ["greet", "taunt", "way", "news"];
+    if (kind === "shop" && !this.tauntedShops.has(house)) opts.push("trade");
+    opts.push("bye");
+    const p = this.p;
+    if (q.house === undefined) q.idle = Math.max(q.idle, 8); // a passer-by stops to listen
+    q.yaw = Math.atan2(p.x - q.x, p.z - q.z);
+    p.yaw = yawTo(p, q);
+    this.chat = { who: q, kind, shop: shopOpen ? q.asset! : null, house, opts, sel: kind === "shop" && opts.includes("trade") ? opts.indexOf("trade") : 0, line: [hudMsg(`chat.hello.${kind}`)], panel: null };
+    this.hudTimer = 0;
+  },
+
+  /** E in one's own rumah: the peti; T on (or beside) the mount: the saddlebags; T in the sampan: its hold. */
+  openStore(this: Game, store: Store = "peti"): void {
+    this.chat = { who: null, kind: "peti", shop: null, house: this.homes?.own ?? -1, opts: [], sel: 0, line: [], panel: "store", store };
+    this.hudTimer = 0;
+  },
+
+  /** the saddlebags or the hold within reach: riding and stood still, or on foot beside one's own mount */
+  packHere(this: Game): "pelana" | "petak" | null {
+    if (!this.world || this.chat || this.swim || this.carrying || this.climb || this.leap || this.hostileNear(8)) return null;
+    if (this.horse) return Math.abs(this.horse.speed) < 0.6 ? "pelana" : null;
+    if (this.boat) return Math.abs(this.boat.speed) < 0.6 ? "petak" : null;
+    const h = this.myHorse;
+    if (h && h !== this.called?.h && dist2D(h, this.p) < h.spec.mount + 0.6) return "pelana";
+    return null;
+  },
+
+  /** E inside someone else's house: go through it (once). A sleeping house may stir. */
+  rummage(this: Game): void {
+    const h = this.homes?.lootable(this.p);
+    if (!h || !this.homes) return;
+    const loot = lootOf(h.asset, this.homes.rummage(h));
+    this.setW(takeLoot(this.wallet, loot));
+    const item = loot.items[0];
+    if (!loot.pitis && !item) this.toast(hudMsg("play.toast.lootNone"));
+    else if (item) this.toast(hudMsg(`play.toast.loot.${item}`, { pitis: loot.pitis }));
+    else this.toast(hudMsg("play.toast.loot", { pitis: loot.pitis }));
+  },
+
+  closeChat(this: Game): void {
+    this.chat = null;
+    this.hudTimer = 0;
+  },
+
+  chatKey(this: Game, code: string): void {
+    const c = this.chat!;
+    if (c.panel) {
+      if (["KeyX", "Backspace", "KeyT", "Escape", "KeyE"].includes(code)) {
+        if (c.panel === "store") this.closeChat();
+        else c.panel = null;
+      }
+      return;
+    }
+    const n = c.opts.length;
+    if (/^Digit[1-9]$/.test(code) && Number(code.slice(5)) <= n) this.pickChat(Number(code.slice(5)) - 1);
+    else if (["KeyW", "ArrowUp", "ToolPrev"].includes(code)) c.sel = (c.sel + n - 1) % n;
+    else if (["KeyS", "ArrowDown", "PadDown", "ToolNext"].includes(code)) c.sel = (c.sel + 1) % n;
+    else if (["KeyE", "Space", "Enter", "Mouse0"].includes(code)) this.pickChat(c.sel);
+    else if (["KeyX", "Backspace", "KeyT"].includes(code)) this.closeChat();
+  },
+
+  /** Touch or a click on the talk panel. */
+  chatPick(this: Game, i: number): void {
+    if (this.chat && !this.chat.panel) this.pickChat(i);
+  },
+
+  /** Close the talk panel (or step back from the trade to the talk). */
+  chatBack(this: Game): void {
+    if (!this.chat) return;
+    if (this.chat.panel === "trade") this.chat.panel = null;
+    else this.closeChat();
+    this.hudTimer = 0;
+  },
+
+  pickChat(this: Game, i: number): void {
+    const c = this.chat;
+    if (!c) return;
+    const o = c.opts[i];
+    if (!o) return;
+    c.sel = i;
+    const n = this.chatN++;
+    const p = this.p;
+    if (o === "bye") this.closeChat();
+    else if (o === "greet") {
+      if (c.kind === "shop") this.greetedShops.add(c.house);
+      c.line = [hudMsg(`chat.greet.${c.kind}.${n % 3}`)];
+    } else if (o === "taunt") {
+      for (const g of this.guards) if (!g.dead && dist2D(g, p) < 20) this.hear(g, p);
+      const q = c.who;
+      if (c.kind === "folk" && q && q.house === undefined) {
+        // a passer-by takes offence and hurries off
+        this.crowd?.scare(p, Math.hypot(q.x - p.x, q.z - p.z) + 0.3);
+        this.toast(hudMsg(`chat.taunt.${n % 4}`));
+        this.closeChat();
+        return;
+      }
+      if (c.house >= 0) this.tauntedShops.add(c.house);
+      c.opts = c.opts.filter((x) => x !== "trade" && x !== "taunt" && x !== "greet");
+      c.sel = 0;
+      c.line = [hudMsg(`chat.taunt.${n % 4}`)];
+    } else if (o === "way") c.line = this.wayLine();
+    else if (o === "news") c.line = [hudMsg(c.kind === "ulama" ? `chat.ulama.${n % 4}` : `chat.news.${n % 10}`)];
+    else if (o === "trade") c.panel = "trade";
+    this.hudTimer = 0;
+  },
+
+  /** the way to the map marker, else to the objective: which way and how far */
+  wayLine(this: Game): string[] {
+    const p = this.p;
+    const o = this.def.objective;
+    const tgt: Vec2 | null | undefined = this.objective !== "main" ? null : o.kind === "steal" ? o.at : this.guards.find((g) => g.isTarget && !g.dead);
+    if (!this.dest && !tgt) return [hudMsg("chat.way.none")];
+    const to: Vec2 = this.dest ?? tgt ?? this.level.exit;
+    const dx = to.x - p.x;
+    const dz = to.z - p.z;
+    const d = Math.hypot(dx, dz);
+    const lead = hudMsg(this.dest ? "chat.way.dest" : "chat.way.obj");
+    if (d < 30) return [lead, hudMsg("chat.way.here")];
+    return [lead, hudMsg(`dir.${compass(dx, dz)}`), d >= 1000 ? hudMsg("chat.way.km", { km: (d / 1000).toFixed(1) }) : hudMsg("chat.way.m", { m: Math.round(d / 10) * 10 })];
+  },
+
+  /** room on the belt for a bought tool */
+  beltRoom(this: Game, id: ItemId): number {
+    const t = ITEMS[id].tool;
+    if (t === "dart") return this.wallet.arms.includes("sumpit") ? DARTS_MAX - this.darts : 0;
+    if (t === "torch") return TORCH.max - this.torches;
+    return t === "knife" ? this.maxKnives - this.knives : t === "pepper" ? PEPPER_MAX - this.pepper : Infinity;
+  },
+
+  /** Buy one at the open shop. */
+  tradeBuy(this: Game, id: ItemId): void {
+    const c = this.chat;
+    if (!c?.shop || c.panel !== "trade") return;
+    const r = buy(this.wallet, c.shop, id, this.greetedShops.has(c.house), this.beltRoom(id));
+    if (!r.ok) {
+      c.line = [hudMsg(`chat.trade.${r.why}`)];
+      this.hudTimer = 0;
+      return;
+    }
+    const t = ITEMS[id].tool;
+    if (t === "knife") this.knives++;
+    else if (t === "pepper") this.pepper++;
+    else if (t === "dart") this.darts++;
+    else if (t === "torch") this.torches++;
+    c.line = [hudMsg("chat.trade.bought")];
+    this.setW(r.w);
+  },
+
+  /** Sell one to the open shop. */
+  tradeSell(this: Game, id: ItemId): void {
+    const c = this.chat;
+    if (!c?.shop || c.panel !== "trade") return;
+    const r = sell(this.wallet, c.shop, id);
+    if (!r.ok) return;
+    c.line = [hudMsg("chat.trade.sold")];
+    this.setW(r.w);
+  },
+
+  /** Put one into the peti at home (into = true) or take one out; "pitis": all the coins. */
+  stashItem(this: Game, id: ItemId | "pitis", into: boolean): void {
+    if (this.chat?.panel !== "store") return;
+    this.setW(stash(this.wallet, id, into, this.chat.store ?? "peti"));
+  },
+
+  /** Eat one from the bag (from the pause menu or a panel). */
+  eatItem(this: Game, id: ItemId): void {
+    if (this.hp >= this.maxHp) {
+      this.toast(hudMsg("play.toast.notHungry"));
+      return;
+    }
+    const r = eat(this.wallet, id);
+    if (!r) return;
+    this.hp = Math.min(this.maxHp, this.hp + r.heal);
+    this.toast(hudMsg("play.toast.ate"));
+    this.setW(r.w);
+  },
+
+  /** the wallet as it is now (the pause menu reads it) */
+  walletNow(this: Game): Wallet {
+    return this.wallet;
+  },
+
+  chatHud(this: Game): ChatHud | null {
+    const c = this.chat;
+    if (!c) return null;
+    const w = this.wallet;
+    let panel: ChatHud["panel"] = null;
+    if (c.panel === "trade" && c.shop) {
+      const greeted = this.greetedShops.has(c.house);
+      const sh = SHOPS[c.shop];
+      panel = {
+        kind: "trade",
+        shop: c.shop,
+        greeted,
+        pitis: w.pitis,
+        sells: sh.sells.map((id) => ({ id, price: buyPrice(id, greeted), ok: w.pitis >= buyPrice(id, greeted) && this.beltRoom(id) > 0 })),
+        buys: sh.buys.map((id) => ({ id, price: sellPrice(id), n: w.bag[id] ?? 0 })),
+      };
+    } else if (c.panel === "store") {
+      const st = c.store ?? "peti";
+      panel = { kind: "store", store: st, pitis: w.pitis, petiPitis: w.petiPitis, bag: w.bag, held: w[st], bagLoad: load(w.bag), heldLoad: load(w[st]), heldCap: STORE_CAP[st] };
+    }
+    const who = c.kind === "peti" ? `chat.who.${c.store ?? "peti"}` : c.kind === "shop" && c.shop ? `chat.who.${c.shop}` : `chat.who.${c.kind}`;
+    return { who: hudMsg(who), line: c.line, opts: c.opts, sel: c.sel, panel };
+  },
+};
+
+export type TalkSystem = typeof talk;

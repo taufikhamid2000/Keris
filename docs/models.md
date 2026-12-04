@@ -59,7 +59,7 @@ A one-clip file (e.g. `run.fbx`) wins over the library's pick for that slot.
 
 `public/models/props/sampan.glb` replaces the built-in sampan mesh. The live one is Quaternius's CC0 "Boat"
 (https://poly.pizza/m/OknDJkGeJ8, Download, GLB). It is scaled to 4 m long and turned so its long side runs along the
-boat's heading; `BOAT.modelLength` and `BOAT.modelY` at the top of `src/game/engine.ts` set the size and how low it sits.
+boat's heading; `BOAT.modelLength` and `BOAT.modelY` at the top of `src/game/engine/shared.ts` set the size and how low it sits.
 
 `public/models/props/horse.glb` replaces the block horse: Quaternius's CC0 animated "Horse"
 (https://poly.pizza/m/qvTrSG9pZF). It is scaled to `HORSE.modelLength` (2.4 m) and plays its Idle, Walk and Gallop
@@ -71,7 +71,7 @@ as one instanced mesh over the spots in `levels.ts`; trees are scaled to `JUNGLE
 
 `rock_a.glb` and `rock_b.glb` are the boulders along the foot of Gunung Ledang's cliffs: Quaternius CC0 "Rock Large"
 (https://poly.pizza/m/54jZKTAt5p, https://poly.pizza/m/d2VWOdthtR). They are scaled to 1 m high times each spot's scale and
-recoloured grey (`ROCK` in `src/game/engine.ts`). They are scenery only: the tiers themselves are the solid rock.
+recoloured grey (`ROCK` in `src/game/engine/shared.ts`). They are scenery only: the tiers themselves are the solid rock.
 
 ## Mixamo (FBX, Adobe account)
 

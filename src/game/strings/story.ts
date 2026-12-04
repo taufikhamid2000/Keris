@@ -33,7 +33,7 @@ many(
   ["Buka langkah!", "Elak ke kiri, jangan berundur!", "Kuncian, jangan dilepas!", "Mata pada bahu lawan, bukan pada tangannya.", "Sekali lagi. Perlahan dahulu.", "Kuda-kuda rendah!", "Bagus. Tukar."],
   ["Open the stance!", "Step left, don't give ground!", "The lock, don't let go!", "Eyes on his shoulder, not his hand.", "Again. Slowly first.", "Lower the stance!", "Good. Change over."],
 );
-// townsfolk talking together (engine.ts overhears a pair): the lines of one talk, joined by " | ", spoken in turn
+// townsfolk talking together (engine/talk.ts overhears a pair): the lines of one talk, joined by " | ", spoken in turn
 many(
   "folk.talk",
   [

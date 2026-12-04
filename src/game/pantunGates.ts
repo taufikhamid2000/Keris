@@ -1,6 +1,6 @@
 // Pantun passwords in play: the gate sentries and the rehearsing pairs (static figures on the level root),
 // the answer dialogue, overheard lines, the disguise after a right answer and the cry after a wrong one.
-// Imported only by engine.ts (so three.js stays in the engine's chunk); the data is in pantun.ts.
+// Imported only by the engine (so three.js stays in the engine's chunk); the data is in pantun.ts.
 import * as THREE from "three";
 import type { Brain, Vec2 } from "./logic";
 import {

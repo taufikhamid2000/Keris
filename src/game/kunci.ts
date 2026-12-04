@@ -1,6 +1,6 @@
 // Silat in the player's fights: the kuda-kuda stance with a foe near, the tangkis as the parry, and after a parry the
 // kuncian: the guard's arm taken and locked before the finishing stroke. The poses are scripts/blender/poses.py;
-// engine.ts runs the fight.
+// engine/stealth.ts runs the fight.
 import type { Anim } from "./models";
 
 export const KUNCI = {

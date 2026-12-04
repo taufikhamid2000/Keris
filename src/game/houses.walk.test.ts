@@ -1,0 +1,101 @@
+// Walks the player up to every house door against the real models' shapes. Needs public/models/world (not in git):
+// skipped where it is missing.
+import fs from "node:fs";
+import { NodeIO } from "@gltf-transform/core";
+import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
+import { MeshoptDecoder } from "meshoptimizer";
+import { describe, expect, it } from "vitest";
+import { CROUCH_H, PLAYER_R, floorUnder, lowOverhead, pushOut } from "./body";
+import { HOUSES, toWorld, withStairs, type HouseAt } from "./homes";
+import type { Box } from "./logic";
+import { placedBoxes, solidSpans } from "./solid";
+
+const dir = "public/models/world";
+const names = Object.keys(HOUSES).filter((n) => HOUSES[n].doors.length);
+const have = names.every((n) => fs.existsSync(`${dir}/${n}.glb`));
+
+async function spans(name: string) {
+  await MeshoptDecoder.ready;
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder });
+  const doc = await io.read(`${dir}/${name}.glb`);
+  const pos: number[] = [];
+  const e = [0, 0, 0];
+  for (const node of doc.getRoot().listNodes()) {
+    const w = node.getWorldMatrix();
+    for (const prim of node.getMesh()?.listPrimitives() ?? []) {
+      const a = prim.getAttribute("POSITION")!;
+      const idx = prim.getIndices();
+      for (let i = 0; i < (idx ?? a).getCount(); i++) {
+        a.getElement(idx ? idx.getScalar(i) : i, e);
+        for (let k = 0; k < 3; k++) pos.push(w[k] * e[0] + w[4 + k] * e[1] + w[8 + k] * e[2] + w[12 + k]);
+      }
+    }
+  }
+  return solidSpans(new Float32Array(pos));
+}
+
+/** walk the way (house frame) over flat ground as the engine does on foot; where the feet end up, or null if stuck */
+function walk(h: HouseAt, boxes: Box[], way: number[][]) {
+  const pts = way.map(([bx, by]) => toWorld(h, bx, by, 0));
+  const p = { x: pts[0].x, y: 0, z: pts[0].z };
+  let vy = 0;
+  let ducked = false;
+  let w = 1;
+  for (let t = 0; t < 1500 && w < pts.length; t++) {
+    const dx = pts[w].x - p.x;
+    const dz = pts[w].z - p.z;
+    const l = Math.hypot(dx, dz);
+    if (l < 0.25) {
+      w++;
+      continue;
+    }
+    const s = Math.min(l, (ducked ? 1.7 : 3.4) / 60);
+    p.x += (dx / l) * s;
+    p.z += (dz / l) * s;
+    pushOut(p, PLAYER_R, boxes, p.y, CROUCH_H);
+    vy -= 20 / 60;
+    p.y += vy / 60;
+    const g = floorUnder(p.x, p.z, p.y, boxes, 0);
+    if (p.y <= g) {
+      p.y = g;
+      vy = 0;
+    }
+    ducked = lowOverhead(p, boxes);
+  }
+  return w >= pts.length ? { y: p.y, ducked } : { y: p.y, ducked, stuck: [w, p.x.toFixed(2), p.y.toFixed(2), p.z.toFixed(2)].join(" ") };
+}
+
+describe.skipIf(!have)("walking into the houses", () => {
+  const h: HouseAt = { i: 0, asset: "", x: 0, y: 0, z: 0, yaw: 0 };
+  const boxesOf = async (name: string, yaw: number) => withStairs(placedBoxes(await spans(name), { ...h, yaw }), { ...h, yaw }, HOUSES[name].stairs ?? []);
+
+  for (const name of names)
+    for (const yaw of [0, 0.7, 2.4, 3.9, 5.5])
+      it(`${name} at yaw ${yaw}: up the stairs and in at the doors`, async () => {
+        const boxes = await boxesOf(name, yaw);
+        const at = { ...h, yaw };
+        const failed: string[] = [];
+        for (const d of HOUSES[name].doors) {
+          const out = d.side === "S" ? -1 : 1;
+          // the stair on that side nearest the door; a shop's floor-level front needs none
+          const st = (HOUSES[name].stairs ?? []).filter((s) => Math.sign(s.foot - s.head) === out && Math.abs(s.bx - d.bx) < 2.5).sort((a, b) => Math.abs(a.bx - d.bx) - Math.abs(b.bx - d.bx))[0];
+          const x = st ? st.bx : d.bx;
+          const foot = st ? st.foot + out * 0.9 : d.by + out * 2;
+          const near = d.by + out * 0.6;
+          const r = walk(at, boxes, [[x, foot], [x, st ? st.head : near], [x, near], [d.bx, near], [d.bx, d.by - out * 0.8]]);
+          if (r.stuck || Math.abs(r.y - d.z) > 0.35) failed.push(`${d.side} ${d.bx}: ${r.stuck ?? "ended at height " + r.y.toFixed(2)}`);
+        }
+        expect(failed).toEqual([]);
+      });
+
+  it("a crouch takes the player in under a stilt house, ducked", async () => {
+    // between the posts, from the back of the one house and (a sampan lies under its back half) the front of the other
+    const ways: [string, number[][]][] = [["rumah_bujang", [[0, 6], [0, 0.8]]], ["rumah_nelayan", [[1.9, -6], [1.9, -0.8]]]];
+    for (const [name, way] of ways) {
+      const r = walk(h, await boxesOf(name, 0), way);
+      expect(r.stuck, name).toBeUndefined();
+      expect(r.y, name).toBeLessThan(0.2);
+      if (name === "rumah_bujang") expect(r.ducked).toBe(true);
+    }
+  });
+});

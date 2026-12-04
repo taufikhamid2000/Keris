@@ -1,6 +1,8 @@
 // What blocks the way, worked out from a model's triangles. Pure (no three.js): it is slow enough to freeze the page,
 // so world.ts runs it in a worker (solid.worker.ts).
 
+import type { Box } from "./logic";
+
 /** collider cells are this many metres a side */
 const CELL = 0.5;
 /** two surfaces in a cell this far apart or more leave room to walk between them (a floor and the roof over it) */
@@ -10,7 +12,8 @@ const SLICE = 0.2;
 const TOL = 0.08;
 /** a span shorter than this (a roof, a floor, a railing) is one box; above this over a span's bottom, it is one box */
 const SHORT = 0.9;
-const HEADROOM = 2.2;
+/** high enough to be over a doorway even on the tallest stilts (the fisherman's floor is 2.4 m up) */
+const HEADROOM = 4.2;
 
 /**
  * The solid shape of an asset as half-metre columns, split where they are hollow. Every triangle is sampled over
@@ -65,7 +68,7 @@ export function solidSpans(pos: Float32Array): Float32Array {
           r[4] = Math.min(r[4], l[i]);
           r[5] = Math.max(r[5], l[i]);
         }
-        if (g && (whole || r[4] > lo + HEADROOM || (Math.abs(g[0] - r[0]) <= TOL && Math.abs(g[1] - r[1]) <= TOL && Math.abs(g[2] - r[2]) <= TOL && Math.abs(g[3] - r[3]) <= TOL))) {
+        if (g && (whole || (r[4] > lo + HEADROOM && g[4] > lo + HEADROOM) || (Math.abs(g[0] - r[0]) <= TOL && Math.abs(g[1] - r[1]) <= TOL && Math.abs(g[2] - r[2]) <= TOL && Math.abs(g[3] - r[3]) <= TOL))) {
           g[0] = Math.min(g[0], r[0]);
           g[1] = Math.max(g[1], r[1]);
           g[2] = Math.min(g[2], r[2]);
@@ -91,4 +94,27 @@ export function solidSpans(pos: Float32Array): Float32Array {
     emit(a, order.length);
   }
   return new Float32Array(out);
+}
+
+/** The boxes of an asset's spans (solidSpans) placed at game (x, y, z), turned yaw about +y. */
+export function placedBoxes(cl: ArrayLike<number>, q: { x: number; y: number; z: number; yaw: number }): Box[] {
+  const boxes: Box[] = [];
+  // local (x, z) turned by yaw (three.js about +y), then half a turn into the game frame
+  const c = Math.cos(q.yaw);
+  const s = Math.sin(q.yaw);
+  const ac = Math.abs(c);
+  const as = Math.abs(s);
+  for (let i = 0; i < cl.length; i += 6) {
+    const lx = cl[i];
+    const lz = cl[i + 1];
+    const gx = q.x - (lx * c + lz * s);
+    const gz = q.z - (-lx * s + lz * c);
+    // the span's rectangle turned, then its bounds (at least 4 cm either way, so a wall has some body)
+    const hx = Math.max(0.04, ac * cl[i + 2] + as * cl[i + 3]);
+    const hz = Math.max(0.04, as * cl[i + 2] + ac * cl[i + 3]);
+    // a span that reaches the ground goes on down into it; a floor (one thin layer) gets some thickness
+    const bottom = cl[i + 4] > 0.5 ? q.y + Math.min(cl[i + 4], cl[i + 5] - 0.3) : q.y - 4;
+    boxes.push({ minX: gx - hx, maxX: gx + hx, minZ: gz - hz, maxZ: gz + hz, minY: bottom, maxY: q.y + cl[i + 5] });
+  }
+  return boxes;
 }

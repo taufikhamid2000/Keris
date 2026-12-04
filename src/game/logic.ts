@@ -18,6 +18,8 @@ export interface Box {
   maxY: number;
   minZ: number;
   maxZ: number;
+  /** a stair's step: stood on, never a wall or a ceiling */
+  ramp?: boolean;
 }
 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));

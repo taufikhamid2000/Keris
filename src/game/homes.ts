@@ -62,6 +62,8 @@ export interface HouseKind {
   sleep: Spot[];
   sit: Spot[];
   day: Spot[];
+  /** the model's stairs (the same in its Blender script), walked up as slopes */
+  stairs?: Stair[];
   /** a shop: anyone may walk in by day */
   shop?: boolean;
   /** a market stall: the trader is there by day and goes home at dusk */
@@ -72,17 +74,66 @@ export interface HouseKind {
 
 const SHOP_DOOR = 0.9;
 
+/** a stair in a house's frame: w wide about bx, from the ground at by = foot up to `top` metres at by = head */
+export interface Stair {
+  bx: number;
+  foot: number;
+  head: number;
+  top: number;
+  w: number;
+}
+
+/** a stair's slope is walked as square steps this wide */
+const TREAD = 0.15;
+/** how far a stair's top step reaches in over the floor it comes up to */
+const LANDING = 0.3;
+
+/**
+ * A house's boxes with its stairs made walkable. A stair as steep as a kampung's comes out of the half-metre cells as
+ * blocks too tall to step up, so what the model has there (treads, side beams) is taken out and a slope of small
+ * steps, only ever stood on, put in its place.
+ */
+export function withStairs(boxes: Box[], h: { x: number; y: number; z: number; yaw: number }, stairs: Stair[]): Box[] {
+  const house = h as HouseAt;
+  const out = boxes.filter((b) => {
+    const q = toHouse(house, (b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2);
+    return !stairs.some((s) => {
+      const k = (q.by - s.foot) / (s.head - s.foot);
+      // posts and walls stand far above the slope and stay
+      return Math.abs(q.bx - s.bx) < s.w / 2 + 0.2 && k > -0.15 && k < 1 && b.maxY - h.y < s.top * Math.max(0, k) + 0.75;
+    });
+  });
+  for (const s of stairs) {
+    const run = Math.abs(s.head - s.foot);
+    const dir = Math.sign(s.head - s.foot);
+    const across = Math.ceil(s.w / TREAD);
+    const along = Math.ceil((run + LANDING) / TREAD);
+    for (let j = 0; j < along; j++) {
+      const d = (j + 0.5) * TREAD;
+      const y = h.y + s.top * Math.min(1, (d + TREAD / 2) / run);
+      for (let i = 0; i < across; i++) {
+        const c = toWorld(house, s.bx - s.w / 2 + ((i + 0.5) * s.w) / across, s.foot + dir * d, 0);
+        const e = TREAD * 0.6;
+        out.push({ minX: c.x - e, maxX: c.x + e, minZ: c.z - e, maxZ: c.z + e, minY: y - 0.1, maxY: y, ramp: true });
+      }
+    }
+  }
+  return out;
+}
+
 /** the four kampung houses of scripts/blender/kampung.py (sizes and doorways from there) */
 export const HOUSES: Record<string, HouseKind> = {
   rumah_bujang: {
+    stairs: [{ bx: 0, foot: -4.5, head: -3.1, top: 1.6, w: 0.9 }],
     doors: [{ bx: 0, by: -2.3, z: 1.6, w: 0.95, h: 2.0, side: "S" }],
     rooms: [[-3, 3, -2.3, 2.3, 1.6]],
     max: 3,
     sleep: [[-1.6, 0.4, 1.6, "lie"], [0.1, 0.5, 1.6, "lie"], [1.5, 0.3, 1.6, "lie"]],
     sit: [[-1.0, 0.2, 1.6, "sit", 1, 0], [0.9, -0.2, 1.6, "sit", -1, 0], [1.8, 0.9, 1.6, "sit", -1, -1]],
-    day: [[0.2, -2.75, 1.6, "sit"], [1.2, 0.5, 0, "crouchIdle", 0, -1], [1.7, -4.6, 0, "idle"]],
+    day: [[0.2, -2.75, 1.6, "sit"], [1.2, 0.5, 0, "sit", 0, -1], [1.7, -4.6, 0, "idle"]],
   },
   rumah_serambi: {
+    stairs: [{ bx: 0, foot: -7.0, head: -5.6, top: 1.45, w: 0.9 }, { bx: 1.8, foot: 9.7, head: 8.3, top: 1.5, w: 0.9 }],
     doors: [
       { bx: 0, by: -3, z: 1.8, w: 0.95, h: 2.0, side: "S" },
       { bx: 1.8, by: 8.2, z: 1.5, w: 0.95, h: 2.0, side: "N" },
@@ -94,26 +145,29 @@ export const HOUSES: Record<string, HouseKind> = {
     max: 3,
     sleep: [[-2.2, 1.1, 1.8, "lie"], [-0.6, 1.2, 1.8, "lie"], [1.0, 1.0, 1.8, "lie"]],
     sit: [[-1.5, 0, 1.8, "sit", 1, 0], [0.6, 0.6, 1.8, "sit", -1, 0], [1.6, 6.4, 1.5, "sit", 0, -1]],
-    day: [[-1.8, -4.3, 1.45, "sit"], [-2.7, -4.7, 1.45, "sit", 1, 0], [1.2, 6.4, 1.5, "crouchIdle", 1, 0], [1.7, -7.3, 0, "idle"]],
+    day: [[-1.8, -4.3, 1.45, "sit"], [-2.7, -4.7, 1.45, "sit", 1, 0], [1.2, 6.4, 1.5, "sit", 1, 0], [1.7, -7.3, 0, "idle"]],
   },
   rumah_nelayan: {
+    stairs: [{ bx: -1.8, foot: -6.14, head: -3.9, top: 2.4, w: 0.9 }],
     doors: [{ bx: 0, by: -2.5, z: 2.4, w: 0.95, h: 2.0, side: "S" }],
     rooms: [[-3, 3, -2.5, 2.5, 2.4]],
     max: 3,
     sleep: [[-1.5, 0.6, 2.4, "lie"], [0.2, 0.7, 2.4, "lie"], [1.5, 0.5, 2.4, "lie"]],
     sit: [[-1.0, 0, 2.4, "sit", 1, 0], [1.0, 0.4, 2.4, "sit", -1, 0], [0, -0.9, 2.4, "sit", 0, 1]],
-    day: [[1.0, -3.3, 2.4, "sit"], [5.2, -1.6, 0, "idle", 0, 1], [0.9, -0.4, 0, "crouchIdle", 0, 1]],
+    day: [[1.0, -3.3, 2.4, "sit"], [5.2, -1.6, 0, "idle", 0, 1], [0.9, -0.4, 0, "sit", 0, 1]],
   },
   teratak: {
+    stairs: [{ bx: 0, foot: -2.44, head: -1.6, top: 0.8, w: 0.9 }],
     doors: [{ bx: 0, by: -1.5, z: 0.8, w: 0.95, h: 1.85, side: "S" }],
     rooms: [[-1.8, 1.8, -1.5, 1.5, 0.8]],
     max: 2,
     sleep: [[-0.6, -0.3, 0.8, "lie"], [0.7, -0.4, 0.8, "lie"]],
     sit: [[-0.5, 0, 0.8, "sit", 1, 0], [0.6, 0.3, 0.8, "sit", -1, 0]],
-    day: [[1.2, -2.4, 0, "idle"], [-2.0, -0.5, 0, "crouchIdle", 1, 0]],
+    day: [[1.2, -2.4, 0, "idle"], [-2.0, -0.5, 0, "sit", 1, 0]],
   },
   // the shops of scripts/blender/kedai.py: the family lives behind and above the shop
   kedai_kecil: {
+    stairs: [{ bx: 0, foot: -3.94, head: -3.1, top: 0.82, w: 0.9 }, { bx: 0, foot: 3.94, head: 3.1, top: 0.82, w: 0.9 }],
     doors: [
       { bx: 0, by: -3, z: 0.82, w: 3.4, h: 2.0, side: "S", shutters: true },
       { bx: 0, by: 3, z: 0.82, w: SHOP_DOOR, h: 2.0, side: "N" },
@@ -123,7 +177,7 @@ export const HOUSES: Record<string, HouseKind> = {
     shop: true,
     sleep: [[-1.5, 1.2, 0.82, "lie"], [0.0, 1.3, 0.82, "lie"], [1.5, 1.1, 0.82, "lie"]],
     sit: [[-1.0, 0.8, 0.82, "sit", 1, 0], [1.0, 0.6, 0.82, "sit", -1, 0], [0, -0.6, 0.82, "sit", 0, 1]],
-    day: [[1.6, -2.0, 0.82, "sit"], [-1.8, -4.2, 0, "idle"], [0.5, 1.5, 0.82, "crouchIdle", 0, 1]],
+    day: [[1.6, -2.0, 0.82, "sit"], [-1.8, -4.2, 0, "idle"], [0.5, 1.5, 0.82, "sit", 0, 1]],
   },
   kedai_cina: {
     doors: [
@@ -135,10 +189,17 @@ export const HOUSES: Record<string, HouseKind> = {
     shop: true,
     sleep: [[-1.5, 3.4, 0.45, "lie"], [0.0, 3.5, 0.45, "lie"], [1.5, 3.3, 0.45, "lie"]],
     sit: [[-1.0, 2.0, 0.45, "sit", 1, 0], [1.0, 2.4, 0.45, "sit", -1, 0], [0, 0.5, 0.45, "sit", 0, 1]],
-    day: [[0.5, -3.3, 0.45, "idle"], [-2.5, -3.0, 0.45, "sit"], [2.4, 1.0, 0.45, "crouchIdle", -1, 0]],
+    day: [[0.5, -3.3, 0.45, "idle"], [-2.5, -3.0, 0.45, "sit"], [2.4, 1.0, 0.45, "sit", -1, 0]],
   },
   // three bays under one roof; the third's front is modelled shut, so only its back door
   kedai_deret: {
+    stairs: [
+      { bx: -5.15, foot: -6.84, head: -6.0, top: 0.8, w: 0.9 },
+      { bx: 0, foot: -6.84, head: -6.0, top: 0.8, w: 0.9 },
+      { bx: -5, foot: 4.94, head: 4.1, top: 0.92, w: 0.9 },
+      { bx: 0, foot: 4.94, head: 4.1, top: 0.92, w: 0.9 },
+      { bx: 5, foot: 4.94, head: 4.1, top: 0.92, w: 0.9 },
+    ],
     doors: [
       { bx: -5, by: -4, z: 0.92, w: 4.0, h: 2.2, side: "S", shutters: true },
       { bx: 0, by: -4, z: 0.92, w: 4.0, h: 2.2, side: "S", shutters: true },
@@ -155,12 +216,16 @@ export const HOUSES: Record<string, HouseKind> = {
     shop: true,
     sleep: [[-5, 2.0, 0.92, "lie"], [0, 2.2, 0.92, "lie"], [5, 2.0, 0.92, "lie"]],
     sit: [[-5, 1.0, 0.92, "sit", 0, -1], [0, 0.5, 0.92, "sit", 0, -1], [5, 1.0, 0.92, "sit", 0, -1]],
-    day: [[-5, -5.2, 0.8, "sit"], [0, -3.0, 0.92, "idle"], [5, 2.0, 0.92, "crouchIdle", 0, 1]],
+    day: [[-5, -5.2, 0.8, "sit"], [0, -3.0, 0.92, "idle"], [5, 2.0, 0.92, "sit", 0, 1]],
   },
   // the scholar's compound of scripts/blender/rumah_ulama.py: the rumah ibu (its one door, off the serambi) is the
   // family's; by day the ulama sits at the back of the balai pengajian with his students at their book rests, which
   // anyone may walk into; at night all four sleep in the rumah ibu
   rumah_ulama: {
+    stairs: [
+      { bx: 0, foot: -7.15, head: -5.65, top: 1.45, w: 1.0 },
+      { bx: 10, foot: -5.05, head: -3.85, top: 1.0, w: 1.0 },
+    ],
     doors: [{ bx: 0, by: -3, z: 1.8, w: 1.0, h: 2.1, side: "S" }],
     rooms: [[-4.2, 4.2, -3, 3, 1.8]],
     max: 4,

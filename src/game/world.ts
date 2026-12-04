@@ -19,7 +19,8 @@ import { isPlant, makePlant, plantMaterial, type Plant } from "./plants";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Box } from "./logic";
-import { solidSpans } from "./solid";
+import { placedBoxes, solidSpans } from "./solid";
+import { HOUSES, withStairs } from "./homes";
 import { makeSolver } from "./solver";
 import { unshuffle } from "./packed";
 import { stallTrade } from "./pasar";
@@ -596,24 +597,9 @@ export class World {
       const h = TRUNK[a.name];
       boxes.push({ minX: q.x - h, maxX: q.x + h, minZ: q.z - h, maxZ: q.z + h, minY: q.y - 3, maxY: q.y + 4.5 });
     } else if (a.cells) {
-      // local (x, z) turned by yaw (three.js about +y), then half a turn into the game frame
-      const c = Math.cos(q.yaw);
-      const s = Math.sin(q.yaw);
-      const ac = Math.abs(c);
-      const as = Math.abs(s);
-      const cl = a.cells;
-      for (let i = 0; i < cl.length; i += 6) {
-        const lx = cl[i];
-        const lz = cl[i + 1];
-        const gx = q.x - (lx * c + lz * s);
-        const gz = q.z - (-lx * s + lz * c);
-        // the span's rectangle turned, then its bounds (at least 4 cm either way, so a wall has some body)
-        const hx = Math.max(0.04, ac * cl[i + 2] + as * cl[i + 3]);
-        const hz = Math.max(0.04, as * cl[i + 2] + ac * cl[i + 3]);
-        // a span that reaches the ground goes on down into it; a floor (one thin layer) gets some thickness
-        const bottom = cl[i + 4] > 0.5 ? q.y + Math.min(cl[i + 4], cl[i + 5] - 0.3) : q.y - 4;
-        boxes.push({ minX: gx - hx, maxX: gx + hx, minZ: gz - hz, maxZ: gz + hz, minY: bottom, maxY: q.y + cl[i + 5] });
-      }
+      const stairs = HOUSES[a.name]?.stairs;
+      const solid = placedBoxes(a.cells, q);
+      for (const b of stairs ? withStairs(solid, q, stairs) : solid) boxes.push(b);
     }
     q.boxes = boxes;
     return boxes;

@@ -13,6 +13,7 @@ import { KUNCI, lockSpot, stance as silatStance } from "./kunci";
 import { dressed, dressHeadman, isCast } from "./cloth";
 import { buildFern, buildJungleTrees } from "./trees";
 import { wind } from "./plants";
+import { CROUCH_H, HEAD_H, PLAYER_R, STEP_H, floorUnder, lowOverhead, pushOut } from "./body";
 import { loadView, sameLoad, type LoadView } from "./loadProgress";
 import { loadProp, loadRigs, MODELS_URL, Rig, type Anim, type RigTemplate, type Role } from "./models";
 import { World } from "./world";
@@ -311,7 +312,6 @@ const WORLD_LAMPS = { high: 8, low: 3, reach: 70, glow: 9, range: 14 };
 const MANGROVE = new Set(["bakau", "nipah"]);
 /** a house with a lamp lit in it: near one at night the guards see as well as by day */
 const LIT = new Set(["rumah_bujang", "rumah_serambi", "teratak", "rumah_nelayan", "rumah_ulama", "kedai_cina", "kedai_kecil", "kedai_deret", "gerai", "gerai_ikan", "gerai_beras", "gerai_sirih", "gerai_rempah", "surau_serambi", "surau_kecil", "surau_sungai", "masjid", "rumah_bendahara"]);
-const PLAYER_R = 0.4;
 const FOG_DUSK = 0xc98259;
 const FOG_EAGLE = 0x4a5878;
 /** the mountain mist on Gunung Ledang: pale, and closer the further north and higher you go */
@@ -334,7 +334,6 @@ const AUTO_CAM = { delay: 1.5, ramp: 1, rate: 1.6, maxSpeed: 1.4, maxAngle: 2.4 
 /** on a horse or in a boat the camera settles behind sooner and swings faster, and follows the mount's heading */
 const AUTO_CAM_MOUNTED = { delay: 0.6, ramp: 0.6, rate: 2.4, maxSpeed: 2.2, maxAngle: Math.PI };
 const LIGHT = { hemi: 1.7, ambient: 0.55, sun: 2.4, eagleHemi: 0.85, eagleAmbient: 0.2, eagleSun: 1.5 };
-const STEP_H = 0.6;
 // ---- combat: stealth stays the better option, but being seen is a fight you can win, not an instant loss
 const MAX_HP = 3;
 /** seconds per point of health coming back (it starts after SkillMods.regenDelay seconds without a hit) */
@@ -400,9 +399,6 @@ interface Boat {
 }
 // strikes, light and heavy (hold E / left click, then let go), are each blade's own: weapons.ts
 const START_KNIVES = 6;
-const HEAD_H = 1.75;
-/** standing needs this much headroom; under a stilt house the player is held in a crouch */
-const STAND_H = 2.1;
 
 interface Guard {
   id: number;
@@ -474,44 +470,12 @@ const STATE_COLOR: Record<GuardState, number> = {
   search: 0xff9a3c,
 };
 
-function pushOut(pos: { x: number; z: number }, r: number, boxes: Box[], feetY: number) {
-  for (let pass = 0; pass < 2; pass++) {
-    for (const b of boxes) {
-      if (b.maxY <= feetY + STEP_H || b.minY >= feetY + HEAD_H) continue;
-      const cx = clamp(pos.x, b.minX, b.maxX);
-      const cz = clamp(pos.z, b.minZ, b.maxZ);
-      const dx = pos.x - cx;
-      const dz = pos.z - cz;
-      const d2 = dx * dx + dz * dz;
-      if (d2 >= r * r) continue;
-      if (d2 > 1e-8) {
-        const d = Math.sqrt(d2);
-        pos.x += (dx / d) * (r - d);
-        pos.z += (dz / d) * (r - d);
-      } else {
-        const opts = [
-          { d: pos.x - b.minX, ax: -1, az: 0 },
-          { d: b.maxX - pos.x, ax: 1, az: 0 },
-          { d: pos.z - b.minZ, ax: 0, az: -1 },
-          { d: b.maxZ - pos.z, ax: 0, az: 1 },
-        ].sort((a, c) => a.d - c.d)[0];
-        pos.x += opts.ax * (opts.d + r);
-        pos.z += opts.az * (opts.d + r);
-      }
-    }
-  }
-}
-
 /** the open-world map (world.ts) while one is loaded: the ground under everything is its terrain, not y = 0 */
 let TERRAIN: World | null = null;
 const terrainAt = (x: number, z: number) => (TERRAIN?.ready ? TERRAIN.ground(x, z) : 0);
 
 function groundHeight(x: number, z: number, feetY: number, boxes: Box[]) {
-  let g = terrainAt(x, z);
-  for (const b of boxes) {
-    if (b.maxY <= feetY + STEP_H && b.maxY > g && x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ) g = b.maxY;
-  }
-  return g;
+  return floorUnder(x, z, feetY, boxes, terrainAt(x, z));
 }
 
 function std(color: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) {
@@ -3268,7 +3232,8 @@ void main() {
         p.x += mx * speed * dt;
         p.z += mz * speed * dt;
       }
-      pushOut(p, PLAYER_R, L.colliders, p.y);
+      // on foot the player ducks under what is low (lowOverhead holds the crouch while they are there)
+      pushOut(p, PLAYER_R, L.colliders, p.y, CROUCH_H);
       // walking (or dropping) into a river or pool starts a swim; carrying a body, the bank stops you as before
       if (this.intoWater(p.x, p.z) && !this.carrying && !this.roll && p.y < this.waterY(p.x, p.z) + SWIM.maxEntryY) {
         this.enterWater();
@@ -3291,7 +3256,7 @@ void main() {
       if (this.keys.has("Space") && p.moving) this.tryClimb();
     }
 
-    this.lowCeiling = this.phase === "playing" && !this.horse && !this.swim && L.colliders.some((b) => b.minY > p.y + STEP_H && b.minY < p.y + STAND_H && p.x > b.minX - 0.15 && p.x < b.maxX + 0.15 && p.z > b.minZ - 0.15 && p.z < b.maxZ + 0.15);
+    this.lowCeiling = this.phase === "playing" && !this.horse && !this.swim && lowOverhead(p, L.colliders);
 
     // ---- hiding
     this.hidden = !!this.swim?.under || L.hides.some((h) => p.y < 1 && dist2D(p, h) < h.r);
@@ -4441,7 +4406,7 @@ void main() {
       const px = p.x + dx * (PLAYER_R + reach);
       const pz = p.z + dz * (PLAYER_R + reach);
       for (const b of this.level.colliders) {
-        if (b.maxY <= p.y + STEP_H || b.maxY > p.y + maxRise) continue;
+        if (b.ramp || b.maxY <= p.y + STEP_H || b.maxY > p.y + maxRise) continue;
         // standing under a raised floor: do not climb up through it
         if (b.minY > p.y && p.x >= b.minX && p.x <= b.maxX && p.z >= b.minZ && p.z <= b.maxZ) continue;
         if (px < b.minX - 0.05 || px > b.maxX + 0.05 || pz < b.minZ - 0.05 || pz > b.maxZ + 0.05) continue;

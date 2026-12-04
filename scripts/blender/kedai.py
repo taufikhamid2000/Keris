@@ -65,11 +65,20 @@ def shutter(c, x, y, z, w, h, state, rnd):
         tip_y, tip_z = y - math.sin(a) * h * 0.55, z + h - math.cos(a) * h * 0.55
         for sx in (-1, 1):
             kit.beam((x + sx * (w / 2 - 0.2), tip_y, tip_z), (x + sx * (w / 2 - 0.2), tip_y + 0.3, z - 0.1), 0.03, M["post"], c, verts=6, name="penyangga")
-        kit.box((w, 0.05, h * 0.45), (x, y, z + h * 0.225), mat=OLD, coll=c, name="papan_bawah")
+        for sx in (-1, 1):  # the lower boards, with the way in left open between them
+            kit.box((w / 2 - 0.6, 0.05, h * 0.45), (x + sx * (w / 4 + 0.3), y, z + h * 0.225), mat=OLD, coll=c, name="papan_bawah")
     else:
         for i in range(6):
             kit.box((0.29, 0.05, h), (x + w / 2 + 0.25 + 0.06 * i, y - 0.25 - 0.04 * i, z + h / 2), rot=(-0.12, 0, 0),
                     mat=OLD, coll=c, name="papan_pintu")
+
+
+def stair(c, x, y0, f, toward=-1, w=0.9):
+    """Plank steps from the ground up to a floor at height f whose edge is at y0."""
+    for k in range(3):
+        kit.box((w, 0.28, 0.05), (x, y0 + toward * 0.28 * (k + 0.5), f * (3 - k) / 3 - 0.03), mat=M["plank"], coll=c, name="anak_tangga")
+    for s in (-1, 1):
+        kit.beam((x + s * w / 2, y0, f), (x + s * w / 2, y0 + toward * 0.84, 0), 0.045, M["post"], c, verts=6, name="ibu_tangga")
 
 
 def front_platform(c, W, D, F, depth, rise, eave_h):
@@ -107,12 +116,15 @@ def kedai_deret(name, rnd):
     # goods: cloth seller, pepper seller, closed bay
     bolts(c, rnd, fronts[0] - 1.4, -D / 2 - 1.2, F, 8)
     bolts(c, rnd, fronts[0] + 0.4, -D / 2 - 1.3, F, 6)
-    for k, (dx, dy) in enumerate(((-1.4, -1.3), (-0.6, -1.1), (0.3, -1.4), (1.2, -1.0))):
+    for k, (dx, dy) in enumerate(((-1.9, -1.3), (-1.2, -1.0), (1.1, -1.4), (1.7, -1.0))):
         pepper(c, fronts[1] + dx, -D / 2 + dy, F, k=0.85 + 0.1 * (k % 2))
     kit.tempayan(fronts[1] + 1.8, -D / 2 - 1.5, F, k=1.1, coll=c)
     for _ in range(5):
         kit.sack(fronts[2] + rnd.uniform(-1.5, 1.5), -D / 2 - rnd.uniform(0.6, 1.6), F, seed=rnd.random() * 9, yaw=rnd.uniform(0, 3), coll=c)
-    _ = yf
+    stair(c, fronts[0] - 0.15, yf, F)
+    stair(c, fronts[1], yf, F)
+    for x in fronts:
+        stair(c, x, D / 2 + 0.1, F + 0.12, toward=1)
     return c
 
 
@@ -132,9 +144,10 @@ def kedai_kecil(name, rnd):
     ya = -D / 2 - 2.4
     posts(c, [(-W / 2 + 0.3, ya), (W / 2 - 0.3, ya)], 0.0, 2.3)
     kit.box((W + 0.6, 2.7, 0.12), (0, -D / 2 - 1.25, 2.6), rot=(-0.22, 0, 0), mat=M["thatch"], coll=c, name="atap_sengkuap")
-    kit.box((W - 0.8, 0.9, 0.08), (0, ya + 0.9, 0.55), mat=M["plank"], coll=c, name="para")
-    posts(c, [(-W / 2 + 0.6, ya + 0.6), (W / 2 - 0.6, ya + 0.6), (-W / 2 + 0.6, ya + 1.2), (W / 2 - 0.6, ya + 1.2)], 0.0, 0.5, r=0.05)
-    for k, x in enumerate((-1.6, -0.6, 0.5, 1.5)):
+    for sx in (-1, 1):  # a bench either side of the way in
+        kit.box((1.55, 0.9, 0.08), (sx * 1.575, ya + 0.9, 0.55), mat=M["plank"], coll=c, name="para")
+        posts(c, [(sx * x, ya + y) for x in (0.9, 2.15) for y in (0.6, 1.2)], 0.0, 0.5, r=0.05)
+    for k, x in enumerate((-2.05, -1.2, 1.2, 2.05)):
         pepper(c, x, ya + 0.9, 0.59, k=0.7)
     # strings of dried fish and a bunch of bananas from the awning beam
     kit.beam((-W / 2 + 0.3, ya + 0.1, 2.2), (W / 2 - 0.3, ya + 0.1, 2.2), 0.05, M["post"], c, verts=6, name="alang")
@@ -142,9 +155,12 @@ def kedai_kecil(name, rnd):
         kit.beam((x, ya + 0.1, 2.2), (x, ya + 0.1, 1.3), 0.008, M["rope"], c, verts=4, name="tali")
         for k in range(4):
             kit.blob((x, ya + 0.1, 2.05 - 0.22 * k), (0.03, 0.06, 0.1), M["weathered"], c, wobble=0.1, subdiv=1, name="ikan_kering")
-    kit.blob((0.0, ya + 0.1, 1.75), (0.18, 0.18, 0.35), M["fruit_yel"], c, wobble=0.25, subdiv=2, name="pisang")
+    kit.blob((-0.95, ya + 0.1, 1.75), (0.18, 0.18, 0.35), M["fruit_yel"], c, wobble=0.25, subdiv=2, name="pisang")
     for _ in range(3):
-        kit.sack(rnd.uniform(-1.8, 1.8), -D / 2 + 1.4, z0, seed=rnd.random() * 9, coll=c)
+        u = rnd.uniform(-1.8, 1.8)  # inside, to either side of the door
+        kit.sack(math.copysign(1.1 + abs(u) * 0.5, u), -D / 2 + 1.4, z0, seed=rnd.random() * 9, coll=c)
+    stair(c, 0, -D / 2 - 0.1, z0, toward=-1)
+    stair(c, 0, D / 2 + 0.1, z0, toward=1)
     return c
 
 

@@ -10,7 +10,7 @@ Writes <out_dir>/kampung.png and one GLB per variant:
                  joined by a covered bridge (selang)
   rumah_nelayan  fisherman's house on tall stilts with a fish-drying rack, a net on poles and
                  a sampan upturned on trestles
-  teratak        a poor family's hut: woven bamboo walls, low hipped thatch, a pole ladder
+  teratak        a poor family's hut: woven bamboo walls, low hipped thatch, a short plank stair
 Each sits at the origin with the front stair at -Y. Ground is Z=0. Every house has the tempayan of
 water and ladle at the foot of the stair for washing feet before going up.
 """
@@ -83,13 +83,13 @@ def walls(c, x0, x1, y0, y1, f, h, mat, door=None, windows=1):
             kit.box((0.14, 0.14, h), (x, y, f + h / 2), mat=M["post"], coll=c, name="tiang_seri")
 
 
-def stair(c, x, y0, f, w=0.9):
+def stair(c, x, y0, f, w=0.9, toward=-1):
     n = max(3, round(f / 0.3))
     for k in range(n):
-        kit.box((w, 0.28, 0.05), (x, y0 - 0.28 * (k + 0.5), f * (n - k - 1) / n + f / n - 0.03), mat=M["plank"], coll=c, name="anak_tangga")
+        kit.box((w, 0.28, 0.05), (x, y0 + toward * 0.28 * (k + 0.5), f * (n - k - 1) / n + f / n - 0.03), mat=M["plank"], coll=c, name="anak_tangga")
     for s in (-1, 1):
-        kit.beam((x + s * w / 2, y0, f), (x + s * w / 2, y0 - 0.28 * n, 0), 0.045, M["post"], c, verts=6, name="ibu_tangga")
-    return y0 - 0.28 * n
+        kit.beam((x + s * w / 2, y0, f), (x + s * w / 2, y0 + toward * 0.28 * n, 0), 0.045, M["post"], c, verts=6, name="ibu_tangga")
+    return y0 + toward * 0.28 * n
 
 
 def foot_jar(c, x, y):
@@ -137,7 +137,7 @@ def rumah_serambi(name, rnd):
     for s in (-1, 1):
         kit.box((W / 2 - 0.6, 0.08, 0.08), (s * (W / 4 + 0.3), -D / 2 - SD, FS + 0.72), mat=M["trim"], coll=c, name="susur")
         kit.box((0.08, SD, 0.08), (s * W / 2, -D / 2 - SD / 2, FS + 0.72), mat=M["trim"], coll=c, name="susur")
-    for x in (-W / 2, 0.0, W / 2):
+    for x in (-W / 2, -0.75, 0.75, W / 2):  # the middle two flank the stair
         kit.cyl(0.1, 2.0, (x, -D / 2 - SD, FS + 1.0), mat=M["post"], coll=c, name="tiang_serambi")
     gable(c, 0, -D / 2 - SD / 2 + 0.1, W + 0.8, SD / 2, FS + 2.0, pitch=30, ov=0.6, horns=False)
     kit.box((1.5, 1.0, 0.04), (-1.8, -D / 2 - 1.3, FS + 0.02), mat=M["rattan"], coll=c, name="tikar")
@@ -151,6 +151,7 @@ def rumah_serambi(name, rnd):
     stilts(c, DX0, DX1, DY0, DY1, F - 0.3)
     floor(c, DX0, DX1, DY0, DY1, F - 0.3)
     walls(c, DX0, DX1, DY0, DY1, F - 0.3, 2.1, M["weathered"], door="N")
+    stair(c, (DX0 + DX1) / 2, DY1 + 0.1, F - 0.3, toward=1)
     perabot.dapur(c, rnd, DX0 + 0.05, DX1 - 0.05, DY0 + 0.05, DY1 - 0.05, F - 0.3)
     gable(c, (DX0 + DX1) / 2, (DY0 + DY1) / 2, DX1 - DX0 + 1.0, (DY1 - DY0) / 2, F + 1.8, pitch=38, horns=False)
     firewood(c, DX0 - 1.0, DY1 - 0.5, rnd)
@@ -212,11 +213,8 @@ def teratak(name, rnd):
     walls(c, -W / 2, W / 2, -D / 2, D / 2, F, H, KELARAI, door="S", windows=0)
     perabot.bilik(c, rnd, -W / 2 + 0.05, W / 2 - 0.05, -D / 2 + 0.05, D / 2 - 0.05, F)
     kit.hip(0, 0, W / 2 + 0.6, D / 2 + 0.6, 0.6, 0.05, F + H, F + H + 1.6, mat=M["thatch"], coll=c, name="atap")
-    kit.beam((0.0, -D / 2 - 1.0, 0.0), (0.0, -D / 2 - 0.05, F + 0.1), 0.07, BAMBOO, c, verts=6, name="tangga_galah")
-    for k in range(3):
-        z = 0.2 + 0.22 * k
-        kit.cyl(0.02, 0.4, (0.0, -D / 2 - 1.0 + (z / (F + 0.1)) * 0.95, z), rot=(0, math.pi / 2, 0), mat=BAMBOO, coll=c, name="pijak")
-    foot_jar(c, 0.7, -D / 2 - 0.9)
+    stair(c, 0, -D / 2 - 0.1, F)
+    foot_jar(c, 0.9, -D / 2 - 0.7)
     kit.sack(-W / 2 - 0.5, 0.4, 0.0, k=0.8, seed=1.0, coll=c)
     return c
 

@@ -12,6 +12,7 @@ import { holdOf, makeHalberd, wield } from "./halberd";
 import { KUNCI, lockSpot, stance as silatStance } from "./kunci";
 import { dressed, dressHeadman, isCast } from "./cloth";
 import { buildFern, buildJungleTrees } from "./trees";
+import { wind } from "./plants";
 import { loadProp, loadRigs, MODELS_URL, Rig, type Anim, type RigTemplate, type Role } from "./models";
 import { World } from "./world";
 import { Crowd, CrowdView, LANE, lanesIn, seeded } from "./folk";
@@ -5938,6 +5939,7 @@ void main() {
     const p = this.p;
     this.stepSky(dt);
     this.followLights(dt);
+    wind.value = this.time % 3600;
     applyTide(this.level.tide, this.tide.k);
     this.syncMeshes();
     this.navDbg?.updatePaths(this.guards);

@@ -15,6 +15,7 @@ import * as THREE from "three";
 import { makeWater, waterData, type Water } from "./water";
 import { loadSplat, makeGround, weightsAt, type Ground, type Splat } from "./ground";
 import { COVER, GroundCover } from "./cover";
+import { isPlant, makePlant, plantMaterial, type Plant } from "./plants";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Box } from "./logic";
@@ -61,6 +62,8 @@ const TRUNK: Record<string, number> = { pokok_mempelam: 0.5, pokok_durian: 0.4, 
 const SOFT = new Set(["paku_pakis", "bush_small", "bush_wide", "bush_flower", "banana_clump", "banana_single", "palm_young", "nipah", "bakau"]);
 const SMALL = new Set(["paku_pakis", "bush_small", "bush_wide", "bush_flower", "banana_clump", "banana_single", "palm_young", "nipah", "rock_cluster"]);
 const range = (a: string) => (LANDMARK.has(a) ? 3000 : SMALL.has(a) ? 160 : a in TRUNK || a === "bakau" ? 520 : 900);
+/** a square of plants farther off than this (metres to its near side) is drawn with the fewer, larger sprigs */
+const PLANT_FAR = 55;
 /** past this share of its range a square thins out, down to THIN of its instances at the edge (landmarks never) */
 const THIN_FROM = 0.35;
 const THIN = 0.3;
@@ -279,7 +282,9 @@ export class World {
   private W: Float32Array | null = null;
   private chunks: { mesh: THREE.Mesh; x: number; z: number; lod: number }[] = [];
   private lodIndex: THREE.BufferAttribute[] = [];
-  private squares: { mesh: THREE.InstancedMesh; x: number; z: number; range: number; small: boolean; n: number; thin: boolean }[] = [];
+  private squares: { mesh: THREE.InstancedMesh; x: number; z: number; range: number; small: boolean; n: number; thin: boolean; plant?: Plant }[] = [];
+  private leafy: THREE.MeshLambertMaterial | null = null;
+  private plantGeos: THREE.BufferGeometry[] = [];
   private placed: Placed[] = [];
   /** each asset's instanced squares, for the interiors */
   private meshesOf = new Map<string, THREE.InstancedMesh[]>();
@@ -706,6 +711,10 @@ export class World {
         const f = Math.min(1, Math.max(0, (d / s.range - THIN_FROM) / (1 - THIN_FROM)));
         s.mesh.count = Math.max(1, Math.round(s.n * (1 - (1 - THIN) * f)));
       }
+      if (s.plant && s.mesh.visible) {
+        const g = d > PLANT_FAR ? s.plant.far : s.plant.near;
+        if (s.mesh.geometry !== g) s.mesh.geometry = g;
+      }
       if (shadows) s.mesh.castShadow = !s.small && d < 60;
     }
     for (const [inner, room] of Object.entries(INTERIORS)) {
@@ -784,7 +793,13 @@ export class World {
           let foot = name in TRUNK ? TRUNK[name] : 0;
           if (cells) for (let i = 0; i < cells.length; i += 6) foot = Math.max(foot, Math.hypot(Math.abs(cells[i]) + cells[i + 2], Math.abs(cells[i + 1]) + cells[i + 3]));
           this.assets.set(name, { name, cells, foot });
-          this.place(name, geo, byAsset.get(name)!);
+          // plants are drawn leafy (plants.ts); what blocks the way is still the model's own shape
+          const plant = isPlant(name) ? makePlant(name, gltf.scene) : null;
+          if (plant) {
+            geo.dispose();
+            this.plantGeos.push(plant.near, plant.far);
+          }
+          this.place(name, plant?.near ?? geo, byAsset.get(name)!, plant ?? undefined);
         }
       } catch (e) {
         console.warn("[world] could not load", name, e);
@@ -996,7 +1011,8 @@ export class World {
     this.root.add(mesh);
   }
 
-  private place(name: string, geo: THREE.BufferGeometry, list: WorldPlacement[]) {
+  private place(name: string, geo: THREE.BufferGeometry, list: WorldPlacement[], plant?: Plant) {
+    if (plant) this.leafy ??= plantMaterial();
     const squares = new Map<string, WorldPlacement[]>();
     for (const p of list) {
       const k = `${Math.floor(p.x / SQUARE)},${Math.floor(p.y / SQUARE)}`;
@@ -1017,19 +1033,26 @@ export class World {
     const v = new THREE.Vector3();
     const one = new THREE.Vector3(1, 1, 1);
     const up = new THREE.Vector3(0, 1, 0);
+    const tint = new THREE.Color();
     for (const items of squares.values()) {
       // shuffled, so drawing only the first part of a far square thins it evenly
       for (let i = items.length - 1; i > 0; i--) {
         const j = Math.floor(hash(items[i].x, items[i].y) * (i + 1));
         [items[i], items[j]] = [items[j], items[i]];
       }
-      const mesh = new THREE.InstancedMesh(geo, this.assetMat, items.length);
+      const mesh = new THREE.InstancedMesh(geo, plant ? this.leafy! : this.assetMat, items.length);
       let cx = 0;
       let cz = 0;
       items.forEach((p, i) => {
         v.set(p.x, p.z, -p.y);
         q.setFromAxisAngle(up, (p.yaw_deg * Math.PI) / 180);
         mesh.setMatrixAt(i, m4.compose(v, q, one));
+        // no two neighbours quite the same green
+        if (plant) {
+          const a = hash(p.y, p.x);
+          const b = 0.86 + hash(p.x + 7, p.y - 3) * 0.26;
+          mesh.setColorAt(i, tint.setRGB(b * (0.92 + a * 0.2), b, b * (1.04 - a * 0.14)));
+        }
         cx += p.x;
         cz += p.y;
       });
@@ -1041,7 +1064,7 @@ export class World {
       if (own) own.push(mesh);
       else this.meshesOf.set(name, [mesh]);
       const g = toGame(cx / items.length, cz / items.length);
-      this.squares.push({ mesh, x: g.x, z: g.z, range: range(name), small: SMALL.has(name), n: items.length, thin: !LANDMARK.has(name) && items.length > 3 });
+      this.squares.push({ mesh, x: g.x, z: g.z, range: range(name), small: SMALL.has(name), n: items.length, thin: !LANDMARK.has(name) && items.length > 3, plant });
     }
     this.version++;
   }
@@ -1056,10 +1079,12 @@ export class World {
     this.root.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.geometry) geos.add(m.geometry);
-      if (m.material && m.material !== this.assetMat && m.material !== this.terrainMat && m.material !== this.water?.material) (m.material as THREE.Material).dispose();
+      if (m.material && m.material !== this.assetMat && m.material !== this.terrainMat && m.material !== this.water?.material && m.material !== this.leafy) (m.material as THREE.Material).dispose();
     });
     this.water?.dispose();
+    for (const g of this.plantGeos) geos.add(g);
     for (const g of geos) g.dispose();
+    this.leafy?.dispose();
     this.terrainMat?.map?.dispose();
     this.terrainMat?.dispose();
     this.groundLook?.dispose();

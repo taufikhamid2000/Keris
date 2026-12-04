@@ -3,7 +3,10 @@
 // in 8 m cells round the camera (the same every time you come back), swaying in the wind, parting where you walk,
 // and shrinking away at the edge of their reach so nothing pops.
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { LAYERS, type Layer } from "./groundPaint";
+import { CELLS } from "./plantPaint";
+import { Leaves, plantAtlas } from "./plants";
 
 const CELL = 8;
 
@@ -38,6 +41,8 @@ class Shape {
   private col: number[] = [];
   private nor: number[] = [];
   private c = new THREE.Color();
+  /** sprigs and fronds cut from the leaf atlas */
+  readonly leaves = new Leaves();
 
   tri(p: number[], q: number[], r: number[], a: RGB, b: RGB = a, d: RGB = a) {
     this.pos.push(...p, ...q, ...r);
@@ -105,7 +110,20 @@ class Shape {
     g.setAttribute("color", new THREE.Float32BufferAttribute(this.col, 3));
     g.setAttribute("normal", new THREE.Float32BufferAttribute(this.nor, 3));
     if (!smoothUp) g.computeVertexNormals();
-    return g;
+    // plain colour reads the atlas's white cell
+    const [cx, cy] = CELLS.plain;
+    const n = this.pos.length / 3;
+    const uv = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) uv.set([(cx + 0.5) / 4, (cy + 0.5) / 4], i * 2);
+    g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    if (this.leaves.empty) return g;
+    const cut = this.leaves.build();
+    cut.deleteAttribute("kind");
+    if (!n) return cut;
+    const both = mergeGeometries([g, cut])!;
+    g.dispose();
+    cut.dispose();
+    return both;
   }
 }
 
@@ -151,25 +169,28 @@ function shape(kind: Kind, v: number): THREE.BufferGeometry {
       if (v) for (let i = 0; i < 4; i++) s.blade(span(-0.08, 0.08), span(-0.08, 0.08), turn(), span(0.8, 1.02), 0.016, span(0.05, 0.2), [104, 118, 58], [206, 198, 164]);
       break;
     case "weed":
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2 + span(-0.3, 0.3);
-        s.leaf(0, span(0.02, 0.1), 0, a, span(0.14, v ? 0.34 : 0.22), span(0.08, 0.15), span(0.07, 0.17), span(0.05, 0.12), [36, 58, 22], v ? [66, 106, 36] : [88, 126, 46]);
+      // a low clump of broad leaves: a few sprigs leaning out from the root
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + span(-0.4, 0.4);
+        const size = span(0.2, v ? 0.4 : 0.28);
+        const out = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+        const n = out.clone().multiplyScalar(0.5).add(new THREE.Vector3(0, 1, 0)).normalize();
+        const across = new THREE.Vector3(-out.z, 0, out.x);
+        const k = span(0.85, 1.2);
+        s.leaves.card(v ? "forest" : "bush", out.clone().multiplyScalar(size * 0.32).setY(span(0.04, 0.14)), across, new THREE.Vector3().crossVectors(n, across), size, n, new THREE.Color(k, k, k * 0.9));
       }
       break;
     case "fern":
       for (let i = 0; i < 7; i++) {
-        // a frond: an arching stalk with leaflets down both sides, smaller toward the tip
         const a = (i / 7) * Math.PI * 2 + span(-0.3, 0.3);
-        const len = span(0.45, v ? 0.95 : 0.7);
-        const rise = span(0.28, 0.6);
-        const at = (t: number) => [Math.cos(a) * len * t, rise * Math.sin(t * 2.2), Math.sin(a) * len * t];
-        for (let k = 0; k < 5; k++) {
-          const t = 0.15 + k * 0.17;
-          const p = at(t);
-          for (const side of [-1, 1]) s.leaf(p[0], p[1], p[2], a + side * 1.15, len * 0.34 * (1 - t * 0.6), len * 0.15 * (1 - t * 0.5), 0.01, 0.05, [50, 86, 30], [104, 150, 54]);
-        }
-        const tip = at(1);
-        s.tri(at(0), at(0.55), [tip[0] + 0.012, tip[1], tip[2]], [66, 80, 36]);
+        const len = span(0.5, v ? 1.05 : 0.75);
+        const rise = span(0.25, 0.55);
+        const spine = Array.from({ length: 5 }, (_, j) => {
+          const t = j / 4;
+          return new THREE.Vector3(Math.cos(a) * len * t, rise * Math.sin(t * 2.2), Math.sin(a) * len * t);
+        });
+        const k = span(0.85, 1.15);
+        s.leaves.frond("fern", spine, new THREE.Vector3(-Math.sin(a), 0, Math.cos(a)), len * 0.42, new THREE.Color(k, k, k * 0.92));
       }
       break;
     case "flower":
@@ -336,7 +357,7 @@ export class GroundCover {
   }
 
   private material(soft: boolean) {
-    const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    const m = new THREE.MeshLambertMaterial({ map: plantAtlas(), alphaTest: 0.5, vertexColors: true, side: THREE.DoubleSide });
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, this.uniforms);
       sh.vertexShader = sh.vertexShader

@@ -116,6 +116,14 @@ grows tufts, lalang, weeds, ferns, flowers, litter, pebbles, stones and rice rou
 where the player walks. The district maps use the same surfaces, with weights made from their layout
 (`src/game/groundFloor.ts`).
 
+## Trees and plants
+
+`src/game/plants.ts` makes the map's plant models leafy as they load: trunks, limbs and fruit stay as the Blender
+scripts modelled them (with bark painted on), every leaf ball becomes a cloud of cut-out sprigs and every flat frond a
+bent, painted one (`src/game/plantPaint.ts` paints the atlas), swaying in the wind. Far squares draw fewer, larger
+sprigs. What blocks the way is still the model's own shape. The district maps' trees, ferns, bushes and palms, and the
+ferns and weeds underfoot, use the same atlas.
+
 ## The horse
 
 `scripts/blender/horse.py` builds it (`props/kuda.glb`): one smooth body of lofted parts remeshed together, skinned to a

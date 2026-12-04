@@ -5,6 +5,7 @@ import { HARBOUR, type GuardDef, type LevelDef, type Placed } from "./levels";
 import { spreadIndices } from "./touch";
 import { addTideScene, type TideScene } from "./tideScene";
 import { makeGround } from "./ground";
+import { districtBush, districtPalm, sharedPlants } from "./plants";
 import { FLOOR_SPAN, floorSplat } from "./groundFloor";
 import { exitsOf, type ExitDef } from "./worldgraph";
 
@@ -660,32 +661,11 @@ export function buildLevel(def: LevelDef = HARBOUR, opts: { lampLights?: number 
     root.add(mesh(new THREE.ConeGeometry(1.25, 1.9, 9), mat(0xc9a64a), x, 0.95, z));
     root.add(mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.5, 9), mat(0xb8953e), x, 0.25, z));
   }
-  for (const { x, z } of def.bushes) {
-    hides.push({ x, z, r: 1.6 });
-    for (let i = 0; i < 4; i++)
-      root.add(mesh(new THREE.IcosahedronGeometry(0.9 + rnd() * 0.3, 0), mat(0x3f6b34), x + (rnd() - 0.5) * 1.2, 0.7 + rnd() * 0.3, z + (rnd() - 0.5) * 1.2));
-  }
+  for (const { x, z } of def.bushes) hides.push({ x, z, r: 1.6 });
+  if (def.bushes.length) root.add(instanced(districtBush(), sharedPlants(), def.bushes.map(({ x, z }) => ({ x, z, r: rnd() * 6.3, s: 0.9 + rnd() * 0.25 }))));
 
   // ---------------------------------------------------------------- palms
-  const leafGeo = new THREE.PlaneGeometry(0.7, 3.4, 1, 3);
-  leafGeo.translate(0, 1.7, 0);
-  for (const { x, z } of def.palms) {
-    const g = new THREE.Group();
-    const trunk = mesh(new THREE.CylinderGeometry(0.2, 0.32, 7.5, 7), mat(0x6e5538), 0, 3.75, 0);
-    g.add(trunk);
-    for (let i = 0; i < 8; i++) {
-      const leaf = new THREE.Mesh(leafGeo, mat(0x3c7a38, { side: THREE.DoubleSide }));
-      leaf.position.y = 7.4;
-      leaf.rotation.order = "YXZ";
-      leaf.rotation.y = (i / 8) * Math.PI * 2;
-      leaf.rotation.x = 1.15;
-      leaf.castShadow = true;
-      g.add(leaf);
-    }
-    g.position.set(x, 0, z);
-    g.rotation.z = (rnd() - 0.5) * 0.12;
-    root.add(g);
-  }
+  if (def.palms.length) root.add(instanced(districtPalm(), sharedPlants(), def.palms.map(({ x, z }) => ({ x, z, r: rnd() * 6.3, s: 0.9 + rnd() * 0.2 }))));
 
   // ---------------------------------------------------------------- harbour: prahu + a big foreign ship
   function prahu(x: number, z: number, rotY: number, scale = 1) {

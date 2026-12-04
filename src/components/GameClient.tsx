@@ -404,6 +404,7 @@ export default function GameClient() {
     return () => {
       disposed = true;
       inst?.dispose();
+      setLoad(null);
       delete window.__keris;
     };
   }, [touch, qualityPref, store]);
@@ -510,6 +511,9 @@ export default function GameClient() {
     return () => window.removeEventListener("keydown", onKey);
   }, [phase, showSettings]);
 
+  // The open map is not yet fit to be seen. Read from the loader's own state, not only the HUD: on a slow phone the
+  // engine can be busy for seconds between Play and its first HUD, and the half-built map must not show meanwhile.
+  const held = phase === "playing" && (!!hud.worldLoad || (!!level.world && !load?.playable));
   const g = () => game;
   // maps the player has been to (a mission record or explored ground); gates show only these by name
   const knownMaps = useMemo(() => {
@@ -722,10 +726,10 @@ export default function GameClient() {
         </div>
       )}
 
-      {phase === "playing" && hud.worldLoad && (
+      {held && (
         <div className="overlay world-load" role="status" aria-live="polite">
           <div className="panel">
-            {hud.worldLoad === "loading" ? (
+            {!(load?.failed || hud.worldLoad === "failed") ? (
               <>
                 <KerisEmblem />
                 <p>{t("play.world.loading")}</p>
@@ -743,7 +747,7 @@ export default function GameClient() {
         </div>
       )}
 
-      {phase === "playing" && !hud.worldLoad && load?.playable && !load.done && !load.failed && (
+      {phase === "playing" && !held && load?.playable && !load.done && !load.failed && (
         <div className="load-chip">
           <Bar label={t("play.load.far")} pct={load.all} />
         </div>

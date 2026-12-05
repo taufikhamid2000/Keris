@@ -12,12 +12,15 @@ import { RouteGrid } from "../route";
 import { dayFraction } from "../daycycle";
 import { dayPart } from "../homes";
 import type { World } from "../world";
-import { BOAT, BOAT_LAY, CALL_BOAT, type Boat, groundHeight, makeSampanHull } from "./shared";
+import { BOAT, BOAT_LAY, CALL_BOAT, type Boat, type BoatKind, groundHeight, makeBoatHull } from "./shared";
+import { BOAT_SHOP } from "../trade";
 import type { Game } from "./index";
 
 /** bow, middle and stern are this far apart (m), and the hull this wide each side (m) */
 const HULL_LEN = 2;
 const HULL_HALF = 0.7;
+/** boatmen and their passengers are told apart from the townsfolk's houses by this offset in Person.house */
+const BOAT_HOUSE = 100000;
 /** the water-planner's cell (m): fine enough for the river */
 const WATER_CELL = 6;
 
@@ -190,7 +193,8 @@ export const boats = {
   },
 
   dressBoat(this: Game, b: Boat): void {
-    if (!this.boatModel) return;
+    // the loaded model is the plain sampan; the fisherman's, the ferry and the prahu are built (makeBoatHull)
+    if (!this.boatModel || (b.kind && b.kind !== "sampan")) return;
     b.group.clear();
     const c = this.boatModel.clone();
     c.position.y = BOAT.modelY;
@@ -227,14 +231,17 @@ export const boats = {
       if (chosen.length >= BOAT_LAY.count) break;
       if (chosen.every((c) => Math.hypot(c.x - f.x, c.z - f.z) > BOAT_LAY.apart)) chosen.push(f);
     }
-    for (const c of chosen) {
+    // moored: mostly plain sampans and fishermen's, some ferries, a merchant's prahu now and then
+    const mix: BoatKind[] = ["sampan", "sampan", "nelayan", "nelayan", "tambang", "saudagar"];
+    chosen.forEach((c, i) => {
+      const kind = mix[Math.floor(rand() * mix.length)];
       const group = new THREE.Group();
-      group.add(makeSampanHull());
+      group.add(makeBoatHull(kind, i * 31 + 5));
       this.level.root.add(group);
-      const b: Boat = { group, world: true, x: c.x, z: c.z, yaw: c.yaw, speed: 0, home: { x: c.x, z: c.z, yaw: c.yaw } };
+      const b: Boat = { group, world: true, kind, x: c.x, z: c.z, yaw: c.yaw, speed: 0, home: { x: c.x, z: c.z, yaw: c.yaw } };
       this.boats.push(b);
       this.dressBoat(b);
-    }
+    });
   },
 
   // ------------------------------------------------------------------ calling the sampan (H)
@@ -430,31 +437,36 @@ export const boats = {
         g.removeFromParent();
         this.boatmenGroups.delete(id);
       }
-    this.boatPeople.length = bm.list.length;
-    bm.list.forEach((m, i) => {
+    // each boatman at his oar, and the ferry's passenger beside him; the one being talked to lies still
+    const people: Person[] = [];
+    const talking = this.chat?.who;
+    const seat = (m: (typeof bm.list)[number], along: number, key: number, asset?: string): Person => {
+      const q = this.boatPool.get(key) ?? { road: 0, s: 0, dir: 1, side: 0, speed: 0, x: 0, y: 0, z: 0, yaw: 0, idle: 0, fear: 0, from: null, cower: false, pace: 0, pose: "sit" as const };
+      this.boatPool.set(key, q);
+      q.x = m.x + Math.sin(m.yaw) * along;
+      q.z = m.z + Math.cos(m.yaw) * along;
+      q.y = this.waterY(m.x, m.z) + BOAT.seatY;
+      q.yaw = m.yaw;
+      q.house = BOAT_HOUSE + key;
+      q.asset = asset;
+      if (talking === q) m.hold = 1.5;
+      return q;
+    };
+    for (const m of bm.list) {
       let g = this.boatmenGroups.get(m.id);
       if (!g) {
         g = new THREE.Group();
-        g.add(this.boatModel ? this.dressedHull() : makeSampanHull());
+        g.add(makeBoatHull(m.kind, m.id));
         this.level.root.add(g);
         this.boatmenGroups.set(m.id, g);
       }
       const wy = this.waterY(m.x, m.z);
       g.position.set(m.x, wy + Math.sin(this.time * 1.4 + m.id) * 0.03, m.z);
       g.rotation.set(0, m.yaw, Math.sin(this.time * 1.1 + m.id * 2) * 0.035);
-      const q: Person = this.boatPeople[i] ?? (this.boatPeople[i] = { road: 0, s: 0, dir: 1, side: 0, speed: 0, x: 0, y: 0, z: 0, yaw: 0, idle: 0, fear: 0, from: null, cower: false, pace: 0, pose: "sit" });
-      q.x = m.x;
-      q.z = m.z;
-      q.y = wy + BOAT.seatY;
-      q.yaw = m.yaw;
-    });
-  },
-
-  /** a clone of the sampan model, set at the water line */
-  dressedHull(this: Game): THREE.Object3D {
-    const c = this.boatModel!.clone();
-    c.position.y = BOAT.modelY;
-    return c;
+      people.push(seat(m, m.kind === "saudagar" ? 0.4 : -0.5, m.id * 2, BOAT_SHOP[m.kind]));
+      if (m.kind === "tambang") people.push(seat(m, 0.7, m.id * 2 + 1));
+    }
+    this.boatPeople = people;
   },
 };
 

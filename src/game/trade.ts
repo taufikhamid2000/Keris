@@ -61,7 +61,20 @@ export const SHOPS: Record<string, { sells: ItemId[]; buys: ItemId[] }> = {
   kedai_kecil: { sells: ["nasi", "lada", "obor", "parang"], buys: ["lada_karung", "beras", "sirih", "ikan_segar", "kancil", "ayam"] },
   kedai_cina: { sells: ["pisau", "tembikar"], buys: ["tembikar", "emas", "rempah"] },
   kedai_deret: { sells: ["nasi", "kain", "tombak"], buys: ["kain", "lada_karung", "emas", "rempah", "ikan_besar", "kancil"] },
+  // the boatmen of the open map (boatmen.ts): a fisherman's catch, a ferryman's river trade, a merchant's prahu
+  sampan_nelayan: { sells: ["ikan_segar", "ikan_kering", "kail"], buys: ["beras", "kain", "sirih"] },
+  sampan_tambang: { sells: ["nasi", "buah", "sirih"], buys: ["lada_karung", "tembikar", "kain", "ikan_besar"] },
+  prahu_saudagar: { sells: ["kain", "tembikar", "rempah", "beras"], buys: ["emas", "lada_karung", "ikan_besar", "kancil"] },
 };
+
+/** which boatman's shop each kind of boat carries (boatmen.ts) */
+export const BOAT_SHOP: Record<"nelayan" | "tambang" | "saudagar", string> = { nelayan: "sampan_nelayan", tambang: "sampan_tambang", saudagar: "prahu_saudagar" };
+
+/** Selling from your own sampan's hold to whoever is near (a bank, another boat): goods and food, at this share of the price, three to a buyer */
+export const HAWK_SHARE = 0.8;
+export const HAWK_MAX = 3;
+export const hawkable = (id: ItemId) => ITEMS[id].kind === "goods" || ITEMS[id].kind === "food";
+export const hawkPrice = (id: ItemId) => Math.max(1, Math.floor(ITEMS[id].price * HAWK_SHARE));
 
 /** a shop pays this share of the price for what it buys */
 export const SELL_SHARE = 0.6;
@@ -167,6 +180,13 @@ export function sell(w: Wallet, shop: string, id: ItemId): TradeResult {
   if (!s?.buys.includes(id)) return { ok: false, why: "notBought" };
   if (have(w, id) <= 0) return { ok: false, why: "none" };
   return { ok: true, w: { ...w, pitis: Math.min(PITIS_MAX, w.pitis + sellPrice(id)), bag: add(w.bag, id, -1, BAG_MAX) } };
+}
+
+/** Sell one from the sampan's hold (the petak) to a passer-by: coins in, the item out of the hold. */
+export function hawkSell(w: Wallet, id: ItemId): TradeResult {
+  if (!hawkable(id)) return { ok: false, why: "notBought" };
+  if ((w.petak[id] ?? 0) <= 0) return { ok: false, why: "none" };
+  return { ok: true, w: { ...w, pitis: Math.min(PITIS_MAX, w.pitis + hawkPrice(id)), petak: add(w.petak, id, -1, PETI_MAX) } };
 }
 
 /** Eat one from the bag: the health it gives back, and the bag after. */

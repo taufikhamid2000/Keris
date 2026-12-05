@@ -2,7 +2,7 @@
 import { variants } from "../tx";
 import { World } from "../world";
 import { dayPart } from "../homes";
-import { ITEMS, SHOPS, buy, buyPrice, compass, eat, lootOf, sell, sellPrice, stash, takeLoot, load, STORE_CAP, type ItemId, type Store, type Wallet } from "../trade";
+import { HAWK_MAX, ITEMS, ITEM_IDS, SHOPS, buy, buyPrice, compass, eat, hawkPrice, hawkSell, hawkable, lootOf, sell, sellPrice, stash, takeLoot, load, STORE_CAP, type ItemId, type Store, type Wallet } from "../trade";
 import type { Person } from "../folk";
 import { dayFraction } from "../daycycle";
 import { dist2D, yawTo, type Vec2 } from "../logic";
@@ -105,11 +105,13 @@ export const talk = {
     };
     this.crowd?.live.forEach(look);
     this.homes?.people.forEach(look);
+    // the boatmen and their passengers (from a bank or from alongside in your own sampan)
+    this.boatPeople.forEach(look);
     return best;
   },
 
   canTalk(this: Game): boolean {
-    return !!this.world && !this.chat && !this.swim && !this.horse && !this.boat && !this.carrying && !this.climb && !this.leap && !this.roll && !this.hostileNear(8);
+    return !!this.world && !this.chat && !this.swim && !this.horse && (!this.boat || Math.abs(this.boat.speed) < 1) && !this.carrying && !this.climb && !this.leap && !this.roll && !this.hostileNear(8);
   },
 
   /** T / d-pad up near someone: speak to them; with no one near, the saddlebags or the hold. */
@@ -127,6 +129,8 @@ export const talk = {
     const house = q.house ?? -1;
     const opts: ChatOpt[] = ["greet", "taunt", "way", "news"];
     if (kind === "shop" && !this.tauntedShops.has(house)) opts.push("trade");
+    // sitting still in your own sampan: goods from its hold can be sold to whoever is alongside
+    if (this.boat && load(this.wallet.petak) > 0) opts.push("hawk");
     opts.push("bye");
     const p = this.p;
     if (q.house === undefined) q.idle = Math.max(q.idle, 8); // a passer-by stops to listen
@@ -194,8 +198,10 @@ export const talk = {
   /** Close the talk panel (or step back from the trade to the talk). */
   chatBack(this: Game): void {
     if (!this.chat) return;
-    if (this.chat.panel === "trade") this.chat.panel = null;
-    else this.closeChat();
+    if (this.chat.panel === "trade") {
+      this.chat.panel = null;
+      this.chat.hawk = false;
+    } else this.closeChat();
     this.hudTimer = 0;
   },
 
@@ -228,6 +234,13 @@ export const talk = {
     } else if (o === "way") c.line = this.wayLine();
     else if (o === "news") c.line = [hudMsg(c.kind === "ulama" ? `chat.ulama.${n % 4}` : `chat.news.${n % 10}`)];
     else if (o === "trade") c.panel = "trade";
+    else if (o === "hawk") {
+      if ((c.hawked ?? 0) >= HAWK_MAX) c.line = [hudMsg("chat.hawk.enough")];
+      else {
+        c.panel = "trade";
+        c.hawk = true;
+      }
+    }
     this.hudTimer = 0;
   },
 
@@ -257,7 +270,7 @@ export const talk = {
   /** Buy one at the open shop. */
   tradeBuy(this: Game, id: ItemId): void {
     const c = this.chat;
-    if (!c?.shop || c.panel !== "trade") return;
+    if (!c?.shop || c.panel !== "trade" || c.hawk) return;
     const r = buy(this.wallet, c.shop, id, this.greetedShops.has(c.house), this.beltRoom(id));
     if (!r.ok) {
       c.line = [hudMsg(`chat.trade.${r.why}`)];
@@ -276,6 +289,22 @@ export const talk = {
   /** Sell one to the open shop. */
   tradeSell(this: Game, id: ItemId): void {
     const c = this.chat;
+    if (c?.panel === "trade" && c.hawk) {
+      // from the sampan's hold, to whoever is alongside, a few at a time
+      if ((c.hawked ?? 0) >= HAWK_MAX) {
+        c.line = [hudMsg("chat.hawk.enough")];
+        c.panel = null;
+        c.hawk = false;
+        this.hudTimer = 0;
+        return;
+      }
+      const h = hawkSell(this.wallet, id);
+      if (!h.ok) return;
+      c.hawked = (c.hawked ?? 0) + 1;
+      c.line = [hudMsg("chat.trade.sold")];
+      this.setW(h.w);
+      return;
+    }
     if (!c?.shop || c.panel !== "trade") return;
     const r = sell(this.wallet, c.shop, id);
     if (!r.ok) return;
@@ -312,7 +341,17 @@ export const talk = {
     if (!c) return null;
     const w = this.wallet;
     let panel: ChatHud["panel"] = null;
-    if (c.panel === "trade" && c.shop) {
+    if (c.panel === "trade" && c.hawk) {
+      panel = {
+        kind: "trade",
+        shop: "hawk",
+        hawk: true,
+        greeted: false,
+        pitis: w.pitis,
+        sells: [],
+        buys: ITEM_IDS.filter((id) => hawkable(id) && (w.petak[id] ?? 0) > 0).map((id) => ({ id, price: hawkPrice(id), n: w.petak[id] ?? 0 })),
+      };
+    } else if (c.panel === "trade" && c.shop) {
       const greeted = this.greetedShops.has(c.house);
       const sh = SHOPS[c.shop];
       panel = {

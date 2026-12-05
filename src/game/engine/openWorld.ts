@@ -127,6 +127,7 @@ export const openWorld = {
     for (const g of this.boatmenGroups.values()) g.removeFromParent();
     this.boatmenGroups.clear();
     this.boatPeople = [];
+    this.boatPool.clear();
     this.boatView?.dispose();
     this.boatView = null;
     this.routeGrid = null;

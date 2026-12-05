@@ -204,6 +204,8 @@ export interface Boat {
   group: THREE.Group;
   /** laid on the open map (not one of the level's own) */
   world?: boolean;
+  /** which kind of boat (makeBoatHull); the level's own are all the plain sampan */
+  kind?: BoatKind;
   x: number;
   z: number;
   yaw: number;
@@ -447,23 +449,92 @@ export function makeRiderView(look: number, t?: RigTemplate): { group: THREE.Gro
   return { group, rig, man: null, seat: null };
 }
 
-/** A bare sampan hull (the open map's boats, until the model is in): a shell, its rim, two thwarts, a paddle. Faces +z. */
-export function makeSampanHull(): THREE.Group {
+/** The open map's boats: the plain sampan (the model's, when it is in), a fisherman's, a ferry, a merchant's prahu */
+export type BoatKind = "sampan" | "nelayan" | "tambang" | "saudagar";
+export const BOAT_KINDS: readonly BoatKind[] = ["sampan", "nelayan", "tambang", "saudagar"];
+
+const HULL_WOOD = [0x4e3420, 0x5d4128, 0x6a4a2c, 0x3f4a52, 0x7a3b2e, 0x2f4a3a];
+const ATAP = 0xb99a5b;
+/** a small repeatable random from a seed (so one boat is the same every time it is drawn) */
+const seedRand = (seed: number) => {
+  let a = (seed * 2654435761) >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+/**
+ * A boat of this kind, built from boxes and rounded shells (no model needed); `seed` picks the hull's colour and
+ * small differences. Faces +z, sits on the water at y = 0. Sizes: a fisherman's is the smallest, a merchant's prahu
+ * the longest and broadest, with a mat sail, a mast and cargo.
+ */
+export function makeBoatHull(kind: BoatKind, seed = 0): THREE.Group {
+  const r = seedRand(seed + 1);
   const g = new THREE.Group();
-  const wood = std(0x4e3420);
-  const hull = shadowMesh(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), wood);
-  hull.scale.set(0.62, 0.42, 2.2);
+  const wood = HULL_WOOD[Math.floor(r() * HULL_WOOD.length)];
+  const L = kind === "nelayan" ? 1.7 : kind === "saudagar" ? 2.9 : kind === "tambang" ? 2.4 : 2.2;
+  const W = kind === "saudagar" ? 0.85 : kind === "nelayan" ? 0.52 : 0.62;
+  const hull = shadowMesh(new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), std(wood));
+  hull.scale.set(W, 0.42, L);
   add(g, hull, 0, 0.42, 0);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 4, 16), std(0x3d2a1a));
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 4, 18), std(0x3d2a1a));
   rim.rotation.x = Math.PI / 2;
-  rim.scale.set(0.62, 2.2, 1);
+  rim.scale.set(W, L, 1);
   add(g, rim, 0, 0.42, 0);
-  for (const z of [-0.8, 0.9]) add(g, shadowMesh(new THREE.BoxGeometry(1.1, 0.06, 0.22), std(0x6e5237)), 0, 0.36, z);
-  const paddle = shadowMesh(new THREE.BoxGeometry(0.06, 0.04, 1.9), std(0x6e5237));
-  paddle.rotation.y = 0.5;
-  add(g, paddle, 0.3, 0.46, 0.2);
+  // the bow and the stern turn up
+  for (const e of [-1, 1]) {
+    const tip = shadowMesh(new THREE.ConeGeometry(0.1, kind === "saudagar" ? 0.7 : 0.45, 5), std(wood));
+    tip.rotation.x = e * -0.5;
+    add(g, tip, 0, 0.62, e * (L - 0.05));
+  }
+  for (const z of kind === "saudagar" ? [-1.2, 0, 1.2] : [-0.8, 0.9]) add(g, shadowMesh(new THREE.BoxGeometry(W * 1.8, 0.06, 0.22), std(0x6e5237)), 0, 0.36, z);
+  const mat = () => std(ATAP, { side: THREE.DoubleSide });
+  const arch = (len: number, z: number, width: number) => {
+    // a half-pipe of woven atap, open below
+    const a = shadowMesh(new THREE.CylinderGeometry(width, width, len, 10, 1, true, Math.PI / 2, Math.PI), mat());
+    a.rotation.x = Math.PI / 2;
+    add(g, a, 0, 0.56, z);
+  };
+  if (kind === "sampan") {
+    const paddle = shadowMesh(new THREE.BoxGeometry(0.06, 0.04, 1.9), std(0x6e5237));
+    paddle.rotation.y = 0.5;
+    add(g, paddle, 0.3, 0.46, 0.2);
+  } else if (kind === "nelayan") {
+    // a heap of net, a basket, a pole across, a few fish
+    add(g, shadowMesh(new THREE.SphereGeometry(0.28, 8, 5), std(0x8a8a6a)), 0.12, 0.4, 0.75).scale.set(1.2, 0.5, 1.2);
+    add(g, shadowMesh(new THREE.CylinderGeometry(0.17, 0.13, 0.22, 8), std(0x9a7a45)), -0.15, 0.5, -0.65);
+    const pole = shadowMesh(new THREE.CylinderGeometry(0.015, 0.02, 2.4, 5), std(0x6e5237));
+    pole.rotation.set(1.2, 0.1, 0.2);
+    add(g, pole, 0.1, 0.9, 0.3);
+    for (let i = 0; i < 3; i++) add(g, shadowMesh(new THREE.SphereGeometry(0.09, 6, 4), std(0xb9c4cc)), -0.12 + i * 0.1, 0.58, -0.62).scale.set(0.5, 0.4, 1.3);
+  } else if (kind === "tambang") {
+    arch(L * 1.0, -0.1, W * 1.05);
+    add(g, shadowMesh(new THREE.BoxGeometry(W * 1.6, 0.05, 0.3), std(0x6e5237)), 0, 0.5, 0.6);
+  } else {
+    // a merchant's prahu: sacks and jars in the hold, a half deck of atap aft, a mast and a mat sail
+    for (let i = 0; i < 5; i++) {
+      const sack = shadowMesh(new THREE.SphereGeometry(0.22, 7, 5), std([0xcdb98a, 0xa8895a, 0xd9cfa8][i % 3]));
+      sack.scale.set(1, 0.7, 1.2);
+      add(g, sack, -0.3 + (i % 3) * 0.3, 0.55 + Math.floor(i / 3) * 0.2, 0.2 + (i % 2) * 0.5);
+    }
+    for (let i = 0; i < 3; i++) add(g, shadowMesh(new THREE.CylinderGeometry(0.13, 0.15, 0.3, 8), std(0x8b5a3c)), 0.35 - i * 0.12, 0.55, 1.1 + i * 0.1);
+    arch(1.3, -1.5, W * 0.95);
+    const mast = shadowMesh(new THREE.CylinderGeometry(0.04, 0.05, 3.4, 6), std(0x5a3a1e));
+    add(g, mast, 0, 2.2, 0.6);
+    const sail = shadowMesh(new THREE.PlaneGeometry(1.7, 1.9, 3, 3), mat());
+    sail.rotation.y = Math.PI / 2;
+    add(g, sail, 0.05, 2.5, 0.6);
+    add(g, shadowMesh(new THREE.BoxGeometry(0.06, 0.06, 1.8), std(0x5a3a1e)), 0.06, 3.45, 0.6).rotation.y = Math.PI / 2;
+  }
   return g;
 }
+
+/** A bare sampan hull (the open map's boats, until the model is in) */
+export const makeSampanHull = (seed = 0): THREE.Group => makeBoatHull("sampan", seed);
 
 export function dropRiderView(v: ReturnType<typeof makeRiderView>) {
   v.group.removeFromParent();

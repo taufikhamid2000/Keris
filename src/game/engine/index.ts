@@ -136,7 +136,7 @@ export class Game {
   /** money, the bag and the peti at home (from the save) */
   wallet: Wallet = defaultWallet();
   /** the conversation (or the trade, or the peti) open now */
-  chat: { who: Person | null; kind: "folk" | "shop" | "ulama" | "peti"; shop: string | null; house: number; opts: ChatOpt[]; sel: number; line: string[]; panel: "trade" | "store" | null; store?: Store } | null = null;
+  chat: { who: Person | null; kind: "folk" | "shop" | "ulama" | "peti"; shop: string | null; house: number; opts: ChatOpt[]; sel: number; line: string[]; panel: "trade" | "store" | null; store?: Store; hawk?: boolean; hawked?: number } | null = null;
   /** shops greeted (a little off) and taunted (will not trade), by house, for this visit */
   greetedShops = new Set<number>();
   tauntedShops = new Set<number>();
@@ -273,6 +273,7 @@ export class Game {
   boatmen: Boatmen | null = null;
   boatmenGroups = new Map<number, THREE.Group>();
   boatPeople: Person[] = [];
+  boatPool = new Map<number, Person>();
   boatView: CrowdView | null = null;
   plantModels: { trees: THREE.Object3D[]; fern: THREE.Object3D | null } | null = null;
   rockModels: THREE.Object3D[] = [];

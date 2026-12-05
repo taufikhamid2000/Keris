@@ -48,6 +48,7 @@ export const hud = {
           ? hudMsg("play.prompt.climbUp")
           : this.swim.under ? hudMsg("play.prompt.diving") : this.swim.gasp > 0 ? hudMsg("play.prompt.gasp") : hudMsg("play.prompt.dive");
     else if (incoming && !this.roll) prompt = hudMsg("play.prompt.parryRoll");
+    else if (this.boat && talkTo) prompt = hudMsg("play.prompt.talk");
     else if (this.boat && this.autoRide) prompt = hudMsg("play.prompt.autoPaddling");
     else if (this.boat && this.dest) prompt = hudMsg("play.prompt.autoPaddle");
     else if (this.boat) prompt = this.shoreSpot() ? hudMsg("play.prompt.ashore") : "";

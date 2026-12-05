@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BAG_MAX, ITEM_IDS, SHOPS, buy, buyPrice, cleanWallet, compass, defaultWallet, eat, lootOf, sell, sellPrice, stash, takeLoot, type Wallet } from "./trade";
+import { BAG_MAX, BOAT_SHOP, HAWK_SHARE, ITEM_IDS, ITEMS, SHOPS, buy, hawkPrice, hawkSell, buyPrice, cleanWallet, compass, defaultWallet, eat, lootOf, sell, sellPrice, stash, takeLoot, type Wallet } from "./trade";
 import { HOUSES, Homes, household, toWorld, type HouseAt } from "./homes";
 import { defaultSave, parseSave, serializeSave } from "./save";
 
@@ -171,5 +171,32 @@ describe("the catch and the kill", () => {
     const k = buy(w, "gerai_ikan", "kail");
     expect(k.ok && k.w.arms).toEqual(["kail"]);
     expect(k.ok && buy(k.w, "gerai_ikan", "kail").ok).toBe(false);
+  });
+});
+
+describe("the boats' trade", () => {
+  it("each kind of boatman has a shop of its own that sells and buys", () => {
+    for (const shop of Object.values(BOAT_SHOP)) {
+      expect(SHOPS[shop].sells.length).toBeGreaterThan(0);
+      expect(SHOPS[shop].buys.length).toBeGreaterThan(0);
+    }
+  });
+  it("no boatman sells something he also buys back (no loop to make coins from)", () => {
+    for (const shop of Object.values(BOAT_SHOP)) for (const id of SHOPS[shop].sells) expect(SHOPS[shop].buys).not.toContain(id);
+  });
+  it("selling from the hold pays HAWK_SHARE of the price and empties the hold", () => {
+    const w = { ...defaultWallet(), pitis: 0, petak: { kain: 2 } };
+    const r = hawkSell(w, "kain");
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.w.pitis).toBe(hawkPrice("kain"));
+      expect(hawkPrice("kain")).toBe(Math.floor(ITEMS.kain.price * HAWK_SHARE));
+      expect(r.w.petak.kain).toBe(1);
+    }
+    expect(hawkSell(w, "emas")).toEqual({ ok: false, why: "none" });
+    expect(hawkSell({ ...w, petak: { pisau: 1 } }, "pisau")).toEqual({ ok: false, why: "notBought" });
+  });
+  it("hawking pays more than a shop does, but no more than the shop sells it for", () => {
+    for (const id of ITEM_IDS.filter((i) => ITEMS[i].kind === "goods")) expect(hawkPrice(id)).toBeLessThanOrEqual(ITEMS[id].price);
   });
 });

@@ -19,7 +19,7 @@ export type Phase = "title" | "intro" | "playing" | "paused" | "won" | "lost";
 export type LoseReason = "slain" | "detected" | null;
 
 /** what can be said to someone (hold T / d-pad up / Cakap) */
-export type ChatOpt = "greet" | "taunt" | "way" | "news" | "trade" | "bye";
+export type ChatOpt = "greet" | "taunt" | "way" | "news" | "trade" | "hawk" | "bye";
 
 export interface ChatHud {
   /** who is being spoken to, and what they said last (HUD messages, shown one after another) */
@@ -29,7 +29,7 @@ export interface ChatHud {
   sel: number;
   panel:
     | null
-    | { kind: "trade"; shop: string; greeted: boolean; pitis: number; sells: { id: ItemId; price: number; ok: boolean }[]; buys: { id: ItemId; price: number; n: number }[] }
+    | { kind: "trade"; shop: string; hawk?: boolean; greeted: boolean; pitis: number; sells: { id: ItemId; price: number; ok: boolean }[]; buys: { id: ItemId; price: number; n: number }[] }
     | { kind: "store"; store: Store; pitis: number; petiPitis: number; bag: Partial<Record<ItemId, number>>; held: Partial<Record<ItemId, number>>; bagLoad: number; heldLoad: number; heldCap: number };
 }
 

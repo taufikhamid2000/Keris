@@ -30,8 +30,12 @@ export const BOATMEN = {
   wide: 2,
 };
 
+/** a fisherman's small sampan, a ferry with a passenger, a merchant's prahu */
+export type BoatmanKind = "nelayan" | "tambang" | "saudagar";
+
 export interface Boatman {
   id: number;
+  kind: BoatmanKind;
   x: number;
   z: number;
   yaw: number;
@@ -42,6 +46,8 @@ export interface Boatman {
   /** seconds to the next new goal, and seconds held up */
   clock: number;
   stuck: number;
+  /** seconds left lying still to talk (the player is speaking to him) */
+  hold: number;
 }
 
 /** where a sampan can float: bow, middle and stern on open water, clear of banks and jetties */
@@ -79,7 +85,9 @@ export class Boatmen {
       if (!this.fits(x, z, yaw)) continue;
       if (blockers.some((q) => Math.hypot(q.x - x, q.z - z) < 12)) continue;
       const pace = BOATMEN.slow + this.rand() * (BOATMEN.fast - BOATMEN.slow);
-      return { id: nextId++, x, z, yaw, pace, speed: pace * 0.5, goal: null, clock: 0, stuck: 0 };
+      const k = this.rand();
+      const kind: BoatmanKind = k < 0.5 ? "nelayan" : k < 0.8 ? "tambang" : "saudagar";
+      return { id: nextId++, kind, x, z, yaw, pace: kind === "saudagar" ? Math.min(pace, 1.8) : pace, speed: pace * 0.5, goal: null, clock: 0, stuck: 0, hold: 0 };
     }
     return null;
   }
@@ -95,6 +103,18 @@ export class Boatmen {
   }
 
   private step(b: Boatman, dt: number, blockers: Vec2[]) {
+    if (b.hold > 0) {
+      // lying still to talk: drifts to a stop
+      b.hold -= dt;
+      b.speed = Math.max(0, b.speed - BOATMEN.accel * 2 * dt);
+      const sx = b.x + Math.sin(b.yaw) * b.speed * dt;
+      const sz = b.z + Math.cos(b.yaw) * b.speed * dt;
+      if (this.fits(sx, sz, b.yaw)) {
+        b.x = sx;
+        b.z = sz;
+      }
+      return;
+    }
     b.clock -= dt;
     if (!b.goal || b.clock <= 0 || Math.hypot(b.goal.x - b.x, b.goal.z - b.z) < 8 || b.stuck > 3) this.aim(b);
     const goal = b.goal!;

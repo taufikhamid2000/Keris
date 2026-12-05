@@ -42,21 +42,25 @@ export function ChatPanel({ view, game, lang }: { view: ChatHud; game: Game | nu
             {t("chat.trade.purse", { n: p.pitis })}
             {p.greeted && <em className="gold"> · {t("chat.trade.off")}</em>}
           </p>
-          <h4>{t("chat.trade.sells")}</h4>
-          <ul className="chat-rows">
-            {p.sells.map((r) => (
-              <li key={r.id}>
-                <span>{t(`item.${r.id}`)}</span>
-                <b>{r.price}</b>
-                <button className="btn sm" disabled={!r.ok} onClick={() => game?.tradeBuy(r.id)}>
-                  {t("chat.trade.buy")}
-                </button>
-              </li>
-            ))}
-          </ul>
+          {p.sells.length > 0 && (
+            <>
+              <h4>{t("chat.trade.sells")}</h4>
+              <ul className="chat-rows">
+                {p.sells.map((r) => (
+                  <li key={r.id}>
+                    <span>{t(`item.${r.id}`)}</span>
+                    <b>{r.price}</b>
+                    <button className="btn sm" disabled={!r.ok} onClick={() => game?.tradeBuy(r.id)}>
+                      {t("chat.trade.buy")}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           {p.buys.length > 0 && (
             <>
-              <h4>{t("chat.trade.buys")}</h4>
+              <h4>{p.hawk ? t("chat.hawk.title") : t("chat.trade.buys")}</h4>
               <ul className="chat-rows">
                 {p.buys.map((r) => (
                   <li key={r.id}>

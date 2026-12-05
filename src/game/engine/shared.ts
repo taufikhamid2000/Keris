@@ -478,9 +478,14 @@ export function makeBoatHull(kind: BoatKind, seed = 0): THREE.Group {
   const wood = HULL_WOOD[Math.floor(r() * HULL_WOOD.length)];
   const L = kind === "nelayan" ? 1.7 : kind === "saudagar" ? 2.9 : kind === "tambang" ? 2.4 : 2.2;
   const W = kind === "saudagar" ? 0.85 : kind === "nelayan" ? 0.52 : 0.62;
-  const hull = shadowMesh(new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), std(wood));
+  // the shell is seen from inside too (from above you look into it), with a floor of boards so it holds no water
+  const hull = shadowMesh(new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), std(wood, { side: THREE.DoubleSide }));
   hull.scale.set(W, 0.42, L);
   add(g, hull, 0, 0.42, 0);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(1, 14), std(0x6e5237, { side: THREE.DoubleSide }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.scale.set(W * 0.9, L * 0.9, 1);
+  add(g, floor, 0, 0.26, 0);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 4, 18), std(0x3d2a1a));
   rim.rotation.x = Math.PI / 2;
   rim.scale.set(W, L, 1);

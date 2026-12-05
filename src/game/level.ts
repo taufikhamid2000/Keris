@@ -729,9 +729,14 @@ export function buildLevel(def: LevelDef = HARBOUR, opts: { lampLights?: number 
   // ---------------------------------------------------------------- sampans (moving; the engine places them each frame)
   const boats: Level["boats"] = def.boats.map((b) => {
     const g = new THREE.Group();
-    const hull = mesh(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat(0x4e3420), 0, 0.42, 0);
+    // seen from inside as well (from above you look into it), with a floor of boards
+    const hull = mesh(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat(0x4e3420, { side: THREE.DoubleSide }), 0, 0.42, 0);
     hull.scale.set(0.62, 0.42, 2.2);
     g.add(hull);
+    const floor = mesh(new THREE.CircleGeometry(1, 12), mat(0x6e5237, { side: THREE.DoubleSide }), 0, 0.26, 0, false);
+    floor.rotation.x = -Math.PI / 2;
+    floor.scale.set(0.56, 1.98, 1);
+    g.add(floor);
     // gunwale rim and two thwarts
     const rim = mesh(new THREE.TorusGeometry(1, 0.05, 4, 16), mat(0x3d2a1a), 0, 0.42, 0, false);
     rim.rotation.x = Math.PI / 2;

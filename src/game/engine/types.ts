@@ -53,6 +53,8 @@ export interface HudState {
   objective: string;
   northDeg: number;
   objDeg: number | null;
+  /** what the minimap draws (map.ts miniMapState): the player, the marker and route, pins, the objective */
+  mini?: MapState;
   eagle: boolean;
   /** semangat left for Mata Helang, 0..1 (ghaib.ts) */
   semangat?: number;

@@ -83,7 +83,7 @@ describe("parseSave / sanitize", () => {
       }),
     );
     expect(d.checkpoint).toBeNull();
-    expect(d.settings).toEqual({ quality: "auto", lookSens: 2.5, invertY: false, invertX: false, padSens: 1, deadzone: 0.15, keys: {}, pad: {}, autoCam: true, reduceShake: false, lang: "ms" });
+    expect(d.settings).toEqual({ quality: "auto", lookSens: 2.5, invertY: false, invertX: false, padSens: 1, deadzone: 0.15, keys: {}, pad: {}, autoCam: true, reduceShake: false, minimap: true, lang: "ms" });
     expect(d.missions[MISSION_ID]).toEqual({ completed: false, attempts: 0, bestTime: null, bestRating: 3 });
     expect("evil" in d).toBe(false);
   });

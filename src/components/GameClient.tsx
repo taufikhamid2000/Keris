@@ -33,6 +33,7 @@ import type { LoadView } from "@/game/loadProgress";
 import KerisEmblem from "./KerisEmblem";
 import PauseMenu, { PAUSE_TABS } from "./PauseMenu";
 import SettingsPanel from "./SettingsPanel";
+import Minimap from "./Minimap";
 import { useT } from "./useT";
 import { trMsg } from "@/game/hudMsg";
 import type { Lang } from "@/game/i18n";
@@ -190,14 +191,16 @@ const TOUCH_CONTROLS: [string, string][] = [
   ["II", "hud.ctl.pause"],
 ];
 
-function Compass({ north, obj, lang }: { north: number; obj: number | null; lang: Lang }) {
+function Compass({ north, obj, lang, mini, def }: { north: number; obj: number | null; lang: Lang; mini?: MapState; def?: LevelDef }) {
   const t = useT(lang);
   const marks = [t("hud.compass.n"), t("hud.compass.e"), t("hud.compass.s"), t("hud.compass.w")];
+  const map = !!(mini && def);
   return (
-    <div className="compass" aria-label={t("hud.compass.aria")}>
+    <div className={`compass${map ? " has-map" : ""}`} aria-label={t("hud.compass.aria")}>
+      {map && <Minimap def={def} s={mini} northDeg={north} />}
       <div className="compass-ring" style={{ transform: `rotate(${north}deg)` }}>
         {marks.map((m, i) => (
-          <span key={m} style={{ transform: `rotate(${i * 90}deg) translateY(-34px)` }}>
+          <span key={m} style={{ transform: `rotate(${i * 90}deg) translateY(${map ? -58 : -34}px)` }}>
             {m}
           </span>
         ))}
@@ -751,7 +754,7 @@ export default function GameClient() {
             )}
           </div>
           {hud.eagle && <div className="ghaib-veil" aria-hidden="true" />}
-          <Compass north={hud.northDeg} obj={hud.objDeg} lang={lang} />
+          <Compass north={hud.northDeg} obj={hud.objDeg} lang={lang} mini={save.settings.minimap ? hud.mini : undefined} def={level} />
           <TideBadge t={hud.tide} />
           {hud.combat && (
             <div className={`hp ${hud.incoming ? "incoming" : ""}`} aria-label={t("hud.hp.aria", { hp: Math.ceil(hud.hp), max: hud.maxHp })}>

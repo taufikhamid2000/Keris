@@ -121,6 +121,10 @@ export default function SettingsPanel({ store, save, canChangeQuality, urlQualit
         <BindingList lang={s.lang} keys={s.keys} pad={s.pad} set={set} />
 
         <label className="row">
+          <span>{t("settings.minimap")}</span>
+          <input className="padnav" type="checkbox" checked={s.minimap} onChange={(e) => set({ minimap: e.target.checked })} aria-label={t("settings.minimap.aria")} />
+        </label>
+        <label className="row">
           <span>{t("settings.reduceShake")}</span>
           <input className="padnav" type="checkbox" checked={s.reduceShake} onChange={(e) => set({ reduceShake: e.target.checked })} aria-label={t("settings.reduceShake.aria")} />
         </label>

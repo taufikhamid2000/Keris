@@ -91,6 +91,36 @@ export const map = {
     };
   },
 
+  /** The little of MapState the HUD's minimap draws, cheap enough to build every HUD tick (no fog copy, no travel list). */
+  miniMapState(this: Game): MapState {
+    const o = this.def.objective;
+    const tgt = this.objective !== "main" ? null : o.kind === "steal" ? o.at : this.guards.find((g) => g.isTarget && !g.dead);
+    return {
+      player: { x: this.p.x, z: this.p.z, yaw: this.p.yaw },
+      objective: tgt ? { x: tgt.x, z: tgt.z } : null,
+      exit: { x: this.level.exit.x, z: this.level.exit.z },
+      exits: [],
+      escape: this.objective === "escape",
+      noExit: o.kind === "free",
+      guards: 0,
+      guardsDown: 0,
+      time: 0,
+      alerts: 0,
+      knives: 0,
+      maxKnives: 0,
+      stones: 0,
+      pepper: 0,
+      hp: 0,
+      maxHp: 0,
+      fog: { minX: 0, minZ: 0, cell: 1, cols: 0, rows: 0, seen: new Uint8Array(0) },
+      dest: this.dest,
+      route: this.route,
+      pins: this.pins,
+      home: this.ownHome,
+      mapImage: this.world?.mapImage() ?? null,
+    };
+  },
+
   /** The open map's close-up for the pause map zoomed in (World.mapDetail). */
   mapDetail(this: Game, sx0: number, sy0: number, sx1: number, sy1: number, w: number, h: number, done: (url: string | null) => void): void {
     if (!this.world) return done(null);

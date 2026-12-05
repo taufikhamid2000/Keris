@@ -125,10 +125,10 @@ export const input = {
     // both hands are full while a lock is on
     if (this.kuncian && ["KeyE", "Mouse0", "KeyR", "Mouse2", "KeyX", "KeyF", "KeyG", "KeyH", "KeyQ", "Space"].includes(code)) return;
     if (code === "KeyG") {
-      if (this.horse) this.toggleAutoRide();
+      if (this.horse || this.boat) this.toggleAutoRide();
       else this.fishKey();
     }
-    if (code === "KeyH") this.callHorse();
+    if (code === "KeyH") this.callMount();
     if (code === "KeyB") this.switchWeapon();
     if (code === "KeyE" || code === "Mouse0") this.tryTakedown();
     if (code === "KeyR" || code === "Mouse2") this.tryParry();

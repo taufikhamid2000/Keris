@@ -116,6 +116,19 @@ export const openWorld = {
     this.horsesLaid = false;
     this.myHorse = null;
     this.called = null;
+    this.boatsLaid = false;
+    this.myBoat = null;
+    this.lastMount = null;
+    this.boatCalled = null;
+    this.boatBoxes = null;
+    this.waterGrid = null;
+    this.waterFull = false;
+    this.boatmen = null;
+    for (const g of this.boatmenGroups.values()) g.removeFromParent();
+    this.boatmenGroups.clear();
+    this.boatPeople = [];
+    this.boatView?.dispose();
+    this.boatView = null;
     this.routeGrid = null;
     this.pins = [];
     this.dest = null;
@@ -162,6 +175,10 @@ export const openWorld = {
       this.horsesLaid = true;
       this.worldHorses(w);
       this.findOwnHome(w);
+    }
+    if (!this.boatsLaid && w.loaded) {
+      this.boatsLaid = true;
+      this.worldBoats(w);
     }
     this.worldNavTick(w);
     return true;

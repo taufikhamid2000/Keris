@@ -2,6 +2,7 @@
 // the system files beside this one, whose methods are added to Game at the bottom. See docs/CODEMAP.md.
 import * as THREE from "three";
 import { Riders } from "../riders";
+import { Boatmen } from "../boatmen";
 import { buildLevel, disposeLevel, type Level } from "../level";
 import { HARBOUR, type LevelDef } from "../levels";
 import { type ExitDef } from "../worldgraph";
@@ -258,6 +259,21 @@ export class Game {
   /** the sampan the player sits in, or null on foot */
   boat: Boat | null = null;
   boatModel: THREE.Object3D | null = null;
+  /** the open map: sampans are moored (once every asset is in), the one the player last sat in, and which mount they last rode */
+  boatsLaid = false;
+  myBoat: Boat | null = null;
+  lastMount: "horse" | "boat" | null = null;
+  /** a sampan on its way to the player (H): where to, seconds, seconds hardly moving, seconds since the spot was picked */
+  boatCalled: { b: Boat; to: { x: number; z: number; yaw: number }; t: number; still: number; re: number } | null = null;
+  /** the solid things standing in the water round the player (boats.ts waterBoxes), and the water planner (built when first wanted) */
+  boatBoxes: { at: number; list: Box[] } | null = null;
+  waterGrid: RouteGrid | null = null;
+  waterFull = false;
+  /** the open map's boatmen (boatmen.ts), their sampans and the seated figures drawn with them */
+  boatmen: Boatmen | null = null;
+  boatmenGroups = new Map<number, THREE.Group>();
+  boatPeople: Person[] = [];
+  boatView: CrowdView | null = null;
   plantModels: { trees: THREE.Object3D[]; fern: THREE.Object3D | null } | null = null;
   rockModels: THREE.Object3D[] = [];
   horses: Horse[] = [];

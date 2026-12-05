@@ -48,6 +48,8 @@ export const hud = {
           ? hudMsg("play.prompt.climbUp")
           : this.swim.under ? hudMsg("play.prompt.diving") : this.swim.gasp > 0 ? hudMsg("play.prompt.gasp") : hudMsg("play.prompt.dive");
     else if (incoming && !this.roll) prompt = hudMsg("play.prompt.parryRoll");
+    else if (this.boat && this.autoRide) prompt = hudMsg("play.prompt.autoPaddling");
+    else if (this.boat && this.dest) prompt = hudMsg("play.prompt.autoPaddle");
     else if (this.boat) prompt = this.shoreSpot() ? hudMsg("play.prompt.ashore") : "";
     else if (this.horse && this.autoRide) prompt = hudMsg("play.prompt.autoRiding");
     else if (this.horse && this.dest) prompt = hudMsg("play.prompt.autoRide");
@@ -86,6 +88,8 @@ export const hud = {
         if (this.nearBoat()) use.push("board");
         else if (!this.swim.under && this.findClimb(this.swimReach)) use.push("climbUp");
       } else if (this.boat) {
+        if (this.autoRide) use.push("stopRide");
+        else if (this.dest) use.push("ride");
         if (this.shoreSpot()) use.push("ashore");
       } else if (this.horse) {
         if (this.autoRide) use.push("stopRide");
@@ -109,7 +113,11 @@ export const hud = {
       if (pk) use.push(pk);
     }
     if (this.fishing || this.castSpot()) use.push(this.fishing?.bite ? "strike" : "fish");
-    if (onFoot && !foe && this.canCall()) use.push("callHorse");
+    if (onFoot && !foe) {
+      const boat = this.canCallBoat();
+      if (boat && (!this.canCall() || this.lastMount === "boat")) use.push("callBoat");
+      else if (this.canCall()) use.push("callHorse");
+    }
     const mode: Mode = this.swim ? "swim" : this.boat ? "boat" : this.horse ? "horse" : "foot";
     const guardsNear = this.guards.some((g) => !g.dead && dist2D(g, p) < GUARDS_NEAR);
 

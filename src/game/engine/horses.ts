@@ -220,6 +220,7 @@ export const horses = {
   mountHorse(this: Game, h: Horse): void {
     this.horse = h;
     this.myHorse = h;
+    this.lastMount = "horse";
     this.called = null;
     h.speed = 0;
     this.crouchToggle = false;

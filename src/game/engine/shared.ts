@@ -147,6 +147,15 @@ export const POISE = 1.5;
 /** sampan handling: cruise and Shift speeds (m/s), acceleration, drift-to-stop rate, turn rate (rad/s), reach to board */
 export const BOAT = { speed: 3.2, fast: 5, accel: 2.5, drag: 1.5, turn: 1.4, board: 2.6, seatY: 0.15, modelLength: 4, modelY: -0.35 };
 
+/**
+ * The open map's sampans: how many are moored (BOAT_LAY), how a called one comes (CALL_BOAT). It looks for water
+ * within `reach` m of the player; one farther off than `far` is set down `lead` m out first; it stops `stop` m from
+ * the spot, gives up after `give` s, and counts as stuck after `stuck` s of hardly moving. `bank` is how far above the
+ * water a bank can be and still be stepped onto from a sampan.
+ */
+export const BOAT_LAY = { count: 8, reach: 1400, step: 14, apart: 80, bank: 5 };
+export const CALL_BOAT = { reach: 70, far: 140, lead: 40, stop: 1.2, give: 45, stuck: 3, bank: 1.4, retarget: 1.0 };
+
 /** jungle tree model height (m) before each tree's own scale */
 export const JUNGLE_TREE_H = 11;
 
@@ -193,6 +202,8 @@ export interface Horse {
 
 export interface Boat {
   group: THREE.Group;
+  /** laid on the open map (not one of the level's own) */
+  world?: boolean;
   x: number;
   z: number;
   yaw: number;
@@ -434,6 +445,24 @@ export function makeRiderView(look: number, t?: RigTemplate): { group: THREE.Gro
   man.position.y = HORSE.saddleY + 0.75;
   group.add(man);
   return { group, rig, man: null, seat: null };
+}
+
+/** A bare sampan hull (the open map's boats, until the model is in): a shell, its rim, two thwarts, a paddle. Faces +z. */
+export function makeSampanHull(): THREE.Group {
+  const g = new THREE.Group();
+  const wood = std(0x4e3420);
+  const hull = shadowMesh(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), wood);
+  hull.scale.set(0.62, 0.42, 2.2);
+  add(g, hull, 0, 0.42, 0);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 4, 16), std(0x3d2a1a));
+  rim.rotation.x = Math.PI / 2;
+  rim.scale.set(0.62, 2.2, 1);
+  add(g, rim, 0, 0.42, 0);
+  for (const z of [-0.8, 0.9]) add(g, shadowMesh(new THREE.BoxGeometry(1.1, 0.06, 0.22), std(0x6e5237)), 0, 0.36, z);
+  const paddle = shadowMesh(new THREE.BoxGeometry(0.06, 0.04, 1.9), std(0x6e5237));
+  paddle.rotation.y = 0.5;
+  add(g, paddle, 0.3, 0.46, 0.2);
+  return g;
 }
 
 export function dropRiderView(v: ReturnType<typeof makeRiderView>) {

@@ -61,6 +61,7 @@ export const townsfolk = {
     this.scene.add(this.silatView.root);
     this.doorView = new DoorView();
     this.scene.add(this.doorView.root);
+    this.peopleTheWater();
   },
 
   /** Walk the townsfolk; while a fight goes on near the player, the folk round it scatter. */
@@ -103,6 +104,7 @@ export const townsfolk = {
       if (this.guards.some((g) => !g.dead && g.brain.state === "alert" && dist2D(g, p) < 30)) c.scare(p, 14);
     }
     this.stepRiders(dt);
+    this.stepBoatmen(dt);
   },
 
   /** The riders on the roads: kept round the player, giving way to whoever is on the road ahead. */

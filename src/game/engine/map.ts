@@ -241,6 +241,7 @@ export const map = {
   planRoute(this: Game, from: Vec2, to: Vec2): Vec2[] | null {
     const w = this.world;
     if (!w) return null;
+    if (this.boat) return this.planWaterRoute(from, to);
     if (!this.routeGrid || (!this.routeFull && w.loaded)) {
       this.routeFull = w.loaded;
       const fp = w.footprint(ROUTE.cell, ROUTE.half);
@@ -273,9 +274,9 @@ export const map = {
     return this.routeGrid.plan(from, to);
   },
 
-  /** G on a horse: ride the route to the marker, or stop. */
+  /** G on a horse or in a sampan: ride (or paddle) the route to the marker, or stop. */
   toggleAutoRide(this: Game): void {
-    if (!this.horse) {
+    if (!this.horse && !this.boat) {
       if (this.dest) this.toast(hudMsg("play.toast.autoNeedHorse"));
       return;
     }
@@ -294,7 +295,7 @@ export const map = {
     }
     this.autoRide = { i: 1, slow: 0, replans: 0 };
     this.lookIdle = 99;
-    this.toast(hudMsg("play.toast.autoOn"));
+    this.toast(hudMsg(this.boat ? "play.toast.autoPaddleOn" : "play.toast.autoOn"));
   },
 
   /**

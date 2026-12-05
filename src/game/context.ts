@@ -76,7 +76,7 @@ export class Held {
 export type Mode = "foot" | "horse" | "boat" | "swim";
 
 /** what a situation offers (HudState.use): each is one touch button */
-export type UseKind = "sleep" | "getUp" | "mount" | "dismount" | "ride" | "stopRide" | "board" | "ashore" | "take" | "climbUp" | "force" | "talk" | "store" | "loot" | "callHorse" | "pelana" | "petak" | "pull" | "fish" | "strike";
+export type UseKind = "sleep" | "getUp" | "mount" | "dismount" | "ride" | "stopRide" | "board" | "ashore" | "take" | "climbUp" | "force" | "talk" | "store" | "loot" | "callHorse" | "callBoat" | "pelana" | "petak" | "pull" | "fish" | "strike";
 
 /** the key each situation's button presses (what the keyboard prompt names) */
 export const USE_KEY: Record<UseKind, string> = {
@@ -95,6 +95,7 @@ export const USE_KEY: Record<UseKind, string> = {
   store: "KeyE",
   loot: "KeyE",
   callHorse: "KeyH",
+  callBoat: "KeyH",
   pull: "KeyE",
   fish: "KeyG",
   strike: "KeyG",

@@ -15,6 +15,7 @@
 // nipah. The models are a few merged low-poly shapes each, with legs, heads and wings swung in code.
 import * as THREE from "three";
 import { poseOf } from "./creatureLife";
+import { blob, cone, elephant, buayaModel, legGeo, part, type Model } from "./faunaShapes";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Vec2 } from "./logic";
 import type { HorseRig } from "./horse";
@@ -361,41 +362,6 @@ function turn(a: number, b: number, rate: number) {
 
 const mat = () => new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92 });
 
-function part(g: THREE.BufferGeometry, color: number): THREE.BufferGeometry {
-  const out = g.index ? g.toNonIndexed() : g;
-  out.deleteAttribute("uv");
-  const n = out.getAttribute("position").count;
-  const c = new Float32Array(n * 3);
-  const col = new THREE.Color(color);
-  for (let i = 0; i < n; i++) col.toArray(c, i * 3);
-  out.setAttribute("color", new THREE.BufferAttribute(c, 3));
-  return out;
-}
-const blob = (sx: number, sy: number, sz: number, x: number, y: number, z: number, color: number, rx = 0) => {
-  const g = new THREE.IcosahedronGeometry(1, 1);
-  g.scale(sx, sy, sz);
-  g.rotateX(rx);
-  g.translate(x, y, z);
-  return part(g, color);
-};
-const legGeo = (r: number, len: number, color: number) => part(new THREE.CylinderGeometry(r, r * 0.8, len, 5, 1).translate(0, -len / 2, 0), color);
-const cone = (r: number, h: number, x: number, y: number, z: number, color: number, rx = 0, rz = 0) =>
-  part(new THREE.ConeGeometry(r, h, 5).rotateX(rx).rotateZ(rz).translate(x, y, z), color);
-
-interface Model {
-  body: THREE.BufferGeometry;
-  head: THREE.BufferGeometry;
-  /** where the head hangs from (it dips to graze) */
-  neck: THREE.Vector3;
-  leg: THREE.BufferGeometry;
-  legs: [number, number, number][];
-  /** how far a grazing head dips (radians) */
-  dip: number;
-  /** a tail that swishes, from its root, and the left ear (the right is its mirror) from its root on the head */
-  tail?: { geo: THREE.BufferGeometry; at: [number, number, number] };
-  ear?: { geo: THREE.BufferGeometry; at: [number, number, number] };
-}
-
 /** faces +z, feet on y = 0 */
 function models(): Record<Kind, Model> {
   return {
@@ -485,63 +451,6 @@ function models(): Record<Kind, Model> {
     gajah_raja: elephant(true),
   };
 }
-
-/** a ~2.8 m elephant; the Sultan's wear a red and gold cloth and a howdah */
-function elephant(royal: boolean): Model {
-  const GREY = 0x6e6866;
-  const parts = [blob(0.95, 1.0, 1.45, 0, 1.95, 0, GREY)];
-  if (royal)
-    parts.push(
-      part(new THREE.BoxGeometry(1.9, 0.08, 1.7).translate(0, 2.92, 0.05), 0x9a1c18),
-      part(new THREE.BoxGeometry(2.0, 0.5, 0.05).translate(0, 2.65, 0.9), 0xd8a838),
-      part(new THREE.BoxGeometry(1.2, 0.55, 1.1).translate(0, 3.25, 0), 0x6a3a1c),
-      part(new THREE.ConeGeometry(0.85, 0.6, 4).rotateY(Math.PI / 4).translate(0, 3.85, 0), 0xc89a3a),
-    );
-  return {
-    body: mergeGeometries(parts),
-    head: mergeGeometries([
-      blob(0.6, 0.65, 0.55, 0, 0.1, 0.25, GREY),
-      // the trunk, hanging in three tapering pieces
-      part(new THREE.CylinderGeometry(0.16, 0.2, 0.8, 6).translate(0, -0.35, 0.72), GREY),
-      part(new THREE.CylinderGeometry(0.11, 0.16, 0.7, 6).rotateX(0.25).translate(0, -1.05, 0.8), GREY),
-      part(new THREE.CylinderGeometry(0.07, 0.11, 0.5, 6).rotateX(0.5).translate(0, -1.55, 0.95), GREY),
-      // ears and tusks
-      cone(0.06, 0.7, -0.25, -0.45, 0.85, 0xeee6d4, 1.9),
-      cone(0.06, 0.7, 0.25, -0.45, 0.85, 0xeee6d4, 1.9),
-    ]),
-    tail: { geo: blob(0.08, 0.5, 0.08, 0, -0.5, 0, 0x5e5856), at: [0, 2.1, -1.45] },
-    // an ear is a broad disc hung from the head, its edge nearest the head the root
-    ear: { geo: part(new THREE.CylinderGeometry(0.55, 0.55, 0.05, 8).rotateZ(Math.PI / 2).rotateY(0.35).translate(-0.12, 0, 0), 0x7a7270), at: [-0.5, 0.05, 0.05] },
-    neck: new THREE.Vector3(0, 2.25, 1.35),
-    leg: legGeo(0.28, 1.35, 0x625c5a),
-    legs: [
-      [-0.55, 1.35, 0.85],
-      [0.55, 1.35, 0.85],
-      [-0.55, 1.35, -0.85],
-      [0.55, 1.35, -0.85],
-    ],
-    dip: 0.35,
-  };
-}
-
-/** a crocodile, flat to the water: about 4 m nose to tail */
-function buayaModel(): THREE.BufferGeometry {
-  const O = 0x3e4a2e;
-  return mergeGeometries([
-    blob(0.42, 0.2, 1.1, 0, 0.12, 0, O),
-    part(new THREE.ConeGeometry(0.3, 1.9, 6).rotateX(-Math.PI / 2).translate(0, 0.08, -1.95), O),
-    blob(0.24, 0.13, 0.62, 0, 0.12, 1.4, 0x4a5636),
-    blob(0.06, 0.05, 0.06, -0.12, 0.26, 1.15, 0xc8b040),
-    blob(0.06, 0.05, 0.06, 0.12, 0.26, 1.15, 0xc8b040),
-    ...[
-      [-0.45, 0.6],
-      [0.45, 0.6],
-      [-0.45, -0.55],
-      [0.45, -0.55],
-    ].map(([x, z]) => blob(0.12, 0.06, 0.2, x, 0.02, z, O)),
-  ]);
-}
-
 interface Figure {
   group: THREE.Group;
   body: THREE.Mesh;

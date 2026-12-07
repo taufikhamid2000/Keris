@@ -14,6 +14,7 @@
 // Overhead, flocks of birds wheel by day and bats flit at dusk; at night fireflies blink over the mangroves and
 // nipah. The models are a few merged low-poly shapes each, with legs, heads and wings swung in code.
 import * as THREE from "three";
+import { poseOf } from "./creatureLife";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Vec2 } from "./logic";
 import type { HorseRig } from "./horse";
@@ -390,13 +391,17 @@ interface Model {
   legs: [number, number, number][];
   /** how far a grazing head dips (radians) */
   dip: number;
+  /** a tail that swishes, from its root, and the left ear (the right is its mirror) from its root on the head */
+  tail?: { geo: THREE.BufferGeometry; at: [number, number, number] };
+  ear?: { geo: THREE.BufferGeometry; at: [number, number, number] };
 }
 
 /** faces +z, feet on y = 0 */
 function models(): Record<Kind, Model> {
   return {
     ayam: {
-      body: mergeGeometries([blob(0.11, 0.11, 0.15, 0, 0.2, 0, 0x8a4a22), cone(0.07, 0.16, 0, 0.3, -0.13, 0x2a3a2a, -0.9)]),
+      body: blob(0.11, 0.11, 0.15, 0, 0.2, 0, 0x8a4a22),
+      tail: { geo: cone(0.07, 0.16, 0, 0.04, -0.01, 0x2a3a2a, -0.9), at: [0, 0.26, -0.12] },
       head: mergeGeometries([blob(0.055, 0.06, 0.06, 0, 0.05, 0.02, 0x9a5a2a), cone(0.025, 0.05, 0, 0.11, 0.02, 0xc0281c), cone(0.015, 0.05, 0, 0.04, 0.08, 0xd8a838, Math.PI / 2)]),
       neck: new THREE.Vector3(0, 0.27, 0.12),
       leg: legGeo(0.012, 0.11, 0xc8a040),
@@ -407,7 +412,9 @@ function models(): Record<Kind, Model> {
       dip: 1.2,
     },
     kambing: {
-      body: mergeGeometries([blob(0.17, 0.2, 0.38, 0, 0.6, 0, 0xe4dccc), blob(0.05, 0.05, 0.1, 0, 0.66, -0.4, 0xe4dccc, 0.6)]),
+      body: blob(0.17, 0.2, 0.38, 0, 0.6, 0, 0xe4dccc),
+      tail: { geo: blob(0.05, 0.05, 0.1, 0, 0.02, -0.04, 0xe4dccc, 0.6), at: [0, 0.64, -0.36] },
+      ear: { geo: blob(0.08, 0.02, 0.04, -0.07, 0, 0, 0xcfc6b4), at: [-0.07, 0.08, 0.05] },
       head: mergeGeometries([
         blob(0.08, 0.09, 0.15, 0, 0.02, 0.1, 0x8a6a4a),
         cone(0.025, 0.16, -0.05, 0.12, 0.02, 0x3a3028, -0.6),
@@ -425,7 +432,9 @@ function models(): Record<Kind, Model> {
       dip: 0.9,
     },
     kerbau: {
-      body: mergeGeometries([blob(0.5, 0.5, 0.95, 0, 1.0, 0, 0x3a3634), blob(0.45, 0.42, 0.4, 0, 1.05, 0.6, 0x3a3634), blob(0.04, 0.3, 0.04, 0, 0.85, -0.98, 0x2a2624)]),
+      body: mergeGeometries([blob(0.5, 0.5, 0.95, 0, 1.0, 0, 0x3a3634), blob(0.45, 0.42, 0.4, 0, 1.05, 0.6, 0x3a3634)]),
+      tail: { geo: blob(0.04, 0.3, 0.04, 0, -0.3, 0, 0x2a2624), at: [0, 1.15, -0.98] },
+      ear: { geo: blob(0.16, 0.03, 0.07, -0.14, 0, 0, 0x2e2a28), at: [-0.2, 0.02, 0.12] },
       head: mergeGeometries([
         blob(0.2, 0.22, 0.34, 0, -0.05, 0.25, 0x3e3a38),
         blob(0.15, 0.12, 0.12, 0, -0.14, 0.52, 0x5a5250),
@@ -443,7 +452,9 @@ function models(): Record<Kind, Model> {
       dip: 0.75,
     },
     kera: {
-      body: mergeGeometries([blob(0.13, 0.17, 0.2, 0, 0.36, 0, 0x7a6a58), part(new THREE.CylinderGeometry(0.02, 0.012, 0.6, 4).rotateX(-1.1).translate(0, 0.45, -0.38), 0x6a5a48)]),
+      body: blob(0.13, 0.17, 0.2, 0, 0.36, 0, 0x7a6a58),
+      tail: { geo: part(new THREE.CylinderGeometry(0.02, 0.012, 0.6, 4).rotateX(-1.1).translate(0, 0.05, -0.18), 0x6a5a48), at: [0, 0.4, -0.2] },
+      ear: { geo: blob(0.03, 0.04, 0.015, -0.03, 0, 0, 0xc89a88), at: [-0.08, 0.06, 0.03] },
       head: mergeGeometries([blob(0.09, 0.09, 0.09, 0, 0.04, 0.04, 0x7a6a58), blob(0.06, 0.05, 0.04, 0, 0.02, 0.11, 0xc89a88)]),
       neck: new THREE.Vector3(0, 0.48, 0.16),
       leg: legGeo(0.03, 0.26, 0x6a5a48),
@@ -457,7 +468,9 @@ function models(): Record<Kind, Model> {
     },
     kancil: {
       body: mergeGeometries([blob(0.1, 0.11, 0.2, 0, 0.3, 0, 0x8a5a32), blob(0.06, 0.05, 0.1, 0, 0.26, 0.1, 0xe8dcc8)]),
-      head: mergeGeometries([blob(0.05, 0.05, 0.08, 0, 0.02, 0.06, 0x7a4a2a), cone(0.02, 0.05, -0.03, 0.07, 0.02, 0x5a3a22), cone(0.02, 0.05, 0.03, 0.07, 0.02, 0x5a3a22)]),
+      head: blob(0.05, 0.05, 0.08, 0, 0.02, 0.06, 0x7a4a2a),
+      tail: { geo: blob(0.03, 0.04, 0.03, 0, 0.02, -0.02, 0xf0e8d8), at: [0, 0.34, -0.2] },
+      ear: { geo: cone(0.02, 0.06, 0, 0.03, 0, 0x5a3a22), at: [-0.03, 0.06, 0.02] },
       neck: new THREE.Vector3(0, 0.38, 0.16),
       leg: legGeo(0.012, 0.22, 0x5a3a22),
       legs: [
@@ -476,7 +489,7 @@ function models(): Record<Kind, Model> {
 /** a ~2.8 m elephant; the Sultan's wear a red and gold cloth and a howdah */
 function elephant(royal: boolean): Model {
   const GREY = 0x6e6866;
-  const parts = [blob(0.95, 1.0, 1.45, 0, 1.95, 0, GREY), blob(0.08, 0.5, 0.08, 0, 1.6, -1.45, 0x5e5856)];
+  const parts = [blob(0.95, 1.0, 1.45, 0, 1.95, 0, GREY)];
   if (royal)
     parts.push(
       part(new THREE.BoxGeometry(1.9, 0.08, 1.7).translate(0, 2.92, 0.05), 0x9a1c18),
@@ -493,11 +506,12 @@ function elephant(royal: boolean): Model {
       part(new THREE.CylinderGeometry(0.11, 0.16, 0.7, 6).rotateX(0.25).translate(0, -1.05, 0.8), GREY),
       part(new THREE.CylinderGeometry(0.07, 0.11, 0.5, 6).rotateX(0.5).translate(0, -1.55, 0.95), GREY),
       // ears and tusks
-      part(new THREE.CylinderGeometry(0.55, 0.55, 0.05, 8).rotateZ(Math.PI / 2).rotateY(0.35).translate(-0.62, 0.05, 0.05), 0x7a7270),
-      part(new THREE.CylinderGeometry(0.55, 0.55, 0.05, 8).rotateZ(Math.PI / 2).rotateY(-0.35).translate(0.62, 0.05, 0.05), 0x7a7270),
       cone(0.06, 0.7, -0.25, -0.45, 0.85, 0xeee6d4, 1.9),
       cone(0.06, 0.7, 0.25, -0.45, 0.85, 0xeee6d4, 1.9),
     ]),
+    tail: { geo: blob(0.08, 0.5, 0.08, 0, -0.5, 0, 0x5e5856), at: [0, 2.1, -1.45] },
+    // an ear is a broad disc hung from the head, its edge nearest the head the root
+    ear: { geo: part(new THREE.CylinderGeometry(0.55, 0.55, 0.05, 8).rotateZ(Math.PI / 2).rotateY(0.35).translate(-0.12, 0, 0), 0x7a7270), at: [-0.5, 0.05, 0.05] },
     neck: new THREE.Vector3(0, 2.25, 1.35),
     leg: legGeo(0.28, 1.35, 0x625c5a),
     legs: [
@@ -530,8 +544,14 @@ function buayaModel(): THREE.BufferGeometry {
 
 interface Figure {
   group: THREE.Group;
+  body: THREE.Mesh;
   head: THREE.Mesh;
   legs: THREE.Mesh[];
+  tail: THREE.Mesh | null;
+  ears: THREE.Mesh[];
+  neck: THREE.Vector3;
+  /** a seed of its own, so no two animals swish together */
+  seed: number;
 }
 
 /** The animals' meshes: one figure per animal, kept by the animal object it draws. */
@@ -557,16 +577,32 @@ export class FaunaView {
     const body = new THREE.Mesh(m.body, this.mat);
     const head = new THREE.Mesh(m.head, this.mat);
     head.position.copy(m.neck);
+    // a tail hung from its root, and ears from theirs (the left one drawn, the right mirrored): they move on their own
+    let tail: THREE.Mesh | null = null;
+    if (m.tail) {
+      tail = new THREE.Mesh(m.tail.geo, this.mat);
+      tail.position.set(...m.tail.at);
+    }
+    const ears: THREE.Mesh[] = [];
+    if (m.ear)
+      for (const side of [-1, 1]) {
+        const e = new THREE.Mesh(m.ear.geo, this.mat);
+        e.position.set(m.ear.at[0] * -side, m.ear.at[1], m.ear.at[2]);
+        e.scale.x = -side;
+        head.add(e);
+        ears.push(e);
+      }
     const solid = a.kind === "kerbau" || a.kind === "kambing" || a.kind === "gajah" || a.kind === "gajah_raja";
     const legs = m.legs.map(([x, y, z]) => {
       const l = new THREE.Mesh(m.leg, this.mat);
       l.position.set(x, y, z);
       return l;
     });
-    for (const o of [body, head, ...legs]) o.castShadow = solid;
+    for (const o of [body, head, ...legs, ...(tail ? [tail] : [])]) o.castShadow = solid;
     group.add(body, head, ...legs);
+    if (tail) group.add(tail);
     this.root.add(group);
-    return { group, head, legs };
+    return { group, body, head, legs, tail, ears, neck: m.neck, seed: (a.x * 7.13 + a.z * 3.71) % 97 };
   }
 
   /**
@@ -613,16 +649,30 @@ export class FaunaView {
       f.legs.forEach((l, i) => (l.rotation.x = (i % 2 === (i >> 1) % 2 ? 1 : -1) * swing));
       // grazing: the head goes down and comes up now and then; a hen pecks quickly
       const graze = a.act === "graze" ? (a.kind === "ayam" ? Math.max(0, Math.sin(time * 7 + a.step)) : 0.6 + 0.4 * Math.sin(time * 0.7 + a.step)) : 0;
+      // the habits (creatureLife.ts): tail, ears, glances, breathing, a scratch
+      const pose = poseOf(a.kind, a.act, time, f.seed, a.step);
       // a charging elephant throws its head up
-      f.head.rotation.x = a.act === "charge" ? -0.35 : graze * m.dip;
+      f.head.rotation.set(a.act === "charge" ? -0.35 : graze * m.dip + pose.head, pose.look, 0);
+      f.head.position.set(f.neck.x, f.neck.y, f.neck.z + pose.bob);
       f.group.position.y += moving && a.act === "run" ? Math.abs(Math.sin(a.step * stride)) * 0.04 : 0;
+      f.body.scale.y = pose.breath;
+      f.group.rotation.z = pose.roll;
+      if (f.tail) f.tail.rotation.set(pose.tail[1], 0, pose.tail[0]);
+      const wide = a.kind.startsWith("gajah");
+      f.ears.forEach((e, i) => {
+        const flick = i === 0 ? pose.earL : pose.earR;
+        const out = i === 0 ? -1 : 1;
+        if (wide) e.rotation.y = out * flick * 0.7;
+        else e.rotation.z = out * flick * 0.5;
+      });
+      if (pose.leg >= 0 && f.legs[pose.leg]) f.legs[pose.leg].rotation.x = -pose.lift * 1.4;
     }
     this.birds.update(time, eye, dark, ground);
     this.flies.update(time, eye, dark, fliesAt);
   }
 
   dispose() {
-    for (const m of Object.values(this.m)) for (const g of [m.body, m.head, m.leg]) g.dispose();
+    for (const m of Object.values(this.m)) for (const g of [m.body, m.head, m.leg, m.tail?.geo, m.ear?.geo]) g?.dispose();
     this.crocGeo.dispose();
     this.mat.dispose();
     this.birds.dispose();

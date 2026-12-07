@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { MOTIONS, motionOf, motionOfMesh, polesOf, tagMotion } from "./motion";
+import { MOTIONS, motionOf, motionOfMesh, settingOf, tagMotion } from "./motion";
 
 const sheet = (w: number, h: number, x: number, y: number, z = 0) => {
   const g = new THREE.PlaneGeometry(w, h, 2, 4);
@@ -34,7 +34,7 @@ describe("moving parts", () => {
     pole.position.set(-0.45, 0, 0);
     scene.add(pole);
     const g = sheet(0.9, 3, 0, 0);
-    tagMotion(g, motionOf("panji")!, polesOf(scene));
+    tagMotion(g, motionOf("panji")!, settingOf(scene));
     const pos = g.attributes.position;
     const local = g.attributes.aLocal;
     for (let i = 0; i < pos.count; i++) expect(local.getX(i)).toBeCloseTo((pos.getX(i) + 0.45) / 0.9, 5);
@@ -50,16 +50,65 @@ describe("moving parts", () => {
     pole.position.set(0.45, 0, 0);
     scene.add(pole);
     const g = sheet(0.9, 3, 0, 0);
-    tagMotion(g, motionOf("panji")!, polesOf(scene));
+    tagMotion(g, motionOf("panji")!, settingOf(scene));
     const pos = g.attributes.position;
     for (let i = 0; i < pos.count; i++) expect(g.attributes.aLocal.getX(i)).toBeCloseTo((0.45 - pos.getX(i)) / 0.9, 5);
   });
 
   it("a hung lamp is still at its top and swings most at its foot", () => {
     const g = sheet(0.3, 0.6, 0, 2);
-    tagMotion(g, motionOf("pelita_gantung")!, []);
+    tagMotion(g, motionOf("pelita_gantung")!, settingOf(new THREE.Group()));
     const pos = g.attributes.position;
     for (let i = 0; i < pos.count; i++) expect(g.attributes.aLocal.getY(i)).toBeCloseTo((2.3 - pos.getY(i)) / 0.6, 5);
     expect(g.attributes.aLocal.getW(0)).toBeCloseTo(0.6, 5);
+  });
+});
+
+describe("window shutters and lit windows", () => {
+  const house = (z: number) => {
+    const scene = new THREE.Group();
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(6, 3, 6));
+    wall.name = "dinding";
+    scene.add(wall);
+    const leaves = [-0.6, 0.6].map((x) => {
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1, 0.04));
+      leaf.name = "daun_tingkap";
+      leaf.position.set(x, 1, z);
+      scene.add(leaf);
+      return leaf;
+    });
+    return { scene, leaves };
+  };
+  const tagged = (z: number, which: number) => {
+    const { scene, leaves } = house(z);
+    const g = leaves[which].geometry.clone().translate(leaves[which].position.x, leaves[which].position.y, leaves[which].position.z);
+    tagMotion(g, motionOf("daun_tingkap")!, settingOf(scene));
+    return g;
+  };
+
+  it("each shutter hinges on the side toward its pair", () => {
+    for (const [which, hinge] of [[0, -0.39], [1, 0.39]] as const) {
+      const g = tagged(3, which);
+      const pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const reach = Math.abs(pos.getX(i) - hinge);
+        expect(g.attributes.aLocal.getX(i)).toBeCloseTo(reach / 0.42, 4);
+      }
+    }
+    // and reaches away from the hinge: the first reaches toward -x, the second toward +x
+    expect(Math.sign(tagged(3, 0).attributes.aLocal.getZ(0))).toBe(-1);
+    expect(Math.sign(tagged(3, 1).attributes.aLocal.getZ(0))).toBe(1);
+  });
+
+  it("swings out from the house, whichever wall it is on", () => {
+    expect(tagged(3, 0).attributes.aAxis.getZ(0)).toBe(1);
+    expect(tagged(-3, 0).attributes.aAxis.getZ(0)).toBe(-1);
+  });
+
+  it("window panes carry their glow", () => {
+    const g = sheet(1, 1.5, 0, 2);
+    tagMotion(g, motionOf("tingkap")!, settingOf(new THREE.Group()));
+    expect(g.attributes.aMove.getX(0)).toBe(5);
+    expect(g.attributes.aMove.getY(0)).toBeGreaterThan(0);
   });
 });

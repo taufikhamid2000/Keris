@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { cullFoliage } from "../level";
 import { wind } from "../plants";
+import { night } from "../motion";
 import { clamp, raycastBoxes, wrapAngle } from "../logic";
 import { QUALITY } from "../touch";
 import { FEEL, charmPop, markerPopScale } from "../feel";
@@ -16,6 +17,7 @@ export const render = {
     this.stepSky(dt);
     this.followLights(dt);
     wind.value = this.time % 3600;
+    night.value = this.skyLook?.dark ?? 0;
     applyTide(this.level.tide, this.tide.k);
     this.syncMeshes();
     this.navDbg?.updatePaths(this.guards);

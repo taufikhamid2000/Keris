@@ -16,7 +16,7 @@ import { makeWater, waterData, type Water } from "./water";
 import { loadSplat, makeGround, weightsAt, type Ground, type Splat } from "./ground";
 import { COVER, GroundCover } from "./cover";
 import { isPlant, makePlant, plantMaterial, type Plant } from "./plants";
-import { motionMaterial, motionOfMesh, polesOf, tagMotion } from "./motion";
+import { motionMaterial, motionOfMesh, settingOf, tagMotion } from "./motion";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Box } from "./logic";
@@ -165,7 +165,7 @@ const bilinear = (A: Float32Array, c: number, r: number) => {
 function mergeAsset(scene: THREE.Object3D, moving?: boolean): THREE.BufferGeometry | null {
   scene.updateMatrixWorld(true);
   const parts: THREE.BufferGeometry[] = [];
-  const poles = moving ? polesOf(scene) : [];
+  const setting = moving ? settingOf(scene) : null;
   scene.traverse((o) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh) return;
@@ -181,7 +181,7 @@ function mergeAsset(scene: THREE.Object3D, moving?: boolean): THREE.BufferGeomet
     const cols = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) cols.set([col.r, col.g, col.b], i * 3);
     g.setAttribute("color", new THREE.BufferAttribute(cols, 3));
-    if (motion) tagMotion(g, motion, poles);
+    if (motion && setting) tagMotion(g, motion, setting);
     parts.push(g);
   });
   const out = parts.length ? mergeGeometries(parts) : null;

@@ -1,4 +1,5 @@
-// Parts of a building that move: a flag flutters, a sail breathes, a lamp or a hung cloth sways. The models name their
+// Parts of a building that move: a flag flutters, a sail breathes, a lamp or a hung cloth sways, window shutters close
+// at night and the windows light up. The models name their
 // parts (panji, layar, pelita_gantung, kain...) and the table below says how each one moves, so any model with such a
 // part moves it with no code of its own. The motion runs in the vertex shader off the shared wind clock, so every
 // placement of an asset costs one draw call and no work on the CPU.
@@ -6,12 +7,16 @@ import * as THREE from "three";
 import { wind } from "./plants";
 
 /** how a part moves; the number is what the shader is told */
-export type Move = "flutter" | "hang" | "billow";
-const KIND: Record<Move, number> = { flutter: 1, hang: 2, billow: 3 };
+export type Move = "flutter" | "hang" | "billow" | "swing" | "glow";
+const KIND: Record<Move, number> = { flutter: 1, hang: 2, billow: 3, swing: 4, glow: 5 };
+
+/** 0 day .. 1 full night, set by the engine each frame: shutters close and windows light by it */
+export const night = { value: 0 };
 
 export interface Motion {
   move: Move;
-  /** flutter, billow: how far the part moves, as a share of its width, capped at `cap` metres. hang: swing in radians */
+  /** flutter, billow: how far the part moves, as a share of its width, capped at `cap` metres. hang: swing in radians.
+   *  swing: how far it closes at night, 1 being right across. glow: how brightly it lights */
   amp: number;
   cap?: number;
   /** how fast, 1 being a lazy breath */
@@ -29,6 +34,10 @@ export const MOTIONS: Record<string, Motion> = {
   kain: { move: "hang", amp: 0.14, speed: 1.6 },
   kain_gantung: { move: "hang", amp: 0.14, speed: 1.6 },
   kain_sarung: { move: "hang", amp: 0.12, speed: 1.4 },
+  // open shutters beside a window: each is hinged on the window's edge and closes across it at night
+  daun_tingkap: { move: "swing", amp: 1, speed: 1 },
+  // dark window panes: warm and flickering at night (more of them lit in some houses than others)
+  tingkap: { move: "glow", amp: 0.9, speed: 2.4 },
 };
 
 /** the part a mesh is, by its own or an ancestor's name: "panji.003" is panji */
@@ -44,15 +53,26 @@ export function motionOfMesh(mesh: THREE.Object3D): Motion | null {
   return null;
 }
 
-/** where the poles and masts stand (a flutter hangs off the one nearest), in the model's frame */
-export function polesOf(scene: THREE.Object3D): THREE.Vector3[] {
+/** What a part needs to know of the model it is in (all in the model's frame). */
+export interface Setting {
+  /** where the poles and masts stand: a flutter hangs off the one nearest */
+  poles: THREE.Vector3[];
+  /** the middles of the shutters: each hinges on the side toward the next */
+  leaves: THREE.Vector3[];
+  /** the middle of the whole model: out is away from it */
+  centre: THREE.Vector3;
+}
+
+export function settingOf(scene: THREE.Object3D): Setting {
   scene.updateMatrixWorld(true);
-  const out: THREE.Vector3[] = [];
+  const poles: THREE.Vector3[] = [];
+  const leaves: THREE.Vector3[] = [];
   scene.traverse((o) => {
-    if (!(o as THREE.Mesh).isMesh || !/^tiang/.test(o.name)) return;
-    out.push(new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()));
+    if (!(o as THREE.Mesh).isMesh) return;
+    if (/^tiang/.test(o.name)) poles.push(new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()));
+    else if (motionOfMesh(o)?.move === "swing") leaves.push(new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()));
   });
-  return out;
+  return { poles, leaves, centre: new THREE.Box3().setFromObject(scene).getCenter(new THREE.Vector3()) };
 }
 
 const hash = (a: number, b: number) => {
@@ -64,7 +84,7 @@ const hash = (a: number, b: number) => {
  * Tell a part's vertices how they move: where each stands in the part (u along its width from where it hangs on, v down
  * from the top), which way is out of its plane, and how much it gives. `g` is already in the model's frame.
  */
-export function tagMotion(g: THREE.BufferGeometry, motion: Motion, poles: THREE.Vector3[]) {
+export function tagMotion(g: THREE.BufferGeometry, motion: Motion, set: Setting) {
   g.computeBoundingBox();
   const b = g.boundingBox!;
   const size = b.getSize(new THREE.Vector3());
@@ -74,10 +94,11 @@ export function tagMotion(g: THREE.BufferGeometry, motion: Motion, poles: THREE.
   const width = Math.max(alongX ? size.x : size.z, 1e-3);
   const lo = alongX ? b.min.x : b.min.z;
   const hi = alongX ? b.max.x : b.max.z;
-  // a flutter hangs on at the end nearest a pole, and streams from the other
+  // a flutter hangs on at the end nearest a pole, and streams from the other; a shutter hinges on the end toward its pair
   let from = lo;
   let sign = 1;
-  const near = poles.reduce<THREE.Vector3 | null>((n, p) => (!n || p.distanceTo(mid) < n.distanceTo(mid) ? p : n), null);
+  const others = motion.move === "swing" ? set.leaves.filter((p) => p.distanceTo(mid) > 0.05 && p.distanceTo(mid) < 2.5 && Math.abs(p.y - mid.y) < 0.3) : set.poles;
+  const near = others.reduce<THREE.Vector3 | null>((n, p) => (!n || p.distanceTo(mid) < n.distanceTo(mid) ? p : n), null);
   if (near && (alongX ? near.x : near.z) > (lo + hi) / 2) {
     from = hi;
     sign = -1;
@@ -89,14 +110,19 @@ export function tagMotion(g: THREE.BufferGeometry, motion: Motion, poles: THREE.
   const local = new Float32Array(n * 4);
   const axis = new Float32Array(n * 3);
   const phase = hash(mid.x, mid.z) * Math.PI * 2;
-  const amp = motion.move === "hang" ? motion.amp : Math.min(motion.cap ?? Infinity, motion.amp * width);
+  const amp = motion.move === "hang" || motion.move === "swing" || motion.move === "glow" ? motion.amp : Math.min(motion.cap ?? Infinity, motion.amp * width);
   for (let i = 0; i < n; i++) {
     const c = alongX ? pos.getX(i) : pos.getZ(i);
-    const u = motion.move === "flutter" ? Math.min(1, Math.max(0, ((c - from) * sign) / width)) : Math.min(1, Math.max(0, (c - lo) / width));
+    const u = motion.move === "flutter" || motion.move === "swing" ? Math.min(1, Math.max(0, ((c - from) * sign) / width)) : Math.min(1, Math.max(0, (c - lo) / width));
     const v = Math.min(1, Math.max(0, (b.max.y - pos.getY(i)) / height));
     move.set([KIND[motion.move], amp, motion.speed, phase], i * 4);
     local.set([u, v, width, height], i * 4);
-    axis.set(alongX ? [0, 0, 1] : [1, 0, 0], i * 3);
+    // out of the part's plane; for a shutter, the way that is away from the house
+    const thin = alongX ? mid.z - set.centre.z : mid.x - set.centre.x;
+    const out = motion.move === "swing" && thin < 0 ? -1 : 1;
+    axis.set(alongX ? [0, 0, out] : [out, 0, 0], i * 3);
+    // a shutter also needs which way along its width it reaches from the hinge: the sign of its width
+    if (motion.move === "swing") local.set([u, v, width * sign, height], i * 4);
   }
   g.setAttribute("aMove", new THREE.BufferAttribute(move, 4));
   g.setAttribute("aLocal", new THREE.BufferAttribute(local, 4));
@@ -111,8 +137,12 @@ export function motionMaterial(): THREE.MeshLambertMaterial {
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   material.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = wind;
+    sh.uniforms.uNight = night;
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying float vGlow;")
+      .replace("#include <opaque_fragment>", "outgoingLight = mix(outgoingLight, vec3(1.0, 0.72, 0.38), vGlow);\n#include <opaque_fragment>");
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec4 aMove;\nattribute vec4 aLocal;\nattribute vec3 aAxis;\nuniform float uTime;")
+      .replace("#include <common>", "#include <common>\nattribute vec4 aMove;\nattribute vec4 aLocal;\nattribute vec3 aAxis;\nuniform float uTime;\nuniform float uNight;\nvarying float vGlow;")
       .replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
@@ -137,10 +167,22 @@ export function motionMaterial(): THREE.MeshLambertMaterial {
     // hang: swings from the top, further down the more, with a slow ripple in the cloth
     float down = v * aLocal.w;
     d = vec3(sin(t * 0.9) * amp * down, 0.0, sin(t * 0.7 + 1.3) * amp * down) * gust + aAxis * amp * 0.3 * v * sin(t * 1.9 - v * 3.0) * gust;
-  } else {
+  } else if (aMove.x < 3.5) {
     // billow: the sail fills and eases, most in the middle
     d = aAxis * amp * sin(3.14159 * u) * sin(3.14159 * v) * (0.7 + 0.3 * sin(t)) * gust;
+  } else if (aMove.x < 4.5) {
+    // swing: the shutter turns on its hinge, open by day and across the window at night (each at its own hour, and a few
+    // left open); a breeze rocks it a little while it stands open
+    float r = u * abs(aLocal.z);
+    float own = fract(aMove.w * 7.3);
+    float shut = smoothstep(0.0, 1.0, clamp((uNight - 0.35 - own * 0.3) * 6.0, 0.0, 1.0)) * step(0.12, own) * amp;
+    float turn = shut * 3.14159 + (1.0 - shut) * 0.07 * gust * sin(t * 0.8) * (0.5 + own);
+    float s = sign(aLocal.z);
+    vec3 e = abs(aAxis.z) > 0.5 ? vec3(s, 0.0, 0.0) : vec3(0.0, 0.0, s);
+    d = e * (r * cos(turn) - r) + aAxis * (r * sin(turn));
   }
+  // glow: a lit window, warm and unsteady, in some of them and not others
+  vGlow = aMove.x > 4.5 ? uNight * step(0.3, fract(aMove.w * 5.1)) * amp * (0.8 + 0.2 * sin(uTime * aMove.z + aMove.w * 9.0) * sin(uTime * 1.7 + aMove.w)) : 0.0;
   transformed += d;
 }`,
       );

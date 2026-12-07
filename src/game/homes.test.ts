@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HOMES, HOUSES, Homes, atHome, dayPart, household, isBarred, roomAt, toHouse, toWorld, type HouseAt } from "./homes";
+import { HOMES, HOUSES, LAMP, Homes, atHome, dayPart, household, isBarred, lampGlow, lampHour, lampLighting, roomAt, toHouse, toWorld, type HouseAt } from "./homes";
 
 const NOON = 0.5;
 const NIGHT = 0.05;
@@ -200,5 +200,44 @@ describe("rumah ulama", () => {
     expect(m.update(0.1, NOON, balai, false, []).shout).toBeNull();
     m.update(0.1, NIGHT, { x: 1e4, y: 0, z: 1e4 }, false, []);
     expect(m.doors[0].barred).toBe(true);
+  });
+});
+
+describe("lamps", () => {
+  const at = { x: 120.4, z: -35.2 };
+
+  it("each household lights at its own hour of the evening, and no house is lit by day", () => {
+    const hours = Array.from({ length: 40 }, (_, k) => lampHour(100 + k * 9.1, 20 - k * 4.3));
+    expect(Math.min(...hours)).toBeGreaterThanOrEqual(LAMP.from);
+    expect(Math.max(...hours)).toBeLessThan(LAMP.from + LAMP.span);
+    expect(new Set(hours.map((h) => h.toFixed(3))).size).toBeGreaterThan(30);
+    expect(lampGlow(NOON, at.x, at.z)).toBe(0);
+  });
+
+  it("is lit from its hour until it is put out before dawn", () => {
+    const on = lampHour(at.x, at.z);
+    expect(lampGlow(on - 0.001, at.x, at.z)).toBe(0);
+    expect(lampGlow(on + LAMP.soft * 1.01, at.x, at.z)).toBe(1);
+    expect(lampGlow(0.1, at.x, at.z)).toBe(1);
+    expect(lampGlow(0.3, at.x, at.z)).toBe(0);
+  });
+
+  it("a person is at the lamp just before it is lit and not after", () => {
+    const on = lampHour(at.x, at.z);
+    expect(lampLighting(on - LAMP.lead / 2, at.x, at.z)).toBe(true);
+    expect(lampLighting(on - LAMP.lead * 2, at.x, at.z)).toBe(false);
+    expect(lampLighting(on + 0.0001, at.x, at.z)).toBe(false);
+  });
+
+  it("the eldest of a household lights its lamp in the evening, in the evening part of the day", () => {
+    const h = house("rumah_serambi", 1);
+    const m = new Homes();
+    m.setHouses([h]);
+    const on = lampHour(h.x, h.z);
+    expect(dayPart(on - LAMP.lead / 2)).toBe("evening");
+    m.update(0.1, on - LAMP.lead / 2, { x: 1e4, y: 0, z: 1e4 }, false, []);
+    expect(m.people.filter(Boolean).some((q) => q!.pose === "light")).toBe(true);
+    m.update(0.1, on + 0.002, { x: 1e4, y: 0, z: 1e4 }, false, []);
+    expect(m.people.filter(Boolean).some((q) => q!.pose === "light")).toBe(false);
   });
 });

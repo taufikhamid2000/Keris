@@ -5,6 +5,7 @@
 // placement of an asset costs one draw call and no work on the CPU.
 import * as THREE from "three";
 import { wind } from "./plants";
+import { LAMP } from "./homes";
 
 /** how a part moves; the number is what the shader is told */
 export type Move = "flutter" | "hang" | "billow" | "swing" | "glow";
@@ -12,6 +13,8 @@ const KIND: Record<Move, number> = { flutter: 1, hang: 2, billow: 3, swing: 4, g
 
 /** 0 day .. 1 full night, set by the engine each frame: shutters close and windows light by it */
 export const night = { value: 0 };
+/** the day's fraction (0 midnight), set by the engine each frame: each house's lamp lights at its own hour of it */
+export const dayAt = { value: 0.5 };
 
 export interface Motion {
   move: Move;
@@ -129,6 +132,24 @@ export function tagMotion(g: THREE.BufferGeometry, motion: Motion, set: Setting)
   g.setAttribute("aAxis", new THREE.BufferAttribute(axis, 3));
 }
 
+/** homes.ts's hash01 and lampGlow in the shader: a window is as lit as its household's lamp */
+const LAMP_GLSL = `
+float homeHash(vec2 xz, float salt) {
+  uint a = uint(int(floor(xz.x * 10.0 + 0.5)));
+  uint b = uint(int(floor(xz.y * 10.0 + 0.5)) + int(salt * 7919.0));
+  uint h = ((a ^ 0x9e3779b1u) * 0x85ebca6bu) ^ (b * 0xc2b2ae35u);
+  h ^= h >> 15u;
+  h *= 0x27d4eb2du;
+  h ^= h >> 13u;
+  return float(h) / 4294967296.0;
+}
+float lampGlow(vec2 xz) {
+  float soft = ${LAMP.soft.toFixed(5)};
+  if (uDay >= 0.5) return clamp((uDay - (${LAMP.from.toFixed(5)} + ${LAMP.span.toFixed(5)} * homeHash(xz, 31.0))) / soft, 0.0, 1.0);
+  return 1.0 - clamp((uDay - (${LAMP.out.toFixed(5)} + ${LAMP.outSpan.toFixed(5)} * homeHash(xz, 32.0))) / soft, 0.0, 1.0);
+}
+`;
+
 let kept: THREE.MeshLambertMaterial | null = null;
 
 /** The one material for every moving part: vertex-coloured like the still ones, and moved by the wind's clock. */
@@ -138,11 +159,12 @@ export function motionMaterial(): THREE.MeshLambertMaterial {
   material.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = wind;
     sh.uniforms.uNight = night;
+    sh.uniforms.uDay = dayAt;
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying float vGlow;")
       .replace("#include <opaque_fragment>", "outgoingLight = mix(outgoingLight, vec3(1.0, 0.72, 0.38), vGlow);\n#include <opaque_fragment>");
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec4 aMove;\nattribute vec4 aLocal;\nattribute vec3 aAxis;\nuniform float uTime;\nuniform float uNight;\nvarying float vGlow;")
+      .replace("#include <common>", "#include <common>\nattribute vec4 aMove;\nattribute vec4 aLocal;\nattribute vec3 aAxis;\nuniform float uTime;\nuniform float uNight;\nuniform float uDay;\nvarying float vGlow;\n" + LAMP_GLSL)
       .replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
@@ -182,7 +204,7 @@ export function motionMaterial(): THREE.MeshLambertMaterial {
     d = e * (r * cos(turn) - r) + aAxis * (r * sin(turn));
   }
   // glow: a lit window, warm and unsteady, in some of them and not others
-  vGlow = aMove.x > 4.5 ? uNight * step(0.3, fract(aMove.w * 5.1)) * amp * (0.8 + 0.2 * sin(uTime * aMove.z + aMove.w * 9.0) * sin(uTime * 1.7 + aMove.w)) : 0.0;
+  vGlow = aMove.x > 4.5 ? lampGlow(root.xz) * step(0.3, fract(aMove.w * 5.1)) * amp * (0.8 + 0.2 * sin(uTime * aMove.z + aMove.w * 9.0) * sin(uTime * 1.7 + aMove.w)) : 0.0;
   transformed += d;
 }`,
       );

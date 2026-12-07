@@ -2,7 +2,8 @@
 import * as THREE from "three";
 import { cullFoliage } from "../level";
 import { wind } from "../plants";
-import { night } from "../motion";
+import { night, dayAt } from "../motion";
+import { dayFraction } from "../daycycle";
 import { clamp, raycastBoxes, wrapAngle } from "../logic";
 import { QUALITY } from "../touch";
 import { FEEL, charmPop, markerPopScale } from "../feel";
@@ -18,6 +19,7 @@ export const render = {
     this.followLights(dt);
     wind.value = this.time % 3600;
     night.value = this.skyLook?.dark ?? 0;
+    dayAt.value = dayFraction(this.dayT);
     applyTide(this.level.tide, this.tide.k);
     this.syncMeshes();
     this.navDbg?.updatePaths(this.guards);

@@ -8,6 +8,7 @@ import type { Rig } from "./models";
 const WOOD = new THREE.MeshLambertMaterial({ color: 0x8a6a3e });
 const DARK = new THREE.MeshLambertMaterial({ color: 0x5a4028 });
 const STRAW = new THREE.MeshLambertMaterial({ color: 0xc8a850 });
+const FLAME = new THREE.MeshBasicMaterial({ color: 0xffb04a });
 const CLOTH = new THREE.MeshLambertMaterial({ color: 0xa04a2a, side: THREE.DoubleSide });
 
 const lazy = <T>(make: () => T) => {
@@ -18,6 +19,8 @@ const pestleGeo = lazy(() => new THREE.CylinderGeometry(0.035, 0.035, 1.3, 7));
 const mortarGeo = lazy(() => new THREE.CylinderGeometry(0.26, 0.2, 0.34, 9));
 const handleGeo = lazy(() => new THREE.CylinderGeometry(0.014, 0.014, 1.0, 5).translate(0, -0.5, 0));
 const tuftGeo = lazy(() => new THREE.ConeGeometry(0.09, 0.4, 7).translate(0, -1.2, 0));
+const tiperGeo = lazy(() => new THREE.CylinderGeometry(0.008, 0.008, 0.32, 5));
+const flameGeo = lazy(() => new THREE.SphereGeometry(0.035, 6, 5).scale(1, 1.6, 1));
 const clothGeo = lazy(() => new THREE.BoxGeometry(0.46, 0.015, 0.4));
 
 /** the clips with a tool, and what each is made of */
@@ -37,6 +40,19 @@ const TOOLS: Partial<Record<Anim, () => THREE.Group>> = {
     broom.name = "penyapu";
     broom.add(new THREE.Mesh(handleGeo(), WOOD), new THREE.Mesh(tuftGeo(), STRAW));
     g.add(broom);
+    return g;
+  },
+  // a taper with a small flame at its tip, held in the raised hand
+  light: () => {
+    const g = new THREE.Group();
+    const taper = new THREE.Group();
+    taper.name = "pelita";
+    const stick = new THREE.Mesh(tiperGeo(), WOOD);
+    stick.position.y = 0.1;
+    const flame = new THREE.Mesh(flameGeo(), FLAME);
+    flame.position.y = 0.3;
+    taper.add(stick, flame);
+    g.add(taper);
     return g;
   },
   weave: () => {
@@ -108,6 +124,10 @@ export class WorkProps {
       D.set(G.x + (fx / fl) * 0.1 + (mx - G.x) * 1.3 - top.x, G.y - top.y, G.z + (fz / fl) * 0.1 + (mz - G.z) * 1.3 - top.z).normalize();
       broom.position.copy(top).addScaledVector(D, -0.1);
       broom.quaternion.setFromUnitVectors(DOWN, D);
+    } else if (pose === "light") {
+      // upright in the higher hand, its flame a little above the fist
+      const taper = h.obj.getObjectByName("pelita")!;
+      taper.position.set(top.x, top.y - 0.06, top.z);
     } else if (pose === "weave") {
       const cloth = h.obj.getObjectByName("kain")!;
       cloth.position.set(mx, (A.y + B.y) / 2 - 0.03, mz);

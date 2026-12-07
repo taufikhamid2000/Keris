@@ -381,11 +381,22 @@ def tawar(b):
     arm("_l", (0.32 + 0.22 * b, -0.3, 0.98 + 0.1 * b), (1, 0.5, -0.4), (0.3 + 0.3 * b, -1, 0.1), (-0.2, 0, 1))
 
 
+def light(b):
+    """lighting a lamp: the right hand rises to the wick with the taper, the head tilted up to it, the left hand cupped below against the draught"""
+    standing(0.0)
+    back(0.02 - 0.05 * b, 0)
+    head(-0.28 * b)
+    arm("_r", (-0.16, -0.4 - 0.1 * b, 1.0 + 0.62 * b), (-1, 0.5, -0.2), (-0.1, -1, 0.3), (0.5, 0, 1))
+    arm("_l", (0.18, -0.34, 1.02 + 0.16 * b), (1, 0.5, -0.3), (-0.1, -1, 0.1), (-0.4, 0, 1))
+    fingers("_r", 0.3)
+    fingers("_l", 0.5)
+
+
 reset()
 REST_Z = at("pelvis").z
 ANKLE = at("foot_l").z
 
-POSES = {"Pray_Qiyam": qiyam, "Pray_Rukuk": rukuk, "Pray_Sujud": sujud, "Pray_Tahiyat": tahiyat, "Bersila": bersila, "Silat_Kuda": kuda, "Silat_Tangkis": tangkis, "Silat_Tumbuk": tumbuk, "Silat_Kunci": kunci, "Silat_Kena": kena, "Talk_Explain": explain, "Talk_Wonder": wonder, "Work_Pound": pound, "Work_Sweep": sweep, "Work_Weave": weave, "Greet_Salam": salam, "Talk_Tawar": tawar}
+POSES = {"Pray_Qiyam": qiyam, "Pray_Rukuk": rukuk, "Pray_Sujud": sujud, "Pray_Tahiyat": tahiyat, "Bersila": bersila, "Silat_Kuda": kuda, "Silat_Tangkis": tangkis, "Silat_Tumbuk": tumbuk, "Silat_Kunci": kunci, "Silat_Kena": kena, "Talk_Explain": explain, "Talk_Wonder": wonder, "Work_Pound": pound, "Work_Sweep": sweep, "Work_Weave": weave, "Greet_Salam": salam, "Talk_Tawar": tawar, "Work_Light": light}
 # (frame, how far into the movement): a breath for the held poses; the beats of the talking ones
 BREATH = ((1, 0.0), (FRAMES // 2, 1.0))
 BEATS = {
@@ -396,6 +407,7 @@ BEATS = {
     "Work_Sweep": ((1, 0.0), (24, 1.0), (48, 0.0), (72, 1.0)),
     "Work_Weave": ((1, 0.0), (12, 1.0), (24, 0.0), (36, 1.0), (48, 0.0), (60, 1.0), (72, 0.0), (84, 1.0)),
     "Greet_Salam": ((1, 0.0), (18, 0.1), (30, 1.0), (60, 1.0), (78, 0.4)),
+    "Work_Light": ((1, 0.0), (26, 1.0), (40, 0.92), (56, 1.0), (68, 0.95), (90, 0.1)),
     "Talk_Tawar": ((1, 0.0), (16, 1.0), (28, 0.3), (44, 1.0), (58, 0.5), (74, 0.9), (86, 0.1)),
 }
 for name, pose in POSES.items():

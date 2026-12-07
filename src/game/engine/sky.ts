@@ -1,7 +1,8 @@
 // Time of day, weather, resting and lights.
 import * as THREE from "three";
 import { DAY, REST, clock, dayFraction, skyAt, wakeFrom } from "../daycycle";
-import { clamp, dist2D } from "../logic";
+import { dist2D } from "../logic";
+import { lampGlow } from "../homes";
 import { hudMsg } from "../hudMsg";
 import { WORLD_LAMPS, LIT, terrainAt } from "./shared";
 import type { Game } from "./index";
@@ -154,10 +155,10 @@ export const sky = {
     if (look && this.world) {
       // lamps lit in the houses nearest the player as night comes on
       const near = this.world.placesNear(c.x, c.z, WORLD_LAMPS.reach, LIT);
-      const on = clamp((look.dark - 0.25) / 0.4, 0, 1);
+      const f = dayFraction(this.dayT);
       this.worldLamps.forEach((l, i) => {
         const h = near[i];
-        l.intensity = h ? on * WORLD_LAMPS.glow : 0;
+        l.intensity = h ? lampGlow(f, h.x, h.z) * WORLD_LAMPS.glow : 0;
         if (h) l.position.set(h.x, h.y + 2.4, h.z);
       });
     }

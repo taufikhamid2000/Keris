@@ -280,6 +280,38 @@ export function hash01(x: number, z: number, salt = 0): number {
   return (h >>> 0) / 4294967296;
 }
 
+/**
+ * Every household lights its lamp at its own hour of the evening (and puts it out at its own hour before dawn), the
+ * same hour for the person you see lighting it, the windows and the light thrown on the ground. All in fractions of
+ * the day; motion.ts reads the same numbers in the shader, with this hash.
+ */
+export const LAMP = {
+  /** the first hour a lamp is lit, and how far the rest are spread */
+  from: 0.775,
+  span: 0.09,
+  /** a person is at the lamp this long before it is lit (the clip is four seconds) */
+  lead: 0.0033,
+  /** a lamp takes this long to catch */
+  soft: 0.0015,
+  /** the earliest a lamp is put out before dawn, and the spread */
+  out: 0.2,
+  outSpan: 0.06,
+};
+export const lampHour = (x: number, z: number) => LAMP.from + LAMP.span * hash01(x, z, 31);
+export const lampOut = (x: number, z: number) => LAMP.out + LAMP.outSpan * hash01(x, z, 32);
+/** 0..1: how lit the household's lamp is at day fraction f */
+export function lampGlow(f: number, x: number, z: number): number {
+  const on = lampHour(x, z);
+  if (f >= 0.5) return Math.min(1, Math.max(0, (f - on) / LAMP.soft));
+  const off = lampOut(x, z);
+  return 1 - Math.min(1, Math.max(0, (f - off) / LAMP.soft));
+}
+/** someone is at the lamp with the taper, about to light it */
+export const lampLighting = (f: number, x: number, z: number) => {
+  const on = lampHour(x, z);
+  return f >= on - LAMP.lead && f < on;
+};
+
 /** one verandah house in eight is an orang besar's: the first of its household is him */
 export const isHeadman = (h: HouseAt) => h.asset === "rumah_serambi" && hash01(h.x, h.z, 23) < 0.125;
 
@@ -483,7 +515,7 @@ export class Homes {
       s.woke = true;
       ev.shout = { x: h.x, z: h.z };
     }
-    this.placePeople(part);
+    this.placePeople(part, f);
     return ev;
   }
 
@@ -545,7 +577,7 @@ export class Homes {
     return this.state.get(i)?.shouted ?? false;
   }
 
-  private placePeople(part: DayPart) {
+  private placePeople(part: DayPart, f: number) {
     const out: Person[] = [];
     for (const h of this.houses) {
       const k = HOUSES[h.asset];
@@ -557,10 +589,13 @@ export class Homes {
       for (let j = 0; j < n && out.length < HOMES.people; j++) {
         if (part === "day" && !k.stall && !k.always && !homeByDay(h, j)) continue;
         const sp = spots[used++ % spots.length];
+        // the evening's first task: the household's eldest stands at the lamp with a taper until it is lit
+        const lighting = j === 0 && part === "evening" && !k.stall && !s.shouted && lampLighting(f, h.x, h.z);
         const at = toWorld(h, sp[0], sp[1], sp[2]);
         const lie = sp[3] === "lie" && !s.shouted;
         // (sitting at home is cross-legged on the floor)
         const pose: Anim = s.shouted ? "crouchIdle" : sp[3] === "lie" ? "idle" : sp[3] === "sit" ? "bersila" : sp[3];
+        const doing: Anim = lighting ? "light" : pose;
         out.push({
           road: -1,
           s: 0,
@@ -576,7 +611,7 @@ export class Homes {
           from: null,
           pace: 0,
           cower: s.shouted,
-          pose,
+          pose: doing,
           lie,
           house: h.i,
           asset: h.asset,

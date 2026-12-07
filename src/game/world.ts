@@ -16,7 +16,7 @@ import { makeWater, waterData, type Water } from "./water";
 import { loadSplat, makeGround, weightsAt, type Ground, type Splat } from "./ground";
 import { COVER, GroundCover } from "./cover";
 import { isPlant, makePlant, plantMaterial, type Plant } from "./plants";
-import { motionMaterial, motionOfMesh, settingOf, tagMotion } from "./motion";
+import { motionMaterial, motionOfMesh, ROCKING, rockAt, settingOf, tagMotion } from "./motion";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Box } from "./logic";
@@ -239,7 +239,7 @@ export class World {
   private W: Float32Array | null = null;
   private chunks: { mesh: THREE.Mesh; x: number; z: number; lod: number }[] = [];
   private lodIndex: THREE.BufferAttribute[] = [];
-  private squares: { mesh: THREE.InstancedMesh; x: number; z: number; range: number; small: boolean; n: number; thin: boolean; plant?: Plant; live?: THREE.InstancedMesh }[] = [];
+  private squares: { mesh: THREE.InstancedMesh; x: number; z: number; range: number; small: boolean; n: number; thin: boolean; plant?: Plant; live?: THREE.InstancedMesh; rock?: WorldPlacement[] }[] = [];
   private leafy: THREE.MeshLambertMaterial | null = null;
   private plantGeos: THREE.BufferGeometry[] = [];
   private placed: Placed[] = [];
@@ -659,6 +659,7 @@ export class World {
         if (s.mesh.geometry !== g) s.mesh.geometry = g;
       }
       if (shadows) s.mesh.castShadow = !s.small && d < 60;
+      if (s.rock && s.mesh.visible) this.rock(s.mesh, s.rock, now);
     }
     for (const [inner, room] of Object.entries(INTERIORS)) {
       const meshes = this.meshesOf.get(inner);
@@ -990,6 +991,33 @@ export class World {
     this.root.add(mesh);
   }
 
+  /** hulls ride the swell: each placement's matrix is laid again with its roll, pitch and heave (the moving parts share them) */
+  private rock(mesh: THREE.InstancedMesh, items: WorldPlacement[], now: number) {
+    const par = ROCKING[this.nameOf.get(mesh) ?? ""];
+    if (!par) return;
+    const m4 = this.tmpM;
+    const q = this.tmpQ;
+    const tilt = this.tmpT;
+    const v = this.tmpV;
+    items.forEach((p, i) => {
+      const r = rockAt(par, now, hash(p.x, p.y));
+      v.set(p.x, p.z + r.heave, -p.y);
+      q.setFromAxisAngle(this.up, (p.yaw_deg * Math.PI) / 180);
+      tilt.setFromEuler(this.tmpE.set(r.pitch, 0, r.roll));
+      mesh.setMatrixAt(i, m4.compose(v, q.multiply(tilt), this.one));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  private nameOf = new Map<THREE.InstancedMesh, string>();
+  private tmpM = new THREE.Matrix4();
+  private tmpQ = new THREE.Quaternion();
+  private tmpT = new THREE.Quaternion();
+  private tmpV = new THREE.Vector3();
+  private tmpE = new THREE.Euler();
+  private up = new THREE.Vector3(0, 1, 0);
+  private one = new THREE.Vector3(1, 1, 1);
+
   private place(name: string, geo: THREE.BufferGeometry, list: WorldPlacement[], plant?: Plant, moving?: THREE.BufferGeometry | null) {
     if (plant) this.leafy ??= plantMaterial();
     const squares = new Map<string, WorldPlacement[]>();
@@ -1039,6 +1067,7 @@ export class World {
       mesh.receiveShadow = true;
       mesh.visible = false;
       this.root.add(mesh);
+      this.nameOf.set(mesh, name);
       const own = this.meshesOf.get(name);
       if (own) own.push(mesh);
       else this.meshesOf.set(name, [mesh]);
@@ -1053,7 +1082,7 @@ export class World {
         this.meshesOf.get(name)!.push(live);
       }
       const g = toGame(cx / items.length, cz / items.length);
-      this.squares.push({ mesh, x: g.x, z: g.z, range: range(name), small: SMALL.has(name), n: items.length, thin: !LANDMARK.has(name) && items.length > 3, plant, live });
+      this.squares.push({ mesh, x: g.x, z: g.z, range: range(name), small: SMALL.has(name), n: items.length, thin: !LANDMARK.has(name) && items.length > 3, plant, live, rock: ROCKING[name] ? items : undefined });
     }
     this.version++;
   }

@@ -112,3 +112,20 @@ describe("window shutters and lit windows", () => {
     expect(g.attributes.aMove.getY(0)).toBeGreaterThan(0);
   });
 });
+
+describe("hulls on the water", () => {
+  it("ride within their own limits and never in step", async () => {
+    const { ROCKING, rockAt } = await import("./motion");
+    for (const [name, r] of Object.entries(ROCKING)) {
+      let hi = 0;
+      for (let t = 0; t < 300; t += 0.1) {
+        const k = rockAt(r, t, 0.3);
+        hi = Math.max(hi, Math.abs(k.roll));
+        expect(Math.abs(k.roll), name).toBeLessThanOrEqual(r.roll + 1e-9);
+        expect(Math.abs(k.heave), name).toBeLessThanOrEqual(r.heave + 1e-9);
+      }
+      expect(hi, name).toBeGreaterThan(r.roll * 0.5);
+      expect(rockAt(r, 5, 0.1).roll).not.toBeCloseTo(rockAt(r, 5, 0.6).roll, 3);
+    }
+  });
+});

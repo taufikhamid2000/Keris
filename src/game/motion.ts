@@ -191,3 +191,36 @@ export function motionMaterial(): THREE.MeshLambertMaterial {
   kept = material;
   return material;
 }
+
+/** How a whole model rides the water: a swell lifts it and rolls it. Radians and metres at the peak; bigger hulls ride gentler. */
+export interface Rock {
+  roll: number;
+  pitch: number;
+  heave: number;
+  /** 1 is a swell every six seconds or so */
+  speed: number;
+}
+
+/** model -> how it rocks where it lies. Add a hull and it rides. */
+export const ROCKING: Record<string, Rock> = {
+  jong: { roll: 0.012, pitch: 0.008, heave: 0.08, speed: 0.8 },
+  jong_berlabuh: { roll: 0.014, pitch: 0.008, heave: 0.08, speed: 0.8 },
+  junk: { roll: 0.016, pitch: 0.01, heave: 0.07, speed: 0.9 },
+  junk_furled: { roll: 0.016, pitch: 0.01, heave: 0.07, speed: 0.9 },
+  junk_small: { roll: 0.022, pitch: 0.014, heave: 0.06, speed: 1 },
+  kapal_gujerat: { roll: 0.012, pitch: 0.008, heave: 0.07, speed: 0.8 },
+  kapal_gujerat_berlabuh: { roll: 0.014, pitch: 0.008, heave: 0.07, speed: 0.8 },
+  perahu: { roll: 0.04, pitch: 0.02, heave: 0.05, speed: 1.1 },
+  perahu_furled: { roll: 0.04, pitch: 0.02, heave: 0.05, speed: 1.1 },
+  sampan: { roll: 0.045, pitch: 0.025, heave: 0.04, speed: 1.2 },
+  sampan_cargo: { roll: 0.035, pitch: 0.02, heave: 0.04, speed: 1.1 },
+};
+
+/** the lean and lift of a hull at `time`; `seed` keeps neighbours out of step */
+export function rockAt(r: Rock, time: number, seed: number): { roll: number; pitch: number; heave: number } {
+  const t = time * r.speed + seed * 6.28;
+  // two swells at once, so it never repeats too evenly
+  const a = Math.sin(t) * 0.7 + Math.sin(t * 0.53 + 1.7) * 0.3;
+  const b = Math.sin(t * 0.81 + 0.6) * 0.7 + Math.sin(t * 1.37) * 0.3;
+  return { roll: a * r.roll, pitch: b * r.pitch, heave: (a * 0.5 + b * 0.5) * r.heave };
+}

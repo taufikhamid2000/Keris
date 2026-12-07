@@ -317,16 +317,86 @@ def wonder(b):
     both(lambda s, g: arm(s, (g * (0.12 + 0.17 * b), -0.27 - 0.02 * b, 1.02 + 0.08 * b), (g * 1, 0.5, -0.6), (g * (0.1 + 0.45 * b), -1, 0.12), (-g * (0.35 - 0.35 * b), 0, 1)))
 
 
+def stand_wide(drop, lean=0.0):
+    """feet apart and knees a little bent, for work done standing: the pelvis lowered by `drop`"""
+    pelvis_to((0, 0.02 - lean * 0.1, REST_Z - 0.02 - drop))
+    both(lambda s, g: leg(s, (g * 0.16, 0.0, ANKLE), (g * 0.2, -1, 0), (g * 0.3, -1, -0.55)))
+
+
+def pound(b):
+    """pounding rice: both hands on the tall pestle (alu), lifted high overhead and driven down into the mortar"""
+    stand_wide(0.1 * (1 - b) + 0.03, 0.5 * (1 - b))
+    back(0.3 * (1 - b) - 0.06 * b, 0)
+    head(0.25 * (1 - b))
+    top = 0.95 + 0.7 * b
+    arm("_l", (0.12, -0.3 - 0.05 * b, top), (1, 0.5, -0.4), (0, -0.2, 1), (-1, 0, 0))
+    arm("_r", (-0.12, -0.3 - 0.05 * b, top - 0.38), (-1, 0.5, -0.4), (0, -0.2, 1), (1, 0, 0))
+    fingers("_l", "fist")
+    fingers("_r", "fist")
+
+
+def sweep(b):
+    """sweeping with a short broom: bent a little forward, the hands on the handle, the broom drawn from side to side"""
+    k = 2 * b - 1
+    stand_wide(0.03, 0.4)
+    back(0.5, 0)
+    twist("spine_02", 0.3 * k)
+    head(0.4)
+    arm("_l", (0.1 + 0.2 * k, -0.5, 0.78), (1, 0.4, -0.5), (-0.4 * k, -1, 0), (-1, 0, 0))
+    arm("_r", (-0.08 + 0.2 * k, -0.42, 0.95), (-1, 0.5, -0.3), (-0.4 * k, -1, 0), (1, 0, 0))
+    fingers("_l", "fist")
+    fingers("_r", "fist")
+
+
+def weave(b):
+    """weaving, sitting cross-legged: the hands work before the knees, one passing the thread across as the other draws it"""
+    k = 2 * b - 1
+    pelvis_to((0, 0.06, 0.15))
+    pitch("pelvis", -0.12)
+    leg("_l", (-0.12, -0.22, 0.075), (1, -0.35, -0.12), (-1, -0.1, -0.15))
+    leg("_r", (0.12, -0.31, 0.065), (-1, -0.35, -0.12), (1, -0.1, -0.15))
+    back(0.3, 0)
+    head(0.4)
+    arm("_l", (0.14 - 0.1 * k, -0.4 - 0.16 * k, 0.4), (1, 0.4, -0.2), (-0.2, -1, -0.3), (0, 0, -1))
+    arm("_r", (-0.14 - 0.1 * k, -0.4 + 0.16 * k, 0.38), (-1, 0.4, -0.2), (0.2, -1, -0.3), (0, 0, -1))
+    fingers("_l", 0.5)
+    fingers("_r", 0.5)
+
+
+def salam(b):
+    """a greeting: the right hand out to the other, then drawn back to the breast with a small bow"""
+    standing(b * 0.5)
+    back(0.14 * b, 0)
+    head(0.18 * b)
+    arm("_r", (-0.2 + 0.14 * b, -0.5 + 0.34 * b, 1.0 + 0.2 * b), (-1, 0.5, -0.3), (-0.2 * (1 - b), -1 + b, 0.2 + 0.5 * b), (1, 0, 0.2 + 0.3 * b))
+    arm("_l", (0.3, 0.0, 0.9), (0.6, 1, 0), (0.05, -0.15, -1), (-1, 0, 0))
+
+
+def tawar(b):
+    """haggling: one hand out flat and then turned down as the price is beaten down, the other opened wide, the shoulders shrugging"""
+    standing(b * 0.6)
+    twist("spine_02", -0.06 + b * 0.12)
+    turn("Head", Matrix.Rotation(0.1 - 0.2 * b, 4, "Y").to_quaternion())
+    arm("_r", (-0.24 - 0.08 * b, -0.42, 1.14 - 0.3 * b), (-1, 0.6, -0.4), (-0.25, -1, 0.25 - 0.6 * b), (0.3, 0, 0.9 - 1.6 * b))
+    arm("_l", (0.32 + 0.22 * b, -0.3, 0.98 + 0.1 * b), (1, 0.5, -0.4), (0.3 + 0.3 * b, -1, 0.1), (-0.2, 0, 1))
+
+
 reset()
 REST_Z = at("pelvis").z
 ANKLE = at("foot_l").z
 
-POSES = {"Pray_Qiyam": qiyam, "Pray_Rukuk": rukuk, "Pray_Sujud": sujud, "Pray_Tahiyat": tahiyat, "Bersila": bersila, "Silat_Kuda": kuda, "Silat_Tangkis": tangkis, "Silat_Tumbuk": tumbuk, "Silat_Kunci": kunci, "Silat_Kena": kena, "Talk_Explain": explain, "Talk_Wonder": wonder}
+POSES = {"Pray_Qiyam": qiyam, "Pray_Rukuk": rukuk, "Pray_Sujud": sujud, "Pray_Tahiyat": tahiyat, "Bersila": bersila, "Silat_Kuda": kuda, "Silat_Tangkis": tangkis, "Silat_Tumbuk": tumbuk, "Silat_Kunci": kunci, "Silat_Kena": kena, "Talk_Explain": explain, "Talk_Wonder": wonder, "Work_Pound": pound, "Work_Sweep": sweep, "Work_Weave": weave, "Greet_Salam": salam, "Talk_Tawar": tawar}
 # (frame, how far into the movement): a breath for the held poses; the beats of the talking ones
 BREATH = ((1, 0.0), (FRAMES // 2, 1.0))
 BEATS = {
     "Talk_Explain": ((1, 0.0), (14, 1.0), (26, 0.6), (36, 0.95), (50, 0.35), (68, 0.8), (84, 0.1)),
     "Talk_Wonder": ((1, 0.0), (20, 0.9), (34, 0.75), (46, 1.0), (62, 0.85), (82, 0.1)),
+    # up slowly, held a moment, then dropped
+    "Work_Pound": ((1, 0.0), (22, 0.55), (34, 1.0), (40, 1.0), (46, 0.1), (50, 0.0), (60, 0.0), (72, 0.5), (80, 0.95), (84, 0.9), (89, 0.05)),
+    "Work_Sweep": ((1, 0.0), (24, 1.0), (48, 0.0), (72, 1.0)),
+    "Work_Weave": ((1, 0.0), (12, 1.0), (24, 0.0), (36, 1.0), (48, 0.0), (60, 1.0), (72, 0.0), (84, 1.0)),
+    "Greet_Salam": ((1, 0.0), (18, 0.1), (30, 1.0), (60, 1.0), (78, 0.4)),
+    "Talk_Tawar": ((1, 0.0), (16, 1.0), (28, 0.3), (44, 1.0), (58, 0.5), (74, 0.9), (86, 0.1)),
 }
 for name, pose in POSES.items():
     keys = []

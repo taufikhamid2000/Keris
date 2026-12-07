@@ -5,8 +5,8 @@ import * as THREE from "three";
 
 export type Role = "pendekar" | "berkuda" | "perempuan" | "cina" | "gujerat" | "ulama" | "penghulu" | "penunggang" | "guard" | "target";
 /** Animation slots the engine asks for. Missing ones fall back (see FALLBACK). */
-export type Anim = "idle" | "walk" | "run" | "crouchIdle" | "crouchWalk" | "stab" | "death" | "jump" | "carry" | "roll" | "hit" | "block" | "heavy" | "sit" | "swim" | "swimIdle" | "qiyam" | "rukuk" | "sujud" | "tahiyat" | "bersila" | "kuda" | "tangkis" | "tumbuk" | "kunci" | "kena" | "explain" | "wonder";
-export const ANIMS: Anim[] = ["idle", "walk", "run", "crouchIdle", "crouchWalk", "stab", "death", "jump", "carry", "roll", "hit", "block", "heavy", "sit", "swim", "swimIdle", "qiyam", "rukuk", "sujud", "tahiyat", "bersila", "kuda", "tangkis", "tumbuk", "kunci", "kena", "explain", "wonder"];
+export type Anim = "idle" | "walk" | "run" | "crouchIdle" | "crouchWalk" | "stab" | "death" | "jump" | "carry" | "roll" | "hit" | "block" | "heavy" | "sit" | "swim" | "swimIdle" | "qiyam" | "rukuk" | "sujud" | "tahiyat" | "bersila" | "kuda" | "tangkis" | "tumbuk" | "kunci" | "kena" | "explain" | "wonder" | "pound" | "sweep" | "weave" | "salam" | "tawar";
+export const ANIMS: Anim[] = ["idle", "walk", "run", "crouchIdle", "crouchWalk", "stab", "death", "jump", "carry", "roll", "hit", "block", "heavy", "sit", "swim", "swimIdle", "qiyam", "rukuk", "sujud", "tahiyat", "bersila", "kuda", "tangkis", "tumbuk", "kunci", "kena", "explain", "wonder", "pound", "sweep", "weave", "salam", "tawar"];
 
 /** one file per slot (any model extension), which wins over a clip picked from an animation library */
 export const ANIM_FILES: Record<Anim, string> = {
@@ -38,11 +38,16 @@ export const ANIM_FILES: Record<Anim, string> = {
   kena: "kena",
   explain: "explain",
   wonder: "wonder",
+  pound: "pound",
+  sweep: "sweep",
+  weave: "weave",
+  salam: "salam",
+  tawar: "tawar",
 };
 const MODEL_EXT = /\.(glb|gltf|fbx)$/i;
 /** played once and held on the last frame, instead of looping */
 const ONE_SHOT: Anim[] = ["stab", "death", "jump", "roll", "hit", "heavy"];
-const FALLBACK: Partial<Record<Anim, Anim>> = { run: "walk", crouchIdle: "idle", crouchWalk: "walk", carry: "walk", roll: "jump", block: "idle", heavy: "stab", sit: "crouchIdle", swim: "walk", swimIdle: "idle", qiyam: "idle", rukuk: "idle", sujud: "sit", tahiyat: "sit", bersila: "sit", kuda: "idle", tangkis: "block", tumbuk: "stab", kunci: "block", kena: "hit", explain: "idle", wonder: "idle" };
+const FALLBACK: Partial<Record<Anim, Anim>> = { run: "walk", crouchIdle: "idle", crouchWalk: "walk", carry: "walk", roll: "jump", block: "idle", heavy: "stab", sit: "crouchIdle", swim: "walk", swimIdle: "idle", qiyam: "idle", rukuk: "idle", sujud: "sit", tahiyat: "sit", bersila: "sit", kuda: "idle", tangkis: "block", tumbuk: "stab", kunci: "block", kena: "hit", explain: "idle", wonder: "idle", pound: "idle", sweep: "idle", weave: "bersila", salam: "idle", tawar: "explain" };
 /** the target uses the guard files when it has none of its own */
 const ROLE_FALLBACK: Partial<Record<Role, Role>> = { target: "guard", penunggang: "penghulu" };
 /** characters are scaled to this height (metres), whatever size the file was exported at */
@@ -107,6 +112,11 @@ const RULES: Record<Anim, ((n: string) => boolean)[]> = {
   kena: [(n) => /^silat_kena/.test(n)],
   explain: [(n) => /^talk_explain/.test(n)],
   wonder: [(n) => /^talk_wonder/.test(n)],
+  pound: [(n) => /^work_pound/.test(n)],
+  sweep: [(n) => /^work_sweep/.test(n)],
+  weave: [(n) => /^work_weave/.test(n)],
+  salam: [(n) => /^greet_salam/.test(n)],
+  tawar: [(n) => /^talk_tawar/.test(n)],
   heavy: [(n) => /heavy|power|slam|smash/.test(n) && /attack|strike|swing|slash/.test(n), (n) => /punch_cross|cross/.test(n), (n) => /heavy|power|slam/.test(n)],
 };
 export function matchClips(names: string[], overrides: Partial<Record<Anim, string>> = {}): Partial<Record<Anim, string>> {

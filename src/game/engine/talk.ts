@@ -136,6 +136,8 @@ export const talk = {
     if (q.house === undefined) q.idle = Math.max(q.idle, 8); // a passer-by stops to listen
     q.yaw = Math.atan2(p.x - q.x, p.z - q.z);
     p.yaw = yawTo(p, q);
+    // a greeting is returned
+    if (!q.lie && !q.cower) q.greet = 3.2;
     this.chat = { who: q, kind, shop: shopOpen ? q.asset! : null, house, opts, sel: kind === "shop" && opts.includes("trade") ? opts.indexOf("trade") : 0, line: [hudMsg(`chat.hello.${kind}`)], panel: null };
     this.hudTimer = 0;
   },
@@ -217,6 +219,7 @@ export const talk = {
     else if (o === "greet") {
       if (c.kind === "shop") this.greetedShops.add(c.house);
       c.line = [hudMsg(`chat.greet.${c.kind}.${n % 3}`)];
+      if (c.who && !c.who.lie && !c.who.cower) c.who.greet = 3.2;
     } else if (o === "taunt") {
       for (const g of this.guards) if (!g.dead && dist2D(g, p) < 20) this.hear(g, p);
       const q = c.who;

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { ownProportions } from "./models";
+import { matchClips, ownProportions } from "./models";
 
 describe("ownProportions", () => {
   const body = new THREE.Group();
@@ -28,5 +28,14 @@ describe("ownProportions", () => {
     ownProportions(c, body);
     const q = new THREE.Quaternion().fromArray(c.tracks[2].values);
     expect(q.angleTo(new THREE.Quaternion())).toBeCloseTo((Math.PI / 2) * 0.35, 3);
+  });
+});
+
+describe("the work and greeting clips", () => {
+  it("are picked from our poses by name, each falling back to something that stands", () => {
+    const got = matchClips(["Work_Pound", "Work_Sweep", "Work_Weave", "Greet_Salam", "Talk_Tawar"]);
+    expect(got).toMatchObject({ pound: "Work_Pound", sweep: "Work_Sweep", weave: "Work_Weave", salam: "Greet_Salam", tawar: "Talk_Tawar" });
+    // without the poses file they all still resolve to an idle or a sit
+    expect(matchClips(["Idle_Loop"]).pound).toBeUndefined();
   });
 });

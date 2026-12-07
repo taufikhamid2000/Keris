@@ -135,7 +135,7 @@ export const HOUSES: Record<string, HouseKind> = {
     max: 3,
     sleep: [[-1.6, 0.4, 1.6, "lie"], [0.1, 0.5, 1.6, "lie"], [1.5, 0.3, 1.6, "lie"]],
     sit: [[-1.0, 0.2, 1.6, "sit", 1, 0], [0.9, -0.2, 1.6, "sit", -1, 0], [1.8, 0.9, 1.6, "sit", -1, -1]],
-    day: [[0.2, -2.75, 1.6, "sit"], [1.2, 0.5, 0, "sit", 0, -1], [1.7, -4.6, 0, "idle"]],
+    day: [[0.2, -2.75, 1.6, "sit"], [1.2, 0.5, 0, "weave", 0, -1], [1.7, -4.6, 0, "sweep"]],
   },
   rumah_serambi: {
     stairs: [{ bx: 0, foot: -7.0, head: -5.6, top: 1.45, w: 0.9 }, { bx: 1.8, foot: 9.7, head: 8.3, top: 1.5, w: 0.9 }],
@@ -150,7 +150,7 @@ export const HOUSES: Record<string, HouseKind> = {
     max: 3,
     sleep: [[-2.2, 1.1, 1.8, "lie"], [-0.6, 1.2, 1.8, "lie"], [1.0, 1.0, 1.8, "lie"]],
     sit: [[-1.5, 0, 1.8, "sit", 1, 0], [0.6, 0.6, 1.8, "sit", -1, 0], [1.6, 6.4, 1.5, "sit", 0, -1]],
-    day: [[-1.8, -4.3, 1.45, "sit"], [-2.7, -4.7, 1.45, "sit", 1, 0], [1.2, 6.4, 1.5, "sit", 1, 0], [1.7, -7.3, 0, "idle"]],
+    day: [[-1.8, -4.3, 1.45, "sit"], [-2.7, -4.7, 1.45, "sit", 1, 0], [1.2, 6.4, 1.5, "sit", 1, 0], [1.7, -7.3, 0, "pound"]],
   },
   rumah_nelayan: {
     stairs: [{ bx: -1.8, foot: -6.14, head: -3.9, top: 2.4, w: 0.9 }],
@@ -159,7 +159,7 @@ export const HOUSES: Record<string, HouseKind> = {
     max: 3,
     sleep: [[-1.5, 0.6, 2.4, "lie"], [0.2, 0.7, 2.4, "lie"], [1.5, 0.5, 2.4, "lie"]],
     sit: [[-1.0, 0, 2.4, "sit", 1, 0], [1.0, 0.4, 2.4, "sit", -1, 0], [0, -0.9, 2.4, "sit", 0, 1]],
-    day: [[1.0, -3.3, 2.4, "sit"], [5.2, -1.6, 0, "idle", 0, 1], [0.9, -0.4, 0, "sit", 0, 1]],
+    day: [[1.0, -3.3, 2.4, "sit"], [5.2, -1.6, 0, "sweep", 0, 1], [0.9, -0.4, 0, "weave", 0, 1]],
   },
   teratak: {
     stairs: [{ bx: 0, foot: -2.44, head: -1.6, top: 0.8, w: 0.9 }],
@@ -168,7 +168,7 @@ export const HOUSES: Record<string, HouseKind> = {
     max: 2,
     sleep: [[-0.6, -0.3, 0.8, "lie"], [0.7, -0.4, 0.8, "lie"]],
     sit: [[-0.5, 0, 0.8, "sit", 1, 0], [0.6, 0.3, 0.8, "sit", -1, 0]],
-    day: [[1.2, -2.4, 0, "idle"], [-2.0, -0.5, 0, "sit", 1, 0]],
+    day: [[1.2, -2.4, 0, "sweep"], [-2.0, -0.5, 0, "weave", 1, 0]],
   },
   // the shops of scripts/blender/kedai.py: the family lives behind and above the shop
   kedai_kecil: {
@@ -182,7 +182,7 @@ export const HOUSES: Record<string, HouseKind> = {
     shop: true,
     sleep: [[-1.5, 1.2, 0.82, "lie"], [0.0, 1.3, 0.82, "lie"], [1.5, 1.1, 0.82, "lie"]],
     sit: [[-1.0, 0.8, 0.82, "sit", 1, 0], [1.0, 0.6, 0.82, "sit", -1, 0], [0, -0.6, 0.82, "sit", 0, 1]],
-    day: [[1.6, -2.0, 0.82, "sit"], [-1.8, -4.2, 0, "idle"], [0.5, 1.5, 0.82, "sit", 0, 1]],
+    day: [[1.6, -2.0, 0.82, "sit"], [-1.8, -4.2, 0, "tawar"], [0.5, 1.5, 0.82, "sit", 0, 1]],
   },
   kedai_cina: {
     doors: [
@@ -194,7 +194,7 @@ export const HOUSES: Record<string, HouseKind> = {
     shop: true,
     sleep: [[-1.5, 3.4, 0.45, "lie"], [0.0, 3.5, 0.45, "lie"], [1.5, 3.3, 0.45, "lie"]],
     sit: [[-1.0, 2.0, 0.45, "sit", 1, 0], [1.0, 2.4, 0.45, "sit", -1, 0], [0, 0.5, 0.45, "sit", 0, 1]],
-    day: [[0.5, -3.3, 0.45, "idle"], [-2.5, -3.0, 0.45, "sit"], [2.4, 1.0, 0.45, "sit", -1, 0]],
+    day: [[0.5, -3.3, 0.45, "tawar"], [-2.5, -3.0, 0.45, "sit"], [2.4, 1.0, 0.45, "sit", -1, 0]],
   },
   // three bays under one roof; the third's front is modelled shut, so only its back door
   kedai_deret: {
@@ -221,7 +221,7 @@ export const HOUSES: Record<string, HouseKind> = {
     shop: true,
     sleep: [[-5, 2.0, 0.92, "lie"], [0, 2.2, 0.92, "lie"], [5, 2.0, 0.92, "lie"]],
     sit: [[-5, 1.0, 0.92, "sit", 0, -1], [0, 0.5, 0.92, "sit", 0, -1], [5, 1.0, 0.92, "sit", 0, -1]],
-    day: [[-5, -5.2, 0.8, "sit"], [0, -3.0, 0.92, "idle"], [5, 2.0, 0.92, "sit", 0, 1]],
+    day: [[-5, -5.2, 0.8, "sit"], [0, -3.0, 0.92, "tawar"], [5, 2.0, 0.92, "sit", 0, 1]],
   },
   // the scholar's compound of scripts/blender/rumah_ulama.py: the rumah ibu (its one door, off the serambi) is the
   // family's; by day the ulama sits at the back of the balai pengajian with his students at their book rests, which
@@ -247,7 +247,7 @@ export const HOUSES: Record<string, HouseKind> = {
     stall: true,
     sleep: [],
     sit: [],
-    day: [[0.3, 0.5, 0, "sit"], [-0.6, 0.2, 0, "idle"]],
+    day: [[0.3, 0.5, 0, "sit"], [-0.6, 0.2, 0, "tawar"]],
   },
 };
 export const HOUSE_NAMES: ReadonlySet<string> = new Set(Object.keys(HOUSES));

@@ -35,9 +35,9 @@ async function spans(name: string) {
 }
 
 /** walk the way (house frame) over flat ground as the engine does on foot; where the feet end up, or null if stuck */
-function walk(h: HouseAt, boxes: Box[], way: number[][]) {
+function walk(h: HouseAt, boxes: Box[], way: number[][], y0 = 0) {
   const pts = way.map(([bx, by]) => toWorld(h, bx, by, 0));
-  const p = { x: pts[0].x, y: 0, z: pts[0].z };
+  const p = { x: pts[0].x, y: y0, z: pts[0].z };
   let vy = 0;
   let ducked = false;
   let w = 1;
@@ -108,4 +108,27 @@ describe.skipIf(!have)("walking into the houses", () => {
       if (name === "rumah_bujang") expect(r.ducked).toBe(true);
     }
   });
+});
+
+describe.skipIf(!fs.existsSync(`${dir}/istana.glb`))("the Istana's inner house", () => {
+  const at: HouseAt = { i: 0, asset: "istana", x: 0, y: 0, z: 0, yaw: 0.9 };
+  const FLOOR = 2.4;
+  const UPPER = 6.0;
+
+  it("from the hall, through its rear door, along the covered walk, into the inner house and up its stair to the Sultan's chamber", async () => {
+    const boxes = placedBoxes(await spans("istana"), at);
+    const r = walk(at, boxes, [[0, 0], [0, 7.8], [0, 13], [0, 17], [0, 21], [0, 24.4]], FLOOR + 0.1);
+    expect(r.stuck).toBeUndefined();
+    expect(r.y).toBeCloseTo(FLOOR, 0);
+    const up = walk(at, boxes, [[0, 24.4], [3.9, 24.4], [3.9, 19.2], [7.0, 19.2], [7.0, 25.4], [7.0, 27.4], [2.5, 27.4]], FLOOR + 0.1);
+    expect(up.stuck).toBeUndefined();
+    expect(up.y).toBeGreaterThan(UPPER - 0.3);
+  }, 60000);
+
+  it("to the kitchen over its bridge, through the east door", async () => {
+    const boxes = placedBoxes(await spans("istana"), at);
+    const r = walk(at, boxes, [[0, 24.4], [3.9, 24.4], [3.9, 29.2], [11, 29.2], [14.8, 29.2], [16.0, 27.2]], FLOOR + 0.1);
+    expect(r.stuck).toBeUndefined();
+    expect(r.y).toBeCloseTo(FLOOR, 0);
+  }, 60000);
 });

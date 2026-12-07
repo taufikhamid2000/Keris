@@ -6,7 +6,7 @@ import { toHouse, type HouseAt } from "./homes";
 /** the ground each building covers, in its own frame (bx0, bx1, by0, by1; measured off the models) */
 export const PADS: Record<string, [number, number, number, number]> = {
   masjid: [-21.3, 21.3, -25.4, 17.3],
-  istana: [-27.5, 27.5, -20, 7.3],
+  istana: [-27.5, 27.5, -20, 38],
   rumah_bendahara: [-22.1, 22.1, -24.2, 23.1],
   rumah_ulama: [-11, 17, -9.1, 8.8],
   surau_serambi: [-4, 4, -7.7, 4.6],

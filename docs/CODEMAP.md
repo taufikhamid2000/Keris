@@ -48,6 +48,7 @@ type (without one the types can turn circular). A new field goes in `index.ts`.
 | Path | What is in it |
 | --- | --- |
 | `src/game/*.ts` | Rules and data, mostly free of the engine and tested beside themselves (`name.test.ts`) |
+| `src/game/motion.ts` | Moving parts of buildings (flags, sails, hung lamps and cloth): a model part named `panji`, `layar`... moves by the table `MOTIONS`; add a line there and every model with that part moves |
 | `src/game/levels/`, `levels.ts` | Missions |
 | `src/game/strings/`, `i18n.ts` | All text, Malay and English |
 | `src/components/` | The screens and HUD (React); `GameClient.tsx` is the root |

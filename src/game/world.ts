@@ -16,6 +16,7 @@ import { makeWater, waterData, type Water } from "./water";
 import { loadSplat, makeGround, weightsAt, type Ground, type Splat } from "./ground";
 import { COVER, GroundCover } from "./cover";
 import { isPlant, makePlant, plantMaterial, type Plant } from "./plants";
+import { motionMaterial, motionOfMesh, polesOf, tagMotion } from "./motion";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Box } from "./logic";
@@ -157,13 +158,19 @@ const bilinear = (A: Float32Array, c: number, r: number) => {
   return (A[i] * (1 - fc) + A[i + 1] * fc) * (1 - fr) + (A[i + N] * (1 - fc) + A[i + N + 1] * fc) * fr;
 };
 
-/** One vertex-coloured geometry for a whole GLB (each mesh keeps its material's colour), in the file's own frame. */
-function mergeAsset(scene: THREE.Object3D): THREE.BufferGeometry | null {
+/**
+ * One vertex-coloured geometry for a whole GLB (each mesh keeps its material's colour), in the file's own frame.
+ * With `moving`, only the parts that move (motion.ts), or with `moving` false, only the rest; left out, all of it.
+ */
+function mergeAsset(scene: THREE.Object3D, moving?: boolean): THREE.BufferGeometry | null {
   scene.updateMatrixWorld(true);
   const parts: THREE.BufferGeometry[] = [];
+  const poles = moving ? polesOf(scene) : [];
   scene.traverse((o) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh) return;
+    const motion = moving === undefined ? null : motionOfMesh(mesh);
+    if (moving !== undefined && !!motion !== moving) return;
     let g = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
     if (g.index) g = g.toNonIndexed();
     for (const k of Object.keys(g.attributes)) if (k !== "position" && k !== "normal") g.deleteAttribute(k);
@@ -174,6 +181,7 @@ function mergeAsset(scene: THREE.Object3D): THREE.BufferGeometry | null {
     const cols = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) cols.set([col.r, col.g, col.b], i * 3);
     g.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+    if (motion) tagMotion(g, motion, poles);
     parts.push(g);
   });
   const out = parts.length ? mergeGeometries(parts) : null;
@@ -231,7 +239,7 @@ export class World {
   private W: Float32Array | null = null;
   private chunks: { mesh: THREE.Mesh; x: number; z: number; lod: number }[] = [];
   private lodIndex: THREE.BufferAttribute[] = [];
-  private squares: { mesh: THREE.InstancedMesh; x: number; z: number; range: number; small: boolean; n: number; thin: boolean; plant?: Plant }[] = [];
+  private squares: { mesh: THREE.InstancedMesh; x: number; z: number; range: number; small: boolean; n: number; thin: boolean; plant?: Plant; live?: THREE.InstancedMesh }[] = [];
   private leafy: THREE.MeshLambertMaterial | null = null;
   private plantGeos: THREE.BufferGeometry[] = [];
   private placed: Placed[] = [];
@@ -640,9 +648,11 @@ export class World {
     for (const s of this.squares) {
       const d = Math.max(0, Math.hypot(s.x - cam.x, s.z - cam.z) - sq);
       s.mesh.visible = d < Math.min(s.range, far);
+      if (s.live) s.live.visible = s.mesh.visible;
       if (s.thin && s.mesh.visible) {
         const f = Math.min(1, Math.max(0, (d / s.range - THIN_FROM) / (1 - THIN_FROM)));
         s.mesh.count = Math.max(1, Math.round(s.n * (1 - (1 - THIN) * f)));
+        if (s.live) s.live.count = s.mesh.count;
       }
       if (s.plant && s.mesh.visible) {
         const g = d > PLANT_FAR ? s.plant.far : s.plant.near;
@@ -762,7 +772,11 @@ export class World {
             geo.dispose();
             this.plantGeos.push(plant.near, plant.far);
           }
-          this.place(name, plant?.near ?? geo, byAsset.get(name)!, plant ?? undefined);
+          // the parts that move (flags, sails, lamps: motion.ts) are drawn apart from the rest, which keeps one geometry
+          const moving = plant ? null : mergeAsset(gltf.scene, true);
+          const still = moving ? mergeAsset(gltf.scene, false) : null;
+          if (moving && still) geo.dispose();
+          this.place(name, plant?.near ?? still ?? geo, byAsset.get(name)!, plant ?? undefined, moving);
         }
       } catch (e) {
         console.warn("[world] could not load", name, e);
@@ -976,7 +990,7 @@ export class World {
     this.root.add(mesh);
   }
 
-  private place(name: string, geo: THREE.BufferGeometry, list: WorldPlacement[], plant?: Plant) {
+  private place(name: string, geo: THREE.BufferGeometry, list: WorldPlacement[], plant?: Plant, moving?: THREE.BufferGeometry | null) {
     if (plant) this.leafy ??= plantMaterial();
     const squares = new Map<string, WorldPlacement[]>();
     for (const p of list) {
@@ -1028,8 +1042,18 @@ export class World {
       const own = this.meshesOf.get(name);
       if (own) own.push(mesh);
       else this.meshesOf.set(name, [mesh]);
+      // the moving parts stand in the same places, so they share the placements and are shown and thinned with them
+      let live: THREE.InstancedMesh | undefined;
+      if (moving) {
+        live = new THREE.InstancedMesh(moving, motionMaterial(), items.length);
+        live.instanceMatrix = mesh.instanceMatrix;
+        live.computeBoundingSphere();
+        live.visible = false;
+        this.root.add(live);
+        this.meshesOf.get(name)!.push(live);
+      }
       const g = toGame(cx / items.length, cz / items.length);
-      this.squares.push({ mesh, x: g.x, z: g.z, range: range(name), small: SMALL.has(name), n: items.length, thin: !LANDMARK.has(name) && items.length > 3, plant });
+      this.squares.push({ mesh, x: g.x, z: g.z, range: range(name), small: SMALL.has(name), n: items.length, thin: !LANDMARK.has(name) && items.length > 3, plant, live });
     }
     this.version++;
   }
@@ -1044,7 +1068,7 @@ export class World {
     this.root.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.geometry) geos.add(m.geometry);
-      if (m.material && m.material !== this.assetMat && m.material !== this.terrainMat && m.material !== this.water?.material && m.material !== this.leafy) (m.material as THREE.Material).dispose();
+      if (m.material && m.material !== this.assetMat && m.material !== this.terrainMat && m.material !== this.water?.material && m.material !== this.leafy && m.material !== motionMaterial()) (m.material as THREE.Material).dispose();
     });
     this.water?.dispose();
     for (const g of this.plantGeos) geos.add(g);

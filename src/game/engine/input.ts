@@ -75,6 +75,8 @@ export const input = {
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    // a resize clears the canvas: paused, draw the still world again
+    this.stillFrames = 0;
   },
 
   /** Mouse and touch look settings: sensitivity multiplier and inverted vertical look. */

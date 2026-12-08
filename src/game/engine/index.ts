@@ -167,6 +167,8 @@ export class Game {
   guards: Guard[] = [];
   keys = new Set<string>();
   raf = 0;
+  /** frames drawn since the game was paused: the paused world is frozen, so after a couple it is not drawn again (the map gets the GPU) */
+  stillFrames = 0;
   last = 0;
   hudTimer = 0;
   time = 0;
@@ -664,6 +666,7 @@ void main() {
   }
   setPhase(p: Phase, reason: LoseReason = null) {
     this.phase = p;
+    this.stillFrames = 0;
     this.loseReason = reason;
     if (p !== "playing" && document.pointerLockElement) document.exitPointerLock();
     if (p === "won" || p === "lost") this.chron.end(p === "won", reason);
@@ -697,6 +700,13 @@ void main() {
     }
     if (this.phase === "title") this.attractCamera();
     if (this.phase === "intro") this.stepIntro(dt);
+    // paused: the world stands still behind the menu, so draw it a couple of times and then leave the GPU to the map
+    // (the map's picture still paints a few rows a frame)
+    if (this.phase === "paused" && this.stillFrames >= 2) {
+      this.world?.stepMapArt();
+      return;
+    }
+    this.stillFrames = this.phase === "paused" ? this.stillFrames + 1 : 0;
     this.render(dt);
   };
 

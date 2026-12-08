@@ -427,27 +427,9 @@ export default function PauseMenu({
           onPick={def.world ? onPick : undefined}
           onPin={onPin}
           detail={def.world ? detail : undefined}
+          onTravel={def.world ? onTravel : undefined}
           onHome={() => setHome(true)}
         />
-      )}
-      {cur === "peta" && s?.travel && s.travel.length > 0 && onTravel && (
-        <details className="travel-list">
-          <summary>{t("map.travel.title")}</summary>
-          {s.travelBlock ? <p className="small dim">{t(s.travelBlock)}</p> : <p className="small dim">{t("map.travel.hint")}</p>}
-          <ul>
-            {s.travel.map((st) => (
-              <li key={st.id}>
-                <span>
-                  <b>{st.name}</b>
-                  <span className="small dim"> {t("map.travel.cost", { n: st.fare, h: Math.max(1, Math.round(st.hours)) })}</span>
-                </span>
-                <button className="btn sm" disabled={!!s.travelBlock || !st.ok} onClick={() => onTravel(st.id)}>
-                  {t("map.travel.go")}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </details>
       )}
 
       <header className="pause-top">

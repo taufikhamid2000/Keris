@@ -423,7 +423,6 @@ const KAIN = [0x2d3f7a, 0x7a2a2a, 0x3f5a32, 0x8a6a2a, 0x5a2d5a, 0x6a4a32, 0x2a5a
 interface Figure {
   group: THREE.Group;
   rig: Rig | null;
-  hat: THREE.Object3D | null;
   kind: Kind;
 }
 
@@ -523,8 +522,6 @@ export class CrowdView {
       }
       f.group.position.set(q.x, q.y, q.z);
       f.group.rotation.set(q.lie ? -Math.PI / 2 : 0, q.yaw + (q.speaking ? Math.sin(this.tick * 0.09 + i) * 0.12 : 0), q.speaking ? Math.sin(this.tick * 0.13 + i) * 0.03 : 0);
-      // a sun hat or a bundle stays at standing height: off for anyone holding a pose
-      if (f.hat) f.hat.visible = !q.pose || q.pose === "idle" || q.pose === "tawar";
       if (!f.rig) return;
       const v = dt > 0 ? q.pace / dt : 0;
       if (q.greet) q.greet = Math.max(0, q.greet - dt);
@@ -597,23 +594,9 @@ export class CrowdView {
       baju.castShadow = head.castShadow = true;
       g.add(baju, head);
     }
-    // every third wears a terendak (a wide conical sun hat), every fifth carries a bundle on the head
-    let hat: THREE.Object3D | null = null;
-    // (the women wear their selendang, not the men's sun hat; the merchants keep their own headwear bare)
-    if (i % 3 === 0 && kind === "man") {
-      hat = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.18, 10), this.mat(0xc8a868));
-      hat.position.y = cast ? 1.86 : 1.8;
-    } else if (i % 5 === 0 && (kind === "man" || kind === "woman")) {
-      hat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.32), this.mat(KAIN[(k + 3) % KAIN.length]));
-      hat.position.y = cast ? 1.94 : 1.86;
-    }
-    if (hat) {
-      hat.castShadow = true;
-      g.add(hat);
-    }
     g.scale.setScalar(0.9 + ((i * 37) % 10) / 100);
     this.root.add(g);
-    return { group: g, rig, hat, kind };
+    return { group: g, rig, kind };
   }
 
   dispose() {

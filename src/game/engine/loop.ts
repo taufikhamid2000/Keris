@@ -145,6 +145,9 @@ export const loop = {
         p.yaw += clamp(wrapAngle(target - p.yaw), -12 * dt, 12 * dt);
         p.x += mx * speed * dt;
         p.z += mz * speed * dt;
+      } else if (this.gest) {
+        // standing, the player turns to what they throw at or reach for
+        p.yaw += clamp(wrapAngle(this.gest.yaw - p.yaw), -14 * dt, 14 * dt);
       }
       // on foot the player ducks under what is low (lowOverhead holds the crouch while they are there)
       pushOut(p, PLAYER_R, L.colliders, p.y, CROUCH_H);

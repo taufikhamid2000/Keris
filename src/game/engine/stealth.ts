@@ -51,6 +51,8 @@ export const stealth = {
     }
     if (this.climb || this.leap || this.carrying) return;
     if (this.nearCharm() && this.charm) {
+      const at = this.charm.group.getWorldPosition(new THREE.Vector3());
+      this.startGesture("pick", "r", at, at);
       this.charmFound = true;
       this.charmPopT = 0; // the mesh pops and then hides itself (render)
       this.feel.kick(KICK.charm);
@@ -60,8 +62,12 @@ export const stealth = {
       return;
     }
     if (this.nearLoot()) {
+      if (this.loot) {
+        const at = this.loot.getWorldPosition(new THREE.Vector3());
+        this.startGesture("pick", "r", at, at);
+        this.takeAway(this.loot, false);
+      }
       this.taken = true;
-      if (this.loot) this.loot.visible = false;
       this.completeObjective();
       return;
     }

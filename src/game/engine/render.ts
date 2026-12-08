@@ -233,19 +233,9 @@ export const render = {
       f.mesh.scale.setScalar(0.4 + Math.min(1, f.t / 0.35) * (TOOL.pepperR - 0.4));
       (f.mesh.material as THREE.MeshBasicMaterial).opacity = 0.45 * Math.max(0, 1 - f.t / 1.4);
     }
-    // knife flight
-    if (this.knifeFly) {
-      const k = this.knifeFly;
-      k.t += dt / 0.2;
-      this.knifeMesh.visible = true;
-      this.knifeMesh.position.lerpVectors(k.from, k.to, clamp(k.t, 0, 1));
-      this.knifeMesh.lookAt(k.to);
-      this.knifeMesh.rotateX(Math.PI / 2);
-      if (k.t >= 1) {
-        this.knifeFly = null;
-        this.knifeMesh.visible = false;
-      }
-    }
+    // knives, stones, obor and darts on their way (after the arms are posed, so each leaves the hand where it is)
+    this.stepFlights(dt);
+    this.stepTaking(dt);
 
     // the dome's clouds drift on, and with the High look it writes its colours through the tone map's inverse at this exposure
     const skyU = (this.sky.material as THREE.ShaderMaterial).uniforms;

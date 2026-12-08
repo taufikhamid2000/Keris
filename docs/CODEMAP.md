@@ -23,7 +23,7 @@ system calls any other as `this.method()`.
 | `guards.ts` | Guard senses, thinking, patrol, chase |
 | `combat.ts` | Roll, parry, strikes |
 | `stealth.ts` | Takedowns, silat locks, carrying bodies |
-| `tools.ts` | Knives, stones, torches, darts, pepper |
+| `tools.ts` | Knives, stones, torches, darts, pepper; each seen on its way from the hand; what a pickup leaves lying till the hand is there |
 | `weapons.ts` | Wallet and weapon in hand |
 | `climbing.ts` | Jumping, climbing, map edges |
 | `water.ts` | Swimming, tides, mud |
@@ -36,7 +36,7 @@ system calls any other as `this.method()`.
 | `forage.ts` | Hunting and fishing |
 | `sky.ts` | Day and night, weather, resting, lights |
 | `map.ts` | Explored ground, travel stops, routes, auto-ride |
-| `animation.ts` | Character models and animation |
+| `animation.ts` | Character models and animation; the obor in the left fist, the sumpit at the mouth |
 | `coop.ts` | Two-player (Kapitan) |
 | `debug.ts` | Testing hooks |
 
@@ -48,6 +48,7 @@ type (without one the types can turn circular). A new field goes in `index.ts`.
 | Path | What is in it |
 | --- | --- |
 | `src/game/*.ts` | Rules and data, mostly free of the engine and tested beside themselves (`name.test.ts`) |
+| `src/game/gesture.ts` | The player's hands over whatever clip plays, for what the library has no clip for: the obor held up, a throw, pepper flung, the sumpit raised, a pickup. Hands are sent to points and the arms bend to reach them (`Poser.reach`), the back bends and turns; bones by name, axes never needed |
 | `src/game/motion.ts` | Moving parts of buildings (flags, sails, hung lamps and cloth): a model part named `panji`, `layar`... moves by the table `MOTIONS`; add a line there and every model with that part moves |
 | `src/game/levels/`, `levels.ts` | Missions |
 | `src/game/strings/`, `i18n.ts` | All text, Malay and English |

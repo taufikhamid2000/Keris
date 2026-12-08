@@ -62,8 +62,10 @@ export const forage = {
       this.toast(hudMsg("play.toast.bagFull"));
       return;
     }
+    const at = new THREE.Vector3(c.x, c.y, c.z);
+    this.startGesture("pick", "r", at, at);
     this.setW(takeLoot(this.wallet, { pitis: 0, items: [c.item] }));
-    c.mesh.removeFromParent();
+    this.takeAway(c.mesh, true);
     this.carcasses = this.carcasses.filter((o) => o !== c);
     this.toast(hudMsg("play.toast.took", { what: tr(this.lang, `item.${c.item}`) }));
   },

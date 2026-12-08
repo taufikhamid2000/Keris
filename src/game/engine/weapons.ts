@@ -52,8 +52,9 @@ export const weapons = {
     const drawn = this.drawnT > 0 && this.player.group.visible && !this.carrying && !this.swim && !this.climb;
     if (drawn !== was) this.showArms();
     const H = this.hand;
-    H.group.visible = drawn;
-    if (!drawn) return;
+    // the right hand is busy throwing, at the sumpit or picking something up: the blade is put by for it
+    H.group.visible = drawn && this.gest?.side !== "r";
+    if (!H.group.visible) return;
     const id = this.wallet.wield;
     H.keris.visible = id === "keris";
     H.tombak.visible = id === "tombak";

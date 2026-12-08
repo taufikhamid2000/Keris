@@ -121,6 +121,7 @@ export const spawn = {
     this.torches = TORCH.carry;
     for (const b of this.burning) b.mesh.removeFromParent();
     this.burning = [];
+    this.clearFlights();
     this.stopFishing();
     for (const c of this.carcasses) c.mesh.removeFromParent();
     this.carcasses = [];

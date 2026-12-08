@@ -52,7 +52,8 @@ import { objectives, type ObjectivesSystem } from "./objectives";
 import { talk, type TalkSystem } from "./talk";
 import { map, type MapSystem } from "./map";
 import { coop, type CoopSystem } from "./coop";
-import { tools, type ToolsSystem } from "./tools";
+import { tools, type Flight, type ToolsSystem } from "./tools";
+import { type Gesture, type Poser } from "../gesture";
 import { forage, type ForageSystem } from "./forage";
 import { village, type VillageSystem } from "./village";
 import { debug, type DebugSystem } from "./debug";
@@ -338,8 +339,15 @@ export class Game {
   touch = false;
   intro: IntroState | null = null;
   introKey = "";
-  knifeMesh: THREE.Mesh;
-  knifeFly: { t: number; from: THREE.Vector3; to: THREE.Vector3 } | null = null;
+  /** the player's hands over the clip (gesture.ts): the poser once the model is in, the gesture being made, the obor arm's lift */
+  poser: Poser | null = null;
+  gest: Gesture | null = null;
+  torchW = 0;
+  /** where the sumpit rests on the back, while it is up at the mouth */
+  sumpitRest: { p: THREE.Vector3; q: THREE.Quaternion } | null = null;
+  /** knives, stones, obor and darts on their way (tools.ts), and what is being picked up, left lying till the hand is there */
+  flights: Flight[] = [];
+  taking: { mesh: THREE.Object3D; t: number; remove: boolean }[] = [];
   disposers: (() => void)[] = [];
   touchMove = { x: 0, y: 0, run: false };
   padMove = { x: 0, y: 0, run: false };
@@ -599,9 +607,6 @@ void main() {
       })
       .catch((e) => console.warn("[models] rocks failed, keeping the built-in boulders", e));
 
-    this.knifeMesh = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.4, 5), new THREE.MeshBasicMaterial({ color: 0xe6e6e6 }));
-    this.knifeMesh.visible = false;
-    this.scene.add(this.knifeMesh);
     // dev-only nav overlay (F3); never built in production
     if (process.env.NODE_ENV !== "production") {
       this.navDbg = new NavDebug(this.nav);

@@ -1,5 +1,7 @@
 // Village life: prayer, silat practice and torches.
+import * as THREE from "three";
 import { variants } from "../tx";
+import { GESTURE } from "../gesture";
 import { t as tr } from "../i18n";
 import { toWorld } from "../homes";
 import { HALLS, HALL_NAMES, PRAYER, SILAT, dayNumber, isFriday, prayerAt, prayerPose, rows, share, silatOn, silatPose } from "../prayer";
@@ -9,6 +11,8 @@ import { dist2D } from "../logic";
 import { hudMsg } from "../hudMsg";
 import { TORCH, terrainAt } from "./shared";
 import type { Game } from "./index";
+
+const FLAME_AT = new THREE.Vector3();
 
 export const village = {
   // ---------------------------------------------------------------- the prayers and the gelanggang (prayer.ts)
@@ -129,14 +133,17 @@ export const village = {
   inTorchLight(this: Game): boolean {
     const p = this.p;
     if (this.heldTorch.visible) return true;
-    if (this.burning.some((b) => Math.hypot(b.x - p.x, b.z - p.z) < TORCH.lit)) return true;
+    if (this.burning.some((b) => b.mesh.visible && Math.hypot(b.x - p.x, b.z - p.z) < TORCH.lit)) return true;
     return this.guards.some((g) => !!g.torch?.visible && dist2D(g, p) < TORCH.lit);
   },
 
   /** Torches lit by night: the player's in hand (the obor picked), the thrown ones burning down, the patrols'. */
   stepTorches(this: Game, dt: number): void {
     const night = this.torchNight;
-    this.heldTorch.visible = night && this.tool === "obor" && this.torches > 0 && !this.swim && !this.boat && this.phase === "playing";
+    // thrown with the left hand, the one in it goes (the last one too) as the throw lets go, and the next is lit after
+    const g = this.gest;
+    const inHand = g?.kind === "throw" && g.side === "l" ? g.t < GESTURE.throw.release : this.torches > 0;
+    this.heldTorch.visible = night && this.tool === "obor" && inHand && !this.swim && !this.boat && this.phase === "playing";
     for (const g of this.guards) if (g.torch) g.torch.visible = night && !g.dead && g.stun <= 0;
     for (const b of this.burning) b.t -= dt;
     for (const b of this.burning.filter((o) => o.t <= 0)) b.mesh.removeFromParent();
@@ -145,8 +152,12 @@ export const village = {
     // the lights to the nearest flames
     const p = this.p;
     const src: { x: number; y: number; z: number; d: number }[] = [];
-    if (this.heldTorch.visible) src.push({ x: p.x, y: p.y + 1.7, z: p.z, d: 0 });
-    for (const b of this.burning) src.push({ x: b.x, y: b.y + 0.4, z: b.z, d: Math.hypot(b.x - p.x, b.z - p.z) });
+    // the held flame lights from where it is in the hand
+    if (this.heldTorch.visible) {
+      const at = (this.heldTorch.getObjectByName("api") ?? this.heldTorch).getWorldPosition(FLAME_AT);
+      src.push({ x: at.x, y: at.y + 0.1, z: at.z, d: 0 });
+    }
+    for (const b of this.burning) if (b.mesh.visible) src.push({ x: b.x, y: b.y + 0.4, z: b.z, d: Math.hypot(b.x - p.x, b.z - p.z) });
     for (const g of this.guards) if (g.torch?.visible) src.push({ x: g.x, y: g.y + 1.8, z: g.z, d: dist2D(g, p) });
     src.sort((a, b) => a.d - b.d);
     this.torchLights.forEach((l, i) => {

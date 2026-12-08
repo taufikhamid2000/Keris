@@ -93,6 +93,27 @@ describe("Homes", () => {
     expect(d.angle).toBeCloseTo(HOMES.wide);
     expect(m.barredNear(at)).toBeNull();
   });
+  it("a barred door is unbarred for one of the house coming home from the masjid, and barred again behind them", () => {
+    const h = house("rumah_bujang", 1);
+    const m = new Homes();
+    m.setHouses([h]);
+    const d = m.doors[0];
+    const w = wayOut(HOUSES.rumah_bujang)!;
+    const sill = toWorld(h, w[1][0], w[1][1], w[1][2]!);
+    const inside = toWorld(h, w[0][0], w[0][1], w[0][2]!);
+    for (let k = 0; k < 10; k++) m.update(0.1, NIGHT, far, false, [], [sill]);
+    expect(d.barred).toBe(false);
+    expect(d.angle).toBeCloseTo(HOMES.wide);
+    // in (far enough that the door swings to behind them), and it is barred again
+    expect(Math.hypot(inside.x - d.mid.x, inside.z - d.mid.z)).toBeGreaterThan(HOMES.open);
+    for (let k = 0; k < 10; k++) m.update(0.1, NIGHT, far, false, [], [inside]);
+    expect(d.barred).toBe(true);
+    expect(d.angle).toBe(0);
+    // not for a stranger at the door, nor for one of them down on the ground below it
+    for (let k = 0; k < 10; k++) m.update(0.1, NIGHT, far, false, [{ x: sill.x, z: sill.z }], [{ ...sill, y: sill.y - 2 }]);
+    expect(d.barred).toBe(true);
+    expect(d.angle).toBe(0);
+  });
   it("crouching past sleepers is quiet; standing up in their room makes them cry out", () => {
     const h = house("rumah_bujang", 1);
     const m = new Homes();
@@ -253,10 +274,11 @@ describe("the way out of a house", () => {
       expect(w, name).not.toBeNull();
       const first = w![0];
       const last = w![w!.length - 1];
-      // starts inside a room, on its floor
+      // starts inside a room, on its floor, beyond where the door swings open (so it swings to behind whoever goes in)
       const h: HouseAt = { i: 0, asset: name, x: 0, y: 0, z: 0, yaw: 0 };
       const p = toWorld(h, first[0], first[1], first[2]!);
       expect(roomAt(h, p.x, p.y, p.z), name).toBeGreaterThanOrEqual(0);
+      expect(Math.hypot(first[0] - w![1][0], first[1] - w![1][1]), name).toBeGreaterThan(HOMES.open);
       // ends on the ground, outside every room
       expect(last[2]).toBeNull();
       const q = toWorld(h, last[0], last[1], 0);

@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { RIDERS, Riders, type Rider } from "../riders";
 import { World } from "../world";
-import { Crowd, CrowdView, LANE, lanesIn, seeded } from "../folk";
+import { Crowd, CrowdView, LANE, lanesIn, seeded, type Person } from "../folk";
 import { Jemaah, type Town } from "../jemaah";
 import { HALL_NAMES } from "../prayer";
 import { DoorView, HOMES, HOUSE_NAMES, Homes, dayPart } from "../homes";
@@ -207,9 +207,15 @@ export const townsfolk = {
       if (hm.setHouses(w.housesNear(p.x, p.z, HOMES.near, HOUSE_NAMES))) this.worldAt = null; // gather the colliders again, doors and all
     }
     const others: Vec2[] = [];
+    // (those walking somewhere on purpose, home from the masjid or out to it, are let in and out at their own doors)
+    const kin: Person[] = [];
     for (const g of this.guards) if (!g.dead && dist2D(g, p) < HOMES.near + 5) others.push(g);
-    for (const q of this.crowd?.live ?? []) if (Math.hypot(q.x - p.x, q.z - p.z) < HOMES.near + 5) others.push(q);
-    const ev = hm.update(dt, dayFraction(this.dayT), p, this.crouched, others);
+    for (const q of this.crowd?.live ?? [])
+      if (Math.hypot(q.x - p.x, q.z - p.z) < HOMES.near + 5) {
+        others.push(q);
+        if (q.busy) kin.push(q);
+      }
+    const ev = hm.update(dt, dayFraction(this.dayT), p, this.crouched, others, kin);
     if (ev.shout) {
       this.toast(hudMsg("play.toast.homeShout"));
       this.crowd?.scare(ev.shout, 16);

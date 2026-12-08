@@ -12,7 +12,7 @@ import type { Box, Vec2 } from "./logic";
 import type { Anim } from "./models";
 import { FootPaths, PATHS } from "./footpaths";
 import { HALLS, HALL_DOORS, PRAYED, PRAYER, prayerPose, rows, share, type PrayerId } from "./prayer";
-import { HOUSES, toWorld, wayOut, type HouseAt } from "./homes";
+import { HOUSES, toHouse, toWorld, wayOut, type HouseAt } from "./homes";
 import { isWoman, type Crowd, type Person } from "./folk";
 
 export const JEMAAH = {
@@ -35,6 +35,8 @@ export const JEMAAH = {
   stay: 24,
   /** share of those who sat on who go home (the rest go on along the road) */
   home: 0.6,
+  /** seconds inside their own door before they are gone (it has swung to behind them by then) */
+  indoors: 0.9,
   /** between Maghrib and Isyak, the share who stay in the hall */
   between: 0.7,
   /** a doorway or a stair is taken one at a time, this far apart */
@@ -86,6 +88,11 @@ const at = (h: HouseAt, bx: number, by: number, bz: number | null, narrow = fals
   return { x: w.x, z: w.z, y: bz === null ? null : w.y, narrow };
 };
 const onGround = (w: Vec2[]): Pt[] => w.map((v) => ({ x: v.x, z: v.z, y: null }));
+/** p is in house h, or under it (over any of its rooms, a little either side) */
+const within = (h: HouseAt, p: Vec2) => {
+  const { bx, by } = toHouse(h, p.x, p.z);
+  return HOUSES[h.asset].rooms.some(([x0, x1, y0, y1]) => bx > x0 - 0.5 && bx < x1 + 0.5 && by > y0 - 0.5 && by < y1 + 0.5);
+};
 const length = (w: readonly { x: number; z: number }[]) => w.reduce((s, v, i) => (i ? s + Math.hypot(v.x - w[i - 1].x, v.z - w[i - 1].z) : 0), 0);
 
 function turnToward(a: number, b: number, rate: number) {
@@ -169,12 +176,14 @@ interface Member {
   pace: number;
   /** on the way out: a doorway is kept in turn only among those going the same way */
   out: boolean;
-  /** at the end of the path: find a place, sit in it, step back onto the road, or go in at a door (and be gone) */
-  then: "place" | "sit" | "road" | "drop";
+  /** at the end of the path: find a place, sit in it, step back onto the road, go in at their door, or be gone (out of sight) */
+  then: "place" | "sit" | "road" | "home" | "drop";
   /** for "road": where */
   to: { road: number; s: number; side: number } | null;
   /** the clock's second to get up and go (Infinity: not yet) */
   leave: number;
+  /** in at their door: the clock's second they are gone, the door swung to behind them */
+  gone: number;
 }
 
 export class Jemaah {
@@ -383,8 +392,8 @@ export class Jemaah {
       const k = HOUSES[h.asset];
       const w = k && wayOut(k);
       if (!w) continue;
-      // (from the doorway: a door barred for the night is not walked through)
-      const way = w.slice(1).map(([bx, by, bz]) => at(h, bx, by, bz));
+      // (from inside: the door swings open for them, unbarred at night by the household, homes.ts)
+      const way = w.map(([bx, by, bz]) => at(h, bx, by, bz));
       const out = way[way.length - 1];
       const far = paths.far(out.x, out.z);
       if (far < Infinity) homes.push({ h, way, far, out: 0 });
@@ -444,6 +453,7 @@ export class Jemaah {
         then: "place",
         to: null,
         leave: Infinity,
+        gone: Infinity,
       });
     });
   }
@@ -499,8 +509,8 @@ export class Jemaah {
       if (this.room(h) <= 1) continue;
       let path: Pt[];
       if (d.home) {
-        // not out of a door the player is standing at
-        if (Math.hypot(d.home.way[0].x - p.x, d.home.way[0].z - p.z) < 4) continue;
+        // not out of a door the player is standing at, nor out of a house they are in
+        if (Math.hypot(d.home.way[1].x - p.x, d.home.way[1].z - p.z) < 4 || within(d.home.h, p)) continue;
         const out = d.home.way[d.home.way.length - 1];
         const way = h.ways.paths.wayFrom(out.x, out.z);
         if (!way) continue;
@@ -526,7 +536,7 @@ export class Jemaah {
     // the imam is the ulama
     if (imam) q.ulama = true;
     this.crowd.adopt(q, (i) => !isWoman(i));
-    const m: Member = { id: this.ids++, q, hall: h, place: -1, imam, road: null, home: null, state: "come", path: [], k: 0, pace: this.pace(), out: false, then: "place", to: null, leave: Infinity };
+    const m: Member = { id: this.ids++, q, hall: h, place: -1, imam, road: null, home: null, state: "come", path: [], k: 0, pace: this.pace(), out: false, then: "place", to: null, leave: Infinity, gone: Infinity };
     this.members.push(m);
     return m;
   }
@@ -565,7 +575,8 @@ export class Jemaah {
     m.k = 1;
     m.state = "go";
     m.out = true;
-    m.then = m.road ? "road" : "drop";
+    // (one come out of a house goes back in at its door; one come from round about, back out of sight)
+    m.then = m.road ? "road" : m.home ? "home" : "drop";
     m.to = m.road;
   }
 
@@ -590,7 +601,7 @@ export class Jemaah {
   }
 
   /** where they go from the foot of the hall's steps: the way there, from the steps on */
-  private whither(m: Member, p: Vec2, own: number): { path: Pt[]; then: "road" | "drop"; to: { road: number; s: number; side: number } | null } {
+  private whither(m: Member, p: Vec2, own: number): { path: Pt[]; then: "road" | "home" | "drop"; to: { road: number; s: number; side: number } | null } {
     const h = m.hall;
     const paths = h.ways.paths;
     // a passer-by: back to the road they left
@@ -604,7 +615,10 @@ export class Jemaah {
       const home = m.home && m.home.h.i !== own ? m.home : this.someHome(h, own);
       const out = home?.way[home.way.length - 1];
       const w = out && paths.wayTo(out.x, out.z);
-      if (home && w) return { path: [...onGround(w), ...home.way.slice(0, -1).reverse()], then: "drop", to: null };
+      if (home && w) {
+        m.home = home;
+        return { path: [...onGround(w), ...home.way.slice(0, -1).reverse()], then: "home", to: null };
+      }
     }
     // or on along a road round, on their business
     for (let t = 0; t < 8 && h.roads.length; t++) {
@@ -794,7 +808,15 @@ export class Jemaah {
       this.crowd.release(q, m.to);
       return;
     }
-    // in at their door, or out of sight
+    // in at their door: a moment inside while it swings to behind them, then gone
+    if (m.then === "home") {
+      if (m.gone === Infinity) m.gone = this.time + JEMAAH.indoors;
+      if (this.time < m.gone) {
+        q.pace = 0;
+        return;
+      }
+    }
+    // (or out of sight)
     this.remove(m, true);
   }
 }

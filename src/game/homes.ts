@@ -366,9 +366,11 @@ export function toHouse(h: HouseAt, x: number, z: number): { bx: number; by: num
   return { bx: lx, by: -lz };
 }
 /**
- * The way out of a house by its front door, in its Blender frame: from just inside, over the sill (down onto the
- * serambi or the landing at the stair's top), down the stair to the ground before it. Each point is x, y and the height
- * stood at there (null: the ground). Null for a stall, which has no door.
+ * The way out of a house by its front door, in its Blender frame: from inside, over the sill (down onto the serambi or
+ * the landing at the stair's top), down the stair to the ground before it. Each point is x, y and the height stood at
+ * there (null: the ground). It starts as far into the room behind the door as goes (up to 1.6 m), beyond where the door
+ * swings open for them (HOMES.open): whoever comes out is seen to come through the door, and whoever goes in is out of
+ * sight once it swings to behind them. Null for a stall, which has no door.
  */
 export function wayOut(k: HouseKind): [number, number, number | null][] | null {
   const front = k.doors.filter((d) => d.side === "S");
@@ -376,8 +378,9 @@ export function wayOut(k: HouseKind): [number, number, number | null][] | null {
   const d = front.reduce((a, b) => (Math.abs(b.bx) < Math.abs(a.bx) ? b : a));
   // the stair down from this door: going down toward -y, the one nearest across
   const st = (k.stairs ?? []).filter((s) => s.foot < s.head && Math.abs(s.bx - d.bx) < 2.5).sort((a, b) => Math.abs(a.bx - d.bx) - Math.abs(b.bx - d.bx))[0];
+  const deep = [1.6, 1.1].find((t) => k.rooms.some(([x0, x1, y0, y1]) => d.bx > x0 + 0.3 && d.bx < x1 - 0.3 && d.by + t > y0 && d.by + t < y1 - 0.3)) ?? 0.5;
   const out: [number, number, number | null][] = [
-    [d.bx, d.by + 0.5, d.z],
+    [d.bx, d.by + deep, d.z],
     [d.bx, d.by, d.z],
   ];
   if (st) {
@@ -498,19 +501,22 @@ export class Homes {
   }
 
   /**
-   * Once a frame. f: the day's fraction; p: the player (y their feet), crouched; others: anyone else a door opens for.
+   * Once a frame. f: the day's fraction; p: the player (y their feet), crouched; others: anyone else a door opens for;
+   * kin: those of the houses going in or out at their own doors (y their feet), for whom a barred door is unbarred.
    */
-  update(dt: number, f: number, p: { x: number; y: number; z: number }, crouched: boolean, others: Vec2[]): HomeEvents {
+  update(dt: number, f: number, p: { x: number; y: number; z: number }, crouched: boolean, others: Vec2[], kin: readonly { x: number; y: number; z: number }[] = []): HomeEvents {
     const part = dayPart(f);
     this.part = part;
     const ev: HomeEvents = { shout: null, doorsChanged: false };
     // doors: barred at night where someone sleeps; otherwise they swing open for whoever walks up
     for (const d of this.doors) {
       const s = this.st(d.house.i);
-      d.barred = d.house.i === this.own ? false : isBarred(d.house, part, s.forced, d.door.shutters);
       const near = (q: Vec2) => Math.hypot(q.x - d.mid.x, q.z - d.mid.z) < HOMES.open;
+      // the household lets its own in and out (home from the masjid): the palang off while they pass, and on again
+      const home = kin.some((q) => near(q) && Math.abs(q.y - d.hinge.y) < 1.2);
+      d.barred = d.house.i === this.own || home ? false : isBarred(d.house, part, s.forced, d.door.shutters);
       // shutters are down by day and up when barred; a door swings for whoever walks up
-      const want = s.forced ? HOMES.wide : d.barred ? 0 : d.door.shutters || near(p) || others.some(near) ? HOMES.wide : 0;
+      const want = s.forced || home ? HOMES.wide : d.barred ? 0 : d.door.shutters || near(p) || others.some(near) ? HOMES.wide : 0;
       const step = HOMES.swing * dt;
       d.angle = want > d.angle ? Math.min(want, d.angle + step) : Math.max(want, d.angle - step);
       const shut = d.angle < 0.45;

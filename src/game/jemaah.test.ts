@@ -55,7 +55,7 @@ function run(c: Crowd, j: Jemaah, p: Vec2, id: PrayerId, from: number, to: numbe
  */
 function watcher(c: Crowd, p: Vec2) {
   const doors = HOUSES.map((h) => {
-    const d = wayOut(KINDS[h.asset])![1];
+    const d = wayOut(KINDS[h.asset])![0];
     return toWorld(h, d[0], d[1], 0);
   });
   const last = new Map<Person, Vec2>();
@@ -124,7 +124,7 @@ describe("the jemaah", () => {
     for (const q of going) expect(men).toContain(q);
     // more come out of the houses round, at their doors, and nobody walks through a house or up the plinth's side
     const doors = HOUSES.map((h) => {
-      const d = wayOut(KINDS[h.asset])![1];
+      const d = wayOut(KINDS[h.asset])![0];
       return toWorld(h, d[0], d[1], 0);
     });
     let outOfDoors = 0;

@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { RIDERS, Riders, type Rider } from "../riders";
 import { World } from "../world";
 import { Crowd, CrowdView, LANE, lanesIn, seeded } from "../folk";
-import { Jemaah } from "../jemaah";
+import { Jemaah, type Town } from "../jemaah";
 import { HALL_NAMES } from "../prayer";
 import { DoorView, HOMES, HOUSE_NAMES, Homes, dayPart } from "../homes";
 import { roads } from "../roads";
@@ -15,6 +15,20 @@ import { clamp, dist2D, forceAlert, yawTo, type Vec2 } from "../logic";
 import { hudMsg } from "../hudMsg";
 import { FOLK_MANY, FOLK_FEW, FOLK_MARKET, FOLK_VILLAGE, FOLK_TOWN, HORSE, type Horse, terrainAt, makeTorch, makeRiderView, dropRiderView } from "./shared";
 import type { Game } from "./index";
+
+/** what the folk who walk somewhere on purpose (to prayer, to silat) are told of the open map */
+export function townOf(w: World): Town {
+  return {
+    halls: (x, z, r) => w.housesNear(x, z, r, HALL_NAMES),
+    houses: (x, z, r) => w.housesNear(x, z, r, HOUSE_NAMES),
+    solid: (x, z, r, out) => w.solidSteps(x, z, r, out),
+    ground: terrainAt,
+    dry: (x, z) => w.waterLevel(x, z) === null,
+    get ready() {
+      return w.loaded;
+    },
+  };
+}
 
 export const townsfolk = {
   /** Put the townsfolk on the roads and, on Jelajah Melaka, the Portuguese patrols on their beats. */
@@ -53,28 +67,13 @@ export const townsfolk = {
     this.scene.add(this.faunaView.root);
     this.crowd = new Crowd(rs, seeded(this.def.seed));
     // at the prayer hours some of the crowd walk to the masjid or a surau, and others come out of the houses to join them
-    this.jemaah = new Jemaah(
-      this.crowd,
-      {
-        halls: (x, z, r) => w.housesNear(x, z, r, HALL_NAMES),
-        houses: (x, z, r) => w.housesNear(x, z, r, HOUSE_NAMES),
-        solid: (x, z, r, out) => w.solidSteps(x, z, r, out),
-        ground: terrainAt,
-        dry: (x, z) => w.waterLevel(x, z) === null,
-        get ready() {
-          return w.loaded;
-        },
-      },
-      seeded(this.def.seed + 13),
-    );
+    this.jemaah = new Jemaah(this.crowd, townOf(w), seeded(this.def.seed + 13));
     // (the imam among them is the ulama)
     this.crowdView = new CrowdView(this.rigs.pendekar ?? null, 0, { woman: this.rigs.perempuan, ulama: this.rigs.ulama });
     this.scene.add(this.crowdView.root);
     this.homes = new Homes();
     this.homeView = new CrowdView(this.rigs.pendekar ?? null, 11, { woman: this.rigs.perempuan, cina: this.rigs.cina, gujerat: this.rigs.gujerat, ulama: this.rigs.ulama, penghulu: this.rigs.penghulu });
     this.scene.add(this.homeView.root);
-    this.silatView = new CrowdView(this.rigs.pendekar ?? null, 31);
-    this.scene.add(this.silatView.root);
     this.doorView = new DoorView();
     this.scene.add(this.doorView.root);
     this.peopleTheWater();

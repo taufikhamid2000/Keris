@@ -6,7 +6,8 @@
 // Jumaat: the masjid fills, the surau stand empty.
 //
 // Silat: in the cool of the morning and after Asar, young men practise in pairs in a gelanggang by the balairung,
-// the guru calling the moves. Pure data and timing; engine/village.ts places and draws the people.
+// the guru calling the moves; they walk there beforehand and away after (gelanggang.ts), the afternoon's ending at
+// the Maghrib azan. Pure data and timing.
 import type { Anim } from "./models";
 
 /** each prayer's start (a fraction of the day: 0 midnight) */
@@ -120,10 +121,17 @@ export function prayerPose(t: number, imam: boolean): Anim {
 
 // ---------------------------------------------------------------- silat
 
-/** the hours of practice (fractions of the day) */
-export const SILAT = { times: [[0.29, 0.36], [0.76, 0.8]] as [number, number][], pairs: 3, gap: 2.6, apart: 1.3, beat: 1.1, see: 130, hear: 12 };
+/**
+ * The hours of practice (fractions of the day), and how long before each the pesilat set out to be there for its
+ * start (`lead`, a share of the day: about 45 minutes, 36 seconds of play). Three pairs `gap` metres apart down
+ * the gelanggang, the two of a pair `apart`; a move each `beat` seconds; seen within `see` metres, the guru heard
+ * within `hear`.
+ */
+export const SILAT = { times: [[0.29, 0.36], [0.76, 0.8]] as [number, number][], lead: 0.03, pairs: 3, gap: 2.6, apart: 1.3, beat: 1.1, see: 130, hear: 12 };
 
 export const silatOn = (f: number) => SILAT.times.some(([a, b]) => f >= a && f < b);
+/** a practice about to begin: the pesilat are on their way to it */
+export const silatSoon = (f: number) => SILAT.times.some(([a]) => f >= a - SILAT.lead && f < a);
 
 /** the moves in turn, the one attacking and the one answering; then they change over */
 const BOUT: [Anim, Anim][] = [

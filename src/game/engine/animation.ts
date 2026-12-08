@@ -46,7 +46,6 @@ export const animation = {
     // riders already on the road are made again with the model
     for (const v of this.riderViews.values()) dropRiderView(v);
     this.riderViews.clear();
-    this.silatView?.setTemplate(this.rigs.pendekar ?? null);
   },
 
   attachGuardRig(this: Game, g: Guard): void {

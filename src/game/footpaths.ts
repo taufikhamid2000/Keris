@@ -235,8 +235,8 @@ export class FootPaths {
     return (this.d[k] / 2) * PATHS.cell + Math.hypot(m.x - x, m.z - z);
   }
 
-  /** a straight walk from a to b over open, gentle ground only */
-  private clearLine(a: Vec2, b: Vec2): boolean {
+  /** a straight walk from a to b over open, gentle ground only (all of it on the grid) */
+  clearLine(a: Vec2, b: Vec2): boolean {
     const len = Math.hypot(b.x - a.x, b.z - a.z);
     const steps = Math.max(1, Math.ceil(len / (PATHS.cell / 2)));
     let prev = this.cellOf(a.x, a.z);

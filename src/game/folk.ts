@@ -151,10 +151,10 @@ export class Crowd {
     const first = this.people.every((q) => !q);
     for (let i = 0; i < this.people.length; i++) {
       const q = this.people[i];
-      if (q?.busy) continue; // at prayer: the jemaah's to move and to let go
-      // over the count: they go once they are out of the player's way, not in front of them
+      if (q?.busy) continue; // at prayer or at silat: theirs to move and to let go (jemaah.ts, gelanggang.ts)
+      // over the count: they go as they walk off past the bubble's edge, not in front of the player
       if (i >= want) {
-        if (q && Math.hypot(q.x - p.x, q.z - p.z) > FOLK.spawnMin) this.people[i] = null;
+        if (q && Math.hypot(q.x - p.x, q.z - p.z) > R) this.people[i] = null;
       } else if (!q || Math.hypot(q.x - p.x, q.z - p.z) > R + 20) this.people[i] = this.spawn(p, first ? FOLK.nearMin : FOLK.spawnMin);
     }
     for (const q of this.people) {
@@ -180,10 +180,14 @@ export class Crowd {
     return i;
   }
 
-  /** Back from prayer to the road: on road `road` at s, `side` metres off its middle, going the way they face. */
+  /**
+   * Back from prayer or practice to the road: on road `road` at s, `side` metres off its middle, going the way they
+   * face, at a walk of their own (one who came out of a house had none).
+   */
   release(q: Person, at?: { road: number; s: number; side: number }) {
     q.busy = false;
     q.pose = undefined;
+    if (!q.speed) q.speed = FOLK.walk[0] + this.rand() * (FOLK.walk[1] - FOLK.walk[0]);
     const r = at && this.roads[at.road];
     if (!at || !r) return;
     q.road = at.road;

@@ -167,6 +167,8 @@ describe("the jemaah", () => {
     // all gone: the passers-by back on the road, the rest home through their doors or on along the road
     expect(j.members.length).toBe(0);
     expect(c.live.filter((q) => q.busy)).toHaveLength(0);
+    // and whoever was let onto the road walks on (one come out of a house had no pace of their own)
+    for (const q of c.live) expect(q.speed).toBeGreaterThan(0);
     for (const q of going) if (c.live.includes(q)) expect(nearestOnRoads([ROAD], q.x, q.z)!.d).toBeLessThan(2.5);
   });
 

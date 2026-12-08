@@ -3,23 +3,20 @@ import * as THREE from "three";
 import { variants } from "../tx";
 import { GESTURE } from "../gesture";
 import { t as tr } from "../i18n";
-import { HALL_NAMES, PRAYER, SILAT, dayNumber, isFriday, prayerAt, silatOn, silatPose } from "../prayer";
-import type { Person } from "../folk";
+import { HALL_NAMES, PRAYER, SILAT, dayNumber, isFriday, prayerAt, silatOn, silatSoon } from "../prayer";
+import { seeded } from "../folk";
+import { Gelanggang } from "../gelanggang";
 import { DAY, dayFraction } from "../daycycle";
 import { dist2D } from "../logic";
 import { hudMsg } from "../hudMsg";
-import { TORCH, terrainAt } from "./shared";
+import { TORCH } from "./shared";
+import { townOf } from "./townsfolk";
 import type { Game } from "./index";
 
 const FLAME_AT = new THREE.Vector3();
 
 export const village = {
   // ---------------------------------------------------------------- the prayers and the gelanggang (prayer.ts)
-
-  /** a still figure: someone at prayer or at silat */
-  figure(this: Game, x: number, y: number, z: number, yaw: number): Person {
-    return { road: 0, s: 0, dir: 1, side: 0, speed: 0, x, y, z, yaw, idle: 0, fear: 0, from: null, cower: false, pace: 0, pose: "idle" };
-  },
 
   /**
    * The prayer hours: the beduk and the azan as one begins (within earshot of a hall); then the folk walk to the halls
@@ -45,56 +42,33 @@ export const village = {
   },
 
   /**
-   * Silat in the gelanggang by the balairung, mornings and after Asar: three pairs going through the moves in turn,
-   * the guru before them calling them. Only drawn when the player is near enough to see.
+   * Silat in the gelanggang by the balairung, mornings and after Asar: the pesilat walk there beforehand, three pairs
+   * go through the moves in turn with the guru before them calling them, and at the end (the afternoon's at the
+   * Maghrib azan) they salam and walk off to the lanes (gelanggang.ts).
    */
   stepSilat(this: Game, dt: number): void {
     const w = this.world;
-    if (!w || this.def.world !== "melaka" || !w.loaded) return;
+    if (!w || this.def.world !== "melaka" || !w.loaded || !this.crowd) return;
     const p = this.p;
-    if (!silatOn(dayFraction(this.dayT)) || this.praying) {
-      if (this.silat.length) this.silat = [];
-      return;
-    }
-    if (!this.silatAt) {
+    if (!this.gelanggang) {
       const b = w.placesNear(-406.7, -366.7, 700, new Set(["balairung"]))[0];
       if (!b) return;
       const spot = this.clearSpot(w, { x: b.x + 18, z: b.z + 12 }, 36, 6, 3);
       if (!spot) return;
-      this.silatAt = { ...spot, yaw: Math.atan2(b.x - spot.x, b.z - spot.z) };
+      this.gelanggang = new Gelanggang(this.crowd, townOf(w), { ...spot, yaw: Math.atan2(b.x - spot.x, b.z - spot.z) }, seeded(this.def.seed + 17));
     }
-    const at = this.silatAt;
-    if (dist2D(p, at) > SILAT.see) {
-      if (this.silat.length) this.silat = [];
-      return;
-    }
-    const fx = Math.sin(at.yaw);
-    const fz = Math.cos(at.yaw);
-    if (!this.silat.length) {
-      // the guru at the head, facing the pairs; each pair faces across the gelanggang
-      this.silat.push(this.figure(at.x + fx * 3, terrainAt(at.x + fx * 3, at.z + fz * 3), at.z + fz * 3, at.yaw + Math.PI));
-      for (let i = 0; i < SILAT.pairs; i++) {
-        const cx = at.x - fx * i * SILAT.gap;
-        const cz = at.z - fz * i * SILAT.gap;
-        for (const sd of [-1, 1]) {
-          const x = cx + fz * sd * (SILAT.apart / 2);
-          const z = cz - fx * sd * (SILAT.apart / 2);
-          this.silat.push(this.figure(x, terrainAt(x, z), z, Math.atan2(cx - x, cz - z)));
-        }
-      }
-    }
-    this.silatT += dt;
-    const beat = Math.floor(this.silatT / SILAT.beat);
-    for (let i = 0; i < SILAT.pairs; i++) {
-      const [a, b] = silatPose(beat, i);
-      this.silat[1 + i * 2].pose = a;
-      this.silat[2 + i * 2].pose = b;
-    }
+    const g = this.gelanggang;
+    const f = dayFraction(this.dayT);
+    g.step(dt, p, silatOn(f) && !this.praying ? "on" : silatSoon(f) ? "soon" : null, this.chat?.who ?? null);
+    // the guru calls the moves to the pairs at it
     this.guruT -= dt;
-    if (this.guruT <= 0 && this.talk.t <= 0 && dist2D(p, at) < SILAT.hear) {
+    if (g.guru && this.guruT <= 0 && this.talk.t <= 0 && dist2D(p, g.guru) < SILAT.hear) {
       this.guruT = 6 + Math.random() * 4;
       const lines = variants(this.lang, "silat.guru");
-      if (lines.length) this.talk = { text: lines[Math.floor(Math.random() * lines.length)], t: 3, pri: 0 };
+      if (lines.length) {
+        this.talk = { text: lines[Math.floor(Math.random() * lines.length)], t: 3, pri: 0 };
+        g.call();
+      }
     }
   },
 

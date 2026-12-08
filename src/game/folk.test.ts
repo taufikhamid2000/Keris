@@ -78,6 +78,32 @@ describe("townsfolk", () => {
     c.people.forEach((q, i) => expect(q).toBe(before[i]));
   });
 
+  it("lets those over the count go only past the bubble's edge, not in front of the player", () => {
+    const c = new Crowd(rs, seeded(5));
+    c.update(0.1, p, 20, () => 0);
+    expect(c.live.length).toBe(20);
+    // fewer wanted (out of the market, say)
+    for (let i = 0; i < 600; i++) {
+      const before = c.live;
+      c.update(0.1, p, 10, () => 0);
+      for (const q of before) if (!c.people.includes(q)) expect(Math.hypot(q.x - p.x, q.z - p.z)).toBeGreaterThan(FOLK.radius);
+    }
+    expect(c.live.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it("sets someone let back onto the road (come out of a house to pray) walking on at a pace of their own", () => {
+    const c = new Crowd(rs, seeded(6));
+    c.update(0.1, p, 4, () => 0);
+    const a = along(rs[2], 1010);
+    const q: Person = { road: 0, s: 0, dir: 1, side: 0, speed: 0, x: a.x, y: 0, z: a.z, yaw: 0, idle: 0, fear: 0, from: null, cower: false, pace: 0, busy: true };
+    c.adopt(q);
+    c.release(q, { road: 2, s: 1010, side: 0 });
+    expect(q.busy).toBe(false);
+    expect(q.speed).toBeGreaterThanOrEqual(FOLK.walk[0]);
+    for (let i = 0; i < 20; i++) c.update(0.1, p, 4, () => 0);
+    expect(Math.abs(q.s - 1010)).toBeGreaterThan(1);
+  });
+
   it("runs from a killing, then crouches", () => {
     const c = new Crowd(rs, seeded(4));
     c.update(0.1, p, 26, () => 0);

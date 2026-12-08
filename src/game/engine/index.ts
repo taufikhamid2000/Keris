@@ -16,6 +16,7 @@ import { World } from "../world";
 import { Crowd, CrowdView } from "../folk";
 import { DoorView, Homes, type LiveDoor } from "../homes";
 import { type Jemaah } from "../jemaah";
+import { type Gelanggang } from "../gelanggang";
 import { defaultWallet, type Store, type Wallet } from "../trade";
 import type { Person } from "../folk";
 import { RouteGrid } from "../route";
@@ -128,11 +129,8 @@ export class Game {
   prayerKey = "";
   /** from the azan to the end of the prayer */
   praying = false;
-  /** the gelanggang by the balairung, the pesilat and their guru, and the guru's next call */
-  silatAt: { x: number; z: number; yaw: number } | null = null;
-  silat: Person[] = [];
-  silatView: CrowdView | null = null;
-  silatT = 0;
+  /** the gelanggang by the balairung (gelanggang.ts): the pesilat walking there and away, at practice, and the guru's next call */
+  gelanggang: Gelanggang | null = null;
   guruT = 0;
   doorView: DoorView | null = null;
   homesAt: { x: number; z: number; v: number } | null = null;

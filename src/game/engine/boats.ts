@@ -157,7 +157,7 @@ export const boats = {
    * than `rise` m above it.
    */
   stepOffSpot(this: Game, b: { x: number; z: number; yaw: number }, groundY: number, wide = 0, rise = 0.45): { x: number; y: number; z: number } | null {
-    const C = this.level.colliders;
+    const C = this.solid;
     const B = this.level.bounds;
     const fx = Math.sin(b.yaw);
     const fz = Math.cos(b.yaw);

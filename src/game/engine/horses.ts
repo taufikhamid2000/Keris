@@ -34,7 +34,7 @@ export const horses = {
     const h = this.horse!;
     const M = h.spec;
     const p = this.p;
-    const C = this.level.colliders;
+    const C = this.solid;
     const B = this.level.bounds;
     if (len > 0 && this.autoRide) this.autoRide = null;
     const auto = this.autoRide ? this.autoSteer(h, dt) : null;
@@ -92,7 +92,7 @@ export const horses = {
       if (!this.wet(nx, nz)) {
         g.x = nx;
         g.z = nz;
-        pushOut(g, PLAYER_R, this.level.colliders, g.y);
+        pushOut(g, PLAYER_R, this.solid, g.y);
       }
       g.stun = TRAMPLE.stun;
       this.ghaib.onStun(g.id);
@@ -184,7 +184,7 @@ export const horses = {
     h.speed += clamp(target - h.speed, -h.spec.drag * dt, h.spec.accel * dt);
     const step = h.speed * dt;
     const q = { x: h.x + Math.sin(h.yaw) * step, z: h.z + Math.cos(h.yaw) * step };
-    pushOut(q, h.spec.r, this.level.colliders, h.y);
+    pushOut(q, h.spec.r, this.solid, h.y);
     if (this.wet(q.x, q.z)) {
       q.x = h.x;
       q.z = h.z;
@@ -193,7 +193,7 @@ export const horses = {
     c.still = moved < step * 0.3 ? c.still + dt : 0;
     h.x = q.x;
     h.z = q.z;
-    h.y = groundHeight(h.x, h.z, terrainAt(h.x, h.z) + 0.5, this.level.colliders);
+    h.y = groundHeight(h.x, h.z, terrainAt(h.x, h.z) + 0.5, this.solid);
     if (c.still > CALL.stuck || c.t > CALL.give) {
       // a wall or the river in the way: it finds its own way round, out of sight, and is simply there
       const at = this.clearSpot(w, { x: p.x - Math.sin(this.camYaw) * 5, z: p.z - Math.cos(this.camYaw) * 5 }, 10);

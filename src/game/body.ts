@@ -1,6 +1,8 @@
 // A body against the boxes of the world: pushed out of what is solid, standing on what is under it, ducking under
-// what is low. Pure (no three.js), so the houses can be walked into in a test.
-import { clamp, type Box } from "./logic";
+// what is low. Pure (no three.js), so the houses can be walked into in a test. The boxes come as a plain list or
+// filed by place (boxIndex.ts), and then only those near the body are looked at.
+import { clamp } from "./logic";
+import { boxesOver, type Boxes } from "./boxIndex";
 
 export const PLAYER_R = 0.4;
 /** a rise this small is walked up */
@@ -13,10 +15,13 @@ export const CROUCH_H = 1.0;
 /** standing needs this much headroom; under a stilt house the player is held in a crouch */
 export const STAND_H = 2.1;
 
+/** a push moves a body less than this in a pass, so the boxes this far round it are all it can touch */
+const REACH = 1.5;
+
 /** Push a body of radius r, feet at feetY and head headH above them, out of the boxes. Stair steps never push. */
-export function pushOut(pos: { x: number; z: number }, r: number, boxes: Box[], feetY: number, headH = HEAD_H) {
+export function pushOut(pos: { x: number; z: number }, r: number, boxes: Boxes, feetY: number, headH = HEAD_H) {
   for (let pass = 0; pass < 2; pass++) {
-    for (const b of boxes) {
+    for (const b of boxesOver(boxes, pos.x - r - REACH, pos.z - r - REACH, pos.x + r + REACH, pos.z + r + REACH)) {
       if (b.ramp || b.maxY <= feetY + STEP_H || b.minY >= feetY + headH) continue;
       const cx = clamp(pos.x, b.minX, b.maxX);
       const cz = clamp(pos.z, b.minZ, b.maxZ);
@@ -43,16 +48,16 @@ export function pushOut(pos: { x: number; z: number }, r: number, boxes: Box[], 
 }
 
 /** The surface under (x, z) that feet at feetY stand on: the highest box top within a step, or the ground. */
-export function floorUnder(x: number, z: number, feetY: number, boxes: Box[], ground: number) {
+export function floorUnder(x: number, z: number, feetY: number, boxes: Boxes, ground: number) {
   let g = ground;
-  for (const b of boxes) {
+  for (const b of boxesOver(boxes, x - FOOT, z - FOOT, x + FOOT, z + FOOT)) {
     if (b.maxY <= feetY + STEP_H && b.maxY > g && x >= b.minX - FOOT && x <= b.maxX + FOOT && z >= b.minZ - FOOT && z <= b.maxZ + FOOT) g = b.maxY;
   }
   return g;
 }
 
 /** Something overhead too low to stand under, over any part of the body. */
-export function lowOverhead(p: { x: number; y: number; z: number }, boxes: Box[]) {
+export function lowOverhead(p: { x: number; y: number; z: number }, boxes: Boxes) {
   const m = PLAYER_R - 0.03;
-  return boxes.some((b) => !b.ramp && b.minY > p.y + STEP_H && b.minY < p.y + STAND_H && p.x > b.minX - m && p.x < b.maxX + m && p.z > b.minZ - m && p.z < b.maxZ + m);
+  return boxesOver(boxes, p.x - m, p.z - m, p.x + m, p.z + m).some((b) => !b.ramp && b.minY > p.y + STEP_H && b.minY < p.y + STAND_H && p.x > b.minX - m && p.x < b.maxX + m && p.z > b.minZ - m && p.z < b.maxZ + m);
 }

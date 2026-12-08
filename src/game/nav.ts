@@ -4,6 +4,7 @@
 // No three.js, no DOM. Everything here is unit-tested.
 
 import { dist2D, type Box, type Vec2, type Vec3 } from "./logic";
+import { BoxIndex } from "./boxIndex";
 
 export const NAV = {
   cell: 0.5,
@@ -34,6 +35,8 @@ export interface NavBounds {
   keepOut?: { minX: number; maxX: number; minZ: number; maxZ: number }[];
   /** water by a test instead of areas (the open map's rivers and sea) */
   wetAt?: (x: number, z: number) => boolean;
+  /** or as wetAt answered it for each cell's middle, row by row (1 wet): for a grid built where no test can go (a worker) */
+  wet?: Uint8Array;
   /** the ground layer only: no rooftops or ledges, so no climbs */
   groundOnly?: boolean;
   /**
@@ -143,8 +146,8 @@ const DIRS: [number, number, number][] = [
   [-1, -1, Math.SQRT2],
 ];
 
-/** Does a solid box get in the way of a walker whose feet are at `h`? (same rule as the engine's push-out) */
-const blocksAt = (b: Box, h: number) => b.maxY > h + NAV.step && b.minY < h + NAV.head;
+/** a box whose underside is lower than this is never over a climber's head (ceilingAbove: at least a metre over the ground layer) */
+const CEILING_MIN = 1.0;
 
 export class NavGrid {
   readonly cell = NAV.cell;
@@ -165,17 +168,48 @@ export class NavGrid {
   private closed!: Uint8Array;
   private gen = 0;
   private heap = new MinHeap();
+  /**
+   * Every collider's minX, maxX, minZ, maxZ, minY, maxY in one packed list, read once: each layer reads them all
+   * again, and the boxes lie all over memory (by the Istana there are some 57,000 of them).
+   */
+  private packed = new Float64Array(0);
 
   constructor(
     readonly colliders: Box[],
     readonly bounds: NavBounds,
+    /** what a grid built elsewhere (nav.worker.ts) came to, taken as it is instead of building */
+    built?: NavData,
   ) {
     this.ox = bounds.minX;
     this.oz = bounds.minZ;
     this.w = Math.ceil((bounds.maxX - bounds.minX) / this.cell);
     this.h = Math.ceil((bounds.maxZ - bounds.minZ) / this.cell);
     this.size = this.w * this.h;
-    this.build();
+    if (built) this.adopt(built);
+    else this.build();
+  }
+
+  /** what the build came to: enough to make the same grid again (new NavGrid(boxes, bounds, data)) */
+  data(): NavData {
+    return { heights: [...this.heights], walk: this.walk, links: this.allLinks };
+  }
+
+  private adopt(d: NavData) {
+    this.heights.length = 0;
+    this.heights.push(...d.heights);
+    this.walk.push(...d.walk);
+    this.searchArrays();
+    for (const l of d.links) this.addLink(l);
+  }
+
+  /** the A* bookkeeping, one slot a node */
+  private searchArrays() {
+    const n = this.layers * this.size;
+    this.g = new Float32Array(n);
+    this.parent = new Int32Array(n);
+    this.via = new Int32Array(n);
+    this.stamp = new Uint32Array(n);
+    this.closed = new Uint8Array(n);
   }
 
   get layers() {
@@ -224,7 +258,20 @@ export class NavGrid {
   private build() {
     const { w, h, size } = this;
     const inflate = NAV.radius;
+    const nb = this.colliders.length;
+    const P = (this.packed = new Float64Array(nb * 6));
+    for (let i = 0; i < nb; i++) {
+      const b = this.colliders[i];
+      const o = i * 6;
+      P[o] = b.minX;
+      P[o + 1] = b.maxX;
+      P[o + 2] = b.minZ;
+      P[o + 3] = b.maxZ;
+      P[o + 4] = b.minY;
+      P[o + 5] = b.maxY;
+    }
     const groundOk = new Uint8Array(size);
+    const wet = this.bounds.wet;
     const jz = this.bounds.jettyZ;
     const jh = this.bounds.jettyHalf ?? Infinity;
     for (let iz = 0; iz < h; iz++)
@@ -232,55 +279,39 @@ export class NavGrid {
         const x = this.cx(ix);
         const z = this.cz(iz);
         if (jz !== undefined && z < jz && Math.abs(x) > jh - 0.4) continue;
-        if (isWet(this.bounds, x, z)) continue;
+        if (wet ? wet[iz * w + ix] : isWet(this.bounds, x, z)) continue;
         groundOk[iz * w + ix] = 1;
       }
     this.rasterBlockers(groundOk, 0, inflate);
     this.walk.push(groundOk);
 
     // rooftop / ledge surfaces: group box tops by height
-    const byH = new Map<number, Box[]>();
+    const byH = new Map<number, number[]>();
     const minTop = this.bounds.minTop ?? 1;
     const touch = this.bounds.minTop !== undefined;
-    if (!this.bounds.groundOnly) for (const b of this.colliders) {
-      if (b.maxY < 0.8) continue;
-      if (b.maxX - b.minX < minTop || b.maxZ - b.minZ < minTop) continue; // posts, rails
-      const key = Math.round(b.maxY * 100) / 100;
-      const arr = byH.get(key);
-      if (arr) arr.push(b);
-      else byH.set(key, [b]);
-    }
-    const found: { hKey: number; ok: Uint8Array; n: number }[] = [];
-    for (const hKey of [...byH.keys()].sort((a, b) => a - b)) {
-      const cover = new Uint8Array(size);
-      for (const b of byH.get(hKey)!) {
-        const x0 = Math.max(0, this.ix(b.minX));
-        const x1 = Math.min(w - 1, this.ix(b.maxX));
-        const z0 = Math.max(0, this.iz(b.minZ));
-        const z1 = Math.min(h - 1, this.iz(b.maxZ));
-        for (let iz = z0; iz <= z1; iz++)
-          for (let ix = x0; ix <= x1; ix++) {
-            const x = this.cx(ix);
-            const z = this.cz(iz);
-            if (touch || (x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ)) cover[iz * w + ix] = 1;
-          }
+    if (!this.bounds.groundOnly)
+      for (let i = 0; i < nb; i++) {
+        const o = i * 6;
+        if (P[o + 5] < 0.8) continue;
+        if (P[o + 1] - P[o] < minTop || P[o + 3] - P[o + 2] < minTop) continue; // posts, rails
+        const key = Math.round(P[o + 5] * 100) / 100;
+        const arr = byH.get(key);
+        if (arr) arr.push(i);
+        else byH.set(key, [i]);
       }
-      // erode so a walker never stands on the very lip
-      const ok = new Uint8Array(size);
-      let n = 0;
-      for (let iz = 1; iz < h - 1; iz++)
-        for (let ix = 1; ix < w - 1; ix++) {
-          const i = iz * w + ix;
-          if (cover[i] && cover[i - 1] && cover[i + 1] && cover[i - w] && cover[i + w]) {
-            ok[i] = 1;
-            n++;
-          }
-        }
-      if (n) found.push({ hKey, ok, n });
+    // each height is counted in one scratch grid (a big house has eighty of them); only those kept get their own
+    const scratch = new Uint8Array(size);
+    const found: { hKey: number; list: number[]; n: number }[] = [];
+    for (const hKey of [...byH.keys()].sort((a, b) => a - b)) {
+      const list = byH.get(hKey)!;
+      const n = this.surface(list, touch, scratch, null);
+      if (n) found.push({ hKey, list, n });
     }
     const keep = this.bounds.maxLayers !== undefined && found.length > this.bounds.maxLayers ? [...found].sort((a, b) => b.n - a.n).slice(0, this.bounds.maxLayers) : found;
-    for (const { hKey, ok } of found) {
+    for (const { hKey, list } of found) {
       if (!keep.some((k) => k.hKey === hKey)) continue;
+      const ok = new Uint8Array(size);
+      this.surface(list, touch, scratch, ok);
       this.rasterBlockers(ok, hKey, inflate);
       this.heights.push(hKey);
       this.walk.push(ok);
@@ -293,58 +324,99 @@ export class NavGrid {
           for (let ix = Math.max(0, this.ix(k.minX)); ix <= Math.min(w - 1, this.ix(k.maxX)); ix++)
             if (inArea(k, this.cx(ix), this.cz(iz))) grid[iz * w + ix] = 0;
 
-    this.g = new Float32Array(this.layers * size);
-    this.parent = new Int32Array(this.layers * size);
-    this.via = new Int32Array(this.layers * size);
-    this.stamp = new Uint32Array(this.layers * size);
-    this.closed = new Uint8Array(this.layers * size);
+    this.searchArrays();
     this.buildLinks();
   }
 
-  /** Clear cells within `inflate` of any collider that blocks a walker standing at height `hh`. */
+  /**
+   * One height's surface from its boxes (indices into `packed`): the cells they cover (every cell a box touches, or
+   * only those whose middle it holds), eroded by a cell so a walker never stands on the very lip. Counts them, and
+   * marks them in `ok` when given. `cover` is scratch: only the corner the boxes reach is read, and it is left clear.
+   */
+  private surface(list: number[], touch: boolean, cover: Uint8Array, ok: Uint8Array | null): number {
+    const { w, h } = this;
+    const P = this.packed;
+    let cx0 = w;
+    let cx1 = -1;
+    let cz0 = h;
+    let cz1 = -1;
+    for (const i of list) {
+      const o = i * 6;
+      const bx0 = P[o];
+      const bx1 = P[o + 1];
+      const bz0 = P[o + 2];
+      const bz1 = P[o + 3];
+      const x0 = Math.max(0, this.ix(bx0));
+      const x1 = Math.min(w - 1, this.ix(bx1));
+      const z0 = Math.max(0, this.iz(bz0));
+      const z1 = Math.min(h - 1, this.iz(bz1));
+      if (!(x0 <= x1 && z0 <= z1)) continue;
+      if (x0 < cx0) cx0 = x0;
+      if (x1 > cx1) cx1 = x1;
+      if (z0 < cz0) cz0 = z0;
+      if (z1 > cz1) cz1 = z1;
+      for (let iz = z0; iz <= z1; iz++)
+        for (let ix = x0; ix <= x1; ix++) {
+          if (!touch) {
+            const x = this.cx(ix);
+            const z = this.cz(iz);
+            if (!(x >= bx0 && x <= bx1 && z >= bz0 && z <= bz1)) continue;
+          }
+          cover[iz * w + ix] = 1;
+        }
+    }
+    if (cx1 < 0) return 0;
+    let n = 0;
+    for (let iz = Math.max(1, cz0); iz <= Math.min(h - 2, cz1); iz++)
+      for (let ix = Math.max(1, cx0); ix <= Math.min(w - 2, cx1); ix++) {
+        const i = iz * w + ix;
+        if (cover[i] && cover[i - 1] && cover[i + 1] && cover[i - w] && cover[i + w]) {
+          if (ok) ok[i] = 1;
+          n++;
+        }
+      }
+    for (let iz = cz0; iz <= cz1; iz++) cover.fill(0, iz * w + cx0, iz * w + cx1 + 1);
+    return n;
+  }
+
+  /** Clear cells within `inflate` of any collider that blocks a walker standing at height `hh` (as the engine's push-out). */
   private rasterBlockers(grid: Uint8Array, hh: number, inflate: number) {
-    for (const b of this.colliders) {
-      if (!blocksAt(b, hh)) continue;
-      const x0 = Math.max(0, this.ix(b.minX - inflate));
-      const x1 = Math.min(this.w - 1, this.ix(b.maxX + inflate));
-      const z0 = Math.max(0, this.iz(b.minZ - inflate));
-      const z1 = Math.min(this.h - 1, this.iz(b.maxZ + inflate));
+    const P = this.packed;
+    const lo = hh + NAV.step;
+    const hi = hh + NAV.head;
+    for (let o = 0; o < P.length; o += 6) {
+      if (!(P[o + 5] > lo && P[o + 4] < hi)) continue;
+      const bx0 = P[o] - inflate;
+      const bx1 = P[o + 1] + inflate;
+      const bz0 = P[o + 2] - inflate;
+      const bz1 = P[o + 3] + inflate;
+      const x0 = Math.max(0, this.ix(bx0));
+      const x1 = Math.min(this.w - 1, this.ix(bx1));
+      const z0 = Math.max(0, this.iz(bz0));
+      const z1 = Math.min(this.h - 1, this.iz(bz1));
       for (let iz = z0; iz <= z1; iz++)
         for (let ix = x0; ix <= x1; ix++) {
           const x = this.cx(ix);
           const z = this.cz(iz);
-          if (x > b.minX - inflate && x < b.maxX + inflate && z > b.minZ - inflate && z < b.maxZ + inflate) grid[iz * this.w + ix] = 0;
+          if (x > bx0 && x < bx1 && z > bz0 && z < bz1) grid[iz * this.w + ix] = 0;
         }
     }
   }
 
-  /** the colliders by 4 m square, for ceilingAbove */
-  private bucketed: Map<number, Box[]> | null = null;
-  private near(x: number, z: number): Box[] {
-    const S = 4;
-    if (!this.bucketed) {
-      const m = new Map<number, Box[]>();
-      for (const b of this.colliders)
-        for (let i = Math.floor((b.minX - 0.3) / S); i <= Math.floor((b.maxX + 0.3) / S); i++)
-          for (let j = Math.floor((b.minZ - 0.3) / S); j <= Math.floor((b.maxZ + 0.3) / S); j++) {
-            const k = (i + 50000) * 100000 + (j + 50000);
-            const l = m.get(k);
-            if (l) l.push(b);
-            else m.set(k, [b]);
-          }
-      this.bucketed = m;
-    }
-    return this.bucketed.get((Math.floor(x / S) + 50000) * 100000 + (Math.floor(z / S) + 50000)) ?? [];
-  }
+  /** what can be over a climber's head (an underside a metre or more up), filed by place, for ceilingAbove */
+  private ceilings: BoxIndex | null = null;
 
   /** Is the column at (x, z) between heights lo..hi occupied by something other than `except`? */
   private ceilingAbove(x: number, z: number, lo: number, hi: number, except: Box) {
-    for (const b of this.near(x, z)) {
-      if (b === except) continue;
-      if (b.minY < lo + 1.0 || b.minY >= hi) continue;
-      if (x >= b.minX - 0.3 && x <= b.maxX + 0.3 && z >= b.minZ - 0.3 && z <= b.maxZ + 0.3) return true;
+    if (!this.ceilings) {
+      // an underside at or above the highest layer is over no climb (the roofs over the top floor)
+      const top = Math.max(...this.heights);
+      this.ceilings = new BoxIndex(
+        this.colliders.filter((b) => b.minY >= CEILING_MIN && b.minY < top),
+        1,
+      );
     }
-    return false;
+    return this.ceilings.some(x - 0.3, z - 0.3, x + 0.3, z + 0.3, (b) => b !== except && b.minY >= lo + 1.0 && b.minY < hi && x >= b.minX - 0.3 && x <= b.maxX + 0.3 && z >= b.minZ - 0.3 && z <= b.maxZ + 0.3);
   }
 
   private addLink(link: ClimbLink) {
@@ -357,57 +429,59 @@ export class NavGrid {
   private buildLinks() {
     const minTop = this.bounds.minTop ?? 1;
     const tops = new Map<number, Box[]>();
-    for (const b of this.colliders) {
-      if (b.maxX - b.minX < minTop || b.maxZ - b.minZ < minTop) continue;
-      const k = Math.round(b.maxY * 100);
+    // only the heights that are layers are asked for
+    const want = new Set(this.heights.slice(1).map((T) => Math.round(T * 100)));
+    const P = this.packed;
+    for (let i = 0, o = 0; o < P.length; i++, o += 6) {
+      if (P[o + 1] - P[o] < minTop || P[o + 3] - P[o + 2] < minTop) continue;
+      const k = Math.round(P[o + 5] * 100);
+      if (!want.has(k)) continue;
       const l = tops.get(k);
-      if (l) l.push(b);
-      else tops.set(k, [b]);
+      if (l) l.push(this.colliders[i]);
+      else tops.set(k, [this.colliders[i]]);
     }
     for (let layer = 1; layer < this.layers; layer++) {
       const T = this.heights[layer];
       const boxes = tops.get(Math.round(T * 100)) ?? [];
       for (const b of boxes) {
-        // outward normals of the four sides, plus the side's extent
-        const sides: { nx: number; nz: number; lo: number; hi: number }[] = [
-          { nx: -1, nz: 0, lo: b.minZ, hi: b.maxZ },
-          { nx: 1, nz: 0, lo: b.minZ, hi: b.maxZ },
-          { nx: 0, nz: -1, lo: b.minX, hi: b.maxX },
-          { nx: 0, nz: 1, lo: b.minX, hi: b.maxX },
-        ];
-        for (const s of sides) {
-          const len = s.hi - s.lo;
-          const samples: number[] = [];
-          if (len < 2 * 0.75 + 0.5) samples.push((s.lo + s.hi) / 2);
-          else for (let u = s.lo + 0.75; u <= s.hi - 0.75 + 1e-6; u += NAV.linkSpacing) samples.push(u);
-          for (const u of samples) {
-            const wall: Vec2 =
-              s.nx !== 0 ? { x: s.nx < 0 ? b.minX : b.maxX, z: u } : { x: u, z: s.nz < 0 ? b.minZ : b.maxZ };
-            const base = { x: wall.x + s.nx * NAV.gap, z: wall.z + s.nz * NAV.gap };
-            const land = { x: wall.x - s.nx * NAV.gap, z: wall.z - s.nz * NAV.gap };
-            const lix = this.ix(land.x);
-            const liz = this.iz(land.z);
+        // the four sides by outward normal, each along its own extent; a big house's floor is thousands of boxes,
+        // so nothing here is made until a climb is found
+        for (let side = 0; side < 4; side++) {
+          const nx = side === 0 ? -1 : side === 1 ? 1 : 0;
+          const nz = side === 2 ? -1 : side === 3 ? 1 : 0;
+          const lo = nx !== 0 ? b.minZ : b.minX;
+          const hi = nx !== 0 ? b.maxZ : b.maxX;
+          // one sample at the middle of a short side, else every linkSpacing in from the ends
+          const one = hi - lo < 2 * 0.75 + 0.5;
+          const first = one ? (lo + hi) / 2 : lo + 0.75;
+          const last = one ? first : hi - 0.75 + 1e-6;
+          for (let u = first; u <= last; u += NAV.linkSpacing) {
+            const wx = nx !== 0 ? (nx < 0 ? b.minX : b.maxX) : u;
+            const wz = nx !== 0 ? u : nz < 0 ? b.minZ : b.maxZ;
+            const lix = this.ix(wx - nx * NAV.gap);
+            const liz = this.iz(wz - nz * NAV.gap);
             if (!this.isWalkable(layer, lix, liz)) continue;
-            const bix = this.ix(base.x);
-            const biz = this.iz(base.z);
+            const bix = this.ix(wx + nx * NAV.gap);
+            const biz = this.iz(wz + nz * NAV.gap);
             for (let lower = 0; lower < this.layers; lower++) {
               if (lower === layer) continue;
               const hl = this.heights[lower];
               const rise = T - hl;
               if (rise <= NAV.step || rise > NAV.maxRise) continue;
               if (!this.isWalkable(lower, bix, biz)) continue;
-              const hang = { x: wall.x + s.nx * 0.4, z: wall.z + s.nz * 0.4 };
-              if (this.ceilingAbove(hang.x, hang.z, hl, T, b) || this.ceilingAbove(this.cx(bix), this.cz(biz), hl, T, b)) continue;
+              const hx = wx + nx * 0.4;
+              const hz = wz + nz * 0.4;
+              if (this.ceilingAbove(hx, hz, hl, T, b) || this.ceilingAbove(this.cx(bix), this.cz(biz), hl, T, b)) continue;
               const bottom = this.id(lower, bix, biz);
               const top = this.id(layer, lix, liz);
               const bp = this.pos(bottom);
               const tp = this.pos(top);
-              const faceYaw = Math.atan2(-s.nx, -s.nz);
+              const faceYaw = Math.atan2(-nx, -nz);
               const keys: Vec3[] = [
                 bp,
-                { x: hang.x, y: hl, z: hang.z },
-                { x: hang.x, y: T - 0.5, z: hang.z },
-                { x: wall.x - s.nx * 0.3, y: T, z: wall.z - s.nz * 0.3 },
+                { x: hx, y: hl, z: hz },
+                { x: hx, y: T - 0.5, z: hz },
+                { x: wx - nx * 0.3, y: T, z: wz - nz * 0.3 },
                 tp,
               ];
               const upCost = pathLen(keys) * 1.6;
@@ -593,6 +667,26 @@ export function pathLen(pts: Vec3[]): number {
 }
 
 export const buildNav = (colliders: Box[], bounds: NavBounds) => new NavGrid(colliders, bounds);
+
+/** What a grid's build comes to (NavGrid.data), as it goes between threads. */
+export interface NavData {
+  heights: number[];
+  walk: Uint8Array[];
+  links: ClimbLink[];
+}
+
+/** boxes as minX, maxX, minZ, maxZ, minY, maxY each, for a worker */
+export function packBoxes(boxes: Box[]): Float64Array {
+  const P = new Float64Array(boxes.length * 6);
+  boxes.forEach((b, i) => P.set([b.minX, b.maxX, b.minZ, b.maxZ, b.minY, b.maxY], i * 6));
+  return P;
+}
+
+export function unpackBoxes(P: Float64Array): Box[] {
+  const out: Box[] = [];
+  for (let o = 0; o < P.length; o += 6) out.push({ minX: P[o], maxX: P[o + 1], minZ: P[o + 2], maxZ: P[o + 3], minY: P[o + 4], maxY: P[o + 5] });
+  return out;
+}
 
 // ---------------------------------------------------------------- climb animation
 

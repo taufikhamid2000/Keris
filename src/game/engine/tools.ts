@@ -199,7 +199,7 @@ export const tools = {
     this.camera.getWorldDirection(dir);
     const o = this.camera.position;
     let t = 40;
-    const wall = raycastBoxes({ x: o.x, y: o.y, z: o.z }, dir, this.level.colliders, t);
+    const wall = raycastBoxes({ x: o.x, y: o.y, z: o.z }, dir, this.solid, t);
     if (wall !== null) t = wall;
     if (dir.y < -0.01) t = Math.min(t, o.y / -dir.y);
     return o.clone().addScaledVector(dir, t);
@@ -317,7 +317,7 @@ export const tools = {
     this.camera.getWorldDirection(dir);
     const o = this.camera.position;
     let tMax = range;
-    const wall = raycastBoxes({ x: o.x, y: o.y, z: o.z }, dir, this.level.colliders, tMax);
+    const wall = raycastBoxes({ x: o.x, y: o.y, z: o.z }, dir, this.solid, tMax);
     if (wall !== null) tMax = wall;
     let guard: Guard | null = null;
     let tg = tMax;

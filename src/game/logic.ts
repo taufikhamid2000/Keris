@@ -1,6 +1,7 @@
 // Pure game logic: no three.js, no DOM. Everything here is unit-tested.
 // Coordinates: x/z are the ground plane, y is up. A "yaw" of 0 faces +z and
 // the forward vector for a yaw is (sin yaw, cos yaw).
+import { allBoxes, boxesAlong, type Boxes } from "./boxIndex";
 
 export interface Vec2 {
   x: number;
@@ -78,8 +79,8 @@ function slab(oo: number, dd: number, lo: number, hi: number): boolean {
   return SLAB.tmin <= SLAB.tmax;
 }
 
-/** Nearest hit of a ray against many boxes. */
-export function raycastBoxes(o: Vec3, d: Vec3, boxes: Box[], maxDist: number): number | null {
+/** Nearest hit of a ray against many boxes (filed by place, only those over the ground it crosses are tried). */
+export function raycastBoxes(o: Vec3, d: Vec3, boxes: Boxes, maxDist: number): number | null {
   let best: number | null = null;
   // broadphase: a box clear of the bounds of the segment o .. o + d * maxDist cannot be hit within maxDist
   const finite = Number.isFinite(maxDist);
@@ -93,7 +94,7 @@ export function raycastBoxes(o: Vec3, d: Vec3, boxes: Box[], maxDist: number): n
   const maxY = Math.max(o.y, ey) + E;
   const minZ = Math.min(o.z, ez) - E;
   const maxZ = Math.max(o.z, ez) + E;
-  for (const b of boxes) {
+  for (const b of finite ? boxesAlong(boxes, o, { x: ex, z: ez }) : allBoxes(boxes)) {
     if (finite && (b.maxX < minX || b.minX > maxX || b.maxY < minY || b.minY > maxY || b.maxZ < minZ || b.minZ > maxZ)) continue;
     const t = rayBoxDistance(o, d, b, maxDist);
     if (t !== null && (best === null || t < best)) best = t;
@@ -102,7 +103,7 @@ export function raycastBoxes(o: Vec3, d: Vec3, boxes: Box[], maxDist: number): n
 }
 
 /** Line of sight: true if no occluding box lies on the segment from -> to. */
-export function hasLineOfSight(from: Vec3, to: Vec3, occluders: Box[]): boolean {
+export function hasLineOfSight(from: Vec3, to: Vec3, occluders: Boxes): boolean {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const dz = to.z - from.z;
@@ -124,7 +125,7 @@ export function canSee(
   yaw: number,
   target: Vec3,
   vision: VisionParams,
-  occluders: Box[],
+  occluders: Boxes,
   hidden: boolean,
 ): boolean {
   const range = hidden ? Math.min(vision.range, 1.8) : vision.range;
@@ -329,7 +330,7 @@ export function isBodyHidden(body: Vec2, covers: Cover[]): boolean {
 }
 
 /** Can a guard see a body on the ground? Hidden bodies only at point-blank range. */
-export function canSeeBody(eye: Vec3, yaw: number, body: Vec2, vision: VisionParams, occluders: Box[], hidden: boolean, bodyY = 0): boolean {
+export function canSeeBody(eye: Vec3, yaw: number, body: Vec2, vision: VisionParams, occluders: Boxes, hidden: boolean, bodyY = 0): boolean {
   const range = Math.min(vision.range, hidden ? BODY.hiddenRange : BODY.range);
   return canSee(eye, yaw, { x: body.x, y: bodyY + BODY.eyeHeight, z: body.z }, { range, halfAngle: vision.halfAngle }, occluders, false);
 }
@@ -357,7 +358,7 @@ export const AIR = { minDrop: 1.8, maxDrop: 7, reach: 3.5 } as const;
  * survivable, the guard within reach, and the line from the player's chest to the guard's head clear,
  * so the edge of the roof the player stands on blocks it until they step up to the edge.
  */
-export function canAirAssassinate(p: Vec3, g: Vec3, boxes: Box[], maxDrop: number = AIR.maxDrop): boolean {
+export function canAirAssassinate(p: Vec3, g: Vec3, boxes: Boxes, maxDrop: number = AIR.maxDrop): boolean {
   const drop = p.y - g.y;
   if (drop < AIR.minDrop || drop > maxDrop) return false;
   if (dist2D(p, g) > AIR.reach) return false;

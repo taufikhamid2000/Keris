@@ -28,7 +28,7 @@ export const stealth = {
     // nobody looks up: from above, facing does not matter, only that he has not spotted the player
     for (const g of this.guards) {
       if (g.dead || g.climb || (g.brain.state === "alert" && g.stun <= 0)) continue;
-      if (!canAirAssassinate(p, g, this.level.colliders, this.mods.airDrop)) continue;
+      if (!canAirAssassinate(p, g, this.solid, this.mods.airDrop)) continue;
       if (!best || dist2D(g, p) < dist2D(best, p)) best = g;
     }
     return { guard: best, near, air: !!best };
@@ -122,7 +122,7 @@ export const stealth = {
     const p = this.p;
     const to = lockSpot(p, g);
     const free = { x: to.x, z: to.z };
-    pushOut(free, PLAYER_R, this.level.colliders, g.y);
+    pushOut(free, PLAYER_R, this.solid, g.y);
     // no room for him there (a wall, the water): the lock is made where they stand
     const fits = !this.wet(to.x, to.z) && dist2D(free, to) < 0.1 && dist2D(g, to) < KUNCI.pull;
     this.kuncian = { g, t: 0, from: { x: g.x, z: g.z }, to: fits ? to : { x: g.x, z: g.z } };

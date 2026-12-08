@@ -64,7 +64,7 @@ export const climbing = {
     for (const reach of [0.5, 0.85]) {
       const px = p.x + dx * (PLAYER_R + reach);
       const pz = p.z + dz * (PLAYER_R + reach);
-      for (const b of this.level.colliders) {
+      for (const b of this.solid.over(px - 0.05, pz - 0.05, px + 0.05, pz + 0.05)) {
         if (b.ramp || b.maxY <= p.y + STEP_H || b.maxY > p.y + maxRise) continue;
         // standing under a raised floor: do not climb up through it
         if (b.minY > p.y && p.x >= b.minX && p.x <= b.maxX && p.z >= b.minZ && p.z <= b.maxZ) continue;

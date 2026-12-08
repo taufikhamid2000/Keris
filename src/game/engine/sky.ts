@@ -52,7 +52,7 @@ export const sky = {
   underRoof(this: Game): boolean {
     const p = this.p;
     // ducked in the open space under a stilt house is not indoors
-    return !this.lowCeiling && this.level.colliders.some((b) => b.minY > p.y + 1.6 && b.minY < p.y + 7 && p.x > b.minX && p.x < b.maxX && p.z > b.minZ && p.z < b.maxZ);
+    return !this.lowCeiling && this.solid.over(p.x, p.z, p.x, p.z).some((b) => b.minY > p.y + 1.6 && b.minY < p.y + 7 && p.x > b.minX && p.x < b.maxX && p.z > b.minZ && p.z < b.maxZ);
   },
 
   /** What keeps Z from sitting the player down here: "busy" (not on the open map, not on their own feet), "unsafe" (a guard near or hunting), or null. */

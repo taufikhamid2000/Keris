@@ -120,7 +120,7 @@ export const render = {
       const dist = 5.4;
       const cp = Math.cos(this.camPitch);
       const off = CAM_OFF.set(-Math.sin(this.camYaw) * cp, Math.sin(this.camPitch), -Math.cos(this.camYaw) * cp);
-      const hit = raycastBoxes(look, off, this.level.colliders, dist);
+      const hit = raycastBoxes(look, off, this.solid, dist);
       const d = hit === null ? dist : Math.max(1.0, hit - 0.35);
       const want = CAM_WANT.copy(look).addScaledVector(off, d);
       want.y = Math.max(want.y, terrainAt(want.x, want.z) + 0.4);

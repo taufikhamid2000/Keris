@@ -150,7 +150,7 @@ export const loop = {
         p.yaw += clamp(wrapAngle(this.gest.yaw - p.yaw), -14 * dt, 14 * dt);
       }
       // on foot the player ducks under what is low (lowOverhead holds the crouch while they are there)
-      pushOut(p, PLAYER_R, L.colliders, p.y, CROUCH_H);
+      pushOut(p, PLAYER_R, this.solid, p.y, CROUCH_H);
       // walking (or dropping) into a river or pool starts a swim; carrying a body, the bank stops you as before
       if (this.intoWater(p.x, p.z) && !this.carrying && !this.roll && p.y < this.waterY(p.x, p.z) + SWIM.maxEntryY) {
         this.enterWater();
@@ -160,7 +160,7 @@ export const loop = {
       // vertical
       p.vy -= 20 * dt;
       p.y += p.vy * dt;
-      const g = this.mudGround(p.x, p.z, groundHeight(p.x, p.z, p.y, L.colliders));
+      const g = this.mudGround(p.x, p.z, groundHeight(p.x, p.z, p.y, this.solid));
       if (p.y <= g) {
         // landing weight: a hop barely dips the view, a drop off a roof settles hard
         if (!p.grounded && p.vy < -4) this.feel.kick({ dip: landDip(-p.vy), trauma: landTrauma(-p.vy) });
@@ -173,7 +173,7 @@ export const loop = {
       if (this.keys.has("Space") && p.moving) this.tryClimb();
     }
 
-    this.lowCeiling = this.phase === "playing" && !this.horse && !this.swim && lowOverhead(p, L.colliders);
+    this.lowCeiling = this.phase === "playing" && !this.horse && !this.swim && lowOverhead(p, this.solid);
 
     // ---- hiding
     this.hidden = !!this.swim?.under || L.hides.some((h) => p.y < 1 && dist2D(p, h) < h.r);

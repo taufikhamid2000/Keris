@@ -45,7 +45,6 @@ export const guards = {
       return;
     }
     const p = this.p;
-    const L = this.level;
     if (this.world && g.brain.state === "patrol" && !g.climb && g.stun <= 0 && dist2D(g, p) > FAR_AI) {
       this.farPatrol(g, dt);
       return;
@@ -92,7 +91,7 @@ export const guards = {
     // a guard's own torch: he sees by its light as by day
     const byTorch = !!g.torch?.visible && dist2D(g, p) < TORCH.see;
     const vis = this.sightMul < 1 && !byTorch ? { ...vis0, range: vis0.range * this.sightMul } : vis0;
-    const seen = canSee(eye, g.yaw, chest, vis, L.occluders, this.hidden);
+    const seen = canSee(eye, g.yaw, chest, vis, this.occluding, this.hidden);
     g.seesPlayer = seen;
     if (seen) {
       g.lastKnown = { x: p.x, z: p.z };
@@ -282,7 +281,7 @@ export const guards = {
     for (const b of this.guards) {
       if (!b.dead || b.carried || b.discovered) continue;
       const hidden = isBodyHidden(b, this.level.hides);
-      if (!canSeeBody(eye, g.yaw, b, VIS, this.level.occluders, hidden, b.y)) continue;
+      if (!canSeeBody(eye, g.yaw, b, VIS, this.occluding, hidden, b.y)) continue;
       const d = dist2D(g, b);
       if (d < sd) {
         sd = d;

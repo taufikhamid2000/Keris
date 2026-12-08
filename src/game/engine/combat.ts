@@ -144,7 +144,7 @@ export const combat = {
         if (!this.wet(nx, nz)) {
           g.x = nx;
           g.z = nz;
-          pushOut(g, PLAYER_R, this.level.colliders, g.y);
+          pushOut(g, PLAYER_R, this.solid, g.y);
         }
       }
       g.animKick = "hit";
@@ -221,7 +221,7 @@ export const combat = {
     if (!this.wet(kx, kz)) {
       p.x = kx;
       p.z = kz;
-      pushOut(p, PLAYER_R, this.level.colliders, p.y);
+      pushOut(p, PLAYER_R, this.solid, p.y);
     }
     if (this.hp > 0) this.toast(hudMsg(this.hp < 1.5 ? "play.toast.hurtBadly" : "play.toast.hurt"));
   },

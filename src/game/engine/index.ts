@@ -41,6 +41,7 @@ import { WayangLook } from "../wayangLook";
 import { Held } from "../context";
 import { DEADZONE, type KeyBinds, type PadBinds } from "../controls";
 import { buildNav, type NavGrid } from "../nav";
+import { refile, type BoxIndex, type Boxes, type Filed } from "../boxIndex";
 import { PantunGates } from "../pantunGates";
 import { TIDE, floodShare, tideAt, type TideReading, type TideState } from "../tide";
 import { type Phase, type LoseReason, type ChatOpt, type RunStats, type GameCallbacks } from "./types";
@@ -169,7 +170,11 @@ export class Game {
   /** town cells (LANE.cell squares) whose lanes have been laid */
   laneCells = new Set<number>();
   /** the open map's walking grid round the player (ground only), where it was built and when */
-  worldNav: { grid: NavGrid; x: number; z: number; v: number; t: number; boxes: Box[] } | null = null;
+  worldNav: { grid: NavGrid; x: number; z: number; v: number; t: number; solid: BoxIndex } | null = null;
+  /** the level's colliders and occluders filed by place (solid, occluding); worldTick bumps this when it gathers them again */
+  collidersV = 0;
+  private solidFiled: Filed | null = null;
+  private occludingFiled: Filed | null = null;
   guards: Guard[] = [];
   keys = new Set<string>();
   raf = 0;
@@ -801,8 +806,18 @@ void main() {
   }
 
   /** what guards stand on and bump into: on the open map the wider set gathered for their grid, when there is one */
-  get guardBoxes() {
-    return this.worldNav?.boxes ?? this.level.colliders;
+  get guardBoxes(): Boxes {
+    return this.worldNav?.solid ?? this.solid;
+  }
+
+  /** the level's colliders filed by place (boxIndex.ts): what the body, the camera, horses and tools ask about one spot */
+  get solid(): BoxIndex {
+    return (this.solidFiled = refile(this.level.colliders, this.collidersV, this.solidFiled)).ix;
+  }
+
+  /** the level's occluders filed by place: what guards' sight lines are tried against */
+  get occluding(): BoxIndex {
+    return (this.occludingFiled = refile(this.level.occluders, this.collidersV, this.occludingFiled)).ix;
   }
 
   // ------------------------------------------------------------------ horses

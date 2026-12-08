@@ -9,6 +9,7 @@ import { RainView } from "../rain";
 import { dist2D, type Box } from "../logic";
 import { QUALITY } from "../touch";
 import { buildNav } from "../nav";
+import { BoxIndex } from "../boxIndex";
 import { hudMsg } from "../hudMsg";
 import { TORCH, FAR_AI, NAV_SPAN, NAV_MOVE, WORLD_LAMPS, WORLD_FOG, setTerrain, terrainAt, groundHeight, dropRiderView, instanceModel } from "./shared";
 import type { Game } from "./index";
@@ -164,6 +165,8 @@ export const openWorld = {
       O.length = 0;
       for (const b of C) if (b.maxY - b.minY >= 1.5) O.push(b);
       if (this.homes) for (const d of this.homes.doors) C.push(...d.boxes);
+      // filed again by place when next asked (this.solid, this.occluding)
+      this.collidersV++;
     }
     if (!this.worldPlaced) {
       this.worldPlaced = true;
@@ -230,7 +233,7 @@ export const openWorld = {
       maxLayers: 6,
       wetAt: (a, c) => w.swimmable(a, c) && !deck.has(cell(a, c)),
     });
-    this.worldNav = { grid, x, z, v: w.version, t: this.time, boxes: raw };
+    this.worldNav = { grid, x, z, v: w.version, t: this.time, solid: new BoxIndex(raw) };
     this.nav = grid;
     for (const g of this.guards) g.agent.setNav(grid);
   },

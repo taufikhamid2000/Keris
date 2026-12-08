@@ -84,7 +84,7 @@ export const wildlife = {
     if (by === "buaya" || !this.wet(kx, kz)) {
       p.x = kx;
       p.z = kz;
-      pushOut(p, PLAYER_R, this.level.colliders, p.y);
+      pushOut(p, PLAYER_R, this.solid, p.y);
     }
     this.toast(hudMsg(by === "buaya" ? "play.toast.buaya" : "play.toast.gajah"));
   },
@@ -94,7 +94,7 @@ export const wildlife = {
     if (!this.fauna) return;
     const p = this.p;
     // idle horses stand on the open map's ground (they were laid before it loaded, or stepped off by a rider)
-    for (const h of this.horses) if (h !== this.horse && h !== this.called?.h) h.y = groundHeight(h.x, h.z, terrainAt(h.x, h.z) + 0.5, this.level.colliders);
+    for (const h of this.horses) if (h !== this.horse && h !== this.called?.h) h.y = groundHeight(h.x, h.z, terrainAt(h.x, h.z) + 0.5, this.solid);
     this.squawkT = Math.max(0, this.squawkT - dt);
     const ev = this.fauna.update(dt, p, p.running && p.moving, !!this.swim);
     for (const hit of ev.hits) this.animalHit(hit.by, hit);

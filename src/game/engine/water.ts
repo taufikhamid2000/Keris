@@ -28,7 +28,7 @@ export const water = {
     s.gasp = Math.max(0, s.gasp - dt);
     const wantDive = this.keys.has("ControlLeft") || this.keys.has("ControlRight") || this.crouchToggle;
     // under a jetty, bridge or hull a diver stays down until clear (or out of breath)
-    const roofed = s.under && this.level.colliders.some((b) => b.minY > p.y && b.minY < wy + SWIM.surfaceY + HEAD_H && p.x > b.minX - PLAYER_R && p.x < b.maxX + PLAYER_R && p.z > b.minZ - PLAYER_R && p.z < b.maxZ + PLAYER_R);
+    const roofed = s.under && this.solid.over(p.x - PLAYER_R, p.z - PLAYER_R, p.x + PLAYER_R, p.z + PLAYER_R).some((b) => b.minY > p.y && b.minY < wy + SWIM.surfaceY + HEAD_H && p.x > b.minX - PLAYER_R && p.x < b.maxX + PLAYER_R && p.z > b.minZ - PLAYER_R && p.z < b.maxZ + PLAYER_R);
     s.under = (wantDive || roofed) && s.gasp === 0 && s.breath > 0;
     if (s.under) {
       s.breath = Math.max(0, s.breath - dt);
@@ -50,10 +50,10 @@ export const water = {
       p.yaw += clamp(wrapAngle(Math.atan2(mx, mz) - p.yaw), -8 * dt, 8 * dt);
       const q = { x: p.x + mx * speed * dt, z: p.z + mz * speed * dt };
       // jetties, decks and hulls stop a swimmer at the surface (Space climbs aboard); a diver passes under decks
-      pushOut(q, PLAYER_R, this.level.colliders, p.y);
+      pushOut(q, PLAYER_R, this.solid, p.y);
       if (!this.tideWet(q.x, q.z)) {
         // ashore (a bank, or up onto a jetty) unless something tall is in the way; surface first when diving
-        const g = groundHeight(q.x, q.z, wy, this.level.colliders);
+        const g = groundHeight(q.x, q.z, wy, this.solid);
         if (!s.under && g <= wy + STEP_H) {
           Object.assign(p, { x: q.x, z: q.z, y: g, vy: 0, grounded: true });
           this.swim = null;
@@ -88,7 +88,7 @@ export const water = {
 
   /** a step here lands in the water: water below, and no jetty, deck or hull underfoot */
   intoWater(this: Game, x: number, z: number): boolean {
-    return this.tideWet(x, z) && groundHeight(x, z, this.p.y, this.level.colliders) < this.waterY(x, z) + 0.05;
+    return this.tideWet(x, z) && groundHeight(x, z, this.p.y, this.solid) < this.waterY(x, z) + 0.05;
   },
 
   /** height of the water surface here: y = 0 on the district maps, the river or sea level on the open map */
@@ -129,7 +129,7 @@ export const water = {
   /** over a river and off every bridge or jetty */
   wet(this: Game, x: number, z: number): boolean {
     // the open map: deep water with no deck over it (the bridge, a jetty)
-    if (this.world) return this.world.swimmable(x, z) && groundHeight(x, z, this.p.y + 1, this.level.colliders) < this.waterY(x, z) + 0.05;
+    if (this.world) return this.world.swimmable(x, z) && groundHeight(x, z, this.p.y + 1, this.solid) < this.waterY(x, z) + 0.05;
     return isWet(this.level.bounds, x, z, 0.1, 0.1);
   },
 };

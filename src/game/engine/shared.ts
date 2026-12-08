@@ -7,9 +7,10 @@ import { buildHorse, type HorseRig } from "../horse";
 import { saddled, type Saddled } from "../riding";
 import { dressed, dressHeadman, isCast } from "../cloth";
 import { floorUnder } from "../body";
+import type { Boxes } from "../boxIndex";
 import { Rig, type Anim, type RigTemplate } from "../models";
 import { World } from "../world";
-import { type Box, type Brain, type GuardState, type Vec2 } from "../logic";
+import { type Brain, type GuardState, type Vec2 } from "../logic";
 import { PathAgent, type ClimbLink } from "../nav";
 import { glowing } from "../glow";
 
@@ -296,7 +297,7 @@ export function setTerrain(w: World | null) {
 
 export const terrainAt = (x: number, z: number) => (TERRAIN?.ready ? TERRAIN.ground(x, z) : 0);
 
-export function groundHeight(x: number, z: number, feetY: number, boxes: Box[]) {
+export function groundHeight(x: number, z: number, feetY: number, boxes: Boxes) {
   return floorUnder(x, z, feetY, boxes, terrainAt(x, z));
 }
 

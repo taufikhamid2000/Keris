@@ -79,6 +79,8 @@ const P: Record<string, [string, string]> = {
   "map.zoom.fitAria": ["Muatkan seluruh peta", "Fit whole map"],
   "map.zoom.fit": ["Muat", "Fit"],
   "map.dest.hint": ["Klik peta untuk menanda destinasi.", "Click the map to set a destination."],
+  "map.dest.hintPad": ["Tekan {a} pada peta untuk menanda destinasi.", "Press {a} on the map to set a destination."],
+  "map.pad.zoom": ["{lt} {rt} zum", "{lt} {rt} zoom"],
   "map.dest.set": ["Laluan ditanda. Naik kuda dan tekan [KeyG] untuk menunggang ke sana.", "Route set. Mount a horse and press [KeyG] to ride there."],
   "map.dest.noWay": ["Tiada jalan ke sana. Cuba tempat lain.", "No way there. Try somewhere else."],
   "map.dest.clear": ["Buang destinasi", "Clear destination"],

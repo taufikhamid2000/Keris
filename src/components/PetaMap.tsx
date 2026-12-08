@@ -10,8 +10,9 @@ import { MODELS_URL } from "@/game/models";
 import { TRAVEL } from "@/game/travel";
 import { gateText, mapExits } from "./MapSide";
 import { DEFAULT_LANG, type Lang } from "@/game/i18n";
+import { diffButtons, pickPad, readPad } from "@/game/gamepad";
 import { useT } from "./useT";
-import { useButtons } from "./useInput";
+import { PAD_CONFIRM_EVENT, useButtons } from "./useInput";
 
 /*
  * The pause menu's full-screen map, drawn on a canvas. The camera lives in a ref and a frame loop eases it (drag with
@@ -42,6 +43,17 @@ const EASE_FLY = 7;
 const GLIDE = 4.5;
 /** key panning, screen pixels a second */
 const KEY_PAN = 700;
+/**
+ * A controller's cursor: screen pixels a second at full tilt (a curve gives fine steps near the middle), a share of
+ * that over a mark so it settles there, and how near the edge it goes (pushed on past it, the map moves instead).
+ */
+const CURSOR_SPEED = 720;
+const CURSOR_STICKY = 0.4;
+const CURSOR_EDGE = 10;
+/** the triggers zoom about the cursor: e-folds a second at a full pull */
+const PAD_ZOOM = 2.4;
+/** standard-mapping buttons the map reads itself: A picks, X drops a pin, Y recentres, View opens the legend, LT / RT zoom */
+const PB = { pick: 0, pin: 2, home: 3, zoomOut: 6, zoomIn: 7, legend: 8 } as const;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 type Kind = "dest" | "obj" | "exit" | "stop" | "place" | "home" | "gate" | "pin";
@@ -241,6 +253,8 @@ export default function PetaMap({
   const t = useT(lang);
   const buttons = useButtons(lang);
   const keyed = buttons.device === "keys";
+  /** a controller is in hand: the cursor shows, and the buttons say which do what */
+  const padOn = buttons.device === "pad" && !keysOff;
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [layers, setLayers] = useState<Partial<Record<Layer, boolean>>>(readLayers);
@@ -389,7 +403,9 @@ export default function PetaMap({
   // ------------------------------------------------------------ drawing
   const fonts = useRef({ display: "Georgia, serif", ui: "system-ui, sans-serif" });
   const live = useRef<Live>({ shown: [], s: null, layers: {}, sel: null, hover: null, fog: null, ground, lang });
-  const fns = useRef({ draw: () => {}, askDetail: () => {} });
+  const fns = useRef<{ draw: () => void; askDetail: () => void; pad: (dt: number) => boolean }>({ draw: () => {}, askDetail: () => {}, pad: () => false });
+  /** the mark under a controller's cursor (named and ringed as the mouse's hover is, without a render) */
+  const padHover = useRef<string | null>(null);
   const draw = () => {
     const cv = canvas.current;
     const ctx = cv?.getContext("2d");
@@ -398,6 +414,7 @@ export default function PetaMap({
     const c = cam.current;
     const k = kOf(c.z);
     const L = live.current;
+    const hov = L.hover ?? padHover.current;
     const lay = (n: Layer) => L.layers[n] !== false;
     const st = L.s;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -503,7 +520,7 @@ export default function PetaMap({
     for (const bl of L.shown) {
       const p = toScreen(bl.x, bl.z);
       if (p.x < -40 || p.y < -40 || p.x > W + 40 || p.y > H + 40) continue;
-      const big = bl.id === L.sel || bl.id === L.hover;
+      const big = bl.id === L.sel || bl.id === hov;
       marks.push({ b: bl, x: p.x, y: p.y, r: big ? R * 1.3 : R });
       taken.push({ x0: p.x - R, y0: p.y - R, x1: p.x + R, y1: p.y + R });
     }
@@ -519,8 +536,8 @@ export default function PetaMap({
       }
     // names beside the marks: always for what is picked or under the pointer, the rest once there is room
     const named = world ? c.z >= 2.2 : true;
-    for (const m of [...marks].sort((a, c2) => (a.b.id === L.sel || a.b.id === L.hover ? -1 : 0) - (c2.b.id === L.sel || c2.b.id === L.hover ? -1 : 0))) {
-      const must = m.b.id === L.sel || m.b.id === L.hover;
+    for (const m of [...marks].sort((a, c2) => (a.b.id === L.sel || a.b.id === hov ? -1 : 0) - (c2.b.id === L.sel || c2.b.id === hov ? -1 : 0))) {
+      const must = m.b.id === L.sel || m.b.id === hov;
       if (!must && (!named || m.b.kind === "pin" || m.b.kind === "dest")) continue;
       label(m.b.name, m.x, m.y + m.r + 11, must ? 14 : 12.5, must ? "#fff6e0" : COLOR[m.b.kind], fonts.current.ui, 0.3);
     }
@@ -643,13 +660,6 @@ export default function PetaMap({
     ctx.fillStyle = "#fff6e0";
     ctx.fillText(metres(m), W / 2, sy0 - 11);
   };
-  // after every render: the frame loop reads the latest through these refs, and draws again
-  useEffect(() => {
-    live.current = { shown, s, layers, sel, hover: hover?.id ?? null, fog, ground, lang };
-    fns.current = { draw, askDetail };
-    dirty.current = true;
-  });
-
   // ------------------------------------------------------------ the frame loop: ease the camera, draw when anything moved
   useEffect(() => {
     const el = frame.current;
@@ -722,6 +732,8 @@ export default function PetaMap({
           moving = true;
         }
       }
+      // a controller: its cursor, sticks and triggers
+      if (fns.current.pad(dt)) moving = true;
       c.x = clamp(c.x, box.x, box.x + box.w);
       c.y = clamp(c.y, box.y, box.y + box.h);
       if (moving) c.still = 0;
@@ -766,6 +778,163 @@ export default function PetaMap({
     }
     return best;
   };
+
+  /** A click (not a drag) at a screen point: a pin (the right button, or pin mode), a mark's card, else the destination. Returns the mark it picked. */
+  const mapClick = (px: number, py: number, right: boolean, slack: number): Blip | null => {
+    const g = toGame(px, py);
+    if ((right || pinMode) && onPin) {
+      onPin(g.x, g.z, 16 / kOf(cam.current.z));
+      setPinMode(false);
+      return null;
+    }
+    const bl = pick(px, py, slack);
+    if (bl) {
+      if (bl.id === sel && bl.kind === "dest" && onPick) {
+        onPick(null);
+        setSel(null);
+        return null;
+      }
+      setSel(bl.id);
+      return bl;
+    }
+    if (sel) setSel(null);
+    if (onPick) onPick(g.x, g.z);
+    return null;
+  };
+
+  // ------------------------------------------------------------ a controller (read here each frame; the engine only sends menu presses while paused)
+  const cursor = useRef<{ x: number; y: number } | null>(null);
+  const cursorEl = useRef<HTMLDivElement>(null);
+  const cursorAt = useRef("");
+  /** last frame's buttons; null until read, so whatever is held as the map opens (A on "Peta", Start) is no press */
+  const padPrev = useRef<boolean[] | null>(null);
+  /** the cursor is over the map's own UI (a panel, the card, a button), not the map */
+  const overUi = useRef(false);
+  /** a card opened from the controller: its first action takes the focus once drawn, so A again does it */
+  const focusCard = useRef(false);
+  const cardFirst = () => frame.current?.querySelector<HTMLElement>(".peta-card .pc-acts button:not(:disabled)") ?? null;
+  /** the map's own button with the focus (the cursor's, the d-pad's, or a card's first) */
+  const uiFocus = () => {
+    const a = document.activeElement;
+    return a instanceof HTMLElement && a.closest(".peta-ui") && frame.current?.contains(a) ? a : null;
+  };
+  /** A: the focused button of the map's own, else a click on the map under the cursor */
+  const padPick = (x: number, y: number) => {
+    const f = uiFocus();
+    if (f) {
+      f.click();
+      return;
+    }
+    if (overUi.current) return;
+    const bl = mapClick(x, y, false, 10);
+    if (!bl) return;
+    if (bl.id === sel) cardFirst()?.focus({ preventScroll: true });
+    else focusCard.current = true;
+  };
+  /** Each frame: the left stick moves the cursor, the right one the map, the triggers zoom, and the buttons act. True when the map moved. */
+  const padStep = (dt: number): boolean => {
+    const gp = !keysOff && typeof navigator !== "undefined" && navigator.getGamepads ? pickPad([...navigator.getGamepads()]) : null;
+    const { w, h } = view.current;
+    if (!gp || !w || !h) {
+      padPrev.current = null;
+      return false;
+    }
+    const st = readPad(gp);
+    const prev = padPrev.current ?? st.buttons;
+    padPrev.current = st.buttons;
+    const c = cam.current;
+    const k = kOf(c.z);
+    const e = CURSOR_EDGE;
+    const cur = (cursor.current ??= { x: w / 2, y: h / 2 });
+    let panned = false;
+    // left stick: the cursor, held back over a mark; pushed on at the edge, the map moves under it
+    const mx = st.move.x;
+    const my = -st.move.y;
+    const m = Math.hypot(mx, my);
+    if (m > 0) {
+      const v = CURSOR_SPEED * Math.pow(m, 0.6) * (padHover.current ? CURSOR_STICKY : 1);
+      const nx = cur.x + mx * v * dt;
+      const ny = cur.y + my * v * dt;
+      const ox = nx < e ? nx - e : nx > w - e ? nx - (w - e) : 0;
+      const oy = ny < e ? ny - e : ny > h - e ? ny - (h - e) : 0;
+      if (ox || oy) {
+        c.x += ox / k;
+        c.y += oy / k;
+        panned = true;
+      }
+      cur.x = nx;
+      cur.y = ny;
+    }
+    cur.x = clamp(cur.x, e, w - e);
+    cur.y = clamp(cur.y, e, h - e);
+    // right stick: the map itself, as the keys pan it
+    if (st.look.x || st.look.y) {
+      c.x += (st.look.x * KEY_PAN * dt) / k;
+      c.y += (st.look.y * KEY_PAN * dt) / k;
+      panned = true;
+    }
+    if (panned) c.fly = null;
+    // the triggers: zoom about the cursor
+    const pull = (gp.buttons[PB.zoomIn]?.value ?? 0) - (gp.buttons[PB.zoomOut]?.value ?? 0);
+    if (Math.abs(pull) > 0.05) {
+      c.fly = null;
+      zoomAbout(c.tz * Math.exp(pull * PAD_ZOOM * dt), cur.x - w / 2, cur.y - h / 2);
+    }
+    if (padOn) {
+      // the cursor follows; what it is over: a button of the map's own takes the focus, the map names a mark
+      const at = `translate(${cur.x.toFixed(1)}px, ${cur.y.toFixed(1)}px)`;
+      if (at !== cursorAt.current && cursorEl.current) {
+        cursorEl.current.style.transform = at;
+        if (m > 0) {
+          const r = frame.current!.getBoundingClientRect();
+          const el = document.elementFromPoint(r.left + cur.x, r.top + cur.y);
+          overUi.current = !!el && el !== canvas.current;
+          const btn = el?.closest<HTMLElement>(".peta-ui button") ?? null;
+          const f = uiFocus();
+          if (btn && frame.current!.contains(btn)) {
+            if (f !== btn) btn.focus({ preventScroll: true });
+          } else f?.blur();
+        }
+        cursorAt.current = at;
+      }
+      const hv = overUi.current ? null : (pick(cur.x, cur.y, 8)?.id ?? null);
+      if (hv !== padHover.current) {
+        padHover.current = hv;
+        dirty.current = true;
+      }
+      cursorEl.current?.classList.toggle("over", !!hv || !!uiFocus());
+    } else if (padHover.current) {
+      padHover.current = null;
+      dirty.current = true;
+    }
+    for (const i of diffButtons(prev, st.buttons).down) {
+      if (i === PB.pick) padPick(cur.x, cur.y);
+      else if (i === PB.pin && onPin && !overUi.current) mapClick(cur.x, cur.y, true, 0);
+      else if (i === PB.home) recentre();
+      else if (i === PB.legend) setLegend((v) => !v);
+    }
+    return panned;
+  };
+  // a card opened from the controller: its first action takes the focus
+  useEffect(() => {
+    if (!focusCard.current) return;
+    focusCard.current = false;
+    cardFirst()?.focus({ preventScroll: true });
+  }, [sel]);
+  // A is the map's own while it is up (padPick): the menu's "press the focused or first button" must not act as well
+  useEffect(() => {
+    if (keysOff) return;
+    const mine = (e: Event) => e.preventDefault();
+    window.addEventListener(PAD_CONFIRM_EVENT, mine);
+    return () => window.removeEventListener(PAD_CONFIRM_EVENT, mine);
+  }, [keysOff]);
+
+  // after every render: the frame loop reads the latest through these refs, and draws again
+  useEffect(() => {
+    live.current = { shown, s, layers, sel, hover: hover?.id ?? null, fog, ground, lang };
+    fns.current = { draw, askDetail, pad: padStep };
+    dirty.current = true;
+  });
 
   useEffect(() => {
     const el = frame.current;
@@ -875,12 +1044,17 @@ export default function PetaMap({
   const stopWhy = (st: Stop) => (s?.travelBlock ? t(s.travelBlock) : st.ok ? null : Math.hypot(st.x - (s?.player.x ?? 0), st.z - (s?.player.z ?? 0)) <= TRAVEL.near ? t("map.travel.here") : t("map.travel.poor"));
   const kindName = (k: Kind) => (k === "obj" ? (def.objective.kind === "steal" ? t("map.legend.item") : t("map.legend.target")) : k === "exit" ? t("map.legend.escape") : t(`map.kind.${k}`));
 
-  const status = pinMode ? t("map.pin.hint") : world && s?.dest ? (s.route ? `${t("map.dest.route", { km: km.toFixed(1) })} · ${buttons.name(t("map.dest.ride"))}` : t("map.dest.noWay")) : world ? t("map.dest.hint") : "";
+  const status = [
+    pinMode ? t("map.pin.hint") : world && s?.dest ? (s.route ? `${t("map.dest.route", { km: km.toFixed(1) })} · ${buttons.name(t("map.dest.ride"))}` : t("map.dest.noWay")) : world ? (padOn ? t("map.dest.hintPad", { a: buttons.button(PB.pick) }) : t("map.dest.hint")) : "",
+    padOn ? t("map.pad.zoom", { lt: buttons.button(PB.zoomOut), rt: buttons.button(PB.zoomIn) }) : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div
       ref={frame}
-      className={`peta full peta-canvas${pinMode ? " pinning" : ""}${hover ? " over" : ""}`}
+      className={`peta full peta-canvas${pinMode ? " pinning" : ""}${hover ? " over" : ""}${padOn ? " pad" : ""}`}
       onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => {
         if ((e.target as HTMLElement).closest(".peta-ui")) return;
@@ -959,23 +1133,7 @@ export default function PetaMap({
           return;
         }
         const p = local(e);
-        const g = toGame(p.x, p.y);
-        const near = 16 / kOf(c.z);
-        if ((d.right || pinMode) && onPin) {
-          onPin(g.x, g.z, near);
-          setPinMode(false);
-          return;
-        }
-        const bl = pick(p.x, p.y, touch ? 10 : 6);
-        if (bl) {
-          if (bl.id === sel && bl.kind === "dest" && onPick) {
-            onPick(null);
-            setSel(null);
-          } else setSel(bl.id);
-          return;
-        }
-        if (sel) setSel(null);
-        if (onPick) onPick(g.x, g.z);
+        mapClick(p.x, p.y, d.right, touch ? 10 : 6);
       }}
       onPointerCancel={(e) => {
         ptrs.current.delete(e.pointerId);
@@ -985,6 +1143,8 @@ export default function PetaMap({
       onPointerLeave={() => hover && !ptrs.current.size && setHover(null)}
     >
       <canvas ref={canvas} className="peta-cv" aria-label={t("map.aria", { name: def.name })} role="img" />
+      {/* a controller's cursor, moved by the frame loop (padStep), over everything on the map */}
+      <div ref={cursorEl} className="peta-cursor" hidden={!padOn} aria-hidden="true" />
 
       {hover && hover.id !== sel && (
         <div className="peta-tip" style={{ left: hover.x, top: hover.y }} aria-hidden="true">
@@ -1008,6 +1168,7 @@ export default function PetaMap({
         <button type="button" className="pl-head" aria-expanded={legend} onClick={() => setLegend(!legend)}>
           <span>{t("map.legend")}</span>
           {keyed && <kbd>L</kbd>}
+          {padOn && <kbd>{buttons.button(PB.legend)}</kbd>}
         </button>
         {legend && (
           <ul>
@@ -1117,10 +1278,12 @@ export default function PetaMap({
         {status && <p className="peta-status">{status}</p>}
         <button type="button" onClick={recentre} disabled={!s}>
           {t("map.act.recentre")} {keyed && <kbd>C</kbd>}
+          {padOn && <kbd>{buttons.button(PB.home)}</kbd>}
         </button>
         {onPin && (
           <button type="button" className={pinMode ? "on" : ""} onClick={() => setPinMode(!pinMode)}>
             {t("map.act.pin")} {keyed && <kbd>{t("map.key.rclick")}</kbd>}
+            {padOn && <kbd>{buttons.button(PB.pin)}</kbd>}
           </button>
         )}
         {onPick && s?.dest && (

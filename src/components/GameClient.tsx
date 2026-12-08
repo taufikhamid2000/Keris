@@ -7,7 +7,7 @@ import type { Game, HudState, IntroView, LoseReason, MapState, Phase } from "@/g
 import { TOOLS, toolName } from "@/game/tools";
 import { isTouchDevice, pickQuality, qualityFromUrl } from "@/game/touch";
 import { nameButtons, padName } from "@/game/controls";
-import { InputContext, useButtons, useDevice } from "./useInput";
+import { InputContext, PAD_CONFIRM_EVENT, useButtons, useDevice } from "./useInput";
 import { LEVELS, initialLevel, missionText, type LevelDef } from "@/game/levels";
 import { MELAKA } from "@/game/melaka";
 import { PLACES } from "@/game/kitab";
@@ -173,6 +173,7 @@ const PAD_CONTROLS: [string, string][] = [
   ["[KeyV]", "hud.ctl.eagle"],
   ["[Escape]", "hud.ctl.pause"],
   ["hud.pad.k.menu", "hud.pad.menu"],
+  ["hud.pad.k.map", "hud.pad.map"],
 ];
 
 const TOUCH_CONTROLS: [string, string][] = [
@@ -284,6 +285,8 @@ function moveFocus(dir: -1 | 1) {
 
 /** Gamepad A: the focused menu button, else the menu's primary (non-ghost) button. */
 function padConfirm() {
+  // a view that reads the controller itself (the pause map's cursor) cancels this to keep A for its own
+  if (!window.dispatchEvent(new Event(PAD_CONFIRM_EVENT, { cancelable: true }))) return;
   const top = topOverlay();
   const active = document.activeElement;
   if (top && active instanceof HTMLElement && active !== document.body && top.contains(active) && !active.matches(":disabled")) active.click();

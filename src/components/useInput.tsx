@@ -7,6 +7,9 @@ import { useT } from "./useT";
 
 export const InputContext = createContext<Hands>({ device: "keys", style: "xbox", keys: {}, pad: {} });
 
+/** Sent (cancelable) before a controller's A presses a menu button: a view that reads the pad itself cancels it. */
+export const PAD_CONFIRM_EVENT = "keris:padconfirm";
+
 /**
  * What the player last used. Until anything is used, the machine decides (a finger pointer: touch; else keyboard).
  * The mouse, keys and fingers are heard here; a controller is only seen by the engine, which reports it (`usedPad`).

@@ -115,6 +115,11 @@ const D: Record<string, readonly [string, string]> = {
   ],
   "hud.pad.switch": ["Tukar alat", "Switch tool"],
   "hud.pad.menu": ["Dalam menu: d-pad memilih (kiri / kanan melaras), [Pad0] sahkan, [Pad1] kembali, [Pad4] [Pad5] tukar tab", "In menus: d-pad picks (left / right adjusts), [Pad0] confirm, [Pad1] back, [Pad4] [Pad5] switch tabs"],
+  "hud.pad.k.map": ["Peta jeda", "Pause map"],
+  "hud.pad.map": [
+    "Kayu bedik kiri menggerakkan kursor, kanan menggerakkan peta; [Pad6] [Pad7] zum; [Pad0] pilih atau tanda destinasi; [Pad2] penanda; [Pad3] pusat semula; [Pad8] petunjuk",
+    "Left stick moves the cursor, right stick the map; [Pad6] [Pad7] zoom; [Pad0] picks or sets the destination; [Pad2] pin; [Pad3] recentre; [Pad8] legend",
+  ],
   "act.KeyW": ["Ke depan", "Forward"],
   "act.KeyS": ["Ke belakang", "Back"],
   "act.KeyA": ["Ke kiri", "Left"],

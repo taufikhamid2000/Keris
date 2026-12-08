@@ -80,6 +80,7 @@ export const map = {
       fog: { minX: this.def.bounds.minX, minZ: this.def.bounds.minZ, cell: FOG.cell, cols: this.fog.cols, rows: this.fog.rows, seen: this.fog.seen.slice() },
       dest: this.dest,
       route: this.route,
+      mount: this.horse || this.boat ? { kind: this.boat ? "boat" : "horse", auto: !!this.autoRide } : null,
       weapon: this.wallet.wield,
       darts: this.darts,
       travel: this.world ? this.travelList() : undefined,
@@ -216,6 +217,8 @@ export const map = {
    * and stand a beam of light on it. Null clears it.
    */
   setDestination(this: Game, x: number | null, z = 0): boolean {
+    // a ride under way goes on to a new marker (on the way planned below); clearing the marker ends it
+    const riding = !!this.autoRide;
     this.autoRide = null;
     const w = this.world;
     if (x === null || !w?.ready) {
@@ -235,6 +238,7 @@ export const map = {
     }
     this.destBeam.visible = true;
     this.destBeam.position.set(x, terrainAt(x, z) + 60, z);
+    if (riding && this.route && (this.horse || this.boat)) this.autoRide = { i: 1, slow: 0, replans: 0 };
     return !!this.route;
   },
 

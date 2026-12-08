@@ -146,6 +146,8 @@ export interface MapState {
   /** the open map: the marker the player set, and the way there (route.ts) */
   dest?: { x: number; z: number } | null;
   route?: { x: number; z: number }[] | null;
+  /** the horse or sampan the player is on, and whether it is taking them to the marker (null on foot) */
+  mount?: { kind: "horse" | "boat"; auto: boolean } | null;
   /** the open map: plain pins the player dropped (no route), its flat picture (World.mapImage), and the hour */
   pins?: { x: number; z: number }[];
   /** the player's own rumah (the peti is inside) */

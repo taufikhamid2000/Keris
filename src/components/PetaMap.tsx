@@ -1044,8 +1044,11 @@ export default function PetaMap({
   const stopWhy = (st: Stop) => (s?.travelBlock ? t(s.travelBlock) : st.ok ? null : Math.hypot(st.x - (s?.player.x ?? 0), st.z - (s?.player.z ?? 0)) <= TRAVEL.near ? t("map.travel.here") : t("map.travel.poor"));
   const kindName = (k: Kind) => (k === "obj" ? (def.objective.kind === "steal" ? t("map.legend.item") : t("map.legend.target")) : k === "exit" ? t("map.legend.escape") : t(`map.kind.${k}`));
 
+  // how to be taken to the marker from where the player is: on foot, on a horse or in a sampan, or already on the way
+  const m = s?.mount;
+  const go = !m ? "map.dest.ride" : m.kind === "boat" ? (m.auto ? "map.dest.paddling" : "map.dest.paddleNow") : m.auto ? "map.dest.riding" : "map.dest.rideNow";
   const status = [
-    pinMode ? t("map.pin.hint") : world && s?.dest ? (s.route ? `${t("map.dest.route", { km: km.toFixed(1) })} · ${buttons.name(t("map.dest.ride"))}` : t("map.dest.noWay")) : world ? (padOn ? t("map.dest.hintPad", { a: buttons.button(PB.pick) }) : t("map.dest.hint")) : "",
+    pinMode ? t("map.pin.hint") : world && s?.dest ? (s.route ? `${t("map.dest.route", { km: km.toFixed(1) })} · ${buttons.name(t(go))}` : t("map.dest.noWay")) : world ? (padOn ? t("map.dest.hintPad", { a: buttons.button(PB.pick) }) : t("map.dest.hint")) : "",
     padOn ? t("map.pad.zoom", { lt: buttons.button(PB.zoomOut), rt: buttons.button(PB.zoomIn) }) : "",
   ]
     .filter(Boolean)

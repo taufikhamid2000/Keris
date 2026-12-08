@@ -1,5 +1,6 @@
-# Renders PLY files of the animals (written by a throwaway test from src/game/faunaShapes.ts) from the side and three-quarters.
+# Renders PLY files of the animals (written by a throwaway test from src/game/fauna.ts) from the side and three-quarters.
 #   PREVIEW=<dir> NAMES=gajah,buaya blender -b -P scripts/blender/fauna_sheet.py
+# Colours are as the file has them (the game's materials light them differently), so judge shape, not tone.
 import math
 import os
 
@@ -7,6 +8,7 @@ import bpy
 from mathutils import Vector
 
 D = os.environ["PREVIEW"]
+SIZE = {"gajah": (1.4, 11), "gajah_raja": (1.8, 12), "buaya": (0.2, 6), "kerbau": (0.8, 5), "kambing": (0.5, 3), "kera": (0.5, 2.4), "kancil": (0.4, 2.2), "ayam": (0.2, 0.9)}
 for name in os.environ.get("NAMES", "gajah,buaya").split(","):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.wm.ply_import(filepath=os.path.join(D, name + ".ply"))
@@ -32,8 +34,8 @@ for name in os.environ.get("NAMES", "gajah,buaya").split(","):
     cam = bpy.data.objects.new("c", bpy.data.cameras.new("c"))
     sc.collection.objects.link(cam)
     sc.camera = cam
-    mid = Vector((0, 0, 1.4 if name.startswith("gajah") else 0.2))
-    R = 11 if name.startswith("gajah") else 6
+    h, R = SIZE.get(name, (0.5, 3))
+    mid = Vector((0, 0, h))
     for tag, ang in (("side", 90), ("three", 35)):
         t = math.radians(ang)
         cam.location = mid + Vector((math.sin(t) * R, -math.cos(t) * R, R * 0.28))

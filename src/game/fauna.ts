@@ -15,8 +15,7 @@
 // nipah. The models are a few merged low-poly shapes each, with legs, heads and wings swung in code.
 import * as THREE from "three";
 import { poseOf } from "./creatureLife";
-import { blob, cone, elephant, buayaModel, legGeo, part, type Model } from "./faunaShapes";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { ayam, buayaModel, elephant, kambing, kancil, kera, kerbau, type Model } from "./faunaShapes";
 import type { Vec2 } from "./logic";
 import type { HorseRig } from "./horse";
 
@@ -363,90 +362,13 @@ function turn(a: number, b: number, rate: number) {
 const mat = () => new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92 });
 
 /** faces +z, feet on y = 0 */
-function models(): Record<Kind, Model> {
+export function models(): Record<Kind, Model> {
   return {
-    ayam: {
-      body: blob(0.11, 0.11, 0.15, 0, 0.2, 0, 0x8a4a22),
-      tail: { geo: cone(0.07, 0.16, 0, 0.04, -0.01, 0x2a3a2a, -0.9), at: [0, 0.26, -0.12] },
-      head: mergeGeometries([blob(0.055, 0.06, 0.06, 0, 0.05, 0.02, 0x9a5a2a), cone(0.025, 0.05, 0, 0.11, 0.02, 0xc0281c), cone(0.015, 0.05, 0, 0.04, 0.08, 0xd8a838, Math.PI / 2)]),
-      neck: new THREE.Vector3(0, 0.27, 0.12),
-      leg: legGeo(0.012, 0.11, 0xc8a040),
-      legs: [
-        [-0.04, 0.11, 0],
-        [0.04, 0.11, 0],
-      ],
-      dip: 1.2,
-    },
-    kambing: {
-      body: blob(0.17, 0.2, 0.38, 0, 0.6, 0, 0xe4dccc),
-      tail: { geo: blob(0.05, 0.05, 0.1, 0, 0.02, -0.04, 0xe4dccc, 0.6), at: [0, 0.64, -0.36] },
-      ear: { geo: blob(0.08, 0.02, 0.04, -0.07, 0, 0, 0xcfc6b4), at: [-0.07, 0.08, 0.05] },
-      head: mergeGeometries([
-        blob(0.08, 0.09, 0.15, 0, 0.02, 0.1, 0x8a6a4a),
-        cone(0.025, 0.16, -0.05, 0.12, 0.02, 0x3a3028, -0.6),
-        cone(0.025, 0.16, 0.05, 0.12, 0.02, 0x3a3028, -0.6),
-        blob(0.025, 0.06, 0.02, 0, -0.08, 0.17, 0xd8d0c0),
-      ]),
-      neck: new THREE.Vector3(0, 0.75, 0.32),
-      leg: legGeo(0.035, 0.45, 0x8a7a6a),
-      legs: [
-        [-0.1, 0.45, 0.25],
-        [0.1, 0.45, 0.25],
-        [-0.1, 0.45, -0.25],
-        [0.1, 0.45, -0.25],
-      ],
-      dip: 0.9,
-    },
-    kerbau: {
-      body: mergeGeometries([blob(0.5, 0.5, 0.95, 0, 1.0, 0, 0x3a3634), blob(0.45, 0.42, 0.4, 0, 1.05, 0.6, 0x3a3634)]),
-      tail: { geo: blob(0.04, 0.3, 0.04, 0, -0.3, 0, 0x2a2624), at: [0, 1.15, -0.98] },
-      ear: { geo: blob(0.16, 0.03, 0.07, -0.14, 0, 0, 0x2e2a28), at: [-0.2, 0.02, 0.12] },
-      head: mergeGeometries([
-        blob(0.2, 0.22, 0.34, 0, -0.05, 0.25, 0x3e3a38),
-        blob(0.15, 0.12, 0.12, 0, -0.14, 0.52, 0x5a5250),
-        // the sweep of the horns, back and out
-        part(new THREE.TorusGeometry(0.42, 0.045, 5, 10, Math.PI * 0.9).rotateX(Math.PI / 2).rotateZ(Math.PI).translate(0, 0.14, 0.12), 0x8a8070),
-      ]),
-      neck: new THREE.Vector3(0, 1.2, 0.95),
-      leg: legGeo(0.09, 0.78, 0x2e2a28),
-      legs: [
-        [-0.3, 0.78, 0.6],
-        [0.3, 0.78, 0.6],
-        [-0.3, 0.78, -0.62],
-        [0.3, 0.78, -0.62],
-      ],
-      dip: 0.75,
-    },
-    kera: {
-      body: blob(0.13, 0.17, 0.2, 0, 0.36, 0, 0x7a6a58),
-      tail: { geo: part(new THREE.CylinderGeometry(0.02, 0.012, 0.6, 4).rotateX(-1.1).translate(0, 0.05, -0.18), 0x6a5a48), at: [0, 0.4, -0.2] },
-      ear: { geo: blob(0.03, 0.04, 0.015, -0.03, 0, 0, 0xc89a88), at: [-0.08, 0.06, 0.03] },
-      head: mergeGeometries([blob(0.09, 0.09, 0.09, 0, 0.04, 0.04, 0x7a6a58), blob(0.06, 0.05, 0.04, 0, 0.02, 0.11, 0xc89a88)]),
-      neck: new THREE.Vector3(0, 0.48, 0.16),
-      leg: legGeo(0.03, 0.26, 0x6a5a48),
-      legs: [
-        [-0.08, 0.26, 0.12],
-        [0.08, 0.26, 0.12],
-        [-0.08, 0.26, -0.12],
-        [0.08, 0.26, -0.12],
-      ],
-      dip: 0.6,
-    },
-    kancil: {
-      body: mergeGeometries([blob(0.1, 0.11, 0.2, 0, 0.3, 0, 0x8a5a32), blob(0.06, 0.05, 0.1, 0, 0.26, 0.1, 0xe8dcc8)]),
-      head: blob(0.05, 0.05, 0.08, 0, 0.02, 0.06, 0x7a4a2a),
-      tail: { geo: blob(0.03, 0.04, 0.03, 0, 0.02, -0.02, 0xf0e8d8), at: [0, 0.34, -0.2] },
-      ear: { geo: cone(0.02, 0.06, 0, 0.03, 0, 0x5a3a22), at: [-0.03, 0.06, 0.02] },
-      neck: new THREE.Vector3(0, 0.38, 0.16),
-      leg: legGeo(0.012, 0.22, 0x5a3a22),
-      legs: [
-        [-0.05, 0.22, 0.12],
-        [0.05, 0.22, 0.12],
-        [-0.05, 0.22, -0.12],
-        [0.05, 0.22, -0.12],
-      ],
-      dip: 0.8,
-    },
+    ayam: ayam(),
+    kambing: kambing(),
+    kerbau: kerbau(),
+    kera: kera(),
+    kancil: kancil(),
     gajah: elephant(false),
     gajah_raja: elephant(true),
   };

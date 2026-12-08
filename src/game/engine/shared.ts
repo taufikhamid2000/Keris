@@ -11,6 +11,7 @@ import { Rig, type Anim, type RigTemplate } from "../models";
 import { World } from "../world";
 import { type Box, type Brain, type GuardState, type Vec2 } from "../logic";
 import { PathAgent, type ClimbLink } from "../nav";
+import { glowing } from "../glow";
 
 /** most handfuls of lada the belt holds (bought ones top it up past the TOOL.pepper an attempt starts with) */
 export const PEPPER_MAX = 5;
@@ -405,8 +406,8 @@ export function makeTorch(k: number): THREE.Group {
   add(g, shadowMesh(new THREE.CylinderGeometry(0.045 * k, 0.04 * k, 0.14 * k, 6), std(0x3a2612)), 0, 0.4 * k);
   const fire = new THREE.Group();
   fire.name = "api";
-  const flame = new THREE.MeshBasicMaterial({ color: 0xffb040, transparent: true, opacity: 0.9, depthWrite: false });
-  const core = new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0.95, depthWrite: false });
+  const flame = glowing(new THREE.MeshBasicMaterial({ color: 0xffb040, transparent: true, opacity: 0.9, depthWrite: false }));
+  const core = glowing(new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0.95, depthWrite: false }));
   add(fire, new THREE.Mesh(new THREE.ConeGeometry(0.09 * k, 0.3 * k, 7), flame), 0, 0.15 * k);
   add(fire, new THREE.Mesh(new THREE.ConeGeometry(0.045 * k, 0.17 * k, 6), core), 0, 0.1 * k);
   fire.position.y = 0.47 * k;

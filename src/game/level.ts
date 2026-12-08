@@ -8,6 +8,7 @@ import { makeGround } from "./ground";
 import { districtBush, districtPalm, sharedPlants } from "./plants";
 import { FLOOR_SPAN, floorSplat } from "./groundFloor";
 import { exitsOf, type ExitDef } from "./worldgraph";
+import { glowing } from "./glow";
 
 // Fully procedural kit for a Malacca-1511 kampung: timber stilt houses with atap roofs,
 // pasar stalls, tiered istana, watch towers, a harbour with a jetty and prahu boats.
@@ -109,12 +110,12 @@ function mat(color: number, opts: Partial<THREE.MeshStandardMaterialParameters> 
   }
   return m;
 }
-/** Unlit glow materials (lantern and shrine flames), shared like mat()'s. */
+/** Unlit glow materials (lantern and shrine flames, lit windows), shared like mat()'s; brighter than white under bloom (glow.ts). */
 const basicCache = new Map<number, THREE.MeshBasicMaterial>();
 function glow(color: number) {
   let m = basicCache.get(color);
   if (!m) {
-    m = new THREE.MeshBasicMaterial({ color });
+    m = glowing(new THREE.MeshBasicMaterial({ color }));
     basicCache.set(color, m);
   }
   return m;

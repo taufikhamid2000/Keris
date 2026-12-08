@@ -4,11 +4,12 @@
 import * as THREE from "three";
 import type { Anim } from "./models";
 import type { Rig } from "./models";
+import { glowing } from "./glow";
 
 const WOOD = new THREE.MeshLambertMaterial({ color: 0x8a6a3e });
 const DARK = new THREE.MeshLambertMaterial({ color: 0x5a4028 });
 const STRAW = new THREE.MeshLambertMaterial({ color: 0xc8a850 });
-const FLAME = new THREE.MeshBasicMaterial({ color: 0xffb04a });
+const FLAME = glowing(new THREE.MeshBasicMaterial({ color: 0xffb04a }));
 const CLOTH = new THREE.MeshLambertMaterial({ color: 0xa04a2a, side: THREE.DoubleSide });
 
 const lazy = <T>(make: () => T) => {

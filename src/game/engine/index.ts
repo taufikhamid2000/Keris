@@ -27,6 +27,9 @@ import { GhaibLayer } from "../ghaibLayer";
 import { type IntroState } from "../intro";
 import type { Checkpoint } from "../save";
 import { QUALITY, pixelRatioFor, type Quality } from "../touch";
+import { FX, PostFX, fxOff } from "../postfx";
+import { GLOW, glowing } from "../glow";
+import { ACES_INVERSE_GLSL } from "../tone";
 import { BASE_MODS, type SkillMods } from "../skills";
 import { packFog } from "../fog";
 import { Feel } from "../feel";
@@ -82,6 +85,8 @@ export class Game {
   phase: Phase = "title";
   loseReason: LoseReason = null;
   renderer: THREE.WebGLRenderer;
+  /** the High look (bloom, occlusion, ink, grading: postfx.ts); null on Low, or with ?fx=off */
+  post: PostFX | null = null;
   scene = new THREE.Scene();
   camera: THREE.PerspectiveCamera;
   level: Level;
@@ -383,7 +388,11 @@ export class Game {
     this.def = opts.level ?? HARBOUR;
     this.quality = opts.quality ?? "high";
     const Q = QUALITY[this.quality];
-    this.renderer = new THREE.WebGLRenderer({ antialias: Q.antialias, powerPreference: "high-performance" });
+    // the High look (postfx.ts); ?fx=off, or a list such as ?fx=-ao,-ink, turns its touches off to compare
+    const off = fxOff(window.location.search);
+    const look = this.quality === "high" && !off.has("all");
+    // with it the world is drawn into a multisampled picture of its own, so the screen itself needs no antialiasing
+    this.renderer = new THREE.WebGLRenderer({ antialias: Q.antialias && !look, powerPreference: "high-performance" });
     // asking after every new shader's errors makes the page wait for each one to compile
     this.renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
     this.renderer.setPixelRatio(pixelRatioFor(this.quality, window.devicePixelRatio));
@@ -392,6 +401,9 @@ export class Game {
     this.renderer.shadowMap.type = Q.basicShadows ? THREE.BasicShadowMap : THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.2;
+    this.post = look ? PostFX.make(this.renderer, off) : null;
+    // flames, lamps and lit windows shine past daylight only where the bloom can show it (glow.ts)
+    GLOW.value = this.post?.bloom ? FX.glow : 1;
     container.appendChild(this.renderer.domElement);
     this.renderer.domElement.style.display = "block";
 
@@ -405,7 +417,10 @@ export class Game {
         side: THREE.BackSide,
         depthWrite: false,
         fog: false,
-        // colours are written as they are (sRGB): the dome is neither lit nor tone-mapped
+        // the colours are screen colours (sRGB). Straight to the screen they are written as they are, neither lit nor
+        // tone-mapped; with the High look (POST) they go through the tone map's inverse, so they come out the same at
+        // the end, and the sun's disc outshines them for the bloom. High quality also draws clouds (CLOUDS).
+        defines: { ...(this.post ? { POST: 1 } : {}), ...(look && !off.has("clouds") ? { CLOUDS: 1 } : {}) },
         uniforms: {
           uHor: { value: new THREE.Vector3(0.98, 0.56, 0.32) },
           uMid: { value: new THREE.Vector3(0.62, 0.32, 0.4) },
@@ -415,25 +430,73 @@ export class Game {
           uMoonDir: { value: new THREE.Vector3(0, -1, 0) },
           uNight: { value: 0 },
           uCloud: { value: 0 },
+          uTime: { value: 0 },
+          uExposure: { value: 1 },
         },
         vertexShader: "varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
         fragmentShader: `
 uniform vec3 uHor; uniform vec3 uMid; uniform vec3 uTop; uniform vec3 uSunDir; uniform vec3 uSun; uniform vec3 uMoonDir;
-uniform float uNight; uniform float uCloud;
+uniform float uNight; uniform float uCloud; uniform float uTime; uniform float uExposure;
 varying vec3 vP;
 float h31(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+#ifdef CLOUDS
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 5; i++) {
+    v += a * vnoise(p);
+    p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.31;
+    a *= 0.5;
+  }
+  return v;
+}
+#endif
+#ifdef POST
+${ACES_INVERSE_GLSL}
+vec3 skyLin(vec3 c) { return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, vec3(lessThanEqual(c, vec3(0.04045)))); }
+#endif
 void main() {
   vec3 d = normalize(vP);
   float h = d.y;
   vec3 c = mix(uHor, uMid, smoothstep(0.0, 0.22, h));
   c = mix(c, uTop, smoothstep(0.18, 0.75, h));
   float s = max(dot(d, uSunDir), 0.0);
-  c += uSun * (pow(s, 900.0) * 5.0 + pow(s, 10.0) * 0.3) * (1.0 - 0.85 * uCloud) * smoothstep(-0.1, 0.02, uSunDir.y);
+  float sunUp = smoothstep(-0.1, 0.02, uSunDir.y);
   float m = max(dot(d, uMoonDir), 0.0);
-  c += vec3(0.85, 0.9, 1.0) * (smoothstep(0.99955, 0.9997, m) * 0.9 + pow(m, 40.0) * 0.08) * uNight * (1.0 - 0.8 * uCloud);
+  // how much cloud stands in front of this bit of sky
+  float cover = 0.0;
+#ifdef CLOUDS
+  if (h > 0.0) {
+    // one layer overhead, seen flatter toward the horizon, drifting on the wind; the weather's cloud fills it in
+    vec2 q = d.xz / (h + 0.1) * 0.8 + vec2(uTime * 0.006, uTime * 0.0025);
+    float n = fbm(q);
+    float share = mix(0.38, 0.95, uCloud);
+    cover = smoothstep(1.0 - share, 1.0 - share + 0.3, n) * smoothstep(0.0, 0.16, h);
+    // thinner toward the sun, so that side is lit: pale tops, the sky's own dusk colours in the bellies
+    float lit = clamp(0.55 + (n - fbm(q + normalize(uSunDir.xz + vec2(1e-4)) * 0.09)) * 5.0, 0.0, 1.0);
+    vec3 belly = mix(uMid, uTop, 0.4) * mix(0.6, 0.85, sunUp) + 0.02;
+    vec3 crown = mix(uHor, vec3(1.0, 0.98, 0.94), 0.55 * sunUp) + uSun * pow(s, 5.0) * 0.5 * sunUp + vec3(0.32, 0.36, 0.45) * pow(m, 6.0) * uNight * 0.6;
+    vec3 cc = mix(mix(belly, crown, lit), mix(uHor, uMid, 0.45), uCloud * 0.45);
+    c = mix(c, cc, cover * 0.9);
+  }
+#endif
+  c += uSun * pow(s, 10.0) * 0.3 * (1.0 - 0.85 * uCloud) * sunUp * (1.0 - 0.6 * cover);
+  float disc = pow(s, 900.0) * (1.0 - 0.85 * uCloud) * sunUp * (1.0 - 0.95 * cover);
+  c += vec3(0.85, 0.9, 1.0) * (smoothstep(0.99955, 0.9997, m) * 0.9 + pow(m, 40.0) * 0.08) * uNight * (1.0 - 0.8 * uCloud) * (1.0 - 0.9 * cover);
   float st = step(0.9972, h31(floor(d * 260.0))) * smoothstep(0.03, 0.3, h);
-  c += vec3(st) * uNight * (1.0 - uCloud) * 0.85;
-  gl_FragColor = vec4(c, 1.0);
+  c += vec3(st) * uNight * (1.0 - uCloud) * 0.85 * (1.0 - cover);
+#ifdef POST
+  gl_FragColor = vec4(acesInverse(skyLin(clamp(c, 0.0, 0.96))) / uExposure + skyLin(uSun) * disc * 40.0, 1.0);
+#else
+  gl_FragColor = vec4(c + uSun * disc * 5.0, 1.0);
+#endif
 }`,
       }),
     );
@@ -459,7 +522,7 @@ void main() {
     sc.far = 140;
     sun.shadow.bias = -0.0006;
     this.scene.add(sun);
-    const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(9, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd9a0, fog: false }));
+    const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(9, 16, 12), glowing(new THREE.MeshBasicMaterial({ color: 0xffd9a0, fog: false })));
     sunDisc.position.set(-180, 26, 140);
     this.scene.add(sunDisc);
     this.sunDisc = sunDisc;
@@ -653,6 +716,7 @@ void main() {
   dispose() {
     this.disposed = true;
     this.wayangLook?.dispose();
+    this.post?.dispose();
     this.clearKapitan(false);
     this.playerRig?.dispose();
     this.saddleRig?.dispose();

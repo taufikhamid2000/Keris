@@ -4,6 +4,7 @@ import { dist2D, type GuardState } from "../logic";
 import { KAPITAN, round1, type GuardTuple, type KapitanWorld } from "../kapitan";
 import { hudMsg } from "../hudMsg";
 import { groundHeight, std, add } from "./shared";
+import { glowing } from "../glow";
 import type { Game } from "./index";
 
 export const coop = {
@@ -48,7 +49,7 @@ export const coop = {
     if (this.kap.lanterns.some((l) => Math.hypot(l.x - x, l.z - z) < KAPITAN.lanternGap)) return false;
     const obj = new THREE.Group();
     add(obj, new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.2, 6), std(0x3a2616)), 0, 1.1);
-    add(obj, new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.4, 0.32), new THREE.MeshBasicMaterial({ color: 0xffb347 })), 0, 2.35);
+    add(obj, new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.4, 0.32), glowing(new THREE.MeshBasicMaterial({ color: 0xffb347 }))), 0, 2.35);
     add(obj, new THREE.Mesh(new THREE.SphereGeometry(0.7, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, opacity: 0.25, depthWrite: false })), 0, 2.35);
     const pool = add(
       obj,

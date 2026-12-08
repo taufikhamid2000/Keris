@@ -6,6 +6,7 @@
 import * as THREE from "three";
 import { wind } from "./plants";
 import { LAMP } from "./homes";
+import { GLOW, WINDOW_GLSL } from "./glow";
 
 /** how a part moves; the number is what the shader is told */
 export type Move = "flutter" | "hang" | "billow" | "swing" | "glow";
@@ -160,9 +161,10 @@ export function motionMaterial(): THREE.MeshLambertMaterial {
     sh.uniforms.uTime = wind;
     sh.uniforms.uNight = night;
     sh.uniforms.uDay = dayAt;
+    sh.uniforms.uGlow = GLOW;
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying float vGlow;")
-      .replace("#include <opaque_fragment>", "outgoingLight = mix(outgoingLight, vec3(1.0, 0.72, 0.38), vGlow);\n#include <opaque_fragment>");
+      .replace("#include <common>", "#include <common>\nvarying float vGlow;\nuniform float uGlow;")
+      .replace("#include <opaque_fragment>", `outgoingLight = mix(outgoingLight, ${WINDOW_GLSL}, vGlow);\n#include <opaque_fragment>`);
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nattribute vec4 aMove;\nattribute vec4 aLocal;\nattribute vec3 aAxis;\nuniform float uTime;\nuniform float uNight;\nuniform float uDay;\nvarying float vGlow;\n" + LAMP_GLSL)
       .replace(

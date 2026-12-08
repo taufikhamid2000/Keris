@@ -73,6 +73,8 @@ export const input = {
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h);
+    // the High look's pictures match the canvas pixel for pixel
+    this.post?.setSize(this.renderer.domElement.width, this.renderer.domElement.height);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     // a resize clears the canvas: paused, draw the still world again

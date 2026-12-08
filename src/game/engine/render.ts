@@ -9,6 +9,9 @@ import { QUALITY } from "../touch";
 import { FEEL, charmPop, markerPopScale } from "../feel";
 import { floodShare } from "../tide";
 import { applyTide, seaSurface } from "../tideScene";
+import { acesInverse } from "../tone";
+import { GLOW } from "../glow";
+import { FX } from "../postfx";
 import { TOOL, MANGROVE, FOG_DUSK, FOG_EAGLE, FOG_MIST, MIST, FOG_GLOOM, WORLD_FOG, SWIM, AUTO_CAM, AUTO_CAM_MOUNTED, LIGHT, GUARD_ATK, HORSE, STATE_COLOR, terrainAt, CAM_LOOK, CAM_OFF, CAM_WANT } from "./shared";
 import type { Game } from "./index";
 
@@ -244,8 +247,31 @@ export const render = {
       }
     }
 
-    this.renderer.render(this.scene, this.camera);
+    // the dome's clouds drift on, and with the High look it writes its colours through the tone map's inverse at this exposure
+    const skyU = (this.sky.material as THREE.ShaderMaterial).uniforms;
+    const ex = this.renderer.toneMappingExposure;
+    skyU.uTime.value = this.time % 20000;
+    skyU.uExposure.value = ex;
+    if (!this.post) {
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
+    // the shadow play is drawn flat, its colours as they are (and its blencong flames no brighter)
+    const flat = !!this.wayangLook?.active;
+    GLOW.value = this.post.bloom && !flat ? FX.glow : 1;
+    // Three mixes fog in after its own tone map, so far hills faded into the sky's horizon. The High look tones the whole
+    // picture at the end, so for the draw the fog takes whatever that map turns into the old colour, then gets it back.
+    FOG_RAW.copy(fog.color);
+    if (!flat) {
+      const [r, g, b] = acesInverse([fog.color.r, fog.color.g, fog.color.b]);
+      fog.color.setRGB(r / ex, g / ex, b / ex);
+    }
+    this.post.render(this.scene, this.camera, { exposure: ex, eagle: !!this.eagle, flat, fog: flat ? null : fog });
+    fog.color.copy(FOG_RAW);
   },
 };
+
+/** the frame's fog colour, kept while the High look draws with its stand-in */
+const FOG_RAW = new THREE.Color();
 
 export type RenderSystem = typeof render;

@@ -18,6 +18,7 @@ import { poseOf } from "./creatureLife";
 import { ayam, buayaModel, elephant, kambing, kancil, kera, kerbau, type Model } from "./faunaShapes";
 import type { Vec2 } from "./logic";
 import type { HorseRig } from "./horse";
+import { GLOW } from "./glow";
 
 export type Kind = "ayam" | "kambing" | "kerbau" | "kera" | "kancil" | "gajah" | "gajah_raja";
 
@@ -602,7 +603,8 @@ class Fireflies {
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
-      uniforms: { uTime: { value: 0 }, uOn: { value: 0 } },
+      // under the High look's bloom they shine brighter than white and glow (glow.ts)
+      uniforms: { uTime: { value: 0 }, uOn: { value: 0 }, uGlow: GLOW },
       vertexShader: `
 attribute float seed;
 uniform float uTime;
@@ -617,12 +619,13 @@ void main() {
 }`,
       fragmentShader: `
 uniform float uOn;
+uniform float uGlow;
 varying float vB;
 void main() {
   float d = length(gl_PointCoord - 0.5);
   float a = smoothstep(0.5, 0.0, d) * vB * uOn;
   if (a < 0.01) discard;
-  gl_FragColor = vec4(0.75, 1.0, 0.45, a);
+  gl_FragColor = vec4(vec3(0.75, 1.0, 0.45) * uGlow, a);
 }`,
     });
     this.pts = new THREE.Points(g, this.mat);

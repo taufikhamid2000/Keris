@@ -9,7 +9,7 @@ import type { Game } from "./index";
 
 export const debug = {
   /** Small read-only snapshot used by the automated browser check. */
-  debug(this: Game): { phase: Phase; introT: number | null; player: { x: number; y: number; z: number; }; lose: LoseReason; guards: { x: number; y: number; z: number; climbing: boolean; state: GuardState; dead: boolean; target: boolean; hp: number; atk: number | null; stagger: number; }[]; hp: number; rolling: boolean; parrying: boolean; charging: number | null; windup: number; leaping: boolean; boat: boolean; horse: boolean; horses: { x: number; z: number; yaw: number; }[]; boats: { x: number; z: number; yaw: number; }[]; objective: "main" | "escape"; exit: { x: number; z: number; }; drawCalls: number; quality: Quality; camYaw: number; camPitch: number; crouched: boolean; eagle: boolean; knives: number; pixelRatio: number; level: string; } {
+  debug(this: Game): { phase: Phase; introT: number | null; player: { x: number; y: number; z: number; }; lose: LoseReason; guards: { x: number; y: number; z: number; climbing: boolean; state: GuardState; dead: boolean; target: boolean; hp: number; atk: number | null; stagger: number; }[]; hp: number; rolling: boolean; parrying: boolean; charging: number | null; windup: number; leaping: boolean; boat: boolean; horse: boolean; horses: { x: number; z: number; yaw: number; }[]; boats: { x: number; z: number; yaw: number; }[]; objective: "main" | "escape"; exit: { x: number; z: number; }; drawCalls: number; quality: Quality; fx: { ao: boolean; bloom: boolean; ink: boolean } | null; camYaw: number; camPitch: number; crouched: boolean; eagle: boolean; knives: number; pixelRatio: number; level: string; } {
     return {
       phase: this.phase,
       introT: this.intro?.t ?? null,
@@ -29,8 +29,11 @@ export const debug = {
       boats: this.boats.map((b) => ({ x: b.x, z: b.z, yaw: b.yaw })),
       objective: this.objective,
       exit: { x: this.level.exit.x, z: this.level.exit.z },
-      drawCalls: this.renderer.info.render.calls,
+      // the world's own draws: the High look's passes are not counted, so the number means what it did before it
+      drawCalls: this.post ? this.post.sceneCalls : this.renderer.info.render.calls,
       quality: this.quality,
+      /** the High look's touches that are on (postfx.ts), or null without it */
+      fx: this.post ? { ao: this.post.ao, bloom: this.post.bloom, ink: this.post.ink } : null,
       camYaw: this.camYaw,
       camPitch: this.camPitch,
       crouched: this.crouched,

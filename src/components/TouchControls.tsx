@@ -68,22 +68,46 @@ function Btn({ code, label, sub, cls = "", on, dim, cell, game }: BtnProps) {
   );
 }
 
-const TOOL_HOLD_MS = 400;
+/** a press held this long opens the tool wheel (the controller's R1 waits 250 ms) */
+const TOOL_HOLD_MS = 300;
+/** a finger moved this far (px) has slid: the wheel opens at once, and letting go takes what it points at */
+const TOOL_SLIDE = 12;
+/** finger pixels to the wheel's mouse pixels: about 20 px of slide picks a slot */
+const WHEEL_GAIN = 1.6;
 
-/** Tap throws the tool in hand (KeyQ); holding 400 ms switches to the next tool instead. */
+/**
+ * Tap throws the tool in hand (KeyQ). Hold, or press and slide, opens the tool wheel (Tab, as the keyboard and the
+ * controller's R1 do): slide towards a tool and let go to take it. Held and let go without sliding: the next tool.
+ */
 function ToolBtn({ game, sub, dim, cell }: { game: Game | null; sub: string; dim: boolean; cell: string }) {
-  const down = useRef<number | null>(null);
+  const down = useRef<{ id: number; x0: number; y0: number; x: number; y: number; far: number } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const switched = useRef(false);
+  const wheel = useRef(false);
   const clear = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
   };
+  const openWheel = () => {
+    clear();
+    if (wheel.current) return;
+    wheel.current = true;
+    game?.pressKey("Tab");
+  };
   const up = (fire: boolean) => {
-    if (down.current === null) return;
+    const d = down.current;
+    if (!d) return;
     down.current = null;
     clear();
-    if (fire && !switched.current) {
+    if (wheel.current) {
+      wheel.current = false;
+      game?.releaseKey("Tab");
+      if (fire && d.far < TOOL_SLIDE) {
+        game?.pressKey("ToolNext");
+        game?.releaseKey("ToolNext");
+      }
+      return;
+    }
+    if (fire) {
       game?.pressKey("KeyQ");
       game?.releaseKey("KeyQ");
     }
@@ -98,15 +122,25 @@ function ToolBtn({ game, sub, dim, cell }: { game: Game | null; sub: string; dim
       onPointerDown={(e) => {
         e.preventDefault();
         e.currentTarget.setPointerCapture?.(e.pointerId);
-        down.current = e.pointerId;
-        switched.current = false;
+        down.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, far: 0 };
+        wheel.current = false;
         clear();
-        timer.current = setTimeout(() => {
-          timer.current = null;
-          switched.current = true;
-          game?.pressKey("ToolNext");
-          game?.releaseKey("ToolNext");
-        }, TOOL_HOLD_MS);
+        timer.current = setTimeout(openWheel, TOOL_HOLD_MS);
+      }}
+      onPointerMove={(e) => {
+        const d = down.current;
+        if (!d || d.id !== e.pointerId) return;
+        d.far = Math.max(d.far, Math.hypot(e.clientX - d.x0, e.clientY - d.y0));
+        if (!wheel.current) {
+          if (d.far < TOOL_SLIDE) return;
+          // slid before the hold: open now, and count the slide so far
+          openWheel();
+          d.x = d.x0;
+          d.y = d.y0;
+        }
+        game?.look((e.clientX - d.x) * WHEEL_GAIN, (e.clientY - d.y) * WHEEL_GAIN);
+        d.x = e.clientX;
+        d.y = e.clientY;
       }}
       onPointerUp={() => up(true)}
       onPointerCancel={() => up(false)}
@@ -236,7 +270,8 @@ export default function TouchControls({ game, hud, lang }: { game: Game | null; 
         {lay.act && <Btn game={game} code={() => action(ctx)} label={tr(actionLabel(ctx))} cls="act" cell={lay.act} on={ctx.takedownPrompt || ctx.carrying} />}
         {lay.def && <Btn game={game} code={() => defend(ctx)} label={tr(defendLabel(ctx))} cls="def" cell={lay.def} on={hud.incoming} />}
         {lay.jump && <Btn game={game} code="Space" label={tr("touch.jump")} sub={tr("touch.climb")} cls="jump" cell={lay.jump} />}
-        {lay.tool && <ToolBtn game={game} sub={`${TOOL_SHORT[hud.tool]} x${hud.ammo[hud.tool]}`} dim={hud.ammo[hud.tool] <= 0} cell={lay.tool} />}
+        {/* not while a talk or a pantun answer is up: those take the keys (and the wheel's Tab) themselves */}
+        {lay.tool && !hud.chat && !hud.pantun?.choice && <ToolBtn game={game} sub={`${TOOL_SHORT[hud.tool]} x${hud.ammo[hud.tool]}`} dim={hud.ammo[hud.tool] <= 0} cell={lay.tool} />}
         {lay.crouch && (
           <Btn game={game} code="KeyC" label={tr(hud.mode === "swim" ? "touch.dive" : "touch.crouch")} cls="crouch" cell={lay.crouch} on={hud.crouched} />
         )}

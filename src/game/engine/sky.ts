@@ -55,6 +55,15 @@ export const sky = {
     return !this.lowCeiling && this.level.colliders.some((b) => b.minY > p.y + 1.6 && b.minY < p.y + 7 && p.x > b.minX && p.x < b.maxX && p.z > b.minZ && p.z < b.maxZ);
   },
 
+  /** What keeps Z from sitting the player down here: "busy" (not on the open map, not on their own feet), "unsafe" (a guard near or hunting), or null. */
+  restBar(this: Game): "busy" | "unsafe" | null {
+    if (!this.world) return "busy";
+    const p = this.p;
+    if (this.swim || this.boat || this.horse || this.climb || this.leap || this.carrying || !p.grounded) return "busy";
+    if (this.guards.some((g) => !g.dead && (dist2D(g, p) < REST.safe || (g.brain.state !== "patrol" && dist2D(g, p) < REST.wary)))) return "unsafe";
+    return null;
+  },
+
   /**
    * Z on the open map: sit and rest (time runs REST.rate times as fast), or under a roof sleep to the next dawn or
    * dusk. Only when no guard is near (REST.safe m) or hunting within REST.wary m; Z again, or any move, stands up.
@@ -64,13 +73,9 @@ export const sky = {
       if (!this.rest.sleep) this.rest = null;
       return;
     }
-    if (!this.world) return;
-    const p = this.p;
-    if (this.swim || this.boat || this.horse || this.climb || this.leap || this.carrying || !p.grounded) return;
-    if (this.guards.some((g) => !g.dead && (dist2D(g, p) < REST.safe || (g.brain.state !== "patrol" && dist2D(g, p) < REST.wary)))) {
-      this.toast(hudMsg("play.toast.restUnsafe"));
-      return;
-    }
+    const bar = this.restBar();
+    if (bar === "unsafe") this.toast(hudMsg("play.toast.restUnsafe"));
+    if (bar) return;
     const sleep = this.underRoof();
     this.rest = { sleep, t: 0, slept: false, heal: 0 };
     this.crouchToggle = false;

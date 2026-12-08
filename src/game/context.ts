@@ -76,11 +76,12 @@ export class Held {
 export type Mode = "foot" | "horse" | "boat" | "swim";
 
 /** what a situation offers (HudState.use): each is one touch button */
-export type UseKind = "sleep" | "getUp" | "mount" | "dismount" | "ride" | "stopRide" | "board" | "ashore" | "take" | "climbUp" | "force" | "talk" | "store" | "loot" | "callHorse" | "callBoat" | "pelana" | "petak" | "pull" | "fish" | "strike";
+export type UseKind = "sleep" | "rest" | "getUp" | "mount" | "dismount" | "ride" | "stopRide" | "board" | "ashore" | "take" | "climbUp" | "force" | "talk" | "store" | "loot" | "callHorse" | "callBoat" | "pelana" | "petak" | "pull" | "fish" | "strike";
 
 /** the key each situation's button presses (what the keyboard prompt names) */
 export const USE_KEY: Record<UseKind, string> = {
   sleep: "KeyZ",
+  rest: "KeyZ",
   getUp: "KeyZ",
   mount: "KeyE",
   dismount: "KeyE",
@@ -125,9 +126,10 @@ export interface TouchLayout {
 }
 
 /**
- * Which touch buttons the situation needs, and where. Calm on foot: jump and crouch only, plus whatever the place
- * offers (sleep under a roof, mount a horse, take the item). A guard about: strike, roll / parry and the tool join
- * them in their fixed places. Riding, in a sampan or swimming: only what works there.
+ * Which touch buttons the situation needs, and where. Calm on foot: jump, crouch and the tool, plus whatever the place
+ * offers (sleep under a roof, mount a horse, take the item). A guard about: strike and roll / parry join them in their
+ * fixed places. Riding or in a sampan: the tool and what works there; swimming: diving and what works there. The tool
+ * keeps the top corner wherever it shows (tap to throw, hold for the wheel), as the controller's L1 always works.
  */
 export function touchLayout(h: TouchHud): TouchLayout {
   const c = ctxFromHud(h);
@@ -137,32 +139,33 @@ export function touchLayout(h: TouchHud): TouchLayout {
   const free: string[] = [];
   if (mode === "foot") {
     const fight = h.combat || h.incoming || !!h.guardsNear || c.takedownPrompt;
+    out.tool = "1 / 3";
+    out.jump = "2 / 3";
     if (fight) {
       out.act = "3 / 3";
-      out.jump = "2 / 3";
       out.def = "3 / 2";
       out.crouch = "3 / 1";
-      out.tool = "1 / 3";
       free.push("2 / 2", "1 / 2");
     } else if (c.carrying || c.canCarry) {
       out.act = "3 / 3";
-      out.jump = "2 / 3";
       out.crouch = "3 / 2";
-      free.push("2 / 2", "1 / 3");
+      free.push("2 / 2", "1 / 2");
     } else {
-      free.push("3 / 3");
-      out.jump = "2 / 3";
       out.crouch = "3 / 2";
-      free.push("2 / 2", "1 / 3");
+      free.push("3 / 3", "2 / 2", "1 / 2");
     }
   } else if (mode === "swim") {
     out.crouch = "3 / 2"; // dive
     free.push("3 / 3", "2 / 3");
   } else {
+    out.tool = "1 / 3";
     free.push("3 / 3", "2 / 3", "3 / 2");
   }
-  use.forEach((kind, i) => {
+  // the situation's own buttons take the cells nearest the thumb; resting waits out of the way in the farthest one left
+  const main = use.filter((k) => k !== "rest");
+  main.forEach((kind, i) => {
     if (free[i]) out.use.push({ kind, cell: free[i] });
   });
+  if (use.includes("rest") && main.length < free.length) out.use.push({ kind: "rest", cell: free[free.length - 1] });
   return out;
 }

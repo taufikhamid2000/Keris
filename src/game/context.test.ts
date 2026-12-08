@@ -52,14 +52,34 @@ describe("Held", () => {
 
 describe("touchLayout", () => {
   const h = { combat: false, incoming: false, carrying: false, prompt: "" };
-  it("calm on foot: no strike, roll or tool; the place's action in the main spot", () => {
+  it("calm on foot: no strike or roll; the tool in its corner; the place's action in the main spot", () => {
     const l = touchLayout({ ...h, use: ["sleep"] });
     expect(l.act).toBeUndefined();
     expect(l.def).toBeUndefined();
-    expect(l.tool).toBeUndefined();
+    expect(l.tool).toBe("1 / 3");
     expect(l.jump).toBeDefined();
     expect(l.use).toEqual([{ kind: "sleep", cell: "3 / 3" }]);
     expect(USE_KEY.sleep).toBe("KeyZ");
+  });
+  it("the tool keeps one corner on foot, calm, carrying or fighting, and rides along", () => {
+    for (const o of [{}, { canCarry: true }, { carrying: true }, { guardsNear: true }, { combat: true }, { mode: "horse" as const }, { mode: "boat" as const }])
+      expect(touchLayout({ ...h, ...o }).tool).toBe("1 / 3");
+    expect(touchLayout({ ...h, mode: "swim" }).tool).toBeUndefined();
+  });
+  it("rest waits out of the thumb's way, and never pushes out the place's own buttons", () => {
+    expect(USE_KEY.rest).toBe("KeyZ");
+    expect(touchLayout({ ...h, use: ["rest"] }).use).toEqual([{ kind: "rest", cell: "1 / 2" }]);
+    expect(touchLayout({ ...h, use: ["rest", "callHorse"] }).use).toEqual([
+      { kind: "callHorse", cell: "3 / 3" },
+      { kind: "rest", cell: "1 / 2" },
+    ]);
+    // every cell taken: rest is the one left off
+    expect(touchLayout({ ...h, use: ["take", "talk", "fish", "rest"] }).use.map((u) => u.kind)).toEqual(["take", "talk", "fish"]);
+    // a guard about leaves two cells
+    expect(touchLayout({ ...h, guardsNear: true, use: ["talk", "rest"] }).use).toEqual([
+      { kind: "talk", cell: "2 / 2" },
+      { kind: "rest", cell: "1 / 2" },
+    ]);
   });
   it("by a horse the button mounts and says so (not Tikam)", () => {
     const l = touchLayout({ ...h, use: ["mount"] });
@@ -73,10 +93,11 @@ describe("touchLayout", () => {
     expect(l.tool).toBeDefined();
     expect(l.use[0].cell).toBe("2 / 2");
   });
-  it("riding: only the riding buttons", () => {
+  it("riding: only the riding buttons and the tool", () => {
     const l = touchLayout({ ...h, mode: "horse", use: ["ride", "dismount"] });
     expect(l.jump).toBeUndefined();
     expect(l.crouch).toBeUndefined();
+    expect(l.tool).toBe("1 / 3");
     expect(l.use.map((u) => u.kind)).toEqual(["ride", "dismount"]);
   });
   it("a body to carry keeps the action button", () => expect(touchLayout({ ...h, canCarry: true }).act).toBe("3 / 3"));

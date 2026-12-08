@@ -119,6 +119,8 @@ export const hud = {
       if (boat && (!this.canCall() || this.lastMount === "boat")) use.push("callBoat");
       else if (this.canCall()) use.push("callHorse");
     }
+    // what the keyboard has on Z out in the open: sit and rest, offered once the player stands still somewhere safe
+    if (!this.rest && !foe && !p.moving && !use.includes("sleep") && !this.restBar() && !this.underRoof()) use.push("rest");
     const mode: Mode = this.swim ? "swim" : this.boat ? "boat" : this.horse ? "horse" : "foot";
     const guardsNear = this.guards.some((g) => !g.dead && dist2D(g, p) < GUARDS_NEAR);
 

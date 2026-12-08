@@ -87,14 +87,12 @@ export const openWorld = {
     this.crowdView = null;
     this.homeView?.dispose();
     this.homeView = null;
-    this.jemaahView?.dispose();
-    this.jemaahView = null;
     this.silatView?.dispose();
     this.silatView = null;
-    this.jemaah = [];
+    this.jemaah = null;
     this.silat = [];
     this.silatAt = null;
-    this.prayerKey = this.prayerHalls = "";
+    this.prayerKey = "";
     this.praying = false;
     this.doorView?.dispose();
     this.doorView = null;

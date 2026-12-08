@@ -3,8 +3,7 @@ import * as THREE from "three";
 import { variants } from "../tx";
 import { GESTURE } from "../gesture";
 import { t as tr } from "../i18n";
-import { toWorld } from "../homes";
-import { HALLS, HALL_NAMES, PRAYER, SILAT, dayNumber, isFriday, prayerAt, prayerPose, rows, share, silatOn, silatPose } from "../prayer";
+import { HALL_NAMES, PRAYER, SILAT, dayNumber, isFriday, prayerAt, silatOn, silatPose } from "../prayer";
 import type { Person } from "../folk";
 import { DAY, dayFraction } from "../daycycle";
 import { dist2D } from "../logic";
@@ -23,56 +22,26 @@ export const village = {
   },
 
   /**
-   * The prayer hours: the beduk and the azan as one begins (within earshot of a hall), the halls round the player
-   * filled in rows behind the imam, standing and sitting through the rakaat together, and the streets thinned.
+   * The prayer hours: the beduk and the azan as one begins (within earshot of a hall); then the folk walk to the halls
+   * round the player, sit in the rows until the iqamah and pray together behind the imam, and go home after
+   * (jemaah.ts).
    */
   stepPrayer(this: Game, dt: number): void {
     const w = this.world;
-    if (!w || this.def.world !== "melaka") return;
+    if (!w || this.def.world !== "melaka" || !this.jemaah) return;
     const p = this.p;
     const f = dayFraction(this.dayT);
     const day = dayNumber(this.dayT, DAY.length, DAY.start);
     const pr = prayerAt(f, isFriday(day));
     this.praying = !!pr;
-    if (!pr) {
-      if (this.jemaah.length) this.jemaah = [];
-      this.prayerKey = this.prayerHalls = "";
-      return;
+    const key = pr ? `${day}:${pr.id}` : "";
+    if (pr && key !== this.prayerKey && pr.since < PRAYER.gather * 0.15 && w.housesNear(p.x, p.z, PRAYER.hear, HALL_NAMES).length) {
+      this.toast(hudMsg(`play.toast.prayer.${pr.id}`));
+      if (this.talk.t <= 0) this.talk = { text: tr(this.lang, "prayer.azan"), t: 5, pri: 1 };
     }
-    const key = `${day}:${pr.id}`;
-    if (key !== this.prayerKey) {
-      this.prayerKey = key;
-      this.prayerT = pr.k * PRAYER.last * DAY.length;
-      if (pr.k < 0.1 && w.housesNear(p.x, p.z, PRAYER.hear, HALL_NAMES).length) {
-        this.toast(hudMsg(`play.toast.prayer.${pr.id}`));
-        if (this.talk.t <= 0) this.talk = { text: tr(this.lang, "prayer.azan"), t: 5, pri: 1 };
-      }
-    }
-    this.prayerT += dt;
-    const halls = w.housesNear(p.x, p.z, PRAYER.near, HALL_NAMES).filter((h) => share(h.asset, pr.id) > 0).slice(0, PRAYER.halls);
-    const hk = halls.map((h) => h.i).join(",");
-    if (hk !== this.prayerHalls) {
-      this.prayerHalls = hk;
-      this.jemaah = [];
-      this.imams.clear();
-      for (const h of halls) {
-        const hall = HALLS[h.asset];
-        const n = Math.min(PRAYER.most - this.jemaah.length, Math.round(hall.max * share(h.asset, pr.id)));
-        const a = toWorld(h, 0, 0, 0);
-        const b = toWorld(h, 0, 1, 0);
-        const yaw = Math.atan2(b.x - a.x, b.z - a.z);
-        for (const at of rows(h.asset, n)) {
-          const q = toWorld(h, at.bx, at.by, hall.floor);
-          const one = this.figure(q.x, q.y, q.z, yaw);
-          if (at.imam) {
-            this.imams.add(one);
-            one.ulama = true;
-          }
-          this.jemaah.push(one);
-        }
-      }
-    }
-    for (const q of this.jemaah) q.pose = prayerPose(this.prayerT, this.imams.has(q));
+    this.prayerKey = key;
+    const now = pr && { key, id: pr.id, t: pr.since * DAY.length, gather: PRAYER.gather * DAY.length, last: PRAYER.last * DAY.length };
+    this.jemaah.step(dt, p, now, this.homes?.own ?? -1, this.chat?.who ?? null);
   },
 
   /**

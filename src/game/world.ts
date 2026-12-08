@@ -595,7 +595,26 @@ export class World {
   }
   private cached = new Set<number>();
 
-  private boxesOf(q: Placed): Box[] {
+  /**
+   * Solid columns of every placed asset within r metres of game (x, z), appended to out a placed asset at a time (the
+   * caller can stop between them and go on next frame), for a look round somewhere other than where the player is (the
+   * ways to a hall, jemaah.ts): what the player's gathering keeps is used and left kept, and nothing else is kept.
+   */
+  *solidSteps(x: number, z: number, r: number, out: Box[]): Generator<void, void> {
+    const reach = r + 70;
+    for (let bx = Math.floor((x - reach) / BUCKET); bx <= Math.floor((x + reach) / BUCKET); bx++)
+      for (let bz = Math.floor((z - reach) / BUCKET); bz <= Math.floor((z + reach) / BUCKET); bz++)
+        for (const i of this.buckets.get(bx * 100000 + bz) ?? []) {
+          const q = this.placed[i];
+          // nothing of it can reach the square (its corners are r√2 off)
+          if (Math.hypot(q.x - x, q.z - z) > r * 1.415 + (this.assets.get(q.p.asset)?.foot ?? 0)) continue;
+          const boxes = this.boxesOf(q, false);
+          for (const b of boxes) if (b.maxX > x - r && b.minX < x + r && b.maxZ > z - r && b.minZ < z + r) out.push(b);
+          yield;
+        }
+  }
+
+  private boxesOf(q: Placed, keep = true): Box[] {
     if (q.boxes) return q.boxes;
     const a = this.assets.get(q.p.asset);
     if (!a) return []; // not loaded yet: try again next time
@@ -610,7 +629,7 @@ export class World {
       const solid = placedBoxes(a.cells, q);
       for (const b of stairs ? withStairs(solid, q, stairs) : solid) boxes.push(b);
     }
-    q.boxes = boxes;
+    if (keep) q.boxes = boxes;
     return boxes;
   }
 

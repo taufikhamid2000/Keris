@@ -15,6 +15,7 @@ import { loadProp, loadRigs, Rig, type Anim, type RigTemplate, type Role } from 
 import { World } from "../world";
 import { Crowd, CrowdView } from "../folk";
 import { DoorView, Homes, type LiveDoor } from "../homes";
+import { type Jemaah } from "../jemaah";
 import { defaultWallet, type Store, type Wallet } from "../trade";
 import type { Person } from "../folk";
 import { RouteGrid } from "../route";
@@ -121,14 +122,11 @@ export class Game {
   /** the families in the kampung houses round the player and their doors (homes.ts) */
   homes: Homes | null = null;
   homeView: CrowdView | null = null;
-  /** at prayer in the halls round the player (prayer.ts): the people, which of them lead, and which halls they fill */
-  jemaah: Person[] = [];
-  imams = new Set<Person>();
-  jemaahView: CrowdView | null = null;
+  /** the folk at prayer (jemaah.ts): walking to the halls round the player at the azan, in the rows, and home after */
+  jemaah: Jemaah | null = null;
+  /** the prayer whose azan was last called (its day and name) */
   prayerKey = "";
-  prayerHalls = "";
-  prayerT = 0;
-  /** the streets go quiet while the folk are at prayer */
+  /** from the azan to the end of the prayer */
   praying = false;
   /** the gelanggang by the balairung, the pesilat and their guru, and the guru's next call */
   silatAt: { x: number; z: number; yaw: number } | null = null;

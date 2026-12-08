@@ -3,7 +3,9 @@
 // Only a bubble of people is ever simulated: up to `want` of them within RADIUS metres of the player, each walking
 // a road at an easy pace and stopping now and then to stand and talk. Whoever drifts out of the bubble is set down
 // again on a road out of the player's way (SPAWN_MIN metres or more). People who see a killing or a fight run from it
-// (scare) and then crouch where they stopped; the engine has the guards near them hear the scream.
+// (scare) and then crouch where they stopped; the engine has the guards near them hear the scream. At the prayer hours
+// some go off to the masjid or the surau and others join them from the houses round (jemaah.ts): the crowd keeps
+// their places while they are `busy` and takes them back after.
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { Vec2 } from "./logic";
@@ -106,6 +108,8 @@ export interface Person {
   speaking?: boolean;
   /** seconds left of returning a greeting (the engine sets it when spoken to) */
   greet?: number;
+  /** away at prayer (jemaah.ts walks them there and home again): the crowd neither walks them nor lets them go */
+  busy?: boolean;
 }
 
 /** A small seeded random source (mulberry32), so tests are repeatable. */
@@ -126,6 +130,8 @@ export class Crowd {
   /** road points within the bubble: [road, s, x, z] per point, refreshed as the player moves */
   private near: number[] = [];
   private nearAt: Vec2 | null = null;
+  /** the count asked for at the last update */
+  private want = 0;
 
   constructor(
     private roads: Road[],
@@ -138,21 +144,79 @@ export class Crowd {
    */
   update(dt: number, p: Vec2, want: number, ground: (x: number, z: number) => number) {
     this.refreshNear(p);
+    this.want = want;
     const R = FOLK.radius;
-    // whoever left the bubble (or is over the count) is replaced in the same slot, out of the player's way
+    // whoever left the bubble is replaced in the same slot, out of the player's way
     while (this.people.length < want) this.people.push(null);
     const first = this.people.every((q) => !q);
     for (let i = 0; i < this.people.length; i++) {
       const q = this.people[i];
-      if (i >= want) this.people[i] = null;
-      else if (!q || Math.hypot(q.x - p.x, q.z - p.z) > R + 20) this.people[i] = this.spawn(p, first ? FOLK.nearMin : FOLK.spawnMin);
+      if (q?.busy) continue; // at prayer: the jemaah's to move and to let go
+      // over the count: they go once they are out of the player's way, not in front of them
+      if (i >= want) {
+        if (q && Math.hypot(q.x - p.x, q.z - p.z) > FOLK.spawnMin) this.people[i] = null;
+      } else if (!q || Math.hypot(q.x - p.x, q.z - p.z) > R + 20) this.people[i] = this.spawn(p, first ? FOLK.nearMin : FOLK.spawnMin);
     }
     for (const q of this.people) {
-      if (!q) continue;
+      if (!q || q.busy) continue;
       this.walk(q, dt, p);
       q.y = ground(q.x, q.z);
     }
     this.meetings(dt);
+  }
+
+  /**
+   * Take in someone come from elsewhere (out of a house, to go to prayer): into a free slot `ok` takes, past the count
+   * where one is free, so the street keeps its own. Returns the slot.
+   */
+  adopt(q: Person, ok: (slot: number) => boolean = () => true): number {
+    let i = this.people.findIndex((o, k) => !o && k >= this.want && ok(k));
+    if (i < 0) i = this.people.findIndex((o, k) => !o && ok(k));
+    if (i < 0) {
+      i = this.people.length;
+      while (!ok(i)) this.people[i++] = null;
+    }
+    this.people[i] = q;
+    return i;
+  }
+
+  /** Back from prayer to the road: on road `road` at s, `side` metres off its middle, going the way they face. */
+  release(q: Person, at?: { road: number; s: number; side: number }) {
+    q.busy = false;
+    q.pose = undefined;
+    const r = at && this.roads[at.road];
+    if (!at || !r) return;
+    q.road = at.road;
+    q.s = Math.max(0, Math.min(r.length, at.s));
+    q.side = at.side;
+    q.idle = 0;
+    const a = along(r, q.s);
+    q.dir = Math.sin(q.yaw) * a.dx + Math.cos(q.yaw) * a.dz >= 0 ? 1 : -1;
+    this.place(q);
+  }
+
+  /** Gone indoors (or too far to follow): the slot is free. */
+  drop(q: Person) {
+    const i = this.people.indexOf(q);
+    if (i >= 0) this.people[i] = null;
+  }
+
+  /** where one stands on road `road` at s, `side` metres off its middle */
+  spotOn(road: number, s: number, side: number): Vec2 {
+    const a = along(this.roads[road], s);
+    return { x: a.x + a.dz * side, z: a.z - a.dx * side };
+  }
+
+  /** places on the roads within r of (x, z), every few metres along them */
+  pointsNear(x: number, z: number, r: number): { road: number; s: number; x: number; z: number }[] {
+    const out: { road: number; s: number; x: number; z: number }[] = [];
+    this.roads.forEach((rd, ri) => {
+      for (let s = 0; s <= rd.length; s += this.step) {
+        const a = along(rd, s);
+        if (Math.hypot(a.x - x, a.z - z) < r) out.push({ road: ri, s, x: a.x, z: a.z });
+      }
+    });
+    return out;
   }
 
   /** Two walkers who pass close may stop and talk a while, face to face; a fright or a lost partner ends it. */
@@ -161,9 +225,9 @@ export class Crowd {
     const here = new Set(live);
     for (const q of live) {
       q.chatCd = Math.max(0, (q.chatCd ?? 0) - dt);
-      if (q.with && (!here.has(q.with) || q.with.with !== q || q.fear > 0 || q.with.fear > 0 || q.cower)) this.part(q);
+      if (q.with && (q.busy || !here.has(q.with) || q.with.with !== q || q.fear > 0 || q.with.fear > 0 || q.cower)) this.part(q);
     }
-    const free = (q: Person) => !q.with && q.fear <= 0 && !q.cower && q.idle <= 0 && (q.chatCd ?? 0) <= 0;
+    const free = (q: Person) => !q.busy && !q.with && q.fear <= 0 && !q.cower && q.idle <= 0 && (q.chatCd ?? 0) <= 0;
     for (let i = 0; i < live.length; i++) {
       const a = live[i];
       if (!free(a)) continue;

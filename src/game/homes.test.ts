@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HOMES, HOUSES, LAMP, Homes, atHome, dayPart, household, isBarred, lampGlow, lampHour, lampLighting, roomAt, toHouse, toWorld, type HouseAt } from "./homes";
+import { HOMES, HOUSES, LAMP, Homes, atHome, dayPart, household, isBarred, lampGlow, lampHour, lampLighting, roomAt, toHouse, toWorld, wayOut, type HouseAt } from "./homes";
 
 const NOON = 0.5;
 const NIGHT = 0.05;
@@ -239,5 +239,30 @@ describe("lamps", () => {
     expect(m.people.filter(Boolean).some((q) => q!.pose === "light")).toBe(true);
     m.update(0.1, on + 0.002, { x: 1e4, y: 0, z: 1e4 }, false, []);
     expect(m.people.filter(Boolean).some((q) => q!.pose === "light")).toBe(false);
+  });
+});
+
+describe("the way out of a house", () => {
+  it("goes from inside the front door down its stair to the ground before it", () => {
+    for (const [name, k] of Object.entries(HOUSES)) {
+      const w = wayOut(k);
+      if (k.stall) {
+        expect(w).toBeNull();
+        continue;
+      }
+      expect(w, name).not.toBeNull();
+      const first = w![0];
+      const last = w![w!.length - 1];
+      // starts inside a room, on its floor
+      const h: HouseAt = { i: 0, asset: name, x: 0, y: 0, z: 0, yaw: 0 };
+      const p = toWorld(h, first[0], first[1], first[2]!);
+      expect(roomAt(h, p.x, p.y, p.z), name).toBeGreaterThanOrEqual(0);
+      // ends on the ground, outside every room
+      expect(last[2]).toBeNull();
+      const q = toWorld(h, last[0], last[1], 0);
+      expect(roomAt(h, q.x, 0.8, q.z), name).toBe(-1);
+      // and never climbs on the way out
+      for (let i = 1; i < w!.length; i++) if (w![i][2] !== null) expect(w![i][2]!, name).toBeLessThanOrEqual(w![i - 1][2]! + 1e-9);
+    }
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { HALLS, PRAYERS, PRAYER, isFriday, prayerAt, prayerPose, rows, share, silatOn, silatPose } from "./prayer";
+import { DAY } from "./daycycle";
+import { HALLS, HALL_DOORS, PRAYERS, PRAYER, PRAYED, isFriday, prayerAt, prayerPose, rows, share, silatOn, silatPose } from "./prayer";
 
 describe("the prayers", () => {
   it("come at their hours, the Friday midday one the Jumaat", () => {
@@ -7,7 +8,14 @@ describe("the prayers", () => {
     expect(prayerAt(0.546, false)?.id).toBe("zohor");
     expect(prayerAt(0.546, true)?.id).toBe("jumaat");
     expect(prayerAt(0.801, true)?.id).toBe("maghrib");
-    for (const p of PRAYERS) expect(prayerAt(p.f + PRAYER.last + 0.001, false)?.id ?? null).not.toBe(p.id);
+    for (const p of PRAYERS) {
+      // from the azan, through the gathering and the prayer
+      expect(prayerAt(p.f + 0.001, false)?.since).toBeCloseTo(0.001);
+      expect(prayerAt(p.f + PRAYER.gather + PRAYER.last - 0.001, false)?.id).toBe(p.id);
+      expect(prayerAt(p.f + PRAYER.gather + PRAYER.last + 0.001, false)?.id ?? null).not.toBe(p.id);
+    }
+    // one prayer's time is over before the next azan
+    for (let i = 1; i < PRAYERS.length; i++) expect(PRAYERS[i - 1].f + PRAYER.gather + PRAYER.last).toBeLessThanOrEqual(PRAYERS[i].f + 1e-9);
     expect(isFriday(1)).toBe(true);
     expect(isFriday(8)).toBe(true);
     expect(isFriday(2)).toBe(false);
@@ -36,6 +44,23 @@ describe("the prayers", () => {
     expect(rows("surau_kecil", 50).length).toBeLessThan(50);
   });
 
+  it("are gone into by each hall's door, from the ground up its steps to its floor", () => {
+    for (const [asset, door] of Object.entries(HALL_DOORS)) {
+      const h = HALLS[asset];
+      expect(h).toBeDefined();
+      // just inside, on the floor, and out on the ground before the steps, outside the hall
+      expect(door[0][2]).toBeCloseTo(h.floor, 1);
+      expect(door[door.length - 1][2]).toBeNull();
+      expect(Math.abs(door[0][1])).toBeLessThan(h.d / 2);
+      expect(door[door.length - 1][1]).toBeLessThan(-h.d / 2 - 1);
+      // always going out, and never up on the way out
+      for (let i = 1; i < door.length; i++) {
+        expect(door[i][1]).toBeLessThan(door[i - 1][1]);
+        if (door[i][2] !== null) expect(door[i][2]!).toBeLessThanOrEqual(door[i - 1][2]! + 1e-9);
+      }
+    }
+  });
+
   it("go through each rakaat together, the imam a beat ahead, and sit after the second", () => {
     const seen: string[] = [];
     for (let t = 0; t < 41; t += 0.1) if (seen[seen.length - 1] !== prayerPose(t, false)) seen.push(prayerPose(t, false));
@@ -43,6 +68,8 @@ describe("the prayers", () => {
     expect(seen).toEqual([...rakaat, ...rakaat, "tahiyat"]);
     expect(prayerPose(5.5, false)).toBe("qiyam");
     expect(prayerPose(5.5, true)).toBe("rukuk");
+    // the prayer's time holds the two rakaat and the sitting
+    expect(PRAYED).toBeLessThanOrEqual(PRAYER.last * DAY.length);
   });
 });
 

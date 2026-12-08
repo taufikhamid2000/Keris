@@ -1,8 +1,9 @@
 // Solat dan silat: the life of the town at its set hours.
 //
-// The five prayers: at each, the beduk is struck and the azan called from the masjid and the surau; the folk go in
-// and stand in rows behind the imam, facing the qibla (each hall's +Y, the mihrab wall), and the streets go quiet
-// while it lasts. On Friday the midday prayer is the Jumaat: the masjid fills, the surau stand empty.
+// The five prayers: at each, the beduk is struck and the azan called from the masjid and the surau; the folk walk
+// there and go in, sit in rows behind the imam until the iqamah, then stand and pray together, facing the qibla (each
+// hall's +Y, the mihrab wall); after it they go home (jemaah.ts walks them). On Friday the midday prayer is the
+// Jumaat: the masjid fills, the surau stand empty.
 //
 // Silat: in the cool of the morning and after Asar, young men practise in pairs in a gelanggang by the balairung,
 // the guru calling the moves. Pure data and timing; engine/village.ts places and draws the people.
@@ -14,12 +15,16 @@ export const PRAYERS = [
   { id: "zohor", f: 0.545 },
   { id: "asar", f: 0.685 },
   { id: "maghrib", f: 0.8 },
-  { id: "isyak", f: 0.855 },
+  { id: "isyak", f: 0.87 },
 ] as const;
 export type PrayerId = (typeof PRAYERS)[number]["id"] | "jumaat";
 
-/** how long the folk are at prayer (a share of the day: about 50 minutes); halls this near the player fill */
-export const PRAYER = { last: 0.035, near: 140, halls: 3, most: 70, hear: 450 };
+/**
+ * Shares of the day: from the azan the folk gather for `gather` (about 50 minutes, so they can walk there), then
+ * stand together for the prayer itself (`last`, about 50). The nearest `halls` within `near` of the player fill,
+ * kept while within `keep`, with no more than `most` people all told; the azan is heard within `hear`.
+ */
+export const PRAYER = { gather: 0.035, last: 0.035, near: 140, keep: 175, halls: 3, most: 70, hear: 450 };
 
 /** the halls: their inside (Blender metres, the hall centred on the origin), floor height, and how many it holds */
 export const HALLS: Record<string, { w: number; d: number; floor: number; max: number }> = {
@@ -35,10 +40,10 @@ export const dayNumber = (dayT: number, length: number, start: number) => Math.f
 /** the game's first day is a Thursday, so the next is Friday */
 export const isFriday = (day: number) => ((day % 7) + 7) % 7 === 1;
 
-/** the prayer on at f (and how far into it, 0..1), or null */
-export function prayerAt(f: number, friday: boolean): { id: PrayerId; k: number } | null {
+/** the prayer whose time it is at f, from its azan to the end of the prayer, and how long since the azan (a share of the day), or null */
+export function prayerAt(f: number, friday: boolean): { id: PrayerId; since: number } | null {
   for (const p of PRAYERS)
-    if (f >= p.f && f < p.f + PRAYER.last) return { id: friday && p.id === "zohor" ? "jumaat" : p.id, k: (f - p.f) / PRAYER.last };
+    if (f >= p.f && f < p.f + PRAYER.gather + PRAYER.last) return { id: friday && p.id === "zohor" ? "jumaat" : p.id, since: f - p.f };
   return null;
 }
 
@@ -50,6 +55,18 @@ export function share(asset: string, id: PrayerId): number {
   if (id === "subuh") return masjid ? 0.3 : 0.6;
   return masjid ? 0.4 : 0.7;
 }
+
+/**
+ * The way into each hall, in its Blender frame: from just inside the door out to the ground before its steps, each
+ * point x, y and the height stood at there (null: the ground). Up the steps, over the serambi and in by the middle
+ * door (scripts/blender/masjid.py, surau.py).
+ */
+export const HALL_DOORS: Record<string, [number, number, number | null][]> = {
+  masjid: [[0, -8.1, 1.1], [0, -9.0, 1.1], [0, -14.7, 1.1], [0, -17.0, 1.0], [0, -18.8, 0], [0, -20.2, null]],
+  surau_kecil: [[0, -2.2, 1.25], [0, -2.8, 1.25], [0, -2.9, 1.2], [0, -4.1, 0], [0, -4.9, null]],
+  surau_serambi: [[0, -3.2, 1.45], [0, -3.8, 1.45], [0, -4.2, 1.15], [0, -6.45, 1.15], [0, -7.7, 0], [0, -8.5, null]],
+  surau_sungai: [[0, -3.0, 1.65], [0, -3.6, 1.65], [0, -3.7, 1.6], [0, -5.5, 0], [0, -6.3, null]],
+};
 
 /**
  * Where the n at prayer stand, in the hall's Blender frame: the imam alone before the mihrab, the rest in rows
@@ -84,10 +101,14 @@ export const RAKAAT: [Anim, number][] = [
 /** the longer sitting that follows every second rakaat */
 export const SITTING = 5;
 
+const ONE = RAKAAT.reduce((s, [, d]) => s + d, 0);
+/** seconds of two rakaat and the sitting after */
+export const PRAYED = ONE * 2 + SITTING;
+
 /** the posture by seconds into the prayer, two rakaat and a sitting over and over; the imam leads by a beat */
 export function prayerPose(t: number, imam: boolean): Anim {
-  const one = RAKAAT.reduce((s, [, d]) => s + d, 0);
-  let c = (t + (imam ? 0.6 : 0)) % (one * 2 + SITTING);
+  const one = ONE;
+  let c = (t + (imam ? 0.6 : 0)) % PRAYED;
   if (c >= one * 2) return "tahiyat";
   c %= one;
   for (const [a, d] of RAKAAT) {
@@ -100,7 +121,7 @@ export function prayerPose(t: number, imam: boolean): Anim {
 // ---------------------------------------------------------------- silat
 
 /** the hours of practice (fractions of the day) */
-export const SILAT = { times: [[0.29, 0.36], [0.71, 0.78]] as [number, number][], pairs: 3, gap: 2.6, apart: 1.3, beat: 1.1, see: 130, hear: 12 };
+export const SILAT = { times: [[0.29, 0.36], [0.76, 0.8]] as [number, number][], pairs: 3, gap: 2.6, apart: 1.3, beat: 1.1, see: 130, hear: 12 };
 
 export const silatOn = (f: number) => SILAT.times.some(([a, b]) => f >= a && f < b);
 

@@ -365,6 +365,28 @@ export function toHouse(h: HouseAt, x: number, z: number): { bx: number; by: num
   const lz = dx * s + dz * c;
   return { bx: lx, by: -lz };
 }
+/**
+ * The way out of a house by its front door, in its Blender frame: from just inside, over the sill (down onto the
+ * serambi or the landing at the stair's top), down the stair to the ground before it. Each point is x, y and the height
+ * stood at there (null: the ground). Null for a stall, which has no door.
+ */
+export function wayOut(k: HouseKind): [number, number, number | null][] | null {
+  const front = k.doors.filter((d) => d.side === "S");
+  if (!front.length) return null;
+  const d = front.reduce((a, b) => (Math.abs(b.bx) < Math.abs(a.bx) ? b : a));
+  // the stair down from this door: going down toward -y, the one nearest across
+  const st = (k.stairs ?? []).filter((s) => s.foot < s.head && Math.abs(s.bx - d.bx) < 2.5).sort((a, b) => Math.abs(a.bx - d.bx) - Math.abs(b.bx - d.bx))[0];
+  const out: [number, number, number | null][] = [
+    [d.bx, d.by + 0.5, d.z],
+    [d.bx, d.by, d.z],
+  ];
+  if (st) {
+    if (d.by - 0.35 > st.head + 0.05) out.push([d.bx, d.by - 0.35, st.top]);
+    out.push([st.bx, st.head, st.top], [st.bx, st.foot, 0], [st.bx, st.foot - 0.7, null]);
+  } else out.push([d.bx, d.by - 0.4, 0], [d.bx, d.by - 1.0, null]);
+  return out;
+}
+
 /** a Blender-frame direction as a game facing (atan2 of the game direction, as the figures use) */
 function facing(h: HouseAt, fx: number, fy: number): number {
   const a = toWorld(h, 0, 0, 0);

@@ -4,6 +4,7 @@ import { World } from "../world";
 import { dayPart } from "../homes";
 import { HAWK_MAX, ITEMS, ITEM_IDS, SHOPS, buy, buyPrice, compass, eat, hawkPrice, hawkSell, hawkable, lootOf, sell, sellPrice, stash, takeLoot, load, STORE_CAP, type ItemId, type Store, type Wallet } from "../trade";
 import type { Person } from "../folk";
+import { Jemaah } from "../jemaah";
 import { dayFraction } from "../daycycle";
 import { dist2D, yawTo, type Vec2 } from "../logic";
 import { BARK_PRIORITY, BARK_RANGE, barkLines, type BarkKind } from "../barks";
@@ -96,7 +97,8 @@ export const talk = {
     let best: Person | null = null;
     let bd = 2.6;
     const look = (q: Person | null) => {
-      if (!q || q.lie || q.cower || q.fear > 0) return;
+      // (not one sitting or at prayer in a hall)
+      if (!q || q.lie || q.cower || q.fear > 0 || Jemaah.still(q)) return;
       const d = Math.hypot(q.x - p.x, q.z - p.z);
       if (d < bd && Math.abs(q.y - p.y) < 1.6) {
         bd = d;

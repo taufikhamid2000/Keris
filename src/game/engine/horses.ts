@@ -219,8 +219,11 @@ export const horses = {
 
   mountHorse(this: Game, h: Horse): void {
     this.horse = h;
-    this.myHorse = h;
-    this.lastMount = "horse";
+    // a horse ridden becomes the one H whistles for; the Sultan's elephant is only borrowed, and never comes to a whistle
+    if (h.kind === "kuda") {
+      this.myHorse = h;
+      this.lastMount = "horse";
+    }
     this.called = null;
     h.speed = 0;
     this.crouchToggle = false;

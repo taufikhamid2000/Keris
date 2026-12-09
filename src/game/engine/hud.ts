@@ -72,7 +72,7 @@ export const hud = {
     else if (this.nearCarcass()) prompt = hudMsg("play.prompt.takeCarcass", { what: tr(this.lang, `item.${this.nearCarcass()!.item}`) });
     else if (this.nearRider()) prompt = hudMsg("play.prompt.pullRider");
     else if (this.nearBoat()) prompt = hudMsg("play.prompt.board");
-    else if (this.nearHorse()) prompt = hudMsg("play.prompt.mount");
+    else if (this.nearHorse()) prompt = hudMsg(this.nearHorse()!.kind === "gajah" ? "play.prompt.mountGajah" : "play.prompt.mount");
     else if (this.nearestBody()) prompt = hudMsg("play.prompt.carryBody");
     else if (talkTo) prompt = hudMsg("play.prompt.talk");
     else if (this.packHere()) prompt = hudMsg(`play.prompt.${this.packHere()}`);

@@ -63,7 +63,7 @@ export const wildlife = {
       const h: Horse = { group, x: spot.x, y: terrainAt(spot.x, spot.z), z: spot.z, yaw, speed: 0, home: { x: spot.x, z: spot.z, yaw }, rig: null, kind: big ? "gajah" : "kuda", spec: big ? GAJAH_RIDE : HORSE };
       this.dressHorse(h);
       this.horses.push(h);
-      if (!this.myHorse) this.myHorse = h;
+      if (!this.myHorse && !big) this.myHorse = h;
     }
   },
 

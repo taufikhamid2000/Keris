@@ -299,7 +299,7 @@ export const map = {
     }
     this.autoRide = { i: 1, slow: 0, replans: 0 };
     this.lookIdle = 99;
-    this.toast(hudMsg(this.boat ? "play.toast.autoPaddleOn" : "play.toast.autoOn"));
+    this.toast(hudMsg(this.boat ? "play.toast.autoPaddleOn" : this.horse?.kind === "gajah" ? "play.toast.gajahAutoOn" : "play.toast.autoOn"));
   },
 
   /**
@@ -318,7 +318,7 @@ export const map = {
     const left = Math.hypot(this.dest.x - h.x, this.dest.z - h.z);
     if (a.i >= r.length - 1 && Math.hypot(to.x - h.x, to.z - h.z) < 4) {
       this.autoRide = null;
-      this.toast(hudMsg(left < 15 ? "play.toast.autoArrived" : "play.toast.autoNear"));
+      this.toast(hudMsg(left < 15 ? "play.toast.autoArrived" : h.kind === "gajah" ? "play.toast.gajahAutoNear" : "play.toast.autoNear"));
       return null;
     }
     const yaw = Math.atan2(to.x - h.x, to.z - h.z);
@@ -333,7 +333,7 @@ export const map = {
       a.i = 1;
       if (!this.route) {
         this.autoRide = null;
-        this.toast(hudMsg("play.toast.autoStuck"));
+        this.toast(hudMsg(h.kind === "gajah" ? "play.toast.gajahAutoStuck" : "play.toast.autoStuck"));
         return null;
       }
     }

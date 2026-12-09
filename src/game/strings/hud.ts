@@ -174,7 +174,7 @@ const D: Record<string, readonly [string, string]> = {
   "hud.ctl.k.stab": ["E / Klik kiri", "E / Left click"],
   "hud.ctl.k.parry": ["R / Klik kanan", "R / Right click"],
   "hud.ctl.k.wheel": ["Tahan Tab", "Hold Tab"],
-  "hud.ctl.k.horse": ["E berhampiran kuda", "E by a horse"],
+  "hud.ctl.k.horse": ["E berhampiran kuda atau gajah", "E by a horse or elephant"],
   "hud.ctl.k.sampan": ["E berhampiran sampan", "E by a sampan"],
   "hud.ctl.k.swim": ["Masuk ke air (sungai, kolam, laut)", "Walk into water (river, pool, sea)"],
   "hud.ctl.move": ["Bergerak", "Move"],
@@ -204,7 +204,7 @@ const D: Record<string, readonly [string, string]> = {
     "Carry / drop a body (hide it in hay or bush)",
   ],
   "hud.ctl.horse": [
-    "Tunggang kuda; [KeyW][KeyA][KeyS][KeyD] memandu, [ShiftLeft] memecut (bising), [KeyE] untuk turun",
+    "Tunggang; [KeyW][KeyA][KeyS][KeyD] memandu, [ShiftLeft] memecut (bising), [KeyE] untuk turun",
     "Mount it; [KeyW][KeyA][KeyS][KeyD] rides, [ShiftLeft] gallops (loud), [KeyE] gets down",
   ],
   "hud.ctl.sampan": [
@@ -247,7 +247,7 @@ const D: Record<string, readonly [string, string]> = {
     "Tap to use the tool in hand (knife, stone, pepper, sumpit or obor); hold and slide towards another to pick it on the wheel, or just hold for the next one",
   ],
   "hud.tctl.eagle": ["Penglihatan Mata Helang (butang kecil di sebelah Berhenti)", "Mata Helang vision (small button beside Pause)"],
-  "hud.tctl.horse": ["Tunggang kuda; kayu bedik memandu, [KeyE] untuk turun", "Mount it; the stick rides, [KeyE] gets down"],
+  "hud.tctl.horse": ["Tunggang; kayu bedik memandu, [KeyE] untuk turun", "Mount it; the stick rides, [KeyE] gets down"],
   "hud.tctl.sampan": [
     "Naik sampan; kayu bedik mendayung, [KeyE] berhampiran tebing untuk naik ke darat",
     "Board it; the stick paddles, [KeyE] by a bank goes ashore",
@@ -389,6 +389,7 @@ const D: Record<string, readonly [string, string]> = {
   "play.prompt.behind": ["Dapatkan kedudukan di belakangnya", "Get behind him"],
   "play.prompt.board": ["[KeyE]  Naik sampan", "[KeyE]  Board the sampan"],
   "play.prompt.mount": ["[KeyE]  Tunggang kuda", "[KeyE]  Mount the horse"],
+  "play.prompt.mountGajah": ["[KeyE]  Naik gajah", "[KeyE]  Mount the elephant"],
   "play.prompt.carryBody": ["[KeyF]  Angkat mayat", "[KeyF]  Carry body"],
   "play.prompt.hidden": ["Bersembunyi", "Hidden"],
 
@@ -434,6 +435,9 @@ const D: Record<string, readonly [string, string]> = {
   "play.toast.autoArrived": ["Sampai di tanda.", "You have reached the marker."],
   "play.toast.autoNear": ["Sedekat ini sahaja kuda boleh pergi; teruskan berjalan kaki.", "This is as close as the horse can go; walk the rest."],
   "play.toast.autoStuck": ["Kuda tersekat. Tunggang sendiri seketika.", "The horse is stuck. Ride it yourself for a bit."],
+  "play.toast.gajahAutoOn": ["Gajah membawamu ke tanda, ikut jalan.", "The elephant takes you to the marker, by the roads."],
+  "play.toast.gajahAutoNear": ["Sedekat ini sahaja gajah boleh pergi; teruskan berjalan kaki.", "This is as close as the elephant can go; walk the rest."],
+  "play.toast.gajahAutoStuck": ["Gajah tersekat. Pandu sendiri seketika.", "The elephant is stuck. Steer it yourself for a bit."],
   "play.toast.autoNoWay": ["Tiada jalan ke tanda itu dari sini.", "There's no way to that marker from here."],
   "play.toast.autoNoMark": ["Buka peta ([Escape]) dan klik untuk menanda destinasi dahulu.", "Open the map ([Escape]) and click to set a destination first."],
   "play.toast.autoNeedHorse": ["Naik kuda atau sampan dan tekan [KeyG] untuk pergi ke tanda.", "Mount a horse or board a sampan and press [KeyG] to go to the marker."],

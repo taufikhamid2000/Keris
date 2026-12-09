@@ -391,7 +391,7 @@ export function wayOut(k: HouseKind): [number, number, number | null][] | null {
 }
 
 /** a Blender-frame direction as a game facing (atan2 of the game direction, as the figures use) */
-function facing(h: HouseAt, fx: number, fy: number): number {
+export function facing(h: HouseAt, fx: number, fy: number): number {
   const a = toWorld(h, 0, 0, 0);
   const b = toWorld(h, fx, fy, 0);
   return Math.atan2(b.x - a.x, b.z - a.z);

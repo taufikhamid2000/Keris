@@ -14,9 +14,10 @@ import { type LoadView } from "../loadProgress";
 import { loadProp, loadRigs, Rig, type Anim, type RigTemplate, type Role } from "../models";
 import { World } from "../world";
 import { Crowd, CrowdView } from "../folk";
-import { DoorView, Homes, type LiveDoor } from "../homes";
+import { DoorView, Homes, type HouseAt, type LiveDoor } from "../homes";
 import { type Jemaah } from "../jemaah";
 import { type Gelanggang } from "../gelanggang";
+import { type Court } from "../court";
 import { defaultWallet, type Store, type Wallet } from "../trade";
 import type { Person } from "../folk";
 import { RouteGrid } from "../route";
@@ -129,6 +130,11 @@ export class Game {
   prayerKey = "";
   /** from the azan to the end of the prayer */
   praying = false;
+  /** the Sultan's court and household in the Istana (court.ts), the Istana itself once it is in, and their figures */
+  court: Court | null = null;
+  istanaAt: HouseAt | null = null;
+  istanaT = 0;
+  courtView: CrowdView | null = null;
   /** the gelanggang by the balairung (gelanggang.ts): the pesilat walking there and away, at practice, and the guru's next call */
   gelanggang: Gelanggang | null = null;
   guruT = 0;

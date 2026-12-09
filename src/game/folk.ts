@@ -9,7 +9,7 @@
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { Vec2 } from "./logic";
-import { dressFor, dressGujarati, dressHeadman, dressMerchant, dressUlama, dressed, isCast } from "./cloth";
+import { type Dress, dressCourtier, dressDayang, dressFor, dressGujarati, dressHeadman, dressHulubalang, dressMerchant, dressPermaisuri, dressSultan, dressUlama, dressed, isCast } from "./cloth";
 import { Rig, type Anim, type RigTemplate } from "./models";
 import { WorkProps } from "./workProps";
 import { along, road, type Road } from "./roads";
@@ -110,6 +110,8 @@ export interface Person {
   greet?: number;
   /** away at prayer (jemaah.ts walks them there and home again): the crowd neither walks them nor lets them go */
   busy?: boolean;
+  /** the figure worn, where it is not the slot's own (the Istana's people, court.ts) */
+  kind?: Kind;
 }
 
 /** A small seeded random source (mulberry32), so tests are repeatable. */
@@ -430,10 +432,29 @@ interface Figure {
   kind: Kind;
 }
 
-export type Kind = "man" | "woman" | "cina" | "gujerat" | "ulama" | "penghulu";
+/** the clothes of each kind but the townsfolk's own (dressFor) */
+const DRESS: Partial<Record<Kind, (i: number) => Dress>> = {
+  cina: dressMerchant,
+  gujerat: dressGujarati,
+  ulama: dressUlama,
+  penghulu: dressHeadman,
+  sultan: dressSultan,
+  permaisuri: dressPermaisuri,
+  dayang: dressDayang,
+  hulubalang: dressHulubalang,
+  courtier: dressCourtier,
+};
+
+/** the figures there are models for */
+type Base = "man" | "woman" | "cina" | "gujerat" | "ulama" | "penghulu";
+/** who a figure is: one of the models, or one of them dressed for the Istana (court.ts) */
+export type Kind = Base | "sultan" | "permaisuri" | "dayang" | "hulubalang" | "courtier";
 
 /** the figures a crowd has besides the townsman, as their models load */
-export type Others = Partial<Record<Exclude<Kind, "man">, RigTemplate | null>>;
+export type Others = Partial<Record<Exclude<Base, "man">, RigTemplate | null>>;
+
+/** the model each kind wears: the Sultan an orang besar's, the court's ladies a townswoman's, its men a townsman's */
+const BASE: Record<Kind, Base> = { man: "man", woman: "woman", cina: "cina", gujerat: "gujerat", ulama: "ulama", penghulu: "penghulu", sultan: "penghulu", permaisuri: "woman", dayang: "woman", hulubalang: "man", courtier: "man" };
 
 /** whose shops and stalls are whose */
 const KEEPERS: Record<string, "cina" | "gujerat"> = { kedai_cina: "cina", kedai_deret: "gujerat", gerai_rempah: "gujerat" };
@@ -441,8 +462,12 @@ const KEEPERS: Record<string, "cina" | "gujerat"> = { kedai_cina: "cina", kedai_
 /** which figures of a crowd are women: two in five */
 export const isWoman = (i: number) => i % 5 === 1 || i % 5 === 3;
 
-/** who a slot's person is: the ulama himself; the headman himself; a merchant's shop has his people; else a townsman or townswoman */
-export function kindOf(i: number, asset: string | undefined, has: Others, ulama?: boolean, penghulu?: boolean): Kind {
+/**
+ * who a slot's person is: one given their own (the Istana's, once the model it wears is in); the ulama himself; the
+ * headman himself; a merchant's shop has his people; else a townsman or townswoman
+ */
+export function kindOf(i: number, asset: string | undefined, has: Others, ulama?: boolean, penghulu?: boolean, kind?: Kind): Kind {
+  if (kind && (BASE[kind] === "man" || has[BASE[kind] as Exclude<Base, "man">])) return kind;
   if (ulama && has.ulama) return "ulama";
   if (penghulu && has.penghulu) return "penghulu";
   const keeper = asset ? KEEPERS[asset] : undefined;
@@ -551,7 +576,7 @@ export class CrowdView {
   }
 
   private kind(i: number, q: Person | null | undefined): Kind {
-    return kindOf(i + this.salt, q?.asset, this.others, q?.ulama, q?.penghulu);
+    return kindOf(i + this.salt, q?.asset, this.others, q?.ulama, q?.penghulu, q?.kind);
   }
 
   private make(i: number, kind: Kind): Figure {
@@ -559,7 +584,8 @@ export class CrowdView {
     g.rotation.order = "YXZ"; // turned, then laid down on its back (a sleeper)
     const k = (i * 7 + 3) % KAIN.length;
     let rig: Rig | null = null;
-    const t = kind === "man" ? this.template : (this.others[kind] ?? null);
+    const base = BASE[kind];
+    const t = base === "man" ? this.template : (this.others[base] ?? null);
     // our own cast figure already wears a samping, and is dressed in other colours; the base body gets a kain
     let cast = false;
     t?.object.traverse((o) => {
@@ -575,7 +601,7 @@ export class CrowdView {
     if (t) {
       rig = new Rig(t, cloneSkinned);
       const tint = new THREE.Color(TINTS[i % TINTS.length]);
-      const dress = kind === "cina" ? dressMerchant(i) : kind === "gujerat" ? dressGujarati(i) : kind === "ulama" ? dressUlama(i) : kind === "penghulu" ? dressHeadman(i) : dressFor(i);
+      const dress = DRESS[kind]?.(i) ?? dressFor(i);
       rig.object.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;

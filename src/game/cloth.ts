@@ -62,6 +62,37 @@ export function dressHeadman(i: number): Dress {
   return { skin: 0xffffff, baju: pick(COAT, i, 2), samping: pick(SONGKET, i, 3), kepala: pick(SONGKET, i, 3), gold: 0xd9ac52 };
 }
 
+// ---------------------------------------------------------------- the Istana's people
+
+/** the Sultan: royal yellow, which no one else wears, with gold songket */
+export function dressSultan(): Dress {
+  return { skin: 0xffffff, baju: 0xd9a514, samping: 0xb8860e, kepala: 0xe2b322, gold: 0xf4d27a };
+}
+
+/** the consort: yellow too, a deep red songket and a pale selendang over the head */
+export function dressPermaisuri(): Dress {
+  return { skin: 0xfff0e0, baju: 0xd3a01a, samping: 0x6a1420, kepala: 0xe8dcb4, gold: 0xf0c860 };
+}
+
+/** the dayang, the ladies of the court: soft dyes over songket, gold thread (never yellow) */
+const DAYANG = [0x6a2a4a, 0x2a4a6a, 0x5a3a6a, 0x2a5a4a, 0x7a3a2a];
+
+export function dressDayang(i: number): Dress {
+  return { skin: pick(SKIN, i, 3), baju: pick(DAYANG, i, 2), samping: pick(SONGKET, i, 3), kepala: 0xe2d6bc, gold: 0xd9ac52 };
+}
+
+/** the hulubalang, the palace's warriors: black, with red at the waist and in the tengkolok */
+const BENGKUNG = [0x7a1c1c, 0x6a1418, 0x5a1a14];
+
+export function dressHulubalang(i: number): Dress {
+  return { skin: pick(SKIN, i, 3), baju: 0x18181c, samping: pick(BENGKUNG, i, 1), kepala: 0x8a1e1a, gold: 0xb89048 };
+}
+
+/** a courtier of the balairung: a dark coat over songket, gold thread */
+export function dressCourtier(i: number): Dress {
+  return { skin: pick(SKIN, i, 3), baju: pick(COAT, i, 3), samping: pick(SONGKET, i, 1), kepala: pick(KEPALA, i, 2), gold: 0xc9a050 };
+}
+
 /** the quarters' plain colours Blender measured, or null for a material that isn't a cast figure's */
 function averages(m: THREE.Material): Record<string, number[]> | null {
   const avg = (m.userData as { avg?: Record<string, number[]> }).avg;

@@ -87,6 +87,10 @@ export const openWorld = {
     this.crowdView = null;
     this.homeView?.dispose();
     this.homeView = null;
+    this.courtView?.dispose();
+    this.courtView = null;
+    this.court = null;
+    this.istanaAt = null;
     this.jemaah = null;
     this.gelanggang = null;
     this.prayerKey = "";

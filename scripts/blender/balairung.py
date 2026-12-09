@@ -278,7 +278,7 @@ for y in (-3.4, 3.4):
     box((1.3, 0.6, 0.34), (-24.2, y, F + 0.17), mat=M["trim"], coll=c, name="meja_tulis")
     box((0.5, 0.36, 0.01), (-24.4, y, F + 0.345), mat=PAPER, coll=c, name="kertas")
     cyl(0.04, 0.06, (-23.8, y + 0.15, F + 0.37), mat=M["dark"], coll=c, verts=8, name="dakwat")
-    box((0.6, 0.5, 0.08), (-24.2, y + (-0.7 if y < 0 else 0.7), F + 0.04), mat=M["gold_cloth"], coll=c, name="kusyen")
+    box((0.6, 0.5, 0.08), (-24.2, y + (-0.95 if y < 0 else 0.95), F + 0.04), mat=M["gold_cloth"], coll=c, name="kusyen")
     for k in range(3):
         cyl(0.04, 0.4, (-24.9 + k * 0.1, y - 0.15, F + 0.38), rot=(0, math.pi / 2, 0), mat=PAPER, coll=c, verts=8, name="gulungan")
 for k, y in enumerate((-1.6, 1.6)):

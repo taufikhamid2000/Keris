@@ -4,6 +4,7 @@ import { RIDERS, Riders, type Rider } from "../riders";
 import { World } from "../world";
 import { Crowd, CrowdView, LANE, lanesIn, seeded, type Person } from "../folk";
 import { Jemaah, type Town } from "../jemaah";
+import { Court, ISTANA } from "../court";
 import { HALL_NAMES } from "../prayer";
 import { DoorView, HOMES, HOUSE_NAMES, Homes, dayPart } from "../homes";
 import { roads } from "../roads";
@@ -76,6 +77,10 @@ export const townsfolk = {
     this.scene.add(this.homeView.root);
     this.doorView = new DoorView();
     this.scene.add(this.doorView.root);
+    // the Sultan's court in the balairung and his household behind it (fewer of them on Low)
+    this.court = new Court(this.quality === "low");
+    this.courtView = new CrowdView(this.rigs.pendekar ?? null, 23, { woman: this.rigs.perempuan, penghulu: this.rigs.penghulu });
+    this.scene.add(this.courtView.root);
     this.peopleTheWater();
   },
 
@@ -222,6 +227,20 @@ export const townsfolk = {
       for (const g of this.guards) if (!g.dead && dist2D(g, ev.shout) < 40) this.hear(g, p);
     }
     this.stepForce(dt);
+    this.stepCourt(dt);
+  },
+
+  /** The Istana's people: there by the hour, changed over only out of the player's sight (court.ts). */
+  stepCourt(this: Game, dt: number): void {
+    const w = this.world;
+    const c = this.court;
+    if (!w || !c) return;
+    this.istanaT -= dt;
+    if (!this.istanaAt && this.istanaT <= 0) {
+      this.istanaT = 1;
+      this.istanaAt = w.housesNear(ISTANA.x, ISTANA.z, 80, new Set([ISTANA.asset]))[0] ?? null;
+    }
+    c.update(this.istanaAt, dayFraction(this.dayT), this.p);
   },
 };
 

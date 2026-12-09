@@ -52,13 +52,14 @@ export const SWIM_DEPTH = 1.0;
 /** never loaded: the rice tiles are thousands of big flat meshes */
 const SKIP = new Set(["sawah"]);
 /**
- * Interiors that share a shell's origin (scripts/blender/balairung.py inside istana.py). Drawn only while the camera
+ * Interiors that share a shell's origin (scripts/blender/balairung.py inside istana.py: the throne hall, its side rooms
+ * and the four rooms of the outer wings). Drawn only while the camera
  * is within `near` metres of `room` (in the shell's own frame: |x| < hx, |z| < hz, y0 < y < y1 above its origin), so
  * the hall is already there when you look in through the shell's door. The shell stays drawn: the interior's walls
  * sit a centimetre inside its own and the floors match. The interior's colliders are always on.
  */
 const INTERIORS: Record<string, { shell: string; hx: number; hz: number; y0: number; y1: number; near: number }> = {
-  balairung: { shell: "istana", hx: 14.5, hz: 7.1, y0: 2.2, y1: 12.5, near: 9 },
+  balairung: { shell: "istana", hx: 27.4, hz: 7.1, y0: 2.2, y1: 12.5, near: 9 },
 };
 /** seen from far off */
 const LANDMARK = new Set(["istana", "masjid", "rumah_bendahara", "rumah_bendahara_1511", "jambatan", "jambatan_1511", "gua", "jong", "jong_berlabuh", "kapal_gujerat", "kapal_gujerat_berlabuh", "junk", "junk_furled", "junk_small", "pokok_tualang"]);

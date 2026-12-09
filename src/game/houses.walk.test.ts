@@ -110,14 +110,23 @@ describe.skipIf(!have)("walking into the houses", () => {
   });
 });
 
-describe.skipIf(!fs.existsSync(`${dir}/istana.glb`))("the Istana's inner house", () => {
+describe.skipIf(!["istana", "balairung"].every((n) => fs.existsSync(`${dir}/${n}.glb`)))("the Istana's rooms", () => {
   const at: HouseAt = { i: 0, asset: "istana", x: 0, y: 0, z: 0, yaw: 0.9 };
   const FLOOR = 2.4;
   const UPPER = 6.0;
+  // the shell and the throne hall inside it, as the game has them (the hall's colliders are always on)
+  let built: Promise<Box[]> | null = null;
+  const palace = () => (built ??= Promise.all([spans("istana"), spans("balairung")]).then(([a, b]) => [...placedBoxes(a, at), ...placedBoxes(b, at)]));
 
-  it("from the hall, through its rear door, along the covered walk, into the inner house and up its stair to the Sultan's chamber", async () => {
-    const boxes = placedBoxes(await spans("istana"), at);
-    const r = walk(at, boxes, [[0, 0], [0, 7.8], [0, 13], [0, 17], [0, 21], [0, 24.4]], FLOOR + 0.1);
+  it("from the hall, round the throne to its rear door, along the covered walk, into the inner house and up its stair to the Sultan's chamber", async () => {
+    const boxes = await palace();
+    // up the step beside the dais and down behind it, or along the side past the chiefs' platform
+    for (const way of [[[0, 0], [0, 1.0], [3.8, 1.3], [3.8, 6.1], [0, 6.1], [0, 7.8]], [[0, -4], [-3.5, -5.5], [-7.0, -5.6], [-7.0, 6.2], [0, 6.2], [0, 7.8]]]) {
+      const w = walk(at, boxes, way, FLOOR + 0.1);
+      expect(w.stuck).toBeUndefined();
+      expect(w.y).toBeCloseTo(FLOOR, 0);
+    }
+    const r = walk(at, boxes, [[0, 6.1], [0, 7.8], [0, 13], [0, 17], [0, 21], [0, 24.4]], FLOOR + 0.1);
     expect(r.stuck).toBeUndefined();
     expect(r.y).toBeCloseTo(FLOOR, 0);
     const up = walk(at, boxes, [[0, 24.4], [3.9, 24.4], [3.9, 19.2], [7.0, 19.2], [7.0, 25.4], [7.0, 27.4], [2.5, 27.4]], FLOOR + 0.1);
@@ -125,8 +134,17 @@ describe.skipIf(!fs.existsSync(`${dir}/istana.glb`))("the Istana's inner house",
     expect(up.y).toBeGreaterThan(UPPER - 0.3);
   }, 60000);
 
+  it("into the armoury and the treasury, and on through the two rooms of each outer wing to its far end", async () => {
+    const boxes = await palace();
+    for (const s of [-1, 1]) {
+      const r = walk(at, boxes, [[0, 0], [s * 4, -0.2], [s * 7, -0.2], [s * 9, 0], [s * 13.5, 0], [s * 16, 0], [s * 20, 0], [s * 22, 0], [s * 25, 0]], FLOOR + 0.1);
+      expect(r.stuck, `side ${s}`).toBeUndefined();
+      expect(r.y).toBeCloseTo(FLOOR, 0);
+    }
+  }, 120000);
+
   it("to the kitchen over its bridge, through the east door", async () => {
-    const boxes = placedBoxes(await spans("istana"), at);
+    const boxes = await palace();
     const r = walk(at, boxes, [[0, 24.4], [3.9, 24.4], [3.9, 29.2], [11, 29.2], [14.8, 29.2], [16.0, 27.2]], FLOOR + 0.1);
     expect(r.stuck).toBeUndefined();
     expect(r.y).toBeCloseTo(FLOOR, 0);

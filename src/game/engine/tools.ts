@@ -8,7 +8,7 @@ import { toolName, type ToolId } from "../tools";
 import { DART } from "../weapons";
 import { hudMsg } from "../hudMsg";
 import { GESTURE, type GestureKind, type Side } from "../gesture";
-import { TORCH, TOOL, type Guard, makeTorch } from "./shared";
+import { TORCH, TOOL, type Burning, type Guard, makeTorch } from "./shared";
 import type { Game } from "./index";
 
 export type FlightKind = "knife" | "stone" | "obor" | "dart";
@@ -248,6 +248,53 @@ export const tools = {
     }
     this.chron.add({ k: "tool", tool: "obor", hit: n });
     this.toast(hudMsg(n ? "play.toast.torchSeen" : "play.toast.torch"));
+  },
+
+  /** an obor burning on the ground within reach (one thrown, or a fallen patrol's), once it has landed */
+  nearTorch(this: Game): Burning | null {
+    const p = this.p;
+    let best: Burning | null = null;
+    let bd: number = TORCH.reach;
+    for (const b of this.burning) {
+      const d = Math.hypot(b.x - p.x, b.z - p.z);
+      if (b.mesh.visible && d < bd && Math.abs(b.y - p.y) < 1.2) {
+        bd = d;
+        best = b;
+      }
+    }
+    return best;
+  },
+
+  /** E by a burning obor: take it up again, into the hand that holds the obor (it goes back on the belt by day). */
+  takeTorch(this: Game, b: Burning): void {
+    if (this.torches >= TORCH.max) {
+      this.toast(hudMsg("play.toast.torchFull"));
+      return;
+    }
+    const at = new THREE.Vector3(b.x, b.y + 0.05, b.z);
+    this.startGesture("pick", "r", at, at);
+    this.takeAway(b.mesh, true);
+    this.burning = this.burning.filter((o) => o !== b);
+    this.torches++;
+    if (this.tool !== "obor") this.pickTool("obor");
+    this.toast(hudMsg("play.toast.torchTaken"));
+  },
+
+  /** A patrol who falls by night lets his obor go: it lies burning where it fell, to be taken up. */
+  dropGuardTorch(this: Game, g: Guard): void {
+    const t = g.torch;
+    if (!t) return;
+    g.torch = null;
+    t.removeFromParent();
+    if (!this.torchNight) return;
+    const x = g.x + Math.cos(g.yaw) * 0.5;
+    const z = g.z - Math.sin(g.yaw) * 0.5;
+    const mesh = makeTorch(1);
+    mesh.rotation.set(0, g.yaw, Math.PI / 2 - 0.25);
+    mesh.position.set(x, g.y + 0.06, z);
+    this.scene.add(mesh);
+    this.burning.push({ x, y: g.y, z, t: TORCH.burn, mesh });
+    if (this.burning.length > TORCH.thrown) this.burning.shift()!.mesh.removeFromParent();
   },
 
   /** The sumpit: a silent dart along the view. The guard it finds sleeps; a miss makes no sound. */

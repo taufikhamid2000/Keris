@@ -47,7 +47,7 @@ import { refile, type BoxIndex, type Boxes, type Filed } from "../boxIndex";
 import { PantunGates } from "../pantunGates";
 import { TIDE, floodShare, tideAt, type TideReading, type TideState } from "../tide";
 import { type Phase, type LoseReason, type ChatOpt, type RunStats, type GameCallbacks } from "./types";
-import { TORCH, TOOL, FOG_DUSK, ROCK, SWIM, LIGHT, MAX_HP, BOAT, JUNGLE_TREE_H, TORCH_AT, type Horse, type Boat, START_KNIVES, type Guard, makePendekar, makeHandBlades, makeTorch, makeRiderView, dropRiderView, makeArmsView, type Carcass } from "./shared";
+import { TORCH, TOOL, FOG_DUSK, ROCK, SWIM, LIGHT, MAX_HP, BOAT, JUNGLE_TREE_H, TORCH_AT, type Burning, type Horse, type Boat, START_KNIVES, type Guard, makePendekar, makeHandBlades, makeTorch, makeRiderView, dropRiderView, makeArmsView, type Carcass } from "./shared";
 import { spawn, type SpawnSystem } from "./spawn";
 import { input, type InputSystem } from "./input";
 import { opening, type OpeningSystem } from "./opening";
@@ -211,7 +211,7 @@ export class Game {
   darts = 0;
   /** torches on the belt, those thrown and burning, the player's own in hand, and the lights for them */
   torches = TORCH.carry;
-  burning: { x: number; y: number; z: number; t: number; mesh: THREE.Object3D }[] = [];
+  burning: Burning[] = [];
   heldTorch = makeTorch(0.9);
   torchLights: THREE.PointLight[] = [];
   /** a line in the water: the float, when the next bite comes (s), and a bite on now (s left to strike) */

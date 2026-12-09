@@ -70,6 +70,7 @@ export const hud = {
     else if (lootIn) prompt = hudMsg("play.prompt.rummage");
     else if (this.fishing) prompt = hudMsg(this.fishing.bite > 0 ? "play.prompt.fishStrike" : "play.prompt.fishWait");
     else if (this.nearCarcass()) prompt = hudMsg("play.prompt.takeCarcass", { what: tr(this.lang, `item.${this.nearCarcass()!.item}`) });
+    else if (this.nearTorch()) prompt = hudMsg("play.prompt.takeTorch");
     else if (this.nearRider()) prompt = hudMsg("play.prompt.pullRider");
     else if (this.nearBoat()) prompt = hudMsg("play.prompt.board");
     else if (this.nearHorse()) prompt = hudMsg(this.nearHorse()!.kind === "gajah" ? "play.prompt.mountGajah" : "play.prompt.mount");
@@ -98,7 +99,7 @@ export const hud = {
         if (this.horseSpot()) use.push("dismount");
       } else if (!this.carrying && !this.gateNow) {
         if ((this.nearCharm() && this.charm) || this.nearLoot()) use.push("take");
-        else if (this.nearCarcass()) use.push("take");
+        else if (this.nearCarcass() || this.nearTorch()) use.push("take");
         else if (this.nearRider()) use.push("pull");
         else if (this.nearBoat()) use.push("board");
         else if (this.nearHorse()) use.push("mount");

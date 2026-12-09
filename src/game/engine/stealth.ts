@@ -87,6 +87,11 @@ export const stealth = {
         this.takeCarcass(body);
         return;
       }
+      const obor = this.nearTorch();
+      if (obor) {
+        this.takeTorch(obor);
+        return;
+      }
       const prey = this.preyAhead(this.wpn.reach + 0.4);
       if (prey && !this.swing) {
         this.p.yaw = yawTo(this.p, prey);

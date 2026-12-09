@@ -87,7 +87,11 @@ export const village = {
     const g = this.gest;
     const inHand = g?.kind === "throw" && g.side === "l" ? g.t < GESTURE.throw.release : this.torches > 0;
     this.heldTorch.visible = night && this.tool === "obor" && inHand && !this.swim && !this.boat && this.phase === "playing";
-    for (const g of this.guards) if (g.torch) g.torch.visible = night && !g.dead && g.stun <= 0;
+    for (const g of this.guards) {
+      if (!g.torch) continue;
+      if (g.dead) this.dropGuardTorch(g);
+      else g.torch.visible = night && g.stun <= 0;
+    }
     for (const b of this.burning) b.t -= dt;
     for (const b of this.burning.filter((o) => o.t <= 0)) b.mesh.removeFromParent();
     this.burning = this.burning.filter((o) => o.t > 0);

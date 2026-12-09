@@ -23,7 +23,15 @@ export const PEPPER_MAX = 5;
  * thrown or a guard's) the player is seen as by day; see: a guard sees this far by his own torch's light;
  * lights: the point lights kept for them (made once, like the lamps).
  */
-export const TORCH = { carry: 2, max: 4, burn: 30, hear: 16, lit: 6, see: 9, lights: { high: 4, low: 2 }, range: 13, glow: 6, night: 0.45, thrown: 4 };
+/** an obor burning on the ground (thrown, or a fallen patrol's): where, seconds of flame left, its mesh */
+export interface Burning {
+  x: number;
+  y: number;
+  z: number;
+  t: number;
+  mesh: THREE.Object3D;
+}
+export const TORCH = { carry: 2, max: 4, burn: 30, hear: 16, lit: 6, see: 9, lights: { high: 4, low: 2 }, range: 13, glow: 6, night: 0.45, thrown: 4, reach: 1.5 };
 
 /**
  * Fishing (G, or T with no one to talk to): with a kail, from the bank, a jetty or a stopped sampan. The float lands

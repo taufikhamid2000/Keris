@@ -150,3 +150,18 @@ describe.skipIf(!["istana", "balairung"].every((n) => fs.existsSync(`${dir}/${n}
     expect(r.y).toBeCloseTo(FLOOR, 0);
   }, 60000);
 });
+
+describe.skipIf(!fs.existsSync(`${dir}/pandai_besi.glb`))("the smith's forge", () => {
+  const at: HouseAt = { i: 0, asset: "pandai_besi", x: 0, y: 0, z: 0, yaw: 0.9 };
+  it("in at the open front to the anvil, on the ground, and along the bench where the wares are sold", async () => {
+    const boxes = placedBoxes(await spans("pandai_besi"), at);
+    // from the road, past the front posts, up to the anvil (the smith sits just behind it)
+    const r = walk(at, boxes, [[-0.8, -4.5], [-0.8, -2.6], [-0.6, -0.65]], 0);
+    expect(r.stuck).toBeUndefined();
+    expect(r.y).toBeLessThan(0.1);
+    // along the front of the bench, within a word of whoever minds it
+    const b = walk(at, boxes, [[0.4, -3.4], [1.2, -2.4], [2.6, -2.4]], 0);
+    expect(b.stuck).toBeUndefined();
+    expect(Math.hypot(2.6 - HOUSES.pandai_besi.day[0][0], -2.4 - HOUSES.pandai_besi.day[0][1])).toBeLessThan(2.6);
+  }, 60000);
+});

@@ -4,6 +4,7 @@ import { loadView, sameLoad, type LoadView } from "../loadProgress";
 import { MODELS_URL } from "../models";
 import { World } from "../world";
 import { pasarPlacements } from "../pasar";
+import { pandaiPlacements } from "../pandai";
 import { Weather } from "../daycycle";
 import { RainView } from "../rain";
 import { dist2D, type Box } from "../logic";
@@ -20,7 +21,7 @@ export const openWorld = {
     if (!this.def.world) return;
     const w = new World(
       `${MODELS_URL}/world`,
-      this.def.world === "melaka" ? pasarPlacements() : [],
+      this.def.world === "melaka" ? [...pasarPlacements(), ...pandaiPlacements()] : [],
       this.quality === "low" ? "low" : "high",
     );
     this.world = w;

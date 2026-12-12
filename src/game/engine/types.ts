@@ -153,6 +153,8 @@ export interface MapState {
   pins?: { x: number; z: number }[];
   /** the player's own rumah (the peti is inside) */
   home?: { x: number; z: number } | null;
+  /** the smiths' forges of the open map (pandai.ts) */
+  forges?: readonly { x: number; z: number }[];
   /** free roam: no exit to draw */
   noExit?: boolean;
   /** the open map: stops reached, to travel to (travel.ts), and why travel is barred now (null: it is not) */

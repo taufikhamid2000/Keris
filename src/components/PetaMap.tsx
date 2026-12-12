@@ -56,9 +56,9 @@ const PAD_ZOOM = 2.4;
 const PB = { pick: 0, pin: 2, home: 3, zoomOut: 6, zoomIn: 7, legend: 8 } as const;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
-type Kind = "dest" | "obj" | "exit" | "stop" | "place" | "home" | "gate" | "pin";
+type Kind = "dest" | "obj" | "exit" | "stop" | "place" | "home" | "forge" | "gate" | "pin";
 /** what the legend turns on and off */
-type Layer = "stops" | "places" | "home" | "gates" | "pins" | "route" | "roads" | "regions" | "hide";
+type Layer = "stops" | "places" | "home" | "forges" | "gates" | "pins" | "route" | "roads" | "regions" | "hide";
 const LAYERS_KEY = "keris.mapLegend";
 
 type Stop = NonNullable<MapState["travel"]>[number];
@@ -79,19 +79,22 @@ const COLOR: Record<Kind, string> = {
   stop: "#5fd0c8",
   place: "#e8c36a",
   home: "#ffcf8a",
+  forge: "#ff9a4a",
   gate: "#9be28a",
   pin: "#9fd8e2",
 };
 /** which layer hides a kind (none: always shown) */
-const LAYER_OF: Partial<Record<Kind, Layer>> = { stop: "stops", place: "places", home: "home", gate: "gates", pin: "pins" };
+const LAYER_OF: Partial<Record<Kind, Layer>> = { stop: "stops", place: "places", home: "home", forge: "forges", gate: "gates", pin: "pins" };
 /** drawn and picked in this order, the last on top */
-const ORDER: Kind[] = ["exit", "gate", "place", "pin", "stop", "home", "obj", "dest"];
+const ORDER: Kind[] = ["exit", "gate", "place", "pin", "forge", "stop", "home", "obj", "dest"];
 
 /** each kind's mark, in a 24 x 24 box centred on 12, 12 */
 const GLYPH: Record<Kind, string> = {
   stop: "M4.5 13.5 H19.5 L16.5 18 H7.5 Z M12 5 V13.5 M12 5.5 L17 12 H12",
   place: "M5 6.5 Q8.5 5 12 6.5 Q15.5 5 19 6.5 V18 Q15.5 16.5 12 18 Q8.5 16.5 5 18 Z M12 6.5 V18",
   home: "M5 12 L12 5.5 L19 12 M7.5 10.5 V18.5 H16.5 V10.5 M10.5 18.5 V14.5 H13.5 V18.5",
+  // an anvil, sparks flying off it
+  forge: "M4 9.5 H20 Q18.5 11.5 16 11.5 Q14.5 12 14.5 14 L16 18 H8 L9.5 14 Q9.5 12 7 11.5 Q4.5 11 4 9.5 Z M9.5 6.5 L8.5 4.5 M12 6 V3.5 M14.5 6.5 L15.5 4.5",
   gate: "M6 19 V10.5 L12 5.5 L18 10.5 V19 M9.5 19 V13.5 H14.5 V19",
   pin: "M12 7.5 A4.5 4.5 0 1 0 12.01 7.5 Z",
   dest: "M12 19 L7 11.5 A5.6 5.6 0 1 1 17 11.5 Z M12 8 A2 2 0 1 0 12.01 8",
@@ -278,6 +281,7 @@ export default function PetaMap({
     if (s.objective) out.push({ id: "obj", kind: "obj", x: s.objective.x, z: s.objective.z, name: def.objective.kind === "steal" ? t("map.legend.item") : t("map.legend.target") });
     if (!s.noExit) out.push({ id: "exit", kind: "exit", x: s.exit.x, z: s.exit.z, name: t("map.legend.escape") });
     if (s.home) out.push({ id: "home", kind: "home", x: s.home.x, z: s.home.z, name: t("map.kind.home") });
+    (s.forges ?? []).forEach((f, i) => out.push({ id: `forge:${i}`, kind: "forge", x: f.x, z: f.z, name: t("map.kind.forge") }));
     for (const st of s.travel ?? []) out.push({ id: `stop:${st.id}`, kind: "stop", x: st.x, z: st.z, name: st.name, stop: st });
     for (const e of mapExits(s)) out.push({ id: `gate:${e.id}`, kind: "gate", x: e.x, z: e.z, name: gateText(e, known, lang) });
     (s.pins ?? []).forEach((p, i) => out.push({ id: `pin:${i}`, kind: "pin", x: p.x, z: p.z, name: `${t("map.kind.pin")} ${i + 1}` }));
@@ -1026,6 +1030,7 @@ export default function PetaMap({
     ...(world ? [{ k: "stops" as Layer, kind: "stop" as Kind, items: all.filter((x) => x.kind === "stop") }] : []),
     { k: "places", kind: "place", items: all.filter((x) => x.kind === "place") },
     ...(s?.home ? [{ k: "home" as Layer, kind: "home" as Kind, items: all.filter((x) => x.kind === "home") }] : []),
+    ...(s?.forges?.length ? [{ k: "forges" as Layer, kind: "forge" as Kind, items: all.filter((x) => x.kind === "forge") }] : []),
     ...(mapExits(s).length ? [{ k: "gates" as Layer, kind: "gate" as Kind, items: all.filter((x) => x.kind === "gate") }] : []),
     ...(onPin ? [{ k: "pins" as Layer, kind: "pin" as Kind, items: all.filter((x) => x.kind === "pin") }] : []),
     ...(world

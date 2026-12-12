@@ -111,6 +111,13 @@ describe("window shutters and lit windows", () => {
     expect(g.attributes.aMove.getX(0)).toBe(5);
     expect(g.attributes.aMove.getY(0)).toBeGreaterThan(0);
   });
+
+  it("a forge's coals carry their own glow, lit by day as well as night", () => {
+    const g = sheet(0.6, 0.3, 0, 0.6);
+    tagMotion(g, motionOf("bara.001")!, settingOf(new THREE.Group()));
+    expect(g.attributes.aMove.getX(0)).toBe(6);
+    expect(g.attributes.aMove.getY(0)).toBeCloseTo(motionOf("bara")!.amp, 5);
+  });
 });
 
 describe("hulls on the water", () => {

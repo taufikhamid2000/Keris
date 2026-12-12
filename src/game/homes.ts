@@ -239,6 +239,18 @@ export const HOUSES: Record<string, HouseKind> = {
     sit: [[-2.0, 0.2, 1.8, "sit", 1, 0], [-0.4, 0.8, 1.8, "sit", 0, -1], [1.2, 0.2, 1.8, "sit", -1, 0], [-1.6, -4.3, 1.45, "sit"]],
     day: [[10, 1.1, 1.2, "sit"], [8.67, -1.55, 1.0, "sit", 0, 1], [10.0, -1.55, 1.0, "sit", 0, 1], [11.33, -2.75, 1.0, "sit", 0, 1]],
   },
+  // the smith's open shed of scripts/blender/pandai.py: no doors, nobody sleeps there, and by day it is never left
+  // unminded; whoever is at the bench sells and forges (trade.ts)
+  pandai_besi: {
+    doors: [],
+    rooms: [],
+    max: 1,
+    stall: true,
+    always: true,
+    sleep: [],
+    sit: [],
+    day: [[1.8, -0.75, 0, "tawar"]],
+  },
   // an open stall: no doors, the trader by day (the Pasar's stalls of each trade share its frame)
   gerai: {
     doors: [],
@@ -250,6 +262,8 @@ export const HOUSES: Record<string, HouseKind> = {
     day: [[0.3, 0.5, 0, "sit"], [-0.6, 0.2, 0, "tawar"]],
   },
 };
+// the Pasar's stalls of each trade share the fruit stall's frame (set before the names, or they would have no traders)
+for (const k of ["gerai_ikan", "gerai_beras", "gerai_sirih", "gerai_rempah"]) HOUSES[k] = HOUSES.gerai;
 export const HOUSE_NAMES: ReadonlySet<string> = new Set(Object.keys(HOUSES));
 
 /** a placed house, in game coordinates (World.housesNear) */
@@ -728,4 +742,3 @@ export class DoorView {
   }
 }
 
-for (const k of ["gerai_ikan", "gerai_beras", "gerai_sirih", "gerai_rempah"]) HOUSES[k] = HOUSES.gerai;

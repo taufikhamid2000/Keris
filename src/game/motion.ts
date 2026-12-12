@@ -1,5 +1,5 @@
 // Parts of a building that move: a flag flutters, a sail breathes, a lamp or a hung cloth sways, window shutters close
-// at night and the windows light up. The models name their
+// at night and the windows light up, a forge's coals glow. The models name their
 // parts (panji, layar, pelita_gantung, kain...) and the table below says how each one moves, so any model with such a
 // part moves it with no code of its own. The motion runs in the vertex shader off the shared wind clock, so every
 // placement of an asset costs one draw call and no work on the CPU.
@@ -9,8 +9,8 @@ import { LAMP } from "./homes";
 import { GLOW, WINDOW_GLSL } from "./glow";
 
 /** how a part moves; the number is what the shader is told */
-export type Move = "flutter" | "hang" | "billow" | "swing" | "glow";
-const KIND: Record<Move, number> = { flutter: 1, hang: 2, billow: 3, swing: 4, glow: 5 };
+export type Move = "flutter" | "hang" | "billow" | "swing" | "glow" | "ember";
+const KIND: Record<Move, number> = { flutter: 1, hang: 2, billow: 3, swing: 4, glow: 5, ember: 6 };
 
 /** 0 day .. 1 full night, set by the engine each frame: shutters close and windows light by it */
 export const night = { value: 0 };
@@ -20,7 +20,7 @@ export const dayAt = { value: 0.5 };
 export interface Motion {
   move: Move;
   /** flutter, billow: how far the part moves, as a share of its width, capped at `cap` metres. hang: swing in radians.
-   *  swing: how far it closes at night, 1 being right across. glow: how brightly it lights */
+   *  swing: how far it closes at night, 1 being right across. glow, ember: how brightly it lights */
   amp: number;
   cap?: number;
   /** how fast, 1 being a lazy breath */
@@ -42,6 +42,8 @@ export const MOTIONS: Record<string, Motion> = {
   daun_tingkap: { move: "swing", amp: 1, speed: 1 },
   // dark window panes: warm and flickering at night (more of them lit in some houses than others)
   tingkap: { move: "glow", amp: 0.9, speed: 2.4 },
+  // a forge's bed of coals: alight all day, breathing as the bellows blow, banked low after dark (pandai.py)
+  bara: { move: "ember", amp: 0.95, speed: 3.1 },
 };
 
 /** the part a mesh is, by its own or an ancestor's name: "panji.003" is panji */
@@ -114,7 +116,7 @@ export function tagMotion(g: THREE.BufferGeometry, motion: Motion, set: Setting)
   const local = new Float32Array(n * 4);
   const axis = new Float32Array(n * 3);
   const phase = hash(mid.x, mid.z) * Math.PI * 2;
-  const amp = motion.move === "hang" || motion.move === "swing" || motion.move === "glow" ? motion.amp : Math.min(motion.cap ?? Infinity, motion.amp * width);
+  const amp = motion.move === "hang" || motion.move === "swing" || motion.move === "glow" || motion.move === "ember" ? motion.amp : Math.min(motion.cap ?? Infinity, motion.amp * width);
   for (let i = 0; i < n; i++) {
     const c = alongX ? pos.getX(i) : pos.getZ(i);
     const u = motion.move === "flutter" || motion.move === "swing" ? Math.min(1, Math.max(0, ((c - from) * sign) / width)) : Math.min(1, Math.max(0, (c - lo) / width));
@@ -207,6 +209,8 @@ export function motionMaterial(): THREE.MeshLambertMaterial {
   }
   // glow: a lit window, warm and unsteady, in some of them and not others
   vGlow = aMove.x > 4.5 ? lampGlow(root.xz) * step(0.3, fract(aMove.w * 5.1)) * amp * (0.8 + 0.2 * sin(uTime * aMove.z + aMove.w * 9.0) * sin(uTime * 1.7 + aMove.w)) : 0.0;
+  // ember: coals alight day and night, rising and falling with the bellows, banked low in the dark
+  if (aMove.x > 5.5) vGlow = amp * (0.78 + 0.22 * sin(uTime * aMove.z + aMove.w) * sin(uTime * 2.3 + aMove.w * 3.0)) * (1.0 - 0.55 * uNight);
   transformed += d;
 }`,
       );

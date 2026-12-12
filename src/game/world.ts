@@ -259,7 +259,7 @@ export class World {
 
   constructor(
     private url: string,
-    /** placements kept in code rather than in placements.json (the Pasar, pasar.ts) */
+    /** placements kept in code rather than in placements.json (the Pasar, pasar.ts; the forges, pandai.ts) */
     private extra: WorldPlacement[] = [],
     private quality: "low" | "high" = "high",
   ) {
@@ -750,7 +750,7 @@ export class World {
     if (this.disposed) return;
     this.H = new Float32Array(h);
     this.W = new Float32Array(w);
-    levelGround({ H: this.H, W: this.W, n: N, step: STEP, half: HALF }, placements, DRY);
+    levelGround({ H: this.H, W: this.W, n: N, step: STEP, half: HALF }, [...placements, ...this.extra], DRY);
     this.water = makeWater(waterData(this.H!, this.W, DRY), N, HALF);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;

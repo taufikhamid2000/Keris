@@ -9,6 +9,7 @@ import { clamp, dist2D, wrapAngle, type Vec2 } from "../logic";
 import { unpackFog } from "../fog";
 import { STOPS, TRAVEL, fare, hoursFor, reached, stopById } from "../travel";
 import { hudMsg } from "../hudMsg";
+import { FORGES } from "../pandai";
 import { type MapState } from "./types";
 import { FOG, PINS, type Horse, terrainAt } from "./shared";
 import type { Game } from "./index";
@@ -86,6 +87,7 @@ export const map = {
       travel: this.world ? this.travelList() : undefined,
       travelBlock: this.world ? this.travelBlock() : null,
       home: this.ownHome,
+      forges: this.def.world === "melaka" ? FORGES : undefined,
       pins: this.pins.slice(),
       mapImage: this.world?.mapImage() ?? null,
       day: this.world ? { f: dayFraction(this.dayT), clock: clock(dayFraction(this.dayT)), rain: this.weather.rain > 0.2 } : undefined,

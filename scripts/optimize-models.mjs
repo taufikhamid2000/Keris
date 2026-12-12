@@ -53,6 +53,8 @@ const JOBS = [
   { in: "penunggang/penunggang.glb", out: "penunggang/character.glb", maxTex: 2048 },
   // the ulama, at his balai and leading the prayers
   { in: "ulama/ulama.glb", out: "ulama/character.glb", maxTex: 2048 },
+  // the smith and his helper at their forge, bare to the waist
+  { in: "pandai/pandai.glb", out: "pandai/character.glb", maxTex: 2048 },
   // the guards: the Portuguese soldier
   { in: "soldado/soldado.glb", out: "guard/character.glb", maxTex: 2048 },
 ];

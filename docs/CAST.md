@@ -39,6 +39,7 @@ from cloth colours, headwear and props, switched per person at no extra cost.
 | 7 | Ulama (religious teacher) | white jubah, serban, prayer beads | the rumah ulama, the imam |
 | 8 | Penghulu / orang besar (village headman or noble) | songket samping, tanjak, keris; on the roads, the riders | the riders, chiefs |
 | 9 | Hulubalang (the Laksamana's men, later) | baju, tengkolok, tombak and round shield | a Malay guard force |
+| 10 | Pandai besi (smith; done, `FIGURE=pandai`, `pandai/`) | bare to the waist, as Barbosa says Melaka's men went (fact sheet H38); a plain cotton kain hitched up round the hips and thighs with its end pleated in front, a cloth belt, a headcloth; barefoot | the smith and his helper at the forges (the bench is minded by the townsfolk) |
 
 **Colours follow the period and the law.** Indigo, red, brown and white for common people. **Yellow is only for
 royalty** under the Undang-undang Melaka, so no townsperson wears it.

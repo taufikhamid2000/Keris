@@ -9,7 +9,7 @@
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { Vec2 } from "./logic";
-import { type Dress, dressCourtier, dressDayang, dressFor, dressGujarati, dressHeadman, dressHulubalang, dressMerchant, dressPermaisuri, dressSultan, dressUlama, dressed, isCast } from "./cloth";
+import { type Dress, dressCourtier, dressDayang, dressFor, dressGujarati, dressHeadman, dressHulubalang, dressMerchant, dressPermaisuri, dressSmith, dressSultan, dressUlama, dressed, isCast } from "./cloth";
 import { Rig, type Anim, type RigTemplate } from "./models";
 import { WorkProps } from "./workProps";
 import { along, road, type Road } from "./roads";
@@ -443,18 +443,23 @@ const DRESS: Partial<Record<Kind, (i: number) => Dress>> = {
   dayang: dressDayang,
   hulubalang: dressHulubalang,
   courtier: dressCourtier,
+  pandai: dressSmith,
 };
 
-/** the figures there are models for */
-type Base = "man" | "woman" | "cina" | "gujerat" | "ulama" | "penghulu";
+/** the figures there are models for (pandai: the smith, bare to the waist at his forge) */
+type Base = "man" | "woman" | "cina" | "gujerat" | "ulama" | "penghulu" | "pandai";
 /** who a figure is: one of the models, or one of them dressed for the Istana (court.ts) */
 export type Kind = Base | "sultan" | "permaisuri" | "dayang" | "hulubalang" | "courtier";
 
 /** the figures a crowd has besides the townsman, as their models load */
 export type Others = Partial<Record<Exclude<Base, "man">, RigTemplate | null>>;
+const OTHERS: readonly Exclude<Base, "man">[] = ["woman", "cina", "gujerat", "ulama", "penghulu", "pandai"];
 
 /** the model each kind wears: the Sultan an orang besar's, the court's ladies a townswoman's, its men a townsman's */
-const BASE: Record<Kind, Base> = { man: "man", woman: "woman", cina: "cina", gujerat: "gujerat", ulama: "ulama", penghulu: "penghulu", sultan: "penghulu", permaisuri: "woman", dayang: "woman", hulubalang: "man", courtier: "man" };
+const BASE: Record<Kind, Base> = { man: "man", woman: "woman", cina: "cina", gujerat: "gujerat", ulama: "ulama", penghulu: "penghulu", pandai: "pandai", sultan: "penghulu", permaisuri: "woman", dayang: "woman", hulubalang: "man", courtier: "man" };
+
+/** who stands in, while a kind's own model is not in, when it must be a man all the same (the smith and his helper) */
+const STAND_IN: Partial<Record<Kind, Kind>> = { pandai: "man" };
 
 /** whose shops and stalls are whose */
 const KEEPERS: Record<string, "cina" | "gujerat"> = { kedai_cina: "cina", kedai_deret: "gujerat", gerai_rempah: "gujerat" };
@@ -468,6 +473,7 @@ export const isWoman = (i: number) => i % 5 === 1 || i % 5 === 3;
  */
 export function kindOf(i: number, asset: string | undefined, has: Others, ulama?: boolean, penghulu?: boolean, kind?: Kind): Kind {
   if (kind && (BASE[kind] === "man" || has[BASE[kind] as Exclude<Base, "man">])) return kind;
+  if (kind && STAND_IN[kind]) return STAND_IN[kind];
   if (ulama && has.ulama) return "ulama";
   if (penghulu && has.penghulu) return "penghulu";
   const keeper = asset ? KEEPERS[asset] : undefined;
@@ -517,7 +523,7 @@ export class CrowdView {
 
   /** The model arrived after the crowd was built: rebuild the figures with it. */
   setTemplate(t: RigTemplate | null, others: Others = this.others) {
-    const same = (["woman", "cina", "gujerat", "ulama", "penghulu"] as const).every((k) => (others[k] ?? null) === (this.others[k] ?? null));
+    const same = OTHERS.every((k) => (others[k] ?? null) === (this.others[k] ?? null));
     if (t === this.template && same) return;
     this.template = t;
     this.others = others;

@@ -30,6 +30,17 @@ export function dressFor(i: number): Dress {
   return { skin: pick(SKIN, i, 3), baju: pick(BAJU, i, 5), samping: pick(SAMPING, i, 7), kepala: pick(KEPALA, i, 11) };
 }
 
+/**
+ * the smiths at their forges (the pandai figure, bare to the waist: the baju's quarter holds his belt): a cotton kain,
+ * undyed or in a cheap dye, a dyed cloth rolled round the waist, a headcloth
+ */
+const KAIN_KAPAS = [0xcfc6b0, 0x34465a, 0x5a4632, 0xb8ab90, 0x3a3a34];
+const BELT = [0x6a2a22, 0x26325a, 0x2a2a30, 0x5a4226, 0x4a1c1c];
+
+export function dressSmith(i: number): Dress {
+  return { skin: pick(SKIN, i, 3), baju: pick(BELT, i, 2), samping: pick(KAIN_KAPAS, i, 3), kepala: pick(KEPALA, i, 2) };
+}
+
 /** the merchants of Ming China: robes in dark blues, greys, browns and green, a coloured sash, a black cap */
 const ROBE = [0x1e2f52, 0x3c4046, 0x4a3828, 0x24423a, 0x51303a, 0x2c2c34];
 const SASH = [0x5a2420, 0x2a2a2e, 0x6a5430, 0x2c3c34];

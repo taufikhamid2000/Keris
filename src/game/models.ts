@@ -3,7 +3,7 @@
 // Formats: GLB / glTF (e.g. the CC0 Quaternius packs) and FBX (e.g. Mixamo). See docs/models.md.
 import * as THREE from "three";
 
-export type Role = "pendekar" | "berkuda" | "perempuan" | "cina" | "gujerat" | "ulama" | "penghulu" | "penunggang" | "guard" | "target";
+export type Role = "pendekar" | "berkuda" | "perempuan" | "cina" | "gujerat" | "ulama" | "penghulu" | "penunggang" | "pandai" | "guard" | "target";
 /** Animation slots the engine asks for. Missing ones fall back (see FALLBACK). */
 export type Anim = "idle" | "walk" | "run" | "crouchIdle" | "crouchWalk" | "stab" | "death" | "jump" | "carry" | "roll" | "hit" | "block" | "heavy" | "sit" | "swim" | "swimIdle" | "qiyam" | "rukuk" | "sujud" | "tahiyat" | "bersila" | "kuda" | "tangkis" | "tumbuk" | "kunci" | "kena" | "explain" | "wonder" | "pound" | "sweep" | "weave" | "salam" | "tawar" | "light" | "tempa" | "embus";
 export const ANIMS: Anim[] = ["idle", "walk", "run", "crouchIdle", "crouchWalk", "stab", "death", "jump", "carry", "roll", "hit", "block", "heavy", "sit", "swim", "swimIdle", "qiyam", "rukuk", "sujud", "tahiyat", "bersila", "kuda", "tangkis", "tumbuk", "kunci", "kena", "explain", "wonder", "pound", "sweep", "weave", "salam", "tawar", "light", "tempa", "embus"];
@@ -55,7 +55,7 @@ const FALLBACK: Partial<Record<Anim, Anim>> = { run: "walk", crouchIdle: "idle",
 const ROLE_FALLBACK: Partial<Record<Role, Role>> = { target: "guard", penunggang: "penghulu" };
 /** characters are scaled to this height (metres), whatever size the file was exported at */
 /** to the top of the model: the pendekar's includes his tengkolok (the body under it is 1.8), the townswoman's her selendang */
-const HEIGHT: Record<Role, number> = { pendekar: 1.89, berkuda: 1.89, perempuan: 1.66, cina: 1.84, gujerat: 1.89, ulama: 1.87, penghulu: 1.95, penunggang: 1.95, guard: 1.93, target: 1.8 };
+const HEIGHT: Record<Role, number> = { pendekar: 1.89, berkuda: 1.89, perempuan: 1.66, cina: 1.84, gujerat: 1.89, ulama: 1.87, penghulu: 1.95, penunggang: 1.95, pandai: 1.89, guard: 1.93, target: 1.8 };
 /** colour multiplied into a role's materials (none now: the guards are their own figure, the Portuguese soldier) */
 const TINT: Partial<Record<Role, number>> = {};
 
@@ -320,7 +320,7 @@ export async function loadRigs(onRole: (done: number, total: number) => void = (
   const out: Partial<Record<Role, RigTemplate>> = {};
   const m = await fetchJson<Manifest>(`${MODELS_URL}/manifest.json`);
   if (!m?.folders) return out;
-  const roles: Role[] = ["pendekar", "berkuda", "perempuan", "cina", "gujerat", "ulama", "penghulu", "penunggang", "guard", "target"];
+  const roles: Role[] = ["pendekar", "berkuda", "perempuan", "cina", "gujerat", "ulama", "penghulu", "penunggang", "pandai", "guard", "target"];
   let done = 0;
   const loaded = await Promise.all(
     roles.map((r) =>

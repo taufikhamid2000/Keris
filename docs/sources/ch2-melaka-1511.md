@@ -91,6 +91,13 @@ Prepared 2026-11-06 for the Keris game (Malay default, English optional).
 | H36 | The origin of Malay shadow theatre is debated (possible pre-Islamic link to Javanese wayang purwa). No document ties the Kelantan style to Melaka in 1511. | same | MEDIUM that origins are debated |
 | H37 | The Kelantan government banned Mak Yong and wayang kulit performances for decades; Mak Yong ban was reported lifted in 2019 with conditions. Current status of wayang kulit not verified. | Malay Mail 2019 via search summary | LOW-MEDIUM |
 
+### 1.7 Dress and the smithy (added 2026-12-12)
+
+| # | Claim | Source | Conf. |
+|---|---|---|---|
+| H38 | Duarte Barbosa (in the East c. 1500 to 1516) says the Malays of Melaka "go bare from the waist upwards", with silk and cotton cloths below; he also mentions short jackets to mid-thigh of scarlet, silk, cotton or brocade, belts, and daggers with rich inlaid work at the waist ("querix"). He says nothing of their headwear and nothing of smiths. Another translation, as quoted secondhand, gives the jackets to "the most respected" only; read together: commoners bare to the waist, the better-off in short coats. | Barbosa, tr. H. Stanley, Hakluyt Society 1866, p. 193 (read verbatim): https://www.gutenberg.org/files/38253/38253-h/38253-h.htm ; Dames translation (Hakluyt 1918 to 1921) not opened | HIGH for the Stanley text; MEDIUM for the commoner/noble split |
+| H39 | A relief at Candi Sukuh in Java (first half of the 15th century, Majapahit era) shows a smithy: two men forging a blade, one at the anvil and one working an upright piston bellows, with a dancing Ganesha between them. It is Javanese, not Melakan. | https://en.wikipedia.org/wiki/Sukuh ; Smithsonian NMAA Candi Sukuh page | MEDIUM (dates vary by source: c. 1437 to 1443); the smiths' dress in it not checked |
+
 ---
 
 ## 2. LEGEND (must be marked "legenda" in-game)

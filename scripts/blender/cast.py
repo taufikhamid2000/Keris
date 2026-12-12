@@ -118,10 +118,24 @@ FIGURES = {
         "samping": {"base": (30, 26, 62), "gold": (222, 178, 80), "sash": (30, 26, 62)},
         "kepala": {"base": (34, 28, 66), "gold": (214, 168, 74)},
     },
+    # a smith at his forge, dressed as the men of Melaka went about (Barbosa, c. 1516: they "go bare from the waist
+    # upwards", with silk and cotton cloths below, "girt with belts"): bare to the waist, a plain cotton kain hitched up
+    # round his hips and thighs out of the way of his work, a cloth rolled round his waist over it, a headcloth;
+    # barefoot, his skin darker from the sun and the fire
+    "pandai": {
+        "smith": True,
+        "skin": (0.72, 0.55, 0.41),
+        "brow": (0.030, 0.022, 0.018),
+        "baju": (0.10, 0.032, 0.026),  # the belt: madder (in the baju's quarter, which he has no baju for)
+        "trim": (0.10, 0.032, 0.026),
+        "kain": (0.30, 0.27, 0.21),  # undyed cotton, worn
+        "cap": (0.040, 0.034, 0.030),  # a dark headcloth
+    },
 }
 F = FIGURES[FIGURE]
 ULAMA = F.get("ulama", False)
 NOBLE = F.get("noble", False)
+SMITH = F.get("smith", False)
 # the penghulu or the player dressed for the saddle (RIDING=1): the samping hitched to a hip wrap (and the penghulu's
 # coat cut short), so nothing is stretched from knee to knee across the horse
 RIDING = (NOBLE or FIGURE == "pendekar") and bool(os.environ.get("RIDING"))
@@ -134,8 +148,8 @@ WOMAN = F.get("woman", False)
 HEM = 0.9  # the baju's lower edge, under the samping
 WRIST = 0.69  # |x| where the sleeve ends
 ANKLE = 0.13  # where the seluar ends
-WAIST = 1.04  # the samping's top
-KNEE = 0.6 if RIDING else 0.46  # the samping's lower edge (hitched up to ride)
+WAIST = 1.085 if SMITH else 1.04  # the samping's top (the smith's kain is tucked higher, over the base body's painted shorts)
+KNEE = 0.6 if RIDING else 0.58 if SMITH else 0.46  # the samping's lower edge (hitched up to ride, or to work)
 
 TORSO = {"pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r"}
 ARMS = {"upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r"}
@@ -1738,13 +1752,14 @@ else:
     cut_hidden(seluar, lambda p: p.z > KNEE + 0.17)
     cut_hidden(baju, lambda p: p.z < WAIST - 0.05 and abs(p.x) < 0.35)
 
-    def hitched():
+    def hitched(how=lambda b, t, p: seluar_loose(b, t, p) + 0.011):
         """
         astride, a tube round both thighs would be cut through by them: the samping hitched up is wrapped close round
         the hips and each thigh instead, a copy of the body there, so it parts and bends with the legs
         """
-        ob = garment("hitched", lambda i: (BODY_DOM[i] in LEGS or BODY_DOM[i] in ("pelvis", "spine_01")) and KNEE - 0.02 <= BODY_CO[i].z <= WAIST + 0.015)
-        loosen(ob, lambda b, t, p: seluar_loose(b, t, p) + 0.011, hem=0.012)
+        waist = ("pelvis", "spine_01", "spine_02") if SMITH else ("pelvis", "spine_01")
+        ob = garment("hitched", lambda i: (BODY_DOM[i] in LEGS or BODY_DOM[i] in waist) and KNEE - 0.02 <= BODY_CO[i].z <= WAIST + 0.015)
+        loosen(ob, how, hem=0.012)
         uv = ob.data.uv_layers["UVMap"]
         for face in ob.data.polygons:
             us = [(math.atan2(ob.data.vertices[v].co.x, -(ob.data.vertices[v].co.y - CY)) / (2 * math.pi)) % 1.0 for v in face.vertices]
@@ -1759,6 +1774,70 @@ else:
     if RIDING:
         bpy.data.objects.remove(samping)
         samping = hitched()
+    if SMITH:
+        # squatting at the anvil his knees would cut through a falling samping: his kain is hitched up as the rider's
+        # is, snug where it is tucked in at the waist and fuller over the hips and thighs
+        bpy.data.objects.remove(samping)
+        samping = hitched(lambda b, t, p: 0.012 + 0.028 * smoothstep(WAIST - 0.02, WAIST - 0.16, p.z) + (0.008 * t if b.startswith("thigh") else 0.0))
+        say("pleating the kain's end")
+        # its end pleated and tucked in at the front, falling between his thighs: a cloth wrapped, not breeches
+        sv = [samping.matrix_world @ v.co for v in samping.data.vertices]
+        cols, frows = 8, 10
+        top_z, low_z = WAIST - 0.015, KNEE + 0.16
+        fv, ff = [], []
+        reach = None
+        for i in range(frows + 1):
+            t = i / frows
+            z = top_z + (low_z - top_z) * t
+            half = 0.062 - 0.016 * t  # gathered: narrower as it falls
+            near = [p.y for p in sv if abs(p.z - z) < 0.025 and abs(p.x) < half + 0.03]
+            y = min(near) - 0.006 if near else reach
+            reach = y if reach is None else min(reach, y)  # it falls straight: never back into the cloth above it
+            for k in range(cols + 1):
+                fv.append((-half + 2 * half * k / cols, reach + 0.007 * (0.4 + 0.6 * t) * (1 if k % 2 else -1), z))
+        w = cols + 1
+        back = len(fv)
+        fv += [(x, y + 0.004, z) for x, y, z in fv]  # a second layer behind, facing back
+        for i in range(frows):
+            for k in range(cols):
+                a, b, c, d = i * w + k, (i + 1) * w + k, (i + 1) * w + k + 1, i * w + k + 1
+                ff.append((a, b, c, d))
+                ff.append((back + d, back + c, back + b, back + a))
+        fme = bpy.data.meshes.new("punca")
+        fme.from_pydata(fv, [], ff)
+        fuvl = fme.uv_layers.new(name="UVMap")
+        for f in fme.polygons:
+            f.use_smooth = True
+            for li in f.loop_indices:
+                p = fv[fme.loops[li].vertex_index]
+                fuvl.data[li].uv = (0.5 + p[0], (p[2] - KNEE) / (WAIST - KNEE))
+        fme.update()
+        punca = bpy.data.objects.new("punca", fme)
+        bpy.context.scene.collection.objects.link(punca)
+        weigh_samping(punca, samping)  # from his hips at the top to both thighs below, so it hangs between them
+        # but held more by his hips than a samping's hem is, so that squatting it falls between his knees instead of
+        # being pulled out flat across his lap
+        pel = punca.vertex_groups.get("pelvis") or punca.vertex_groups.new(name="pelvis")
+        for v in punca.data.vertices:
+            gs = [(punca.vertex_groups[g.group], g.weight) for g in v.groups]
+            for vg, wt in gs:
+                vg.add([v.index], wt * 0.6, "REPLACE")
+            pel.add([v.index], 0.6 * next((wt for vg, wt in gs if vg.name == "pelvis"), 0.0) + 0.4, "REPLACE")
+        say("rolling the belt")
+        z0, z1 = WAIST - 0.035, WAIST + 0.02
+        rings = []
+        for z, add in ((z0, 0.003), (z0 + 0.012, 0.012), (z1 - 0.012, 0.012), (z1, 0.003)):
+            r = ring_radii([samping, punca, BODY], min(z, WAIST + 0.01), NS, CY, slab=0.025, pick=lambda p: abs(p.x) < 0.25)
+            for _ in range(3):
+                r = [max(r[k], (r[k - 1] + r[(k + 1) % NS]) / 2) for k in range(NS)]
+            rings.append((z, [x + add for x in r]))
+        belt = lathe_mesh("belt", rings, [0, 0.15, 0.85, 1], CY)
+        fix_normals_out(belt)
+        take_weights(belt, [samping])
+        # no baju and no seluar: the belt takes the baju's quarter of the atlas
+        for ob in (baju, seluar):
+            bpy.data.objects.remove(ob)
+        baju, seluar = belt, None
 
     # ---------------------------------------------------------------- the tengkolok
 
@@ -2027,6 +2106,8 @@ if ULAMA:  # the jubah covers everything from the throat to the ankles; his feet
     cover = [(in_baju(i) and BODY_DOM[i] != "neck_01" and abs(BODY_CO[i].x) < WRIST - 0.05 and not (BODY_CO[i].z > 1.44 and abs(BODY_CO[i].x) < 0.115)) or (BODY_DOM[i] or "").split("_")[0] in ("calf", "thigh", "pelvis") and BODY_CO[i].z > 0.17 for i in range(len(BODY_CO))]
 if MERCHANT or GUJARATI:  # the robe and shoes cover everything below the throat
     cover = [(in_baju(i) and BODY_DOM[i] != "neck_01" and abs(BODY_CO[i].x) < WRIST - 0.05 and not (BODY_CO[i].z > 1.44 and abs(BODY_CO[i].x) < 0.115)) or (BODY_DOM[i] or "").split("_")[0] in ("foot", "ball", "calf", "thigh", "pelvis") for i in range(len(BODY_CO))]
+if SMITH:  # bare but for his kain: only the hips and thighs under it go
+    cover = [(BODY_DOM[i] in LEGS or BODY_DOM[i] in ("pelvis", "spine_01", "spine_02")) and KNEE + 0.03 < BODY_CO[i].z < WAIST - 0.02 for i in range(len(BODY_CO))]
 bm = bmesh.new()
 bm.from_mesh(BODY.data)
 if WOMAN:
@@ -2398,7 +2479,49 @@ def womans_skin():
         nt.links.new(last, bsdf.inputs["Base Color"])
 
 
+def smiths_skin():
+    """
+    a working man's muscles, softer than the base body's hero's, and its painted shorts gone, where a gap at his kain's
+    top might show them
+    """
+    for m in BODY.data.materials:
+        nt = m.node_tree
+        bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+        for n in nt.nodes:
+            if n.type == "NORMAL_MAP":
+                n.inputs["Strength"].default_value = 0.45
+        link = next((l for l in nt.links if l.to_socket == bsdf.inputs["Base Color"]), None)
+        if not link:
+            continue
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(tc.outputs["Object"], sep.inputs[0])
+        bw = nt.nodes.new("ShaderNodeRGBToBW")
+        nt.links.new(link.from_socket, bw.inputs[0])
+
+        def mth(op, a, b):
+            n = nt.nodes.new("ShaderNodeMath")
+            n.operation = op
+            for i, x in enumerate((a, b)):
+                if isinstance(x, (int, float)):
+                    n.inputs[i].default_value = x
+                else:
+                    nt.links.new(x, n.inputs[i])
+            return n.outputs[0]
+
+        Z = sep.outputs[2]
+        shorts = mth("MULTIPLY", mth("LESS_THAN", bw.outputs[0], 0.08), mth("MULTIPLY", mth("GREATER_THAN", Z, 0.8), mth("LESS_THAN", Z, 1.13)))
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        nt.links.new(shorts, mix.inputs["Factor"])
+        nt.links.new(link.from_socket, mix.inputs[6])
+        mix.inputs[7].default_value = (0.27, 0.095, 0.035, 1.0)  # the skin round it (the atlas's skin, linear)
+        nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+
+
 tone_body()
+if SMITH:
+    smiths_skin()
 if WOMAN:
     womans_skin()
     lashes()
@@ -2467,6 +2590,11 @@ elif SOLDIER:
     samping.data.materials.append(plain_cloth("slops", F["slops"], F["trim"]))
     tengkolok.data.materials.append(plain_cloth("belt", F["leather"], F["leather"]))
     for ob, m in ((baju, plain_cloth("doublet", F["baju"], F["trim"])), (seluar, plain_cloth("hose", F["hose"], F["hose"])), (boots, plain_cloth("boot", F["leather"], F["leather"]))):
+        ob.data.materials.clear()
+        ob.data.materials.append(m)
+elif SMITH:  # plain cotton all through: no songket at the forge
+    kain = plain_cloth("kain", F["kain"], F["kain"])
+    for ob, m in ((samping, kain), (punca, kain), (baju, plain_cloth("bengkung", F["baju"], F["trim"])), (tengkolok, plain_cloth("destar", F["cap"], F["cap"]))):
         ob.data.materials.clear()
         ob.data.materials.append(m)
 else:
@@ -2545,7 +2673,9 @@ if GUJARATI:
 if NOBLE:
     samping = join(samping, band)
     regalia = join(buckle, *kwood, *kgold)
-cloth_ob = join(baju, seluar, *([coat] if NOBLE else []))
+if SMITH:
+    samping = join(samping, punca)
+cloth_ob = join(*(ob for ob in (baju, seluar, *([coat] if NOBLE else [])) if ob is not None))
 hat = tengkolok
 atlas_quadrant(BODY, 0, 1, unwrap=False)
 atlas_quadrant(cloth_ob, 1, 1)

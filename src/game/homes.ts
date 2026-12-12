@@ -662,8 +662,8 @@ export class Homes {
           // the first of the scholar's household is the ulama himself, the rest his family and students
           ulama: h.asset === "rumah_ulama" && j === 0,
           penghulu: isHeadman(h) && j === 0,
-          // the hammer and the bellows are a man's work here
-          kind: STATIONED.has(doing) ? "man" : undefined,
+          // the hammer and the bellows are a man's work here, done bare to the waist (pandai: the smith's own figure)
+          kind: STATIONED.has(doing) ? "pandai" : undefined,
         });
       }
     }

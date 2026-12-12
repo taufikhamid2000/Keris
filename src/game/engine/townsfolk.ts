@@ -73,7 +73,7 @@ export const townsfolk = {
     this.crowdView = new CrowdView(this.rigs.pendekar ?? null, 0, { woman: this.rigs.perempuan, ulama: this.rigs.ulama });
     this.scene.add(this.crowdView.root);
     this.homes = new Homes();
-    this.homeView = new CrowdView(this.rigs.pendekar ?? null, 11, { woman: this.rigs.perempuan, cina: this.rigs.cina, gujerat: this.rigs.gujerat, ulama: this.rigs.ulama, penghulu: this.rigs.penghulu });
+    this.homeView = new CrowdView(this.rigs.pendekar ?? null, 11, { woman: this.rigs.perempuan, cina: this.rigs.cina, gujerat: this.rigs.gujerat, ulama: this.rigs.ulama, penghulu: this.rigs.penghulu, pandai: this.rigs.pandai });
     this.scene.add(this.homeView.root);
     this.doorView = new DoorView();
     this.scene.add(this.doorView.root);

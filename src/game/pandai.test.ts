@@ -1,12 +1,15 @@
 // The smiths' forges of the open map. The second half reads the real map (public/models/world, not in git) and is
 // skipped where it is missing.
 import fs from "node:fs";
+import { Object3D } from "three";
 import { describe, expect, it } from "vitest";
 import { FORGES, pandaiPlacements } from "./pandai";
 import { PASAR, PASAR_R, pasarPlacements } from "./pasar";
 import { SHOPS } from "./trade";
-import { HOUSES, HOUSE_NAMES, atHome, type HouseAt } from "./homes";
+import { HOUSES, HOUSE_NAMES, Homes, atHome, toWorld, type HouseAt } from "./homes";
 import { PADS, levelGround } from "./pads";
+import { kindOf, type Person } from "./folk";
+import { dressSmith } from "./cloth";
 
 const list = pandaiPlacements();
 const at = (p: (typeof list)[number]): HouseAt => ({ i: 0, asset: p.asset, x: -p.x, y: p.z, z: p.y, yaw: (p.yaw_deg * Math.PI) / 180 });
@@ -39,6 +42,39 @@ describe("the forges", () => {
   });
   it("every stall of the Pasar has its trader (each trade's stall is a house the townsfolk keep)", () => {
     for (const p of pasarPlacements()) expect(HOUSE_NAMES.has(p.asset)).toBe(true);
+  });
+  it("the smith at the anvil and his helper at the bellows work bare to the waist, in the smith's own figure", () => {
+    for (const p of list) {
+      const h = at(p);
+      const m = new Homes();
+      m.setHouses([h]);
+      for (let k = 0; k < 3; k++) m.update(0.1, 0.5, toWorld(h, 0, -4, 0), false, []);
+      const here = m.people.filter((q): q is Person => !!q);
+      const work = here.filter((q) => q.pose === "tempa" || q.pose === "embus");
+      expect(work.length).toBeGreaterThan(0);
+      for (const q of work) expect(q.kind).toBe("pandai");
+      // whoever minds the bench is a townsman or townswoman as at any stall
+      for (const q of here.filter((q) => !work.includes(q))) expect(q.kind).toBeUndefined();
+    }
+  });
+  it("until the smith's figure is in, a townsman works the forge in his place (never a townswoman)", () => {
+    const t = { role: "pandai", object: new Object3D(), clips: {} } as const;
+    for (let i = 0; i < 10; i++) {
+      expect(kindOf(i, "pandai_besi", { woman: t, pandai: t }, false, false, "pandai")).toBe("pandai");
+      expect(kindOf(i, "pandai_besi", { woman: t }, false, false, "pandai")).toBe("man");
+    }
+  });
+  it("dresses each smith in cotton of his own: a kain, a belt and a headcloth, never the royal yellow", () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 20; i++) {
+      const d = dressSmith(i);
+      seen.add(`${d.baju}/${d.samping}/${d.kepala}`);
+      for (const c of [d.baju, d.samping, d.kepala]) {
+        const [r, g, b] = [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+        expect(r > 150 && g > 110 && b < 70).toBe(false);
+      }
+    }
+    expect(seen.size).toBeGreaterThan(4);
   });
 });
 

@@ -392,11 +392,40 @@ def light(b):
     fingers("_l", 0.5)
 
 
+def tempa(b):
+    """at the anvil (scripts/blender/pandai.py): sitting low on a block, knees wide either side of the anvil 0.6 m ahead,
+    the tongs in the left fist holding the iron on it, the hammer in the right cocked up by the ear (b = 1) and brought
+    down on the iron (b = 0)"""
+    pelvis_to((0, 0.0, 0.36))
+    both(lambda s, g: leg(s, (g * 0.26, -0.42, ANKLE), (g * 1, -0.6, 0.5), (g * 0.3, -1, -0.4)))
+    back(0.46 - 0.1 * b, 0)
+    twist("spine_02", -0.12 * b)
+    head(0.4 - 0.08 * b)
+    arm("_l", (0.1, -0.4, 0.5), (1, 0.4, -0.5), (-0.35, -1, -0.35), (0, 0, -1))
+    fingers("_l", "fist")
+    arm("_r", (-0.12 - 0.06 * b, -0.4 + 0.12 * b, 0.62 + 0.36 * b), (-1, 0.5 * (1 - b), -0.5 + 0.9 * b), (0.2 - 0.1 * b, -1 + 0.4 * b, -0.6 + 1.4 * b), (1, 0, 0))
+    fingers("_r", "fist")
+
+
+def embus(b):
+    """at the bellows: standing over the two upright logs, a piston rod in each fist, one driven down as the other is
+    drawn up (b = 0: the left down; b = 1: the right down)"""
+    k = 2 * b - 1
+    stand_wide(0.06, 0.3)
+    back(0.25, 0)
+    head(0.3)
+    twist("spine_02", 0.05 * k)
+    arm("_l", (0.15, -0.32, 1.15 + 0.2 * k), (1, 0.5, -0.4), (0, -0.3, -1), (-1, 0, 0))
+    arm("_r", (-0.15, -0.32, 1.15 - 0.2 * k), (-1, 0.5, -0.4), (0, -0.3, -1), (1, 0, 0))
+    fingers("_l", "fist")
+    fingers("_r", "fist")
+
+
 reset()
 REST_Z = at("pelvis").z
 ANKLE = at("foot_l").z
 
-POSES = {"Pray_Qiyam": qiyam, "Pray_Rukuk": rukuk, "Pray_Sujud": sujud, "Pray_Tahiyat": tahiyat, "Bersila": bersila, "Silat_Kuda": kuda, "Silat_Tangkis": tangkis, "Silat_Tumbuk": tumbuk, "Silat_Kunci": kunci, "Silat_Kena": kena, "Talk_Explain": explain, "Talk_Wonder": wonder, "Work_Pound": pound, "Work_Sweep": sweep, "Work_Weave": weave, "Greet_Salam": salam, "Talk_Tawar": tawar, "Work_Light": light}
+POSES = {"Pray_Qiyam": qiyam, "Pray_Rukuk": rukuk, "Pray_Sujud": sujud, "Pray_Tahiyat": tahiyat, "Bersila": bersila, "Silat_Kuda": kuda, "Silat_Tangkis": tangkis, "Silat_Tumbuk": tumbuk, "Silat_Kunci": kunci, "Silat_Kena": kena, "Talk_Explain": explain, "Talk_Wonder": wonder, "Work_Pound": pound, "Work_Sweep": sweep, "Work_Weave": weave, "Greet_Salam": salam, "Talk_Tawar": tawar, "Work_Light": light, "Work_Tempa": tempa, "Work_Embus": embus}
 # (frame, how far into the movement): a breath for the held poses; the beats of the talking ones
 BREATH = ((1, 0.0), (FRAMES // 2, 1.0))
 BEATS = {
@@ -409,6 +438,11 @@ BEATS = {
     "Greet_Salam": ((1, 0.0), (18, 0.1), (30, 1.0), (60, 1.0), (78, 0.4)),
     "Work_Light": ((1, 0.0), (26, 1.0), (40, 0.92), (56, 1.0), (68, 0.95), (90, 0.1)),
     "Talk_Tawar": ((1, 0.0), (16, 1.0), (28, 0.3), (44, 1.0), (58, 0.5), (74, 0.9), (86, 0.1)),
+    # the hammer up over a third of a second and down in an eighth, five blows, then a look at the work
+    "Work_Tempa": ((1, 0.0), (8, 0.9), (12, 1.0), (15, 0.0), (24, 0.85), (28, 1.0), (31, 0.0), (40, 0.9), (44, 1.0), (47, 0.0),
+                   (56, 0.85), (60, 1.0), (63, 0.0), (72, 0.9), (76, 1.0), (79, 0.0), (88, 0.15)),
+    # the pistons in turn, a stroke a hand every second
+    "Work_Embus": ((1, 0.0), (12, 1.0), (24, 0.0), (36, 1.0), (48, 0.0), (60, 1.0), (72, 0.0), (84, 1.0)),
 }
 for name, pose in POSES.items():
     keys = []

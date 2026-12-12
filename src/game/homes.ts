@@ -13,6 +13,7 @@ import * as THREE from "three";
 import type { Box, Vec2 } from "./logic";
 import type { Anim } from "./models";
 import type { Person } from "./folk";
+import { STATIONED } from "./workProps";
 
 export const HOMES = {
   /** houses this close have their doors and people made */
@@ -240,16 +241,17 @@ export const HOUSES: Record<string, HouseKind> = {
     day: [[10, 1.1, 1.2, "sit"], [8.67, -1.55, 1.0, "sit", 0, 1], [10.0, -1.55, 1.0, "sit", 0, 1], [11.33, -2.75, 1.0, "sit", 0, 1]],
   },
   // the smith's open shed of scripts/blender/pandai.py: no doors, nobody sleeps there, and by day it is never left
-  // unminded; whoever is at the bench sells and forges (trade.ts)
+  // unminded: someone at the bench selling, the smith at his anvil (SEAT there), his helper at the bellows (BELLOWS);
+  // any of them sells and forges (trade.ts)
   pandai_besi: {
     doors: [],
     rooms: [],
-    max: 1,
+    max: 3,
     stall: true,
     always: true,
     sleep: [],
     sit: [],
-    day: [[1.8, -0.75, 0, "tawar"]],
+    day: [[1.8, -0.75, 0, "tawar"], [-0.5, 0.55, 0, "tempa"], [-2.65, 1.55, 0, "embus", 1, 0]],
   },
   // an open stall: no doors, the trader by day (the Pasar's stalls of each trade share its frame)
   gerai: {
@@ -660,6 +662,8 @@ export class Homes {
           // the first of the scholar's household is the ulama himself, the rest his family and students
           ulama: h.asset === "rumah_ulama" && j === 0,
           penghulu: isHeadman(h) && j === 0,
+          // the hammer and the bellows are a man's work here
+          kind: STATIONED.has(doing) ? "man" : undefined,
         });
       }
     }

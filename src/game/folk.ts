@@ -561,8 +561,8 @@ export class CrowdView {
       // the near ones every frame, the rest every third (with three frames' time)
       const near = Math.hypot(q.x - eye.x, q.z - eye.z) < 45;
       if (near || (this.tick + i) % 3 === 0) f.rig.update(near ? dt : dt * 3);
-      // at work: the tool in the hands (only for those near enough to see it)
-      this.props.update(f, f.group, f.rig, q.pose, near);
+      // at work: the tool in the hands (only for those near enough to see it, and put by while they greet someone)
+      this.props.update(f, f.group, f.rig, a === q.pose ? q.pose : undefined, near);
     });
   }
 

@@ -10,6 +10,7 @@ import { dist2D, yawTo, type Vec2 } from "../logic";
 import { BARK_PRIORITY, BARK_RANGE, barkLines, type BarkKind } from "../barks";
 import { DARTS_MAX, WEAPON_IDS, type WeaponId } from "../weapons";
 import { hudMsg } from "../hudMsg";
+import { STATIONED } from "../workProps";
 import { type ChatOpt, type ChatHud } from "./types";
 import { PEPPER_MAX, TORCH, FOLK_HEAR, type Guard } from "./shared";
 import type { Game } from "./index";
@@ -140,10 +141,12 @@ export const talk = {
     opts.push("bye");
     const p = this.p;
     if (q.house === undefined) q.idle = Math.max(q.idle, 8); // a passer-by stops to listen
-    q.yaw = Math.atan2(p.x - q.x, p.z - q.z);
+    // a smith at his anvil or his helper at the bellows keeps at it, and answers over his work
+    const busy = !!q.pose && STATIONED.has(q.pose);
+    if (!busy) q.yaw = Math.atan2(p.x - q.x, p.z - q.z);
     p.yaw = yawTo(p, q);
     // a greeting is returned
-    if (!q.lie && !q.cower) q.greet = 3.2;
+    if (!q.lie && !q.cower && !busy) q.greet = 3.2;
     const hello = shopOpen && SHOPS[q.asset!].forge ? "chat.hello.forge" : `chat.hello.${kind}`;
     this.chat = { who: q, kind, shop: shopOpen ? q.asset! : null, house, opts, sel: kind === "shop" && opts.includes("trade") ? opts.indexOf("trade") : 0, line: [hudMsg(hello)], panel: null };
     this.hudTimer = 0;
@@ -226,7 +229,7 @@ export const talk = {
     else if (o === "greet") {
       if (c.kind === "shop") this.greetedShops.add(c.house);
       c.line = [hudMsg(`chat.greet.${c.kind}.${n % 3}`)];
-      if (c.who && !c.who.lie && !c.who.cower) c.who.greet = 3.2;
+      if (c.who && !c.who.lie && !c.who.cower && !(c.who.pose && STATIONED.has(c.who.pose))) c.who.greet = 3.2;
     } else if (o === "taunt") {
       for (const g of this.guards) if (!g.dead && dist2D(g, p) < 20) this.hear(g, p);
       const q = c.who;

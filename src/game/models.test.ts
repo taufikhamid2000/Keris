@@ -33,8 +33,8 @@ describe("ownProportions", () => {
 
 describe("the work and greeting clips", () => {
   it("are picked from our poses by name, each falling back to something that stands", () => {
-    const got = matchClips(["Work_Pound", "Work_Sweep", "Work_Weave", "Greet_Salam", "Talk_Tawar"]);
-    expect(got).toMatchObject({ pound: "Work_Pound", sweep: "Work_Sweep", weave: "Work_Weave", salam: "Greet_Salam", tawar: "Talk_Tawar" });
+    const got = matchClips(["Work_Pound", "Work_Sweep", "Work_Weave", "Greet_Salam", "Talk_Tawar", "Work_Tempa", "Work_Embus"]);
+    expect(got).toMatchObject({ pound: "Work_Pound", sweep: "Work_Sweep", weave: "Work_Weave", salam: "Greet_Salam", tawar: "Talk_Tawar", tempa: "Work_Tempa", embus: "Work_Embus" });
     // without the poses file they all still resolve to an idle or a sit
     expect(matchClips(["Idle_Loop"]).pound).toBeUndefined();
   });

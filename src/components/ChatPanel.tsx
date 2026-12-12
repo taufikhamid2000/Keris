@@ -5,10 +5,11 @@ import type { Lang } from "@/game/i18n";
 import { trMsg } from "@/game/hudMsg";
 import { BAG_CAP, ITEMS, ITEM_IDS, type ItemId } from "@/game/trade";
 import { WEAPON_IDS, type ArmId, type WeaponId } from "@/game/weapons";
+import { FORGE_MAX } from "@/game/forge";
 import { useT } from "./useT";
 import { useButtons } from "./useInput";
 
-/** Talking to someone (T / d-pad up / Cakap), trading at a shop, or the peti at home. The world holds still meanwhile. */
+/** Talking to someone (T / d-pad up / Cakap), trading at a shop, a blade at the smith's, or the peti at home. The world holds still meanwhile. */
 export function ChatPanel({ view, game, lang }: { view: ChatHud; game: Game | null; lang: Lang }) {
   const t = useT(lang);
   const buttons = useButtons(lang);
@@ -82,6 +83,43 @@ export function ChatPanel({ view, game, lang }: { view: ChatHud; game: Game | nu
         </div>
       )}
 
+      {p?.kind === "forge" && (
+        <div className="chat-trade">
+          <p className="chat-purse">
+            {t("chat.trade.purse", { n: p.pitis })}
+            {p.greeted && <em className="gold"> · {t("chat.trade.off")}</em>}
+          </p>
+          <h4>{t("chat.forge.title")}</h4>
+          <ul className="chat-rows chat-forge">
+            {p.rows.map((r) => (
+              <li key={r.id}>
+                <span>
+                  {t(`arm.${r.id}`)} <i className="dim small">{r.tier ? t(`forge.${r.id}.${r.tier}.name`) : t("forge.plain")}</i>
+                  {r.tier < FORGE_MAX && (
+                    <small className="dim">
+                      {t(`forge.${r.id}.${r.tier + 1}.name`)}: {t(`forge.${r.id}.${r.tier + 1}.desc`)}
+                    </small>
+                  )}
+                </span>
+                {r.price !== null ? (
+                  <>
+                    <b>{r.price}</b>
+                    <button className="btn sm" disabled={!r.ok} onClick={() => game?.forgeArm(r.id)}>
+                      {t("chat.forge.do")}
+                    </button>
+                  </>
+                ) : (
+                  <em className="dim small chat-done">{t("chat.forge.max")}</em>
+                )}
+              </li>
+            ))}
+          </ul>
+          <button className="btn ghost" onClick={() => game?.chatBack()}>
+            {t("chat.trade.back")} {buttons.device !== "touch" && <kbd>{buttons.device === "pad" ? buttons.button(1) : buttons.key("KeyX")}</kbd>}
+          </button>
+        </div>
+      )}
+
       {p?.kind === "store" && (
         <div className="chat-trade">
           <h4>{t(`chat.store.title.${p.store}`)}</h4>
@@ -132,8 +170,8 @@ export function ChatPanel({ view, game, lang }: { view: ChatHud; game: Game | nu
   );
 }
 
-/** The bag in the pause menu's gear tab: coins, food to eat, goods to sell. */
-export function Bekal({ pitis, bag, arms, wield, game, lang }: { pitis: number; bag: Partial<Record<ItemId, number>>; arms: ArmId[]; wield: WeaponId; game: Game | null; lang: Lang }) {
+/** The bag in the pause menu's gear tab: the blades (and how far the smith has taken each), coins, food to eat, goods to sell. */
+export function Bekal({ pitis, bag, arms, wield, forged, game, lang }: { pitis: number; bag: Partial<Record<ItemId, number>>; arms: ArmId[]; wield: WeaponId; forged: Partial<Record<WeaponId, number>>; game: Game | null; lang: Lang }) {
   const t = useT(lang);
   const items = ITEM_IDS.filter((id) => (bag[id] ?? 0) > 0);
   const blades = WEAPON_IDS.filter((w) => w === "keris" || arms.includes(w));
@@ -143,7 +181,10 @@ export function Bekal({ pitis, bag, arms, wield, game, lang }: { pitis: number; 
       <ul>
         {blades.map((w) => (
           <li key={w} className="charm">
-            <b>{t(`arm.${w}`)}</b>
+            <b>
+              {t(`arm.${w}`)}
+              {(forged[w] ?? 0) > 0 && <em className="gold small"> · {t(`forge.${w}.${forged[w]}.name`)}</em>}
+            </b>
             <span className="small dim">{t(`arm.${w}.desc`)}</span>
             <button className="btn ghost sm" disabled={w === wield} onClick={() => game?.wieldWeapon(w)}>
               {w === wield ? t("arm.wielded") : t("arm.wield")}

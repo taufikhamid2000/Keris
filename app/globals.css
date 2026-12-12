@@ -594,6 +594,8 @@ kbd { white-space: nowrap; background: #3a2a40; border: 1px solid #6a5470; borde
 .chat-rows li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px; padding: 4px 8px; background: rgba(255,255,255,.04); border-radius: var(--r-md); }
 .chat-rows b { font-variant-numeric: tabular-nums; color: var(--gold); }
 .chat-pair { display: flex; gap: 6px; }
+.chat-forge small { display: block; margin-top: 2px; line-height: 1.3; }
+.chat-forge .chat-done { grid-column: 2 / 4; text-align: right; }
 .m-home { fill: #ffcf8a; stroke: #1a1220; }
 
 /* the pause map on its canvas (PetaMap): the legend top right, the card for what is picked top left */

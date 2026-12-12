@@ -1063,7 +1063,7 @@ export default function GameClient() {
           known={knownMaps}
           places={save.kitab}
           charms={{ found: save.amulets, worn: save.amulet, wear: (id) => store.update((d) => wearAmulet(d, id)) }}
-          bekal={level.world ? <Bekal pitis={save.wallet.pitis} bag={save.wallet.bag} arms={save.wallet.arms} wield={save.wallet.wield} game={game} lang={lang} /> : null}
+          bekal={level.world ? <Bekal pitis={save.wallet.pitis} bag={save.wallet.bag} arms={save.wallet.arms} wield={save.wallet.wield} forged={save.wallet.forged} game={game} lang={lang} /> : null}
           lastTale={save.tales[level.missionId] ? <HikayatScroll text={save.tales[level.missionId]} title={t("menu.hikayat.last")} lang={save.settings.lang} /> : null}
           onResume={resume}
           onRestart={() => begin("start")}

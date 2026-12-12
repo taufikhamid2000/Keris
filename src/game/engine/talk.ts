@@ -2,13 +2,13 @@
 import { variants } from "../tx";
 import { World } from "../world";
 import { dayPart } from "../homes";
-import { HAWK_MAX, ITEMS, ITEM_IDS, SHOPS, buy, buyPrice, compass, eat, hawkPrice, hawkSell, hawkable, lootOf, sell, sellPrice, stash, takeLoot, load, STORE_CAP, type ItemId, type Store, type Wallet } from "../trade";
+import { HAWK_MAX, ITEMS, ITEM_IDS, SHOPS, buy, buyPrice, compass, eat, forge, forgeCost, hawkPrice, hawkSell, hawkable, lootOf, sell, sellPrice, stash, takeLoot, load, STORE_CAP, type ItemId, type Store, type Wallet } from "../trade";
 import type { Person } from "../folk";
 import { Jemaah } from "../jemaah";
 import { dayFraction } from "../daycycle";
 import { dist2D, yawTo, type Vec2 } from "../logic";
 import { BARK_PRIORITY, BARK_RANGE, barkLines, type BarkKind } from "../barks";
-import { DARTS_MAX } from "../weapons";
+import { DARTS_MAX, WEAPON_IDS, type WeaponId } from "../weapons";
 import { hudMsg } from "../hudMsg";
 import { type ChatOpt, type ChatHud } from "./types";
 import { PEPPER_MAX, TORCH, FOLK_HEAR, type Guard } from "./shared";
@@ -130,7 +130,11 @@ export const talk = {
     const kind: "folk" | "shop" | "ulama" = shopOpen ? "shop" : q.asset === "rumah_ulama" ? "ulama" : "folk";
     const house = q.house ?? -1;
     const opts: ChatOpt[] = ["greet", "taunt", "way", "news"];
-    if (kind === "shop" && !this.tauntedShops.has(house)) opts.push("trade");
+    if (kind === "shop" && !this.tauntedShops.has(house)) {
+      opts.push("trade");
+      // a smith also takes the blades you carry to his anvil
+      if (SHOPS[q.asset!].forge) opts.push("forge");
+    }
     // sitting still in your own sampan: goods from its hold can be sold to whoever is alongside
     if (this.boat && load(this.wallet.petak) > 0) opts.push("hawk");
     opts.push("bye");
@@ -140,7 +144,8 @@ export const talk = {
     p.yaw = yawTo(p, q);
     // a greeting is returned
     if (!q.lie && !q.cower) q.greet = 3.2;
-    this.chat = { who: q, kind, shop: shopOpen ? q.asset! : null, house, opts, sel: kind === "shop" && opts.includes("trade") ? opts.indexOf("trade") : 0, line: [hudMsg(`chat.hello.${kind}`)], panel: null };
+    const hello = shopOpen && SHOPS[q.asset!].forge ? "chat.hello.forge" : `chat.hello.${kind}`;
+    this.chat = { who: q, kind, shop: shopOpen ? q.asset! : null, house, opts, sel: kind === "shop" && opts.includes("trade") ? opts.indexOf("trade") : 0, line: [hudMsg(hello)], panel: null };
     this.hudTimer = 0;
   },
 
@@ -202,7 +207,7 @@ export const talk = {
   /** Close the talk panel (or step back from the trade to the talk). */
   chatBack(this: Game): void {
     if (!this.chat) return;
-    if (this.chat.panel === "trade") {
+    if (this.chat.panel === "trade" || this.chat.panel === "forge") {
       this.chat.panel = null;
       this.chat.hawk = false;
     } else this.closeChat();
@@ -237,8 +242,9 @@ export const talk = {
       c.sel = 0;
       c.line = [hudMsg(`chat.taunt.${n % 4}`)];
     } else if (o === "way") c.line = this.wayLine();
-    else if (o === "news") c.line = [hudMsg(c.kind === "ulama" ? `chat.ulama.${n % 4}` : `chat.news.${n % 10}`)];
+    else if (o === "news") c.line = [hudMsg(c.kind === "ulama" ? `chat.ulama.${n % 4}` : `chat.news.${n % 11}`)];
     else if (o === "trade") c.panel = "trade";
+    else if (o === "forge") c.panel = "forge";
     else if (o === "hawk") {
       if ((c.hawked ?? 0) >= HAWK_MAX) c.line = [hudMsg("chat.hawk.enough")];
       else {
@@ -288,6 +294,20 @@ export const talk = {
     else if (t === "dart") this.darts++;
     else if (t === "torch") this.torches++;
     c.line = [hudMsg("chat.trade.bought")];
+    this.setW(r.w);
+  },
+
+  /** Have the smith at the open forge take one of your blades a step further. */
+  forgeArm(this: Game, id: WeaponId): void {
+    const c = this.chat;
+    if (!c?.shop || c.panel !== "forge" || !SHOPS[c.shop]?.forge) return;
+    const r = forge(this.wallet, id, this.greetedShops.has(c.house));
+    if (!r.ok) {
+      c.line = [hudMsg(`chat.forge.why.${r.why}`)];
+      this.hudTimer = 0;
+      return;
+    }
+    c.line = [hudMsg(`chat.forge.done.${id}.${r.w.forged[id]}`)];
     this.setW(r.w);
   },
 
@@ -366,6 +386,18 @@ export const talk = {
         pitis: w.pitis,
         sells: sh.sells.map((id) => ({ id, price: buyPrice(id, greeted), ok: w.pitis >= buyPrice(id, greeted) && this.beltRoom(id) > 0 })),
         buys: sh.buys.map((id) => ({ id, price: sellPrice(id), n: w.bag[id] ?? 0 })),
+      };
+    } else if (c.panel === "forge" && c.shop) {
+      const greeted = this.greetedShops.has(c.house);
+      panel = {
+        kind: "forge",
+        greeted,
+        pitis: w.pitis,
+        rows: WEAPON_IDS.filter((id) => id === "keris" || w.arms.includes(id)).map((id) => {
+          const tier = w.forged[id] ?? 0;
+          const price = forgeCost(id, tier, greeted);
+          return { id, tier, price, ok: price !== null && w.pitis >= price };
+        }),
       };
     } else if (c.panel === "store") {
       const st = c.store ?? "peti";

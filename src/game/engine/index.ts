@@ -37,7 +37,7 @@ import { BASE_MODS, type SkillMods } from "../skills";
 import { packFog } from "../fog";
 import { Feel } from "../feel";
 import { type ToolId } from "../tools";
-import { WEAPONS } from "../weapons";
+import { forgedWeapon } from "../forge";
 import { Chronicle, type ChronicleData } from "../chronicle";
 import { Dalang } from "../wayang";
 import { WayangLook } from "../wayangLook";
@@ -145,7 +145,7 @@ export class Game {
   /** money, the bag and the peti at home (from the save) */
   wallet: Wallet = defaultWallet();
   /** the conversation (or the trade, or the peti) open now */
-  chat: { who: Person | null; kind: "folk" | "shop" | "ulama" | "peti"; shop: string | null; house: number; opts: ChatOpt[]; sel: number; line: string[]; panel: "trade" | "store" | null; store?: Store; hawk?: boolean; hawked?: number } | null = null;
+  chat: { who: Person | null; kind: "folk" | "shop" | "ulama" | "peti"; shop: string | null; house: number; opts: ChatOpt[]; sel: number; line: string[]; panel: "trade" | "forge" | "store" | null; store?: Store; hawk?: boolean; hawked?: number } | null = null;
   /** shops greeted (a little off) and taunted (will not trade), by house, for this visit */
   greetedShops = new Set<number>();
   tauntedShops = new Set<number>();
@@ -795,8 +795,9 @@ void main() {
   rigsDone = false;
   horseDone = false;
   loadSent: LoadView | null | undefined;
+  /** the blade in hand, as far as the smith has taken it (forge.ts) */
   get wpn() {
-    return WEAPONS[this.wallet.wield];
+    return forgedWeapon(this.wallet.wield, this.wallet.forged[this.wallet.wield] ?? 0);
   }
   /** the player's feet are in the mud (not on a deck or a roof above it) */
   get mudUnderfoot() {

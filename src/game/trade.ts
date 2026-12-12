@@ -2,6 +2,7 @@
 // the arms kept for good (weapons.ts), and what the shops of the open map sell and buy.
 // Pure data and rules (no DOM, no three.js), so trade.test.ts covers them.
 import { isArm, isWeapon, type ArmId, type WeaponId } from "./weapons";
+import { cleanForged, forgePrice } from "./forge";
 //
 // Money is the pitis, the small tin coin of Melaka's market. Food is eaten from the bag for health; knives and lada
 // go straight to the tool belt; goods (cloth, porcelain, gold, pepper by the sack) are found in houses and sold to the
@@ -49,8 +50,8 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   ayam: { kind: "food", price: 6, heal: 2 },
 };
 
-/** what each kind of shop sells, and the goods it will buy */
-export const SHOPS: Record<string, { sells: ItemId[]; buys: ItemId[] }> = {
+/** what each kind of shop sells, and the goods it will buy; a smith also forges the blades you own (forge.ts) */
+export const SHOPS: Record<string, { sells: ItemId[]; buys: ItemId[]; forge?: true }> = {
   gerai: { sells: ["buah"], buys: [] },
   // the Pasar's stalls, one trade each (scripts/blender/gerai.py)
   gerai_ikan: { sells: ["ikan_kering", "kail"], buys: ["ikan_segar", "ikan_besar"] },
@@ -61,6 +62,8 @@ export const SHOPS: Record<string, { sells: ItemId[]; buys: ItemId[] }> = {
   kedai_kecil: { sells: ["nasi", "lada", "obor", "parang"], buys: ["lada_karung", "beras", "sirih", "ikan_segar", "kancil", "ayam"] },
   kedai_cina: { sells: ["pisau", "tembikar"], buys: ["tembikar", "emas", "rempah"] },
   kedai_deret: { sells: ["nasi", "kain", "tombak"], buys: ["kain", "lada_karung", "emas", "rempah", "ikan_besar", "kancil"] },
+  // the pandai besi at his forge (pandai.ts): the knives and blades he makes, and the blades you bring him
+  pandai_besi: { sells: ["pisau", "parang", "tombak"], buys: [], forge: true },
   // the boatmen of the open map (boatmen.ts): a fisherman's catch, a ferryman's river trade, a merchant's prahu
   sampan_nelayan: { sells: ["ikan_segar", "ikan_kering", "kail"], buys: ["beras", "kain", "sirih"] },
   sampan_tambang: { sells: ["nasi", "buah", "sirih"], buys: ["lada_karung", "tembikar", "kain", "ikan_besar"] },
@@ -96,6 +99,8 @@ export interface Wallet {
   /** arms owned besides the keris (kept for good), and the blade in hand */
   arms: ArmId[];
   wield: WeaponId;
+  /** how many times each blade has been to the smith (forge.ts) */
+  forged: Partial<Record<WeaponId, number>>;
   bag: Partial<Record<ItemId, number>>;
   /** the peti at home, and the coins kept in it */
   peti: Partial<Record<ItemId, number>>;
@@ -106,7 +111,7 @@ export interface Wallet {
 }
 
 export function defaultWallet(): Wallet {
-  return { pitis: 10, arms: [], wield: "keris", bag: {}, peti: {}, pelana: {}, petak: {}, petiPitis: 0 };
+  return { pitis: 10, arms: [], wield: "keris", forged: {}, bag: {}, peti: {}, pelana: {}, petak: {}, petiPitis: 0 };
 }
 
 const isItem = (k: string): k is ItemId => (ITEM_IDS as readonly string[]).includes(k);
@@ -127,7 +132,7 @@ export function cleanWallet(v: unknown): Wallet {
   const o = v as Record<string, unknown>;
   const arms = Array.isArray(o.arms) ? [...new Set(o.arms.filter((a): a is ArmId => isArm(a) && a !== "keris"))] : [];
   const wield = isWeapon(o.wield) && (o.wield === "keris" || arms.includes(o.wield)) ? o.wield : "keris";
-  return { pitis: count(o.pitis, PITIS_MAX), arms, wield, bag: cleanItems(o.bag, BAG_MAX), peti: cleanItems(o.peti, PETI_MAX), pelana: cleanItems(o.pelana, PETI_MAX), petak: cleanItems(o.petak, PETI_MAX), petiPitis: count(o.petiPitis, PITIS_MAX) };
+  return { pitis: count(o.pitis, PITIS_MAX), arms, wield, forged: cleanForged(o.forged, arms), bag: cleanItems(o.bag, BAG_MAX), peti: cleanItems(o.peti, PETI_MAX), pelana: cleanItems(o.pelana, PETI_MAX), petak: cleanItems(o.petak, PETI_MAX), petiPitis: count(o.petiPitis, PITIS_MAX) };
 }
 
 export const have = (w: Wallet, id: ItemId) => w.bag[id] ?? 0;
@@ -180,6 +185,24 @@ export function sell(w: Wallet, shop: string, id: ItemId): TradeResult {
   if (!s?.buys.includes(id)) return { ok: false, why: "notBought" };
   if (have(w, id) <= 0) return { ok: false, why: "none" };
   return { ok: true, w: { ...w, pitis: Math.min(PITIS_MAX, w.pitis + sellPrice(id)), bag: add(w.bag, id, -1, BAG_MAX) } };
+}
+
+/** what a smith asks to take a blade now at `tier` one step further (a greeted one takes GREET_OFF off), or null when it is done */
+export function forgeCost(id: WeaponId, tier: number, greeted = false): number | null {
+  const p = forgePrice(id, tier);
+  return p === null ? null : Math.max(1, Math.round(p * (greeted ? 1 - GREET_OFF : 1)));
+}
+
+export type ForgeResult = { ok: true; w: Wallet } | { ok: false; why: "poor" | "max" | "notOwned" };
+
+/** Have the smith take one of your blades a step further (forge.ts): the coins for it, and the step kept in the wallet. */
+export function forge(w: Wallet, id: WeaponId, greeted = false): ForgeResult {
+  if (id !== "keris" && !w.arms.includes(id)) return { ok: false, why: "notOwned" };
+  const tier = w.forged[id] ?? 0;
+  const price = forgeCost(id, tier, greeted);
+  if (price === null) return { ok: false, why: "max" };
+  if (w.pitis < price) return { ok: false, why: "poor" };
+  return { ok: true, w: { ...w, pitis: w.pitis - price, forged: { ...w.forged, [id]: tier + 1 } } };
 }
 
 /** Sell one from the sampan's hold (the petak) to a passer-by: coins in, the item out of the hold. */

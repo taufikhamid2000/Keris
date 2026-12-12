@@ -644,8 +644,8 @@ if __name__ == "__main__":
         "map_wide": ((-2300, -2300, 520), (700, 1500, 60), 30),
         "map_town": ((mx - 380, my - 520, 85), (mx + 160, my + 40, 4), 28),
         "map_istana": ((ix - 230, iy + 260, 75), (ix + 20, iy - 10, 30), 32),
-        # over the roadstead, past the ships at anchor to the river mouth and the godowns up the river
-        "map_rade": ((mx - 230, my - 265, 70), (mx + 215, my + 230, 5), 30),
+        # in the roadstead among the ships at anchor, looking along the shore to the river mouth and the town
+        "map_rade": ((mx + 139, my - 451, 35), (mx - 231, my - 38, 0), 30),
     }
     # a camera per view, plus one at street level in the town, so the saved .blend can switch between them
     for k, (cam, target, lens) in list(views.items()) + [("map_jalan", ((mx + 120, my + 140, 3.5), (mx + 300, my + 260, 3.0), 24))]:

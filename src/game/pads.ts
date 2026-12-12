@@ -18,6 +18,9 @@ export const PADS: Record<string, [number, number, number, number]> = {
   rumah_serambi: [-4.2, 5, -7.1, 9.7],
   rumah_nelayan: [-5.6, 6.4, -6.2, 2.7],
   teratak: [-2.6, 2, -2.5, 1.7],
+  // the river godowns: the timber one's stilts and loading platform, the laterite one's plinth and steps
+  gudang_kayu: [-7.2, 7.2, -6.4, 4.2],
+  gudang_batu: [-6, 6, -5.2, 4],
 };
 /** the great buildings: their ground is made dead level, whatever the houses round them want */
 const GREAT = new Set(["masjid", "istana", "rumah_bendahara", "rumah_ulama"]);

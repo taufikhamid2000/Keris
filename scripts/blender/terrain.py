@@ -79,6 +79,8 @@ MARKS = {
     "pulau_upeh": (300, 640),
 }
 SHIPS = [(387, 693), (428, 738), (357, 763), (466, 702), (448, 793), (505, 762)]
+# the roadstead, just off the river mouth: round it the seabed falls away close inshore (see build)
+RADE = (525, 608)
 
 
 def path_pts(d, steps=16):
@@ -312,6 +314,15 @@ def build():
         road = np.minimum(road, dist(path_pts(d), 12)[0])
     path = smooth(6.0, 3.5, road) * ~wet * ~sea  # ~4-5 m tracks, wide enough to read at 3.9 m/px
     h = h - 0.12 * path
+
+    # the roadstead: in 1511 the big ships lay at anchor close off the town, though the river was too shallow for them
+    # (the Portuguese named the island off the river mouth Ilha das Naus, the island of ships, within gunshot of the
+    # shore). So off the town the seabed falls away fast: a narrow shelf at the waterline, about 5.5 m deep 100 m out
+    # and 10 m by 400 m, fading back into the coast's gentle mud shelf a kilometre and a half along. Laid last, and only
+    # on open water, so nothing ashore, the island or the river's levels move
+    rade = smooth(1500.0, 500.0, np.hypot(U[None, :] - RADE[0], V[:, None] - RADE[1]) / UPM)
+    deep = -(0.8 + 2.2 * smooth(0.0, 25.0, coast_d) + 10.0 * (1 - np.exp(-np.maximum(coast_d - 25.0, 0) / 260.0))) + 0.5 * fbm(20, 3, 3)
+    h = np.where(sea & (h < -0.3), np.minimum(h, h + (deep - h) * rade), h)
 
     h = np.clip(h, H_MIN, H_MAX).astype(np.float32)
     return dict(h=h, s=s, sea=sea, wet=wet, water_z=water_z, jungle=jungle, padi=padi, mangrove=mangrove,

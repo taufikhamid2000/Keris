@@ -130,6 +130,7 @@ def river_front(t):
     # jetties and riverside godowns on both banks below and above the bridge
     kinds = ["jeti_dagang", "gudang_sungai", "pangkalan", "jeti_dagang", "gudang_sungai", "jeti_syahbandar", "gudang_sungai", "pangkalan"]
     k = 0
+    slots = []
     for s in np.arange(250.0, 1700.0, 85.0):
         if abs(s - s_b) < 90:
             continue
@@ -143,10 +144,80 @@ def river_front(t):
             if not free(x + n.x * 8, y + n.y * 8, 10):
                 continue
             put(kind, x, y, wl + 1.2, yaw_facing(-n.x, -n.y))
-            # a timber or laterite godown set back behind
-            gx, gy = c.x + n.x * (w + 26), c.y + n.y * (w + 26)
-            if rnd.random() < 0.7 and free(gx, gy, 10) and at(t["h"], gx, gy) > wl:
-                put(rnd.choice(("gudang_kayu", "gudang_kayu", "gudang_batu")), gx, gy, at(t["h"], gx, gy), yaw_facing(-n.x, -n.y))
+            # this roll once stood a godown behind; it is still taken here, so the town is laid with the same dice
+            slots.append((s, side, rnd.random() < 0.7))
+    # behind the jetties, the godowns that lined the river through the town: timber ones on low stilts and the rich
+    # merchants' laterite stores, facing the river two rows deep with lanes between, on the first level ground behind
+    # the bank (above the bridge the river runs between steep banks, so there the rows stand back on the top)
+    port = random.Random(1512)  # their own dice
+    royal = set(OCC)  # the landmarks' ground and the bridge heads
+    slope = np.hypot(*np.gradient(t["h"], T.MPX))
+    stored, fine, why = [], set(), {}
+
+    def cells(cx, cy, tan, n, box, pad, step, size):
+        hw, front, rear = box
+        return {(int(math.floor((cx + tan.x * u + n.x * v) / size)), int(math.floor((cy + tan.y * u + n.y * v) / size)))
+                for u in np.arange(-hw - pad, hw + pad + 0.01, step) for v in np.arange(-front - pad, rear + pad + 0.01, step)}
+
+    def site(s, cx, cy, tan, n, box, wl):
+        """Why a godown cannot stand here, or "ok"."""
+        hw, front, rear = box
+        z = at(t["h"], cx, cy)
+        if s > 1300 and at(t["town"], cx, cy) < 0.2:  # the lower river is all quays and stores; farther up only in town
+            return "outside the town"
+        for u in (-hw, 0.0, hw):
+            for v in (-front, 0.0, rear):
+                x, y = cx + tan.x * u + n.x * v, cy + tan.y * u + n.y * v
+                if not dry(t, x, y):
+                    return "water"
+                if at(t["path"], x, y) > 0.15:
+                    return "road"
+                if at(slope, x, y) > 0.2 or abs(at(t["h"], x, y) - z) > 1.2:
+                    return "slope"
+                if at(t["mangrove"], x, y) > 0.3 or at(t["h"], x, y) < wl + 0.6:
+                    return "swamp"
+        if cells(cx, cy, tan, n, box, 5.0, 2.5, 10.0) & royal:
+            return "royal ground"
+        if cells(cx, cy, tan, n, box, 0.0, 1.25, 2.5) & fine:
+            return "another godown"
+        return "ok"
+
+    def godown(s, side, back0, back1):
+        """A godown facing the river at arc length s, on the first good ground from `back0` to `back1` metres behind the
+        bank; how far behind the bank its rear stands, or None."""
+        kind = port.choice(("gudang_kayu", "gudang_kayu", "gudang_batu"))
+        if abs(s - s_b) < 70:
+            why["bridge"] = why.get("bridge", 0) + 1
+            return None
+        c, tan, nrm, w, wl = frame(s)
+        n = nrm * side
+        box = GODOWNS[kind]
+        last = "none"
+        for back in np.arange(back0, back1 + 0.01, 2.0):
+            d = w + back + box[1]
+            cx, cy = c.x + n.x * d, c.y + n.y * d
+            last = site(s, cx, cy, tan, n, box, wl)
+            if last == "ok":
+                # the footprint and 5 m round it kept from the houses, so none is set against its walls
+                OCC.update(dict.fromkeys(cells(cx, cy, tan, n, box, 5.0, 2.5, 10.0), True))
+                fine.update(cells(cx, cy, tan, n, box, 0.0, 1.25, 2.5))
+                put(kind, cx, cy, at(t["h"], cx, cy), yaw_facing(-n.x, -n.y))
+                stored.append(kind)
+                return back + box[1] + box[2]
+        why[last] = why.get(last, 0) + 1
+        return None
+
+    for s, side, busy in slots:
+        first = busy or port.random() < 0.5
+        between = port.random() < 0.8
+        second = port.random() < 0.65
+        if first:
+            rear = godown(s, side, 14.0, 64.0)
+            if rear is not None and second:
+                godown(s, side, rear + 6.0, rear + 14.0)
+        if between:
+            godown(s + 42.5, side, 14.0, 64.0)
+    print("godowns", len(stored), {k_: stored.count(k_) for k_ in GODOWNS}, "not stood:", why)
     # boats tied up along the lower river
     for s in np.arange(150.0, 1500.0, 60.0):
         c, tan, nrm, w, wl = frame(s)
@@ -239,8 +310,15 @@ def town(t):
 
 
 HOUSES = {"rumah_bujang", "rumah_serambi", "teratak", "rumah_nelayan", "rumah_ulama"}
-WATERLINE = {"jong_berlabuh": 3.2, "jong": 3.2, "kapal_gujerat_berlabuh": 1.8, "kapal_gujerat": 1.8, "junk_furled": 1.2,
-             "junk_small": 0.8, "perahu": 0.55, "perahu_furled": 0.55, "sampan": 0.16}
+WATERLINE = {"jong_berlabuh": 3.2, "jong": 3.2, "kapal_gujerat_berlabuh": 1.8, "kapal_gujerat": 1.8, "junk_furled": 1.2, "junk": 1.2,
+             "junk_small": 0.8, "perahu": 0.55, "perahu_furled": 0.55, "sampan": 0.16, "sampan_cargo": 0.16}
+# water a ship needs under it at anchor: its keel below the waterline (off the models) and a fathom or so to spare
+NEED = {"jong_berlabuh": 6.5, "jong": 6.5, "kapal_gujerat_berlabuh": 4.5, "kapal_gujerat": 4.5, "junk_furled": 2.6, "junk": 2.6,
+        "junk_small": 2.8, "perahu": 1.6, "perahu_furled": 1.6, "sampan": 0.7, "sampan_cargo": 0.7}
+# the big ships lighters lie alongside: half the beam and half the length, metres
+HULL = {"jong_berlabuh": (6.6, 26.0), "kapal_gujerat_berlabuh": (3.8, 14.0), "junk_furled": (3.0, 9.0)}
+# godowns: half the width, and how far each reaches in front (-Y, its doors, ramp and steps) and behind
+GODOWNS = {"gudang_kayu": (8.0, 9.7, 5.4), "gudang_batu": (6.0, 5.2, 4.7)}
 
 
 class Spacing:
@@ -350,26 +428,82 @@ def mouth(t):
 
 
 def anchorage(t):
-    ships = []
-    for (u, v), kind in zip(T.SHIPS, ("jong_berlabuh", "kapal_gujerat_berlabuh", "junk_furled", "jong_berlabuh", "kapal_gujerat_berlabuh", "junk_furled")):
-        x, y = T.world(u, v)
-        put(kind, x, y, WATERLINE[kind], rnd.uniform(0, 6.28))
-        ships.append((x, y))
-    taken = Spacing(ships)
-    # a crowded roadstead: more ships at anchor in deep water, small craft between them and toward the shore
-    fleet = (("jong_berlabuh", 5, 70, -300), ("kapal_gujerat_berlabuh", 6, 60, -250), ("junk_furled", 6, 55, -250),
-             ("jong", 1, 70, -300), ("kapal_gujerat", 2, 60, -250), ("junk_small", 5, 35, -150),
-             ("perahu", 18, 18, -60), ("perahu_furled", 14, 18, -60), ("sampan", 26, 10, -30))
-    for kind, n, gap, deep in fleet:
+    """The roadstead off the river mouth, as crowded as the Portuguese found it (a hundred junks and more in port at
+    once): the big ships at anchor close in, each where the water is deep enough for it (terrain.py deepens it off the
+    town), all swung the same way to the tide; lighters alongside them taking off cargo for the river godowns, small
+    craft between them and the shore, a fairway kept open from the river mouth out to sea, and a few ships under sail
+    in the offing. Its own dice."""
+    dice = random.Random(1513)
+    h, s = t["h"], t["s"]
+    rx, ry = T.world(*T.RADE)
+    mx, my = T.world(545, 585)  # the river mouth
+    ox, oy = -0.654, -0.757  # out to sea from the mouth, square to the shore
+    head = math.atan2(0.654, -0.757)  # bows north-west along the shore, into the tide running down the strait
+    taken = Spacing()
+    counts = {}
+
+    def depth(x, y):
+        u, v = to_plan(x, y)
+        if not (0 < u < 1200 and 0 < v < 1200) or not t["sea"][int(v * T.PX), int(u * T.PX)]:
+            return -1.0
+        return -at(h, x, y)
+
+    def fairway(x, y):
+        """How far off the way from the river mouth straight out to sea."""
+        a = (x - mx) * ox + (y - my) * oy
+        return abs((x - mx) * oy - (y - my) * ox) if a > 0 else math.hypot(x - mx, y - my)
+
+    def lay(kind, x, y, yaw):
+        put(kind, x, y, WATERLINE[kind], yaw)
+        taken.add(x, y)
+        counts[kind] = counts.get(kind, 0) + 1
+
+    def fleet(kind, n, gap, reach, out_max, keep, spread, fall):
+        """n of a kind within `reach` of the roadstead's middle and `out_max` of the shore, `gap` apart, `keep` off the
+        fairway; more of them close in (by `fall` metres)."""
+        placed = []
         for _ in range(n):
-            for _ in range(400):
-                u, v = rnd.uniform(280, 720), rnd.uniform(580, 920)
-                sd = T.sample(t["s"], u, v)
-                x, y = T.world(u, v)
-                if sd < deep and sd > -1000 and taken.clear(x, y, gap):
-                    put(kind, x, y, WATERLINE[kind], rnd.uniform(0, 6.28))
-                    taken.add(x, y)
+            for _ in range(4000):
+                ang, r = dice.uniform(0, 2 * math.pi), reach * math.sqrt(dice.random())
+                x, y = rx + math.cos(ang) * r, ry + math.sin(ang) * r
+                out = -at(s, x, y)
+                if depth(x, y) < NEED[kind] or out > out_max or fairway(x, y) < keep or math.hypot(x - mx, y - my) < 2 * keep:
+                    continue
+                if dice.random() > math.exp(-out / fall) or not taken.clear(x, y, gap):
+                    continue
+                yaw = head + dice.uniform(-spread, spread)
+                lay(kind, x, y, yaw)
+                placed.append((kind, x, y, yaw))
+                break
+        return placed
+
+    big = []
+    for kind, n, gap in (("jong_berlabuh", 10, 70), ("kapal_gujerat_berlabuh", 14, 48), ("junk_furled", 12, 40), ("junk_small", 10, 30)):
+        big += fleet(kind, n, gap, 1100, 900, 75, 0.3, 280.0)
+    # under sail, coming in or standing out
+    for kind, n in (("jong", 1), ("kapal_gujerat", 2), ("junk", 2)):
+        for _ in range(n):
+            for _ in range(4000):
+                ang, r = dice.uniform(0, 2 * math.pi), 2600 * math.sqrt(dice.random())
+                x, y = rx + math.cos(ang) * r, ry + math.sin(ang) * r
+                if depth(x, y) >= NEED[kind] and 900 < -at(s, x, y) and fairway(x, y) > 60 and taken.clear(x, y, 140):
+                    lay(kind, x, y, dice.uniform(0, 2 * math.pi))
                     break
+    # lighters alongside the big ships, lying parallel to them, unloading
+    for kind, x, y, yaw in big:
+        if kind not in HULL or dice.random() > 0.75:
+            continue
+        beam, half = HULL[kind]
+        fx, fy, px, py = math.cos(yaw), math.sin(yaw), -math.sin(yaw), math.cos(yaw)
+        for side in dice.sample((-1, 1), dice.choice((1, 1, 2))):
+            boat = dice.choice(("sampan_cargo", "sampan_cargo", "perahu"))
+            off = beam + (2.1 if boat == "perahu" else 1.4)
+            along = dice.uniform(-0.45, 0.45) * half
+            lay(boat, x + fx * along + px * off * side, y + fy * along + py * off * side, yaw + dice.uniform(-0.08, 0.08))
+    # small craft between the ships and the shore, thickest toward the river mouth
+    for kind, n, gap in (("perahu", 10, 18), ("perahu_furled", 10, 18), ("sampan_cargo", 10, 12), ("sampan", 16, 11)):
+        fleet(kind, n, gap, 1100, 700, 22, math.pi, 260.0)
+    print("anchorage", counts)
 
 
 def vegetation(t):
@@ -510,6 +644,8 @@ if __name__ == "__main__":
         "map_wide": ((-2300, -2300, 520), (700, 1500, 60), 30),
         "map_town": ((mx - 380, my - 520, 85), (mx + 160, my + 40, 4), 28),
         "map_istana": ((ix - 230, iy + 260, 75), (ix + 20, iy - 10, 30), 32),
+        # over the roadstead, past the ships at anchor to the river mouth and the godowns up the river
+        "map_rade": ((mx - 230, my - 265, 70), (mx + 215, my + 230, 5), 30),
     }
     # a camera per view, plus one at street level in the town, so the saved .blend can switch between them
     for k, (cam, target, lens) in list(views.items()) + [("map_jalan", ((mx + 120, my + 140, 3.5), (mx + 300, my + 260, 3.0), 24))]:

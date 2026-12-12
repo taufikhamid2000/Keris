@@ -36,4 +36,12 @@ describe("the ground under buildings", () => {
     levelGround(wet, [{ asset: "masjid", x: 0, y: 0, z: 9, yaw_deg: 0 }], -9000);
     expect(wet.H).toEqual(slope().H);
   });
+  it("is drawn level under a godown's length, so neither end hangs or is buried", () => {
+    for (const asset of ["gudang_kayu", "gudang_batu"]) {
+      const g = slope();
+      levelGround(g, [{ asset, x: -40, y: 0, z: 4, yaw_deg: 0 }], -9000);
+      // on the bare slope its ends stood 0.6-0.7 m off its base
+      for (const [x, z] of [[34, 0], [46, 0], [40, -5], [40, 3.5]]) expect(Math.abs(at(g, x, z) - 4)).toBeLessThan(0.15);
+    }
+  });
 });

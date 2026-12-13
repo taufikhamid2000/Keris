@@ -1,7 +1,7 @@
 // Jumping, climbing and the edges of the map.
 import * as THREE from "three";
-import { PLAYER_R, STEP_H } from "../body";
-import { clamp, type Box } from "../logic";
+import { CROUCH_H, PLAYER_R, STEP_H, floorUnder, pushOut } from "../body";
+import { clamp, raycastBoxes, type Box } from "../logic";
 import { sampleClimb } from "../nav";
 import { SWIM, type Guard } from "./shared";
 import type { Game } from "./index";
@@ -60,23 +60,56 @@ export const climbing = {
     const p = this.p;
     const dx = Math.sin(p.yaw);
     const dz = Math.cos(p.yaw);
-    let best: Box | null = null;
     for (const reach of [0.5, 0.85]) {
       const px = p.x + dx * (PLAYER_R + reach);
       const pz = p.z + dz * (PLAYER_R + reach);
+      const ledges: Box[] = [];
       for (const b of this.solid.over(px - 0.05, pz - 0.05, px + 0.05, pz + 0.05)) {
         if (b.ramp || b.maxY <= p.y + STEP_H || b.maxY > p.y + maxRise) continue;
         // standing under a raised floor: do not climb up through it
         if (b.minY > p.y && p.x >= b.minX && p.x <= b.maxX && p.z >= b.minZ && p.z <= b.maxZ) continue;
         if (px < b.minX - 0.05 || px > b.maxX + 0.05 || pz < b.minZ - 0.05 || pz > b.maxZ + 0.05) continue;
-        if (!best || b.maxY < best.maxY) best = b;
+        ledges.push(b);
       }
-      if (best) break;
+      // the lowest with room on it
+      ledges.sort((a, b) => a.maxY - b.maxY);
+      for (const b of ledges) {
+        // half a metre in from the edge, or closer to it when that spot is taken
+        const t = this.landingOn(b, dx, dz, 0.5) ?? this.landingOn(b, dx, dz, 0.1);
+        if (t) return t;
+      }
     }
-    if (!best) return null;
-    const tx = clamp(p.x + dx * (PLAYER_R + 0.95), best.minX + 0.5, best.maxX - 0.5);
-    const tz = clamp(p.z + dz * (PLAYER_R + 0.95), best.minZ + 0.5, best.maxZ - 0.5);
-    return { x: tx, y: best.maxY, z: tz };
+    return null;
+  },
+
+  /**
+   * Where the player facing (dx, dz) lands on top of ledge b, `inset` in from its edges (the middle of a top too
+   * narrow for that), or null if the body does not fit there or on the way.
+   */
+  landingOn(this: Game, b: Box, dx: number, dz: number, inset: number): { x: number; y: number; z: number } | null {
+    const p = this.p;
+    const y = b.maxY;
+    const inX = Math.min(inset, (b.maxX - b.minX) / 2);
+    const inZ = Math.min(inset, (b.maxZ - b.minZ) / 2);
+    const t = {
+      x: clamp(p.x + dx * (PLAYER_R + 0.95), b.minX + inX, b.maxX - inX),
+      z: clamp(p.z + dz * (PLAYER_R + 0.95), b.minZ + inZ, b.maxZ - inZ),
+    };
+    // moved clear of any wall beside it, as walking would be, and then still on the ledge with nothing in the body
+    pushOut(t, PLAYER_R, this.solid, y, CROUCH_H);
+    const floor = floorUnder(t.x, t.z, y, this.solid, -Infinity);
+    if (floor < y - 0.1) return null;
+    for (const feet of [y, Math.max(y, floor)]) {
+      const q = { x: t.x, z: t.z };
+      pushOut(q, PLAYER_R, this.solid, feet, CROUCH_H);
+      if (Math.hypot(q.x - t.x, q.z - t.z) > 0.01) return null;
+    }
+    // the way there: nothing over the player's feet to rise through, and no wall between them and the landing
+    if (this.solid.over(p.x, p.z, p.x, p.z).some((c) => !c.ramp && c.minY > p.y && c.minY < y && p.x >= c.minX && p.x <= c.maxX && p.z >= c.minZ && p.z <= c.maxZ)) return null;
+    const len = Math.hypot(t.x - p.x, t.z - p.z);
+    const from = { x: p.x, y: y + STEP_H, z: p.z };
+    if (len > 0 && raycastBoxes(from, { x: (t.x - p.x) / len, y: 0, z: (t.z - p.z) / len }, this.solid, len) !== null) return null;
+    return { x: t.x, y, z: t.z };
   },
 
   advanceClimb(this: Game, g: Guard, dt: number): void {

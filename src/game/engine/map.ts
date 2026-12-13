@@ -10,7 +10,7 @@ import { unpackFog } from "../fog";
 import { STOPS, TRAVEL, fare, hoursFor, reached, stopById } from "../travel";
 import { hudMsg } from "../hudMsg";
 import { FORGES } from "../pandai";
-import { stepAt, stepOf } from "../jobs";
+import { stepOf } from "../jobs";
 import { type MapState } from "./types";
 import { FOG, PINS, type Horse, terrainAt } from "./shared";
 import type { Game } from "./index";
@@ -102,7 +102,7 @@ export const map = {
     const tgt = this.objective !== "main" ? null : o.kind === "steal" ? o.at : this.guards.find((g) => g.isTarget && !g.dead);
     const job = this.jobNow();
     const step = job && stepOf(this.jobLog, job);
-    const at = tgt ?? this.streetMark() ?? (step ? stepAt(step) : null);
+    const at = tgt ?? this.streetMark() ?? (step ? this.jobSpot(step) : null);
     return {
       player: { x: this.p.x, z: this.p.z, yaw: this.p.yaw },
       objective: at ? { x: at.x, z: at.z } : null,

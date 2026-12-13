@@ -5,9 +5,8 @@ Send blockers or conflicts to Codex. Leave creative decisions to the owner.
 
 ## Claude queue (in order)
 
-1. WORLD-03 Named townsfolk
-2. WORLD-04 Story missions from the town
-3. WORLD-05 Heir as hero (wait for her name)
+1. WORLD-04 Story missions from the town
+2. WORLD-05 Heir as hero (wait for her name)
 
 ## Codex queue (in order)
 
@@ -19,6 +18,7 @@ Send blockers or conflicts to Codex. Leave creative decisions to the owner.
 | --- | --- | --- | --- | --- |
 | WORLD-01 | Townsfolk jobs | Claude | - | Done in d2bb6bc |
 | WORLD-02 | Street events | Claude | Codex | Done |
+| WORLD-03 | Named townsfolk and follow-up jobs | Claude | Codex | Done |
 | ENG-01 | Check live model entries and withhold the manifest on upload failure | Codex | Claude | Done, reviewed by Claude |
 | ENG-02 | Share one verification command between local development and CI | Codex | - | Done |
 | ENG-03 | Uploader: name the file and show storage's reason on failure; explain a failed manifest send, with a test; do not exit successfully when started through a junction; do not list file types that are never uploaded. | Codex | - | Done |

@@ -212,6 +212,7 @@ export const townsfolk = {
       this.homesAt = { x: p.x, z: p.z, v: w.version };
       if (hm.setHouses(w.housesNear(p.x, p.z, HOMES.near, HOUSE_NAMES))) this.worldAt = null; // gather the colliders again, doors and all
     }
+    this.stepKenalan();
     const others: Vec2[] = [];
     // (those walking somewhere on purpose, home from the masjid or out to it, are let in and out at their own doors)
     const kin: Person[] = [];

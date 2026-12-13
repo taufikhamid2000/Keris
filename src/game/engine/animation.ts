@@ -45,6 +45,7 @@ export const animation = {
     this.homeView?.setTemplate(this.rigs.pendekar ?? null, { woman: this.rigs.perempuan, cina: this.rigs.cina, gujerat: this.rigs.gujerat, ulama: this.rigs.ulama, penghulu: this.rigs.penghulu, pandai: this.rigs.pandai });
     this.courtView?.setTemplate(this.rigs.pendekar ?? null, { woman: this.rigs.perempuan, penghulu: this.rigs.penghulu });
     this.streetView?.setTemplate(this.rigs.pendekar ?? null, { woman: this.rigs.perempuan });
+    this.companyView?.setTemplate(this.rigs.pendekar ?? null, { woman: this.rigs.perempuan, pandai: this.rigs.pandai });
     // riders already on the road are made again with the model
     for (const v of this.riderViews.values()) dropRiderView(v);
     this.riderViews.clear();

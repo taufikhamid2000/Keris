@@ -6,12 +6,15 @@ Proposals and inbox messages do not authorize new work.
 
 ## Claude queue (in order)
 
-Empty.
+1. WORLD-01 Townsfolk jobs
+2. WORLD-02 Street events
+3. WORLD-03 Named townsfolk
+4. WORLD-04 Story missions from the town
+5. WORLD-05 Heir as hero (wait for her name)
 
 ## Codex queue (in order)
 
-1. ENG-05 Recurring test timeouts
-2. ENG-06 Mobile performance benchmarks
+1. ENG-06 Mobile performance benchmarks
 
 ## Task register
 
@@ -21,6 +24,7 @@ Empty.
 | ENG-02 | Share one verification command between local development and CI | Codex | - | Done |
 | ENG-03 | Uploader: name the file and show storage's reason on failure; explain a failed manifest send, with a test; do not exit successfully when started through a junction; do not list file types that are never uploaded. | Codex | - | Done |
 | ENG-04 | Select model files for incremental releases | Codex | - | Done |
+| ENG-05 | Reuse decoded model geometry across walking tests | Codex | - | Done |
 
 ## Before editing
 

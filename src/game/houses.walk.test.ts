@@ -14,7 +14,17 @@ const dir = "public/models/world";
 const names = Object.keys(HOUSES).filter((n) => HOUSES[n].doors.length);
 const have = [...names, "masjid"].every((n) => fs.existsSync(`${dir}/${n}.glb`));
 
-async function spans(name: string) {
+// All rotations use the same local geometry. Build fresh world boxes for each walk.
+const geometry = new Map<string, Promise<Float32Array>>();
+function spans(name: string) {
+  const cached = geometry.get(name);
+  if (cached) return cached;
+  const result = loadSpans(name);
+  geometry.set(name, result);
+  return result;
+}
+
+async function loadSpans(name: string) {
   await MeshoptDecoder.ready;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder });
   const doc = await io.read(`${dir}/${name}.glb`);

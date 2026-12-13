@@ -1,5 +1,6 @@
 // Horses and the elephant: riding and calling them.
 import * as THREE from "three";
+import { steerHorse } from "../riding";
 import { buildHorse } from "../horse";
 import { PLAYER_R, pushOut } from "../body";
 import { World } from "../world";
@@ -43,6 +44,9 @@ export const horses = {
       h.yaw += clamp(diff, -M.turn * dt, M.turn * dt);
       const want = auto.speed * Math.max(0.25, Math.cos(diff));
       h.speed += clamp(want - h.speed, -M.drag * dt, M.accel * dt);
+    } else if (h.kind === "kuda") {
+      const aim = len > 0 ? this.camYaw - Math.atan2(str, fwd) : null;
+      Object.assign(h, steerHorse(h.yaw, h.speed, aim, sprint, M, dt));
     } else if (len > 0) {
       const mx = Math.sin(this.camYaw) * fwd - Math.cos(this.camYaw) * str;
       const mz = Math.cos(this.camYaw) * fwd + Math.sin(this.camYaw) * str;

@@ -2,6 +2,7 @@
 // round the barrel (astride). `saddled` then makes a rider of it: carried by the horse's back, leaning into a gallop
 // and rising out of the saddle, feet in the stirrups, fists closed on the reins.
 import * as THREE from "three";
+import { clamp, wrapAngle } from "./logic";
 import type { HorseRig } from "./horse";
 import type { Rig } from "./models";
 
@@ -227,4 +228,26 @@ export function saddled(rig: Rig, mount: THREE.Object3D, lift = 0): Saddled {
   };
   out.update(0, null);
   return out;
+}
+
+interface Gait {
+  walk: number;
+  gallop: number;
+  turn: number;
+  accel: number;
+  drag: number;
+}
+
+/** A horse can pivot at a walk. Pull up before reversing instead of galloping in a wide arc. */
+export function steerHorse(yaw: number, speed: number, aim: number | null, sprint: boolean, gait: Gait, dt: number) {
+  const diff = aim === null ? 0 : wrapAngle(aim - yaw);
+  const slow = clamp(1 - speed / gait.walk, 0, 1);
+  const turn = gait.turn * (1 + 0.55 * slow) * dt;
+  const alignment = Math.cos(diff);
+  const want = aim === null ? 0 : (sprint ? gait.gallop : gait.walk) * Math.max(0, alignment);
+  const brake = gait.drag * (aim === null ? 1.5 : 1 + Math.max(0, -alignment));
+  return {
+    yaw: yaw + clamp(diff, -turn, turn),
+    speed: speed + clamp(want - speed, -brake * dt, gait.accel * dt),
+  };
 }

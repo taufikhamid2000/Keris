@@ -1,6 +1,6 @@
 import { Object3D, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { reach, spread } from "./riding";
+import { reach, spread, steerHorse } from "./riding";
 
 describe("reach", () => {
   // an arm of two 0.3 m bones hanging from a shoulder turned every which way
@@ -65,4 +65,27 @@ describe("astride", () => {
       expect(at.z).toBeGreaterThan(0.2);
     }
   });
+});
+
+const gait = { walk: 3.6, gallop: 9, turn: 2.6, accel: 5, drag: 6 };
+
+it("pivots from rest without stepping away from the requested direction", () => {
+  const h = steerHorse(0, 0, Math.PI, true, gait, 0.1);
+  expect(h.speed).toBe(0);
+  expect(Math.abs(h.yaw)).toBeGreaterThan(gait.turn * 0.1);
+});
+
+it("takes the short turn across north and respects the speed limit", () => {
+  const h = steerHorse(Math.PI - 0.01, 8.9, -Math.PI + 0.01, true, gait, 0.1);
+  expect(h.yaw).toBeCloseTo(Math.PI + 0.01);
+  expect(h.speed).toBeLessThanOrEqual(gait.gallop);
+});
+
+it("brakes more firmly on reversal and stops at both phone and desktop frame rates", () => {
+  expect(steerHorse(0, 9, Math.PI, true, gait, 0.1).speed).toBeLessThan(steerHorse(0, 9, null, false, gait, 0.1).speed);
+  for (const fps of [30, 60]) {
+    let speed = 9;
+    for (let i = 0; i < fps; i++) speed = steerHorse(0, speed, null, false, gait, 1 / fps).speed;
+    expect(speed).toBeCloseTo(0);
+  }
 });

@@ -20,6 +20,7 @@ Empty.
 | WORLD-03 | Named townsfolk and follow-up jobs | Claude | Codex | Done |
 | WORLD-04 | Story missions from the town | Claude | Codex | Done |
 | WORLD-05 | Jebat as the hero | Claude | Codex | Done |
+| WORLD-06 | Pakatan Bayang clues and Kitab entry | Claude | Codex | Done |
 | ENG-01 | Check live model entries and withhold the manifest on upload failure | Codex | Claude | Done, reviewed by Claude |
 | ENG-02 | Share one verification command between local development and CI | Codex | - | Done |
 | ENG-03 | Uploader: name the file and show storage's reason on failure; explain a failed manifest send, with a test; do not exit successfully when started through a junction; do not list file types that are never uploaded. | Codex | - | Done |
@@ -36,6 +37,7 @@ Empty.
 | ENG-14 | Environmental audio | Codex | - | Done |
 | ENG-15 | Autosave recovery | Codex | - | Done |
 | ENG-16 | Model loading and animation memory | Codex | - | Done |
+| ENG-17 | Vitest transform cache and gate test runtime | Codex | - | Done |
 
 ## Before editing
 

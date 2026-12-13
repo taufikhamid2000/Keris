@@ -37,7 +37,7 @@ const TEXT: Record<string, [string, string]> = {
     "Saya ada rahsia. Masa saya hantar paku ke balai penghulu, saya nampak kerani itu menolak sebuah peti ke bawah lantai. Mesti pelan itu ada di dalamnya! Tapi jangan sampai seorang pengawal pun nampak. Kalau mereka membunyikan penggera, habislah kita.",
     "I've got a secret. When I took nails to the penghulu's hall, I saw that clerk push a chest in under the floor. The plans must be inside! But don't let even one guard see you. If they raise the alarm, we're finished.",
   ],
-  "cerita.plans.after": ["Betul kan? Bawah lantai! Saya tak beritahu sesiapa pun. Pak Awang saja. Eh, dan Melur.", "I was right, wasn't I? Under the floor! I haven't told anyone. Only Pak Awang. Oh, and Melur."],
+  "cerita.plans.after": ["Betul kan? Bawah lantai! Saya tak beritahu sesiapa pun. Pak Awang saja. Eh, dan Melur. Tapi bulatan separuh hitam itu... Pak Awang terus diam bila saya tanya.", "I was right, wasn't I? Under the floor! I haven't told anyone. Only Pak Awang. Oh, and Melur. But that circle, half black... Pak Awang went quiet when I asked him."],
 
   "cerita.jungle.who": ["Penjaja buah di Pasar", "The fruit seller at the Pasar"],
   "cerita.jungle.ask": [
@@ -72,7 +72,7 @@ const TEXT: Record<string, [string, string]> = {
     "Nelayan yang pulang pagi ini nampak perahu ufti Sultan dirampas di luar Tanjung Tuan. Lanun itu membawanya masuk ke sebuah gua, dan mereka akan belayar dengan air pasang. Peti emas Pahang ada pada ketua mereka. Masuk ikut celah batu, jauhi obor, dan keluar ikut pintu air.",
     "The fishermen who came in this morning saw the Sultan's tribute boat taken off Tanjung Tuan. Those raiders ran her into a cave, and they'll sail with the tide. Their chief has Pahang's gold casket. Go in by the cleft in the rock, keep away from the torches, and leave by the water gate.",
   ],
-  "cerita.gualanun.after": ["Air pasang menutup gua itu betul-betul selepas kamu keluar, kan? Saya sudah kira dari sini. Hati saya pun ikut berhenti.", "The tide closed that cave just behind you, didn't it? I was counting it from here. My heart stopped along with it."],
+  "cerita.gualanun.after": ["Air pasang menutup gua itu betul-betul selepas kamu keluar, kan? Saya sudah kira dari sini. Dan tanda di kain itu... nelayan tua ada nama untuk orang yang berdagang di bawahnya. Pakatan Bayang. Tiada siapa pernah nampak muka mereka.", "The tide closed that cave just behind you, didn't it? I was counting it from here. And that mark on the cloth... the old fishermen have a name for those who trade under it. The Pakatan Bayang. Nobody has ever seen their faces."],
 
   "cerita.masjid.who": ["Tuan guru di rumah ulama, dekat kota raja", "The teacher at the scholar's house, near the royal town"],
   "cerita.masjid.ask": [
@@ -86,7 +86,7 @@ const TEXT: Record<string, [string, string]> = {
     "Mereka paksa saya menempa engsel untuk kota batu yang sedang mereka naikkan. Jadi saya tahu: malam ini kapten-kapten mereka bermesyuarat di menara, dengan peta Melaka di atas meja. Pintu depan bising. Batu karang di barat sunyi tetapi curam. Dan belakangnya... belakang sentiasa lemah. Ambil peta itu.",
     "They made me forge hinges for the stone fort they're raising. So I know: tonight their captains sit in the tower, with a map of Melaka on the table. The front gate is loud. The rocks on the west are quiet but steep. And the back... the back is always weak. Take that map.",
   ],
-  "cerita.kota.after": ["Tanpa peta itu, mereka merancang dalam gelap. Engsel yang saya tempa untuk mereka pun berkarat cepat. Entah kenapa.", "Without that map they plan in the dark. The hinges I forged for them are rusting quickly, too. I can't think why."],
+  "cerita.kota.after": ["Tanpa peta itu, mereka merancang dalam gelap. Engsel yang saya tempa untuk mereka pun berkarat cepat. Entah kenapa. Tetapi kalau Pakatan Bayang mahukan keris kamu, Jebat, jangan letakkannya walau semalam.", "Without that map they plan in the dark. The hinges I forged for them are rusting quickly, too. I can't think why. But if the Pakatan Bayang want your keris, Jebat, don't put it down for a single night."],
 };
 
 export const ms: Record<string, string> = {};

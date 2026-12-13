@@ -58,7 +58,7 @@ The goal is a strong, recognisable low-poly look, not realism. The browser and p
 ### 2. Fall of Melaka (2C) story
 - [x] **New hero:** Jebat replaces Hang Tuah in mission text, barks, title and credits (BM and EN).
 - [ ] **Jebat's own look:** the current pendekar model, outfit and animations stand in for now.
-- [ ] **The keris and the Pakatan** woven into the existing missions, labelled *Rekaan*.
+- [x] **The keris and the Pakatan** woven into the existing missions, labelled *Rekaan*: hinted in Pelan Bateri, named in Gua Lanun, after the keris in Kota Batu. Faceless for now; the closing scene is a separate task.
 - [x] **Hang Tuah as legend:** people mention the stories; a Kitab card marks them *legenda*.
 - [ ] **Check against the fact sheet** (`docs/sources/ch2-melaka-1511.md`), including its "Do NOT claim" list.
 

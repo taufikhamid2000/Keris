@@ -357,6 +357,15 @@ export default function GameClient() {
   const [pauseTab, setPauseTab] = useState(0);
   const [mapState, setMapState] = useState<MapState | null>(null);
   const store = getSaveStore();
+  useEffect(() => {
+    const retry = () => store.retryPending();
+    window.addEventListener("pagehide", retry);
+    document.addEventListener("visibilitychange", retry);
+    return () => {
+      window.removeEventListener("pagehide", retry);
+      document.removeEventListener("visibilitychange", retry);
+    };
+  }, [store]);
   const save = useSyncExternalStore(store.subscribe, store.getSnapshot, () => SERVER_SAVE);
   // the mission picked on the title screen; the ref lets engine callbacks read the current one
   const [level, setLevel] = useState<LevelDef>(LEVELS[0]);

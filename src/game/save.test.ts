@@ -226,6 +226,63 @@ describe("SaveStore", () => {
     expect(again.get().checkpoint).toBe("start");
     expect(again.get().settings.lookSens).toBe(1.5);
   });
+  it("recovers a previous checkpoint after corruption or a missing primary", () => {
+    const st = memStorage();
+    const s = new SaveStore(st);
+    s.update(d => recordStart(d));
+    s.update(d => updateSettings(d, { invertY: true }));
+    st.setItem(SAVE_KEY, "{broken");
+    expect(new SaveStore(st).get().checkpoint).toBe("start");
+    st.removeItem(SAVE_KEY);
+    expect(new SaveStore(st).get().checkpoint).toBe("start");
+  });
+  it("does not restore older progress after reset or import", () => {
+    for (const action of ["reset", "import"]) {
+      const st = memStorage();
+      const s = new SaveStore(st);
+      s.update(d => recordStart(d));
+      s.update(d => updateSettings(d, { invertY: true }));
+      if (action === "reset") s.reset();
+      else expect(s.importFrom(exportCode(defaultSave()))).toBe(true);
+      st.setItem(SAVE_KEY, "broken");
+      expect(new SaveStore(st).get().checkpoint).toBeNull();
+    }
+  });
+  it("keeps an unsupported future save intact", () => {
+    const future = JSON.stringify({ version: SAVE_VERSION + 1 });
+    const st = memStorage({ [SAVE_KEY]: future });
+    const s = new SaveStore(st);
+    s.update(d => recordStart(d));
+    s.retryPending();
+    expect(s.persistent).toBe(false);
+    expect(st.getItem(SAVE_KEY)).toBe(future);
+  });
+  it("retries a failed write with the latest in-memory progress", () => {
+    const st = memStorage();
+    const s = new SaveStore(st);
+    const write = st.setItem;
+    st.setItem = throwing.setItem;
+    s.update(d => recordStart(d));
+    expect(s.persistent).toBe(false);
+    st.setItem = write;
+    s.retryPending();
+    expect(s.persistent).toBe(true);
+    expect(new SaveStore(st).get().checkpoint).toBe("start");
+  });
+  it("makes room for the current save before keeping a backup", () => {
+    const st = memStorage();
+    const s = new SaveStore(st);
+    s.update(d => recordStart(d));
+    s.update(d => updateSettings(d, { invertY: true }));
+    const write = st.setItem;
+    st.setItem = (k, v) => {
+      if (st.map.size > 1 || k !== SAVE_KEY) throw new DOMException("Full", "QuotaExceededError");
+      write(k, v);
+    };
+    s.update(d => updateSettings(d, { lookSens: 2 }));
+    expect(s.persistent).toBe(true);
+    expect(new SaveStore(st).get().settings.lookSens).toBe(2);
+  });
   it("survives corrupt and newer stored data", () => {
     expect(new SaveStore(memStorage({ [SAVE_KEY]: "{{{ corrupt" })).get()).toEqual(defaultSave());
     expect(new SaveStore(memStorage({ [SAVE_KEY]: JSON.stringify({ version: 9, checkpoint: "kapitan" }) })).get()).toEqual(defaultSave());

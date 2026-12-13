@@ -398,12 +398,8 @@ export interface StorageLike {
 export function browserStorage(): StorageLike | null {
   try {
     if (typeof window === "undefined") return null;
-    const s = window.localStorage;
-    if (!s) return null;
-    const probe = "keris:probe";
-    s.setItem(probe, "1");
-    s.removeItem(probe);
-    return s;
+    // Full stores can still be read. Test writability on the first actual save.
+    return window.localStorage ?? null;
   } catch {
     return null;
   }
@@ -427,23 +423,84 @@ export class SaveStore {
     this.data = this.read();
   }
 
+  private lastStored: string | null = null;
+  private newer = false;
+  private retryRead = false;
+  private pending = false;
+  private replacing = false;
+
   private read(): SaveData {
     if (!this.storage) return defaultSave();
     try {
-      return parseSave(this.storage.getItem(this.key));
+      const text = this.storage.getItem(this.key);
+      if (text !== null) {
+        let raw: unknown;
+        try {
+          raw = JSON.parse(text);
+        } catch {
+          // A truncated primary can still have an intact previous save.
+        }
+        if (isObj(raw) && typeof raw.version === "number" && raw.version > SAVE_VERSION) {
+          this.newer = true;
+          this.persistent = false;
+          return defaultSave();
+        }
+        const current = migrate(raw);
+        if (current) {
+          this.lastStored = text;
+          return current;
+        }
+      }
+      return parseSave(this.storage.getItem(this.key + ":previous"));
     } catch {
+      this.retryRead = true;
       this.persistent = false;
       return defaultSave();
     }
   }
 
   private write() {
-    if (!this.storage) return;
+    if (!this.storage || this.newer) return;
+    const replace = this.replacing;
+    const backup = this.key + ":previous";
     try {
-      this.storage.setItem(this.key, serializeSave(this.data));
+      // Never replace a save we couldn't read with a fresh session's defaults.
+      if (this.retryRead) {
+        if (this.storage.getItem(this.key) !== null || this.storage.getItem(backup) !== null) return;
+        this.retryRead = false;
+      }
+      const text = serializeSave(this.data);
+      const previous = this.lastStored;
+      if (text === previous && !replace) {
+        this.pending = false;
+        this.persistent = true;
+        return;
+      }
+      try {
+        this.storage.setItem(this.key, text);
+      } catch (error) {
+        if (!(error instanceof Error) || error.name !== "QuotaExceededError" || !previous) throw error;
+        // Prefer the primary save when there is only room for one.
+        this.storage.removeItem(backup);
+        this.storage.setItem(this.key, text);
+      }
+      this.lastStored = text;
+      this.pending = this.replacing = false;
+      this.persistent = true;
+      try {
+        if (replace) this.storage.removeItem(backup);
+        else if (previous) this.storage.setItem(backup, previous);
+      } catch {
+        // The primary succeeded. A full store may have no space for a spare copy.
+      }
     } catch {
-      this.persistent = false; // quota or blocked: keep the in-memory copy
+      this.persistent = false;
     }
+  }
+
+  /** A blocked write can recover even if the player makes no further changes. */
+  retryPending() {
+    if (this.pending) this.write();
   }
 
   readonly subscribe = (cb: () => void) => {
@@ -462,6 +519,7 @@ export class SaveStore {
 
   set(next: SaveData) {
     this.data = next;
+    this.pending = true;
     this.write();
     this.listeners.forEach((l) => l());
   }
@@ -472,6 +530,7 @@ export class SaveStore {
 
   /** Wipe progress and stats; settings are kept. */
   reset() {
+    this.replacing = true;
     this.set(resetProgress(this.data));
   }
 
@@ -479,6 +538,7 @@ export class SaveStore {
   importFrom(code: string): boolean {
     const d = importCode(code);
     if (!d) return false;
+    this.replacing = true;
     this.set(d);
     return true;
   }

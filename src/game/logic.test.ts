@@ -23,6 +23,7 @@ import {
   newBrain,
   noiseRadius,
   rayBoxDistance,
+  resumePatrol,
   stepBrain,
   stepMeter,
   wrapAngle,
@@ -31,6 +32,20 @@ import {
 
 const wall: Box = { minX: -1, maxX: 1, minY: 0, maxY: 5, minZ: 4, maxZ: 5 };
 const calm = { meter: 0, seesPlayer: false, heardNoise: false };
+
+describe("resuming a patrol", () => {
+  it("keeps the return leg when a road doubles back", () => {
+    const route = [0, 10, 20, 30, 20, 10].map(x => ({ x, z: 0 }));
+    expect(resumePatrol({ x: 19, z: 1 }, route, 3)).toBe(4);
+    expect(resumePatrol({ x: 19, z: 1 }, route, 1)).toBe(2);
+    expect(resumePatrol({ x: 1, z: 0 }, route, 5)).toBe(0);
+  });
+
+  it("follows a fresh sound instead of ending the search", () => {
+    const b: Brain = { state: "search", timer: BRAIN.searchTime - 0.01 };
+    expect(stepBrain(b, { ...calm, heardNoise: true }, 0.1)).toEqual({ state: "suspicious", timer: 0 });
+  });
+});
 
 describe("wrapAngle", () => {
   it("wraps into [-pi, pi]", () => {

@@ -197,6 +197,21 @@ export const BRAIN = {
   searchTime: 8,
 } as const;
 
+/** Return to the closest point on the beat. On an out-and-back road, preserve direction on ties. */
+export function resumePatrol(pos: Vec2, route: readonly Vec2[], next: number): number {
+  let best = next;
+  let distance = Infinity;
+  for (let offset = 0; offset < route.length; offset++) {
+    const i = (next + offset) % route.length;
+    const d = dist2D(pos, route[i]);
+    if (d < distance) {
+      best = i;
+      distance = d;
+    }
+  }
+  return best;
+}
+
 export const newBrain = (): Brain => ({ state: "patrol", timer: 0 });
 
 /** Pure transition function of the guard state machine. */
@@ -218,7 +233,7 @@ export function stepBrain(brain: Brain, s: Senses, dt: number): Brain {
       return timer >= BRAIN.loseSight ? { state: "search", timer: 0 } : { ...brain, timer };
     }
     case "search": {
-      if (s.seesPlayer && s.meter >= BRAIN.suspiciousAt) return { state: "suspicious", timer: 0 };
+      if (s.heardNoise || (s.seesPlayer && s.meter >= BRAIN.suspiciousAt)) return { state: "suspicious", timer: 0 };
       const timer = brain.timer + dt;
       return timer >= BRAIN.searchTime ? { state: "patrol", timer: 0 } : { ...brain, timer };
     }

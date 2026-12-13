@@ -1,7 +1,7 @@
 // Guards: hearing, thinking, patrolling and chasing.
 import { missionText } from "../levels";
 import { pushOut } from "../body";
-import { BODY, bodyReaction, canSee, canSeeBody, isBodyHidden, stepBodyMeter, clamp, detectionRate, dist2D, forceAlert, stepBrain, stepMeter, wrapAngle, yawTo, type Vec2 } from "../logic";
+import { BODY, bodyReaction, canSee, canSeeBody, isBodyHidden, stepBodyMeter, clamp, detectionRate, dist2D, forceAlert, resumePatrol, stepBrain, stepMeter, wrapAngle, yawTo, type Vec2 } from "../logic";
 import { KICK } from "../feel";
 import { shadowVision } from "../wayang";
 import { climbDuration } from "../nav";
@@ -141,16 +141,8 @@ export const guards = {
       } else if (now === "patrol") {
         g.meter = 0;
         g.investigate = null;
-        let bi = 0;
-        let bd = Infinity;
-        g.waypoints.forEach((w, i) => {
-          const d = dist2D(g, w);
-          if (d < bd) {
-            bd = d;
-            bi = i;
-          }
-        });
-        g.wp = bi;
+        g.wp = resumePatrol(g, g.waypoints, g.wp);
+        g.wait = 0;
       } else if (now === "suspicious") {
         g.investigate = noisePoint ?? g.lastKnown ?? g.investigate;
         if (!noisePoint && g.lastKnown) g.investigateY = g.lastKnownY;

@@ -5,24 +5,11 @@
 import { pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT, writeManifest } from "./models-manifest.mjs";
+import { ROOT, TYPES, writeManifest } from "./models-manifest.mjs";
 import { pack } from "./pack.mjs";
 
 const REF = "hmkjszolqnpcsoatrgcu";
 const BUCKET = "keris-models";
-const TYPES = {
-  ".glb": "model/gltf-binary",
-  ".gltf": "model/gltf+json",
-  ".bin": "application/octet-stream",
-  ".f32": "application/octet-stream",
-  ".fbx": "application/octet-stream",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".webp": "image/webp",
-  ".ktx2": "image/ktx2",
-  ".json": "application/json",
-};
 
 function entries(manifest) {
   const folders = manifest?.folders;
@@ -55,8 +42,19 @@ export async function publishModels({ manifest, files, readLive, send, allowRemo
 
   const bytes = Buffer.from(JSON.stringify(manifest, null, 2) + "\n");
   async function upload(name, data) {
-    const response = await send(name, data);
-    if (!response.ok) throw Error(name + " failed (HTTP " + response.status + ")");
+    let response;
+    try {
+      response = await send(name, data);
+    } catch {
+      throw Error(name + " failed before storage confirmed the request");
+    }
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      const reason = body?.message ?? body?.error ?? response.statusText;
+      const safe = typeof reason === "string" && !/bearer|token|secret|key|[a-z0-9_-]{32}/i.test(reason)
+        ? reason.replace(/[\r\n]/g, " ").slice(0, 200) : "";
+      throw Error(name + " failed (HTTP " + response.status + ")" + (safe ? ": " + safe : ""));
+    }
   }
 
   try {
@@ -64,7 +62,11 @@ export async function publishModels({ manifest, files, readLive, send, allowRemo
   } catch (error) {
     throw Error(error.message + ". Previous live manifest kept.");
   }
-  await upload("manifest.json", bytes);
+  try {
+    await upload("manifest.json", bytes);
+  } catch (error) {
+    throw Error(error.message + ". Asset sends finished. Check the live manifest before retrying.");
+  }
 }
 
 function* modelFiles(dir) {
@@ -120,7 +122,7 @@ async function main() {
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
   main().catch(error => {
     console.error(error.message);
     process.exitCode = 1;

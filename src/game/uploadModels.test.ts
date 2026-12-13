@@ -50,6 +50,18 @@ describe("publishing models", () => {
     expect(job.send).not.toHaveBeenCalled();
   });
 
+  it("names a rejected file and gives the storage reason", async () => {
+    const job = setup();
+    job.send.mockResolvedValue(Response.json({ message: "Too large" }, { status: 413 }));
+    await expect(publishModels(job)).rejects.toThrow("props/a.glb failed (HTTP 413): Too large");
+  });
+
+  it("distinguishes an unconfirmed manifest send from a failed asset", async () => {
+    const job = setup();
+    job.send.mockResolvedValueOnce(new Response()).mockResolvedValueOnce(new Response()).mockRejectedValue(new Error());
+    await expect(publishModels(job)).rejects.toThrow(/manifest.json failed.*Check the live manifest/);
+  });
+
   it("sends the checked manifest last", async () => {
     const job = setup();
     await publishModels(job);

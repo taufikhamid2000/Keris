@@ -97,7 +97,8 @@ delete stored objects or bypass the live read.
 
 The uploader publishes the manifest last. A failed asset stops the command with a non-zero exit and keeps
 the previous live manifest. Files are overwritten in place, so some models can be new while others remain
-old. There is no rollback. The live site picks up changes on the next load (models are cached for up to an hour).
+old. There is no rollback. If the manifest send fails, inspect the live manifest before retrying.
+Only supported upload formats appear in the generated listing. The live site picks up changes on the next load (models are cached for up to an hour).
 Without `NEXT_PUBLIC_MODELS_URL`, as with `npm run dev`, the game reads `public/models/` directly.
 Supabase free plan: 50 MB per file, 1 GB stored, about 5 GB of downloads a month.
 

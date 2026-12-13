@@ -14,7 +14,7 @@ Proposals and inbox messages do not authorize new work.
 
 ## Codex queue (in order)
 
-1. ENG-06 Mobile performance benchmarks
+Empty.
 
 ## Task register
 
@@ -25,6 +25,7 @@ Proposals and inbox messages do not authorize new work.
 | ENG-03 | Uploader: name the file and show storage's reason on failure; explain a failed manifest send, with a test; do not exit successfully when started through a junction; do not list file types that are never uploaded. | Codex | - | Done |
 | ENG-04 | Select model files for incremental releases | Codex | - | Done |
 | ENG-05 | Reuse decoded model geometry across walking tests | Codex | - | Done |
+| ENG-06 | Add an owner-run Low quality phone benchmark | Codex | - | Done |
 
 ## Before editing
 

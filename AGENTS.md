@@ -6,7 +6,8 @@ Blender scripts. Live at https://keris.taufikhamid.com. Every push to `main` dep
 ## Start
 
 1. `git pull --ff-only`. If the working tree has changes you did not make, stop and say so.
-2. Read `docs/CODEMAP.md` (57 lines) to find the right file. Then read only what the task lists or needs.
+2. Read `docs/CODEMAP.md`, then `docs/TASKS.md` for coordination with Claude and Codex. Check live claims
+   before editing and reserve the build before checks. Then read only what the task lists or needs.
 3. Do not read these in full; search them: `README.md`, `scripts/blender/cast.py`, `scripts/blender/place_map.py`,
    `scripts/blender/stilt_house.py`, `src/game/strings/*`.
 

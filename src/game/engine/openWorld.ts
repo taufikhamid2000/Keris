@@ -54,7 +54,8 @@ export const openWorld = {
     this.camera.far = QUALITY[this.quality].fogFar * WORLD_FOG * 1.1;
     this.camera.updateProjectionMatrix();
     this.worldFailed = false;
-    w.load(this.level.start).catch((e) => {
+    // (back from a mission: the place they come back to first)
+    w.load(this.backAt() ?? this.level.start).catch((e) => {
       console.warn("[world] map failed to load", e);
       if (this.world === w) this.worldFailed = true;
       this.toast(hudMsg("play.toast.worldFailed"));
@@ -162,6 +163,7 @@ export const openWorld = {
   worldTick(this: Game): boolean {
     const w = this.world!;
     if (!this.worldPlaced && !this.loading()?.playable) return false;
+    if (!this.worldPlaced && this.storyBack) this.arriveBack(w);
     const p = this.p;
     const C = this.level.colliders;
     if (!this.worldAt || Math.hypot(p.x - this.worldAt.x, p.z - this.worldAt.z) > 6 || this.worldAt.v !== w.version) {

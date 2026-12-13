@@ -174,8 +174,9 @@ import * as missions from "./strings/missions";
 import * as jobs from "./strings/jobs";
 import * as street from "./strings/street";
 import * as kenalan from "./strings/kenalan";
+import * as cerita from "./strings/cerita";
 
-const AREAS = [hud, menus, story, missions, jobs, street, kenalan];
+const AREAS = [hud, menus, story, missions, jobs, street, kenalan, cerita];
 /** Core dictionaries plus one file per area under strings/ (so parallel edits never collide). */
 export const DICTS: Record<Lang, Record<string, string>> = {
   ms: Object.assign({}, MS, ...AREAS.map((a) => a.ms)),

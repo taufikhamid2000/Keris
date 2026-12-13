@@ -141,7 +141,7 @@ export const hud = {
       worldLoad: this.world && !this.worldPlaced ? (this.worldFailed ? "failed" : "loading") : null,
       breath: this.swim ? this.swim.breath / (SWIM.breath * this.mods.breath) : null,
       alert,
-      objective: free ? this.jobGoal() : ((this.objective === "main" ? missionText(this.lang, this.def, "objective") : missionText(this.lang, this.def, "escape")) ?? ""),
+      objective: free ? this.jobGoal() || this.storyGoal() : ((this.objective === "main" ? missionText(this.lang, this.def, "objective") : missionText(this.lang, this.def, "escape")) ?? ""),
       northDeg: (this.camYaw * 180) / Math.PI,
       mini: this.miniMapState(),
       objDeg: free ? (this.dest ? (-wrapAngle(yawTo(p, this.dest) - this.camYaw) * 180) / Math.PI : null) : (-rel * 180) / Math.PI,

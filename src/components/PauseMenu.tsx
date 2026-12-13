@@ -174,6 +174,13 @@ export function MapView({
           <path className="m-home" d={`M${-mark * 0.7} 0 L0 ${-mark * 0.75} L${mark * 0.7} 0 L${mark * 0.5} 0 L${mark * 0.5} ${mark * 0.6} L${-mark * 0.5} ${mark * 0.6} L${-mark * 0.5} 0 Z`} strokeWidth={mark * 0.12} />
         </g>
       )}
+      {/* the next story mission's teller: a round red mark, where a job's is a diamond */}
+      {s?.story && (
+        <g transform={`translate(${sx(s.story.x)} ${sy(s.story.z)})`}>
+          <circle r={mark * 0.85} fill="#ff5d78" stroke="#1a1220" strokeWidth={mark * 0.16} />
+          <circle r={mark * 0.32} fill="#fff6e0" />
+        </g>
+      )}
       {s?.dest && (
         <g transform={`translate(${sx(s.dest.x)} ${sy(s.dest.z)})`}>
           <path className="m-dest" d={`M0 0 L${-mark * 0.7} ${-mark * 1.4} A${mark * 0.7} ${mark * 0.7} 0 1 1 ${mark * 0.7} ${-mark * 1.4} Z`} strokeWidth={mark * 0.12} />

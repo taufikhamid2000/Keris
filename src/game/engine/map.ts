@@ -90,6 +90,7 @@ export const map = {
       home: this.ownHome,
       forges: this.def.world === "melaka" ? FORGES : undefined,
       jobs: this.jobMarks(),
+      story: this.storyMark(),
       pins: this.pins.slice(),
       mapImage: this.world?.mapImage() ?? null,
       day: this.world ? { f: dayFraction(this.dayT), clock: clock(dayFraction(this.dayT)), rain: this.weather.rain > 0.2 } : undefined,
@@ -125,6 +126,7 @@ export const map = {
       route: this.route,
       pins: this.pins,
       home: this.ownHome,
+      story: this.storyMark(),
       mapImage: this.world?.mapImage() ?? null,
     };
   },

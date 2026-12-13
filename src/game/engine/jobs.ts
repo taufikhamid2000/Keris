@@ -1,10 +1,10 @@
 // Jobs from the people of the open map: taking them, doing their steps, and marking where they lead (../jobs.ts).
 import * as THREE from "three";
-import { JOB_FIND, JOBS, active, cleanJobs, doStep, jobById, jobDone, jobWith, offered, stepAt, stepOf, takeJob, type Job, type JobLog, type JobTalk } from "../jobs";
+import { JOB_FIND, JOBS, active, cleanJobs, doStep, jobById, jobDone, jobWith, offered, stepAt, stepOf, takeJob, whoAt, type Job, type JobLog, type JobStep, type JobTalk } from "../jobs";
 import { have } from "../trade";
 import { dayPart } from "../homes";
 import { dayFraction } from "../daycycle";
-import { dist2D } from "../logic";
+import { dist2D, type Vec2 } from "../logic";
 import { t as tr } from "../i18n";
 import { hudMsg } from "../hudMsg";
 import type { Person } from "../folk";
@@ -29,9 +29,14 @@ export const jobs = {
   /** what there is to say of a job to this person */
   jobTalk(this: Game, q: Person): JobTalk | null {
     if (this.def.world !== "melaka" || q.house === undefined) return null;
-    const j = jobWith(this.jobLog, this.wallet, q.asset, q);
+    const j = jobWith(this.jobLog, this.wallet, { asset: q.asset, x: q.x, z: q.z, id: this.knownAs(q) });
     // a shopkeeper who was insulted asks no favours
     return j?.act === "offer" && this.tauntedShops.has(q.house) ? null : j;
+  },
+
+  /** where a step leads at this hour */
+  jobSpot(this: Game, s: JobStep): Vec2 {
+    return stepAt(s, this.jobLog, dayPart(dayFraction(this.dayT)));
   },
 
   /** Take on the job spoken of: kept in the save, and its first place marked. */
@@ -62,10 +67,10 @@ export const jobs = {
     if (s) {
       // (what is to be brought is got elsewhere first: no marker on the one waiting for it)
       if (s.kind !== "bring") {
-        const at = stepAt(s);
+        const at = this.jobSpot(s);
         this.setDestination(at.x, at.z);
       }
-    } else if (was && this.dest && dist2D(this.dest, stepAt(was)) < 1) this.setDestination(null);
+    } else if (was && this.dest && dist2D(this.dest, this.jobSpot(was)) < 1) this.setDestination(null);
   },
 
   /** A thing to be found lies there while its step is on, and is picked up by walking to it. */
@@ -76,7 +81,7 @@ export const jobs = {
       if (prop) prop.visible = false;
       return;
     }
-    const at = stepAt(stepOf(this.jobLog, j)!);
+    const at = this.jobSpot(stepOf(this.jobLog, j)!);
     const d = dist2D(this.p, at);
     if (d > 80) {
       if (prop) prop.visible = false;
@@ -88,11 +93,11 @@ export const jobs = {
     box.visible = true;
     if (d < JOB_FIND && Math.abs(this.p.y - y) < 1.5 && !this.mounted && !this.carrying && this.stepJob(j)) {
       box.visible = false;
-      this.toast(hudMsg("job.toast.found"));
+      this.toast(hudMsg(`job.toast.found.${j.id}`));
     }
   },
 
-  /** a small brass betel box with a faint glow, so it is seen in the grass; kept for the life of the game */
+  /** a small brass-bound box with a faint glow, so it is seen in the grass; kept for the life of the game */
   buildJobProp(this: Game): THREE.Group {
     const g = new THREE.Group();
     const brass = std(0xc8963c, { metalness: 0.6, roughness: 0.4 });
@@ -111,8 +116,9 @@ export const jobs = {
     const j = this.jobNow();
     const s = j && stepOf(this.jobLog, j);
     if (!j || !s) return "";
-    // whoever it is for has gone home for the night
-    if (s.kind !== "find" && dayPart(dayFraction(this.dayT)) !== "day" && dist2D(this.p, stepAt(s)) < 40) return hudMsg("job.shut");
+    // whoever it is for is asleep, or (a shopkeeper) has shut for the night
+    const part = dayPart(dayFraction(this.dayT));
+    if (s.kind !== "find" && (part === "night" || (part === "evening" && typeof s.who !== "string")) && dist2D(this.p, this.jobSpot(s)) < 40) return hudMsg("job.shut");
     return this.goalOf(j);
   },
 
@@ -126,10 +132,11 @@ export const jobs = {
   jobMarks(this: Game): JobMark[] | undefined {
     if (this.def.world !== "melaka") return undefined;
     const log = this.jobLog;
+    const part = dayPart(dayFraction(this.dayT));
     return [
-      ...active(log).map((j) => ({ id: j.id, state: "active" as const, ...stepAt(stepOf(log, j)!), goal: this.goalOf(j), pay: j.pay })),
-      ...offered(log).map((j) => ({ id: j.id, state: "offer" as const, x: j.giver.x, z: j.giver.z, goal: hudMsg("map.job.offer"), pay: j.pay })),
-      ...JOBS.filter((j) => jobDone(log, j)).map((j) => ({ id: j.id, state: "done" as const, x: j.giver.x, z: j.giver.z, goal: "", pay: j.pay })),
+      ...active(log).map((j) => ({ id: j.id, state: "active" as const, ...this.jobSpot(stepOf(log, j)!), goal: this.goalOf(j), pay: j.pay })),
+      ...offered(log).map((j) => ({ id: j.id, state: "offer" as const, ...whoAt(j.giver, log, part), goal: hudMsg("map.job.offer"), pay: j.pay })),
+      ...JOBS.filter((j) => jobDone(log, j)).map((j) => ({ id: j.id, state: "done" as const, ...whoAt(j.giver, log, part), goal: "", pay: j.pay })),
     ];
   },
 };

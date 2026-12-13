@@ -459,6 +459,9 @@ export class Homes {
   private state = new Map<number, HouseState>();
   /** the player's own rumah (its placement index): no family, never barred, the peti inside */
   own = -1;
+  /** the houses of the named people (kenalan.ts): theirs alone, and not to be rummaged; and the day spots they have at work ("<house>:<spot>") */
+  kin: ReadonlySet<number> = new Set();
+  taken: ReadonlySet<string> = new Set();
   /** the part of the day at the last update */
   private part: DayPart = "day";
   houses: HouseAt[] = [];
@@ -548,7 +551,7 @@ export class Homes {
     }
     // walking in on a household
     for (const h of this.houses) {
-      const n = h.i === this.own ? 0 : atHome(h, part);
+      const n = h.i === this.own || this.kin.has(h.i) ? 0 : atHome(h, part);
       if (!n) continue;
       const s = this.st(h.i);
       if (s.shouted || roomAt(h, p.x, p.y, p.z) < 0) continue;
@@ -594,7 +597,7 @@ export class Homes {
   /** a house the player is inside and may rummage through (not their own, not yet done, not the scholar's) */
   lootable(p: { x: number; y: number; z: number }): HouseAt | null {
     for (const h of this.houses) {
-      if (h.i === this.own || HOUSES[h.asset].always || HOUSES[h.asset].stall) continue;
+      if (h.i === this.own || this.kin.has(h.i) || HOUSES[h.asset].always || HOUSES[h.asset].stall) continue;
       const s = this.st(h.i);
       if (s.looted || roomAt(h, p.x, p.y, p.z) < 0) continue;
       // not under the eyes of a household that is awake (a sleeping one, or an empty house, is fair game)
@@ -625,13 +628,17 @@ export class Homes {
     const out: Person[] = [];
     for (const h of this.houses) {
       const k = HOUSES[h.asset];
-      const n = h.i === this.own ? 0 : household(h);
+      const n = h.i === this.own || this.kin.has(h.i) ? 0 : household(h);
       const s = this.st(h.i);
       const spots = part === "night" ? (s.woke ? k.sit : k.sleep) : part === "evening" ? k.sit : k.day;
       if (!spots.length || (k.stall && part !== "day")) continue;
       let used = 0;
       for (let j = 0; j < n && out.length < HOMES.people; j++) {
         if (part === "day" && !k.stall && !k.always && !homeByDay(h, j)) continue;
+        if (part === "day" && this.taken.has(`${h.i}:${used % spots.length}`)) {
+          used++;
+          continue;
+        }
         const sp = spots[used++ % spots.length];
         // the evening's first task: the household's eldest stands at the lamp with a taper until it is lit
         const lighting = j === 0 && part === "evening" && !k.stall && !s.shouted && lampLighting(f, h.x, h.z);

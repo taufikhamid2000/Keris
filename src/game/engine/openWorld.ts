@@ -94,6 +94,10 @@ export const openWorld = {
     this.streetView?.dispose();
     this.streetView = null;
     this.street = null;
+    this.companyView?.dispose();
+    this.companyView = null;
+    this.company = null;
+    this.siteHouses.clear();
     this.istanaAt = null;
     this.jemaah = null;
     this.gelanggang = null;

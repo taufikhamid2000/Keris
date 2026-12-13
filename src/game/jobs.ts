@@ -1,32 +1,39 @@
-// Kerja: the jobs the people of the open map ask for. Each is given by a trader who stands at the same spot every day
-// (a stall of the Pasar, pasar.ts; a smith at his forge, pandai.ts), is a few steps long, and pays in pitis once.
+// Kerja: the jobs the people of the open map ask for. Each is given by one of the named people of the town (kenalan.ts),
+// wherever the hour finds them, is a few steps long, and pays in pitis once. Some follow from others.
 // The stories are invented (rekaan). Pure data and rules; engine/jobs.ts plays them, strings/jobs.ts has the words.
+import type { DayPart } from "./homes";
+import { whereIs, type KenalanId } from "./kenalan";
 import type { Vec2 } from "./logic";
 import { WELL } from "./melaka";
 import { FORGES } from "./pandai";
 import { pasarPlacements } from "./pasar";
 import { PITIS_MAX, have, type ItemId, type Wallet } from "./trade";
 
-/** someone to speak to: the kind of shop they keep, and where it stands */
+/** a trader to speak to: the kind of shop they keep, and where it stands */
 export interface Keeper {
   asset: string;
   x: number;
   z: number;
 }
 
+/** someone to speak to: one of the named people, or whoever keeps a shop */
+export type Who = KenalanId | Keeper;
+
 export type JobStep =
   /** speak to them (with word, or a parcel) */
-  | { kind: "talk"; who: Keeper }
+  | { kind: "talk"; who: Who }
   /** bring them this many of a thing, out of the bag */
-  | { kind: "bring"; who: Keeper; item: ItemId; n: number }
+  | { kind: "bring"; who: Who; item: ItemId; n: number }
   /** something left lying here: walk up to it */
   | { kind: "find"; at: Vec2 };
 
-export type JobId = "bilah" | "ikan" | "tepak";
+export type JobId = "bilah" | "ikan" | "tepak" | "budin" | "jusuh" | "suri" | "kenduri";
 
 export interface Job {
   id: JobId;
-  giver: Keeper;
+  giver: KenalanId;
+  /** asked for only once these are done */
+  after?: JobId[];
   steps: JobStep[];
   /** pitis, at the last step */
   pay: number;
@@ -34,6 +41,9 @@ export interface Job {
 
 /** the steps done of each job taken (all of them: the job is finished); a job not in it was never taken */
 export type JobLog = Partial<Record<JobId, number>>;
+
+/** where Jusuh's tackle box lies: a bare stretch of the river bank below his house */
+const BANK: Vec2 = { x: -230, z: 560 };
 
 /** a keeper is known by their trade and by being this near where the job says they are */
 export const JOB_NEAR = 12;
@@ -47,19 +57,25 @@ const stall = (i: number): Keeper => {
   return { asset: p.asset, x: -p.x, z: p.y };
 };
 
-const PASAR_SMITH = smith(0);
 const ROYAL_SMITH = smith(1);
 const UPEH_SMITH = smith(2);
-const SIRIH = stall(10);
-const IKAN = stall(11);
+const REMPAH = stall(8);
 
 export const JOBS: readonly Job[] = [
   // new blades from the Pasar's forge to the other two, past the patrols and over the bridge
-  { id: "bilah", giver: PASAR_SMITH, steps: [{ kind: "talk", who: ROYAL_SMITH }, { kind: "talk", who: UPEH_SMITH }], pay: 35 },
+  { id: "bilah", giver: "awang", steps: [{ kind: "talk", who: ROYAL_SMITH }, { kind: "talk", who: UPEH_SMITH }], pay: 35 },
   // fresh fish for a stall with nothing to dry: caught, or bought off a fisherman
-  { id: "ikan", giver: IKAN, steps: [{ kind: "bring", who: IKAN, item: "ikan_segar", n: 3 }], pay: 30 },
+  { id: "ikan", giver: "dara", steps: [{ kind: "bring", who: "dara", item: "ikan_segar", n: 3 }], pay: 30 },
   // a betel box left by the Perigi Raja, two kilometres off
-  { id: "tepak", giver: SIRIH, steps: [{ kind: "find", at: { x: WELL.x, z: WELL.z } }, { kind: "talk", who: SIRIH }], pay: 45 },
+  { id: "tepak", giver: "melur", steps: [{ kind: "find", at: { x: WELL.x, z: WELL.z } }, { kind: "talk", who: "melur" }], pay: 45 },
+  // the smith's errand boy, kept indoors by a fright: rice for him, and word to the smith
+  { id: "budin", giver: "awang", after: ["bilah"], steps: [{ kind: "bring", who: "budin", item: "beras", n: 2 }, { kind: "talk", who: "awang" }], pay: 35 },
+  // the fish seller's husband, idle since he lost his tackle on the bank, running from the ships' boats
+  { id: "jusuh", giver: "dara", after: ["ikan"], steps: [{ kind: "talk", who: "jusuh" }, { kind: "find", at: BANK }, { kind: "talk", who: "jusuh" }], pay: 35 },
+  // ginger and cloves from the spice seller for the betel seller's mother
+  { id: "suri", giver: "melur", after: ["tepak"], steps: [{ kind: "talk", who: REMPAH }, { kind: "talk", who: "suri" }], pay: 35 },
+  // all of them asked to eat together
+  { id: "kenduri", giver: "awang", after: ["budin", "jusuh", "suri"], steps: [{ kind: "talk", who: "dara" }, { kind: "talk", who: "melur" }, { kind: "talk", who: "awang" }], pay: 60 },
 ];
 
 export const jobById = (id: string): Job | null => JOBS.find((j) => j.id === id) ?? null;
@@ -71,10 +87,16 @@ export function stepOf(log: JobLog, j: Job): JobStep | null {
 }
 export const jobDone = (log: JobLog, j: Job) => (log[j.id] ?? -1) >= j.steps.length;
 export const active = (log: JobLog) => JOBS.filter((j) => stepOf(log, j));
-export const offered = (log: JobLog) => JOBS.filter((j) => log[j.id] === undefined);
+/** finished, by name (as kenalan.ts asks it) */
+export const doneIn = (log: JobLog) => (id: JobId) => jobDone(log, jobById(id)!);
+export const offered = (log: JobLog) => JOBS.filter((j) => log[j.id] === undefined && (j.after ?? []).every(doneIn(log)));
 
-/** where a step is */
-export const stepAt = (s: JobStep): Vec2 => (s.kind === "find" ? s.at : { x: s.who.x, z: s.who.z });
+/** where someone is at this part of the day (by night: at home, asleep) */
+export function whoAt(who: Who, log: JobLog, part: DayPart = "day"): Vec2 {
+  return typeof who === "string" ? whereIs(who, part, doneIn(log)) : { x: who.x, z: who.z };
+}
+/** where a step leads */
+export const stepAt = (s: JobStep, log: JobLog, part?: DayPart): Vec2 => (s.kind === "find" ? s.at : whoAt(s.who, log, part));
 
 /** what a step still wants is in hand */
 const ready = (s: JobStep, w: Wallet) => s.kind !== "bring" || have(w, s.item) >= s.n;
@@ -82,18 +104,23 @@ const ready = (s: JobStep, w: Wallet) => s.kind !== "bring" || have(w, s.item) >
 /** what can be said of a job to someone: take it on, hand over what they wait for, or hear again what is wanted */
 export type JobTalk = { job: Job; act: "offer" | "give" | "wait" };
 
-const isKeeper = (k: Keeper, asset: string | undefined, at: Vec2) => k.asset === asset && Math.hypot(k.x - at.x, k.z - at.z) < JOB_NEAR;
+/** the one being spoken to: what they keep and where they stand, and who they are, if they have a name */
+export interface Spoken extends Vec2 {
+  asset?: string;
+  id?: KenalanId | null;
+}
+const isWho = (k: Who, q: Spoken) => (typeof k === "string" ? k === q.id : k.asset === q.asset && Math.hypot(k.x - q.x, k.z - q.z) < JOB_NEAR);
 
-/** The job to speak of with whoever keeps `asset` here: one they can close first, then one they have on offer, then one under way. */
-export function jobWith(log: JobLog, w: Wallet, asset: string | undefined, at: Vec2): JobTalk | null {
+/** The job to speak of with them: one they can close first, then one they have on offer, then one under way. */
+export function jobWith(log: JobLog, w: Wallet, q: Spoken): JobTalk | null {
   let wait: Job | null = null;
   for (const job of active(log)) {
     const s = stepOf(log, job)!;
-    const theirs = s.kind !== "find" && isKeeper(s.who, asset, at);
+    const theirs = s.kind !== "find" && isWho(s.who, q);
     if (theirs && ready(s, w)) return { job, act: "give" };
-    if (theirs || isKeeper(job.giver, asset, at)) wait ??= job;
+    if (theirs || isWho(job.giver, q)) wait ??= job;
   }
-  const job = offered(log).find((j) => isKeeper(j.giver, asset, at));
+  const job = offered(log).find((j) => isWho(j.giver, q));
   if (job) return { job, act: "offer" };
   return wait && { job: wait, act: "wait" };
 }

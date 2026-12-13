@@ -108,6 +108,7 @@ export const talk = {
     };
     this.crowd?.live.forEach(look);
     this.homes?.people.forEach(look);
+    this.company?.people.forEach(look);
     // the boatmen and their passengers (from a bank or from alongside in your own sampan)
     this.boatPeople.forEach(look);
     // (those of a street event before a passer-by just as near)
@@ -153,8 +154,9 @@ export const talk = {
     p.yaw = yawTo(p, q);
     // a greeting is returned
     if (!q.lie && !q.cower && !busy) q.greet = 3.2;
-    const hello = shopOpen && SHOPS[q.asset!].forge ? "chat.hello.forge" : `chat.hello.${kind}`;
-    this.chat = { who: q, kind, shop: shopOpen ? q.asset! : null, house, opts, sel: opts.includes("jobGive") ? opts.indexOf("jobGive") : kind === "shop" && opts.includes("trade") ? opts.indexOf("trade") : 0, line: [hudMsg(hello)], panel: null };
+    const known = this.knownAs(q);
+    const hello = known ? this.helloOf(known) : shopOpen && SHOPS[q.asset!].forge ? "chat.hello.forge" : `chat.hello.${kind}`;
+    this.chat = { who: q, as: known ? `kenalan.${known}.name` : undefined, kind, shop: shopOpen ? q.asset! : null, house, opts, sel: opts.includes("jobGive") ? opts.indexOf("jobGive") : kind === "shop" && opts.includes("trade") ? opts.indexOf("trade") : 0, line: [hudMsg(hello)], panel: null };
     this.hudTimer = 0;
   },
 
@@ -251,6 +253,7 @@ export const talk = {
       c.sel = 0;
       c.line = [hudMsg(`chat.taunt.${n % 4}`)];
     } else if (o === "way") c.line = this.wayLine();
+    else if (o === "news" && n % 2 === 0 && this.knownAs(c.who)) c.line = [hudMsg(`kenalan.${this.knownAs(c.who)}.about`)];
     else if (o === "news") c.line = [hudMsg(c.kind === "ulama" ? `chat.ulama.${n % 4}` : `chat.news.${n % 11}`)];
     else if (o === "job" || o === "jobGive" || o === "jobYes" || o === "jobNo") this.pickJob(o);
     else if (o === "goods" || o === "walk") this.pickStreet(o);

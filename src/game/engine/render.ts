@@ -34,6 +34,7 @@ export const render = {
     if (this.homes && this.homeView) this.homeView.sync(this.homes.people, dt, p);
     if (this.court && this.courtView) this.courtView.sync(this.court.people, dt, p);
     this.syncStreet(dt);
+    this.syncKenalan(dt);
     this.boatView?.sync(this.boatPeople, dt, p);
     if (this.homes && this.doorView) this.doorView.sync(this.homes.doors);
     const w = this.world;

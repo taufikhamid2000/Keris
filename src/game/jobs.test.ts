@@ -3,15 +3,19 @@ import { describe, expect, it, vi } from "vitest";
 import { Game } from "./engine";
 import { household } from "./homes";
 import { DICTS } from "./i18n";
-import { JOBS, active, cleanJobs, doStep, jobById, jobDone, jobWith, offered, stepAt, stepOf, takeJob, type JobLog, type Keeper } from "./jobs";
+import { JOBS, active, cleanJobs, doStep, jobById, jobDone, jobWith, offered, stepAt, stepOf, takeJob, type JobLog, type Keeper, type Spoken, type Who } from "./jobs";
 import { hudMsgKey } from "./hudMsg";
+import type { KenalanId } from "./kenalan";
 import { defaultSave, exportCode, importCode, parseSave, resetProgress, sanitize } from "./save";
 import { defaultWallet, type Wallet } from "./trade";
 import type { Person } from "./folk";
 import type { ChatOpt } from "./engine/types";
 
 const job = (id: string) => jobById(id)!;
-const keepers = JOBS.flatMap((j) => [j.giver, ...j.steps.flatMap((s) => (s.kind === "find" ? [] : [s.who]))]);
+const keepers = JOBS.flatMap((j) => j.steps.flatMap((s) => (s.kind === "find" || typeof s.who === "string" ? [] : [s.who])));
+/** someone met by name, wherever they are */
+const met = (id: KenalanId): Spoken => ({ id, x: 0, z: 0 });
+const ALL = Object.fromEntries(JOBS.map((j) => [j.id, 0])) as JobLog;
 const wallet = (bag: Wallet["bag"] = {}): Wallet => ({ ...defaultWallet(), bag });
 
 describe("the townsfolk's jobs", () => {
@@ -26,20 +30,21 @@ describe("the townsfolk's jobs", () => {
   });
   it("are offered once, only by the one who gives them", () => {
     const j = job("bilah");
-    expect(jobWith({}, wallet(), j.giver.asset, j.giver)).toEqual({ job: j, act: "offer" });
-    expect(jobWith({}, wallet(), j.giver.asset, { x: j.giver.x + 40, z: j.giver.z })).toBeNull();
-    expect(jobWith({}, wallet(), "gerai", j.giver)).toBeNull();
-    expect(jobWith({ bilah: 2 }, wallet(), j.giver.asset, j.giver)).toBeNull();
+    expect(jobWith({}, wallet(), met("awang"))).toEqual({ job: j, act: "offer" });
+    expect(jobWith({}, wallet(), met("budin"))).toBeNull();
+    // the others at the same forge have no names, and no job to give
+    expect(jobWith({}, wallet(), { asset: "pandai_besi", x: -114, z: 374.7 })).toBeNull();
+    expect(jobWith({ ...ALL, bilah: 2 }, wallet(), met("awang"))?.act).not.toBe("offer");
     expect(takeJob({ bilah: 1 }, j)).toEqual({ bilah: 1 });
   });
   it("go from one smith to the next, and pay once at the end", () => {
     const j = job("bilah");
-    const [a, b] = j.steps.map((s) => stepAt(s));
+    const [a, b] = j.steps.map((s) => ({ asset: "pandai_besi", ...stepAt(s, {}) }));
     let log = takeJob({}, j);
     const w = wallet();
-    expect(jobWith(log, w, "pandai_besi", j.giver)?.act).toBe("wait");
-    expect(jobWith(log, w, "pandai_besi", b)).toBeNull();
-    expect(jobWith(log, w, "pandai_besi", a)?.act).toBe("give");
+    expect(jobWith(log, w, met("awang"))?.act).toBe("wait");
+    expect(jobWith(log, w, b)).toBeNull();
+    expect(jobWith(log, w, a)?.act).toBe("give");
     const one = doStep(log, w, j)!;
     expect([one.done, one.w.pitis]).toEqual([false, w.pitis]);
     log = one.log;
@@ -53,7 +58,7 @@ describe("the townsfolk's jobs", () => {
     const j = job("ikan");
     const log = takeJob({}, j);
     expect(doStep(log, wallet({ ikan_segar: 2 }), j)).toBeNull();
-    expect(jobWith(log, wallet({ ikan_segar: 2 }), j.giver.asset, j.giver)?.act).toBe("wait");
+    expect(jobWith(log, wallet({ ikan_segar: 2 }), met("dara"))?.act).toBe("wait");
     expect(doStep(log, wallet({ ikan_segar: 5, beras: 1 }), j)!.w.bag).toEqual({ ikan_segar: 2, beras: 1 });
     expect(doStep(log, wallet({ ikan_segar: 3 }), j)!.w.bag).toEqual({});
   });
@@ -98,11 +103,15 @@ function play(log: JobLog = {}, w = wallet()) {
     },
   };
   for (const [k, v] of Object.entries(own)) Object.defineProperty(g, k, { value: v, writable: true, configurable: true });
-  const meet = (k: Keeper) => {
-    const who = { x: k.x, y: 0, z: k.z, asset: k.asset, house: 7 } as Person;
+  let known: KenalanId | null = null;
+  Object.defineProperty(g, "knownAs", { value: () => known });
+  const meet = (k: Who) => {
+    known = typeof k === "string" ? k : null;
+    const at: Keeper = typeof k === "string" ? { asset: "pandai_besi", x: 0, z: 0 } : k;
+    const who = { x: at.x, y: 0, z: at.z, asset: at.asset, house: 7 } as Person;
     const t = g.jobTalk(who);
     const opts: ChatOpt[] = ["greet", "trade", ...(t ? [t.act === "give" ? "jobGive" : "job"] as ChatOpt[] : []), "bye"];
-    g.chat = { who, kind: "shop", shop: k.asset, house: 7, opts, sel: 0, line: [], panel: null };
+    g.chat = { who, kind: "shop", shop: at.asset, house: 7, opts, sel: 0, line: [], panel: null };
   };
   const said = () => g.chat!.line.map(hudMsgKey);
   return { g, onJobs, meet, said };
@@ -123,7 +132,7 @@ describe("playing a job", () => {
     expect(g.chat!.opts).toEqual(["greet", "trade", "bye"]);
     expect(said()).toEqual(["job.bilah.yes"]);
     expect(onJobs).toHaveBeenLastCalledWith({ bilah: 0 });
-    expect(g.dest).toEqual(stepAt(j.steps[0]));
+    expect(g.dest).toEqual(stepAt(j.steps[0], {}));
   });
   it("is handed over step by step, and the last marker is lifted", () => {
     const { g, meet, said } = play({ bilah: 0 });
@@ -155,7 +164,7 @@ describe("playing a job", () => {
     const { g } = play({ tepak: 0, ikan: 1 });
     const m = new Map(g.jobMarks()!.map((q) => [q.id, q]));
     expect([m.get("tepak")!.state, m.get("ikan")!.state, m.get("bilah")!.state]).toEqual(["active", "done", "offer"]);
-    expect({ x: m.get("tepak")!.x, z: m.get("tepak")!.z }).toEqual(stepAt(stepOf(g.jobLog, job("tepak"))!));
+    expect({ x: m.get("tepak")!.x, z: m.get("tepak")!.z }).toEqual(stepAt(stepOf(g.jobLog, job("tepak"))!, {}));
   });
 });
 

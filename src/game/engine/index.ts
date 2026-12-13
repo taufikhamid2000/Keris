@@ -56,6 +56,9 @@ import { objectives, type ObjectivesSystem } from "./objectives";
 import { talk, type TalkSystem } from "./talk";
 import { jobs, type JobsSystem } from "./jobs";
 import { street, type StreetSystem } from "./street";
+import { kenalan, type KenalanSystem } from "./kenalan";
+import type { Company } from "../company";
+import type { Site } from "../kenalan";
 import type { Street } from "../street";
 import type { JobId, JobLog } from "../jobs";
 import { map, type MapSystem } from "./map";
@@ -87,7 +90,7 @@ export type * from "./types";
 
 /** the methods each system file adds (see Object.assign below) */
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
-export interface Game extends SpawnSystem, InputSystem, OpeningSystem, ObjectivesSystem, TalkSystem, JobsSystem, StreetSystem, MapSystem, CoopSystem, ToolsSystem, ForageSystem, VillageSystem, DebugSystem, TravelSystem, AnimationSystem, LoopSystem, WaterSystem, ClimbingSystem, OpenWorldSystem, TownsfolkSystem, WeaponsSystem, WildlifeSystem, GuardsSystem, StealthSystem, BoatsSystem, HorsesSystem, CombatSystem, HudSystem, SkySystem, RenderSystem {}
+export interface Game extends SpawnSystem, InputSystem, OpeningSystem, ObjectivesSystem, TalkSystem, JobsSystem, StreetSystem, KenalanSystem, MapSystem, CoopSystem, ToolsSystem, ForageSystem, VillageSystem, DebugSystem, TravelSystem, AnimationSystem, LoopSystem, WaterSystem, ClimbingSystem, OpenWorldSystem, TownsfolkSystem, WeaponsSystem, WildlifeSystem, GuardsSystem, StealthSystem, BoatsSystem, HorsesSystem, CombatSystem, HudSystem, SkySystem, RenderSystem {}
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export class Game {
@@ -161,6 +164,10 @@ export class Game {
   /** what happens on the streets near the player (street.ts), and the figures of those in it */
   street: Street | null = null;
   streetView: CrowdView | null = null;
+  /** the named people of the town (kenalan.ts), their houses as they are found, and their figures */
+  company: Company | null = null;
+  siteHouses = new Map<Site, HouseAt>();
+  companyView: CrowdView | null = null;
   /** where the player's own rumah stands, once found */
   ownHome: Vec2 | null = null;
   /** kampung houses within 120 m (counted once a second): a village brings out more people */
@@ -842,4 +849,4 @@ void main() {
   }
 }
 
-Object.assign(Game.prototype, spawn, input, opening, objectives, talk, jobs, street, map, coop, tools, forage, village, debug, travel, animation, loop, water, climbing, openWorld, townsfolk, weapons, wildlife, guards, stealth, boats, horses, combat, hud, sky, render);
+Object.assign(Game.prototype, spawn, input, opening, objectives, talk, jobs, street, kenalan, map, coop, tools, forage, village, debug, travel, animation, loop, water, climbing, openWorld, townsfolk, weapons, wildlife, guards, stealth, boats, horses, combat, hud, sky, render);

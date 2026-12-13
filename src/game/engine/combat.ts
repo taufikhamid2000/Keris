@@ -1,4 +1,5 @@
 // Fighting: rolling, parrying, striking and being struck.
+import { canQueueFollowUp, clearContact } from "../engagement";
 import { PLAYER_R, pushOut } from "../body";
 import { dist2D, forceAlert, wrapAngle, yawTo } from "../logic";
 import { KICK, type Kick } from "../feel";
@@ -48,7 +49,9 @@ export const combat = {
 
   /** E / left click with no takedown on offer, an alert guard close: start readying a strike. Letting go swings it. */
   startCharge(this: Game): void {
-    if (this.charge !== null || this.swing || this.roll || this.climb || this.leap || this.carrying || this.mounted || !this.p.grounded) return;
+    const s = this.swing;
+    if (s && !canQueueFollowUp(s.t, s.heavy ? this.wpn.heavyDur : this.wpn.dur, s.hit)) return;
+    if (this.charge !== null || this.roll || this.climb || this.leap || this.carrying || this.mounted || !this.p.grounded) return;
     if (this.inSanctuary()) return;
     if (!this.hostileNear(this.wpn.reach + 0.6)) return;
     this.charge = 0;
@@ -56,7 +59,7 @@ export const combat = {
 
   /** While readying: count the hold, and on release swing light (a tap) or heavy (held long enough). */
   stepCharge(this: Game, dt: number): void {
-    if (this.charge === null) return;
+    if (this.charge === null || this.swing) return;
     if (this.keys.has("KeyE") || this.keys.has("Mouse0")) {
       this.charge += dt;
       const g = this.hostileNear(this.wpn.reach + 0.6);
@@ -71,7 +74,7 @@ export const combat = {
   /** An open keris strike at an alert guard in front: light, or heavy after a held press. */
   trySwing(this: Game, heavy: boolean): void {
     const p = this.p;
-    if (this.swing || this.roll || this.climb || this.leap || this.carrying || !p.grounded || this.inSanctuary()) return;
+    if (this.swing || this.roll || this.climb || this.leap || this.carrying || this.mounted || this.kuncian || !p.grounded || this.inSanctuary()) return;
     const g = this.hostileNear(this.wpn.reach + 0.6);
     if (!g) return;
     p.yaw = yawTo(p, g);
@@ -98,7 +101,7 @@ export const combat = {
         if (o.dead || Math.abs(p.y - o.y) > 1.3) continue;
         const d = dist2D(o, p);
         if (d > w.reach || Math.abs(wrapAngle(yawTo(p, o) - p.yaw)) > w.arc) continue;
-        if (!g || d < dist2D(g, p)) g = o;
+        if ((!g || d < dist2D(g, p)) && clearContact(p, o, this.solid)) g = o;
       }
       if (g) this.strikeGuard(g, s.heavy);
       else {
@@ -106,7 +109,10 @@ export const combat = {
         if (a) this.huntKill(a);
       }
     }
-    if (s.t >= (s.heavy ? w.heavyDur : w.dur)) this.swing = null;
+    if (s.t >= (s.heavy ? w.heavyDur : w.dur)) {
+      this.swing = null;
+      this.stepCharge(0);
+    }
   },
 
   strikeGuard(this: Game, g: Guard, heavy = false): void {
@@ -175,6 +181,7 @@ export const combat = {
     }
     if (dist2D(g, p) > GUARD_ATK.reach || Math.abs(p.y - g.y) > 1.2 || this.climb || this.leap) return false;
     this.turnToward(g, yawTo(g, p), 9, dt);
+    if (!clearContact(g, p, this.solid)) return false;
     const swinging = this.guards.filter((o) => o.atk !== null).length;
     if (g.atkCd <= 0 && swinging < GUARD_ATK.maxAtOnce && this.time - this.lastGuardSwing > 0.45) {
       g.atk = 0;
@@ -188,6 +195,7 @@ export const combat = {
     const p = this.p;
     const facing = Math.abs(wrapAngle(yawTo(g, p) - g.yaw)) < 0.9;
     if (dist2D(g, p) > GUARD_ATK.reach + 0.5 || Math.abs(p.y - g.y) > 1.3 || !facing) return;
+    if (!clearContact(g, p, this.solid)) return;
     // the one held in a lock shields from the rest
     if (this.kuncian) return;
     if (this.roll && this.roll.t < ROLL.iframes) {

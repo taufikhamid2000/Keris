@@ -94,6 +94,24 @@ export function MapObjectives({ def, s, places, known = {}, lang = DEFAULT_LANG 
   const open = here.filter((p) => places.includes(p.id)).length;
   return (
     <aside className="map-side" aria-label={t("map.mission")}>
+      {s?.story !== undefined && (
+        <div>
+          <h4>{t("cerita.title")}</h4>
+          {s.story ? (
+            <ul>
+              <li>
+                <b>{t(`mission.${s.story.level}.name`)}</b>
+                <span className="small dim">
+                  {trMsg(lang, s.story.goal)} {t("cerita.count", { n: s.story.done, total: s.story.total })}
+                </span>
+              </li>
+            </ul>
+          ) : (
+            <p className="small dim">{t("cerita.all")}</p>
+          )}
+          <p className="small dim">{t("cerita.rekaan")}</p>
+        </div>
+      )}
       {s?.jobs && (
         <div>
           <h4>{t("job.title")}</h4>

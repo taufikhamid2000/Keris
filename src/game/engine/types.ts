@@ -20,7 +20,7 @@ export type Phase = "title" | "intro" | "playing" | "paused" | "won" | "lost";
 export type LoseReason = "slain" | "detected" | null;
 
 /** what can be said to someone (hold T / d-pad up / Cakap) */
-export type ChatOpt = "greet" | "taunt" | "way" | "news" | "trade" | "forge" | "hawk" | "job" | "jobGive" | "jobYes" | "jobNo" | "goods" | "walk" | "bye";
+export type ChatOpt = "greet" | "taunt" | "way" | "news" | "trade" | "forge" | "hawk" | "job" | "jobGive" | "jobYes" | "jobNo" | "story" | "storyGo" | "storyNo" | "goods" | "walk" | "bye";
 
 export interface ChatHud {
   /** who is being spoken to, and what they said last (HUD messages, shown one after another) */
@@ -154,6 +154,16 @@ export interface JobMark {
   pay: number;
 }
 
+/** the next story mission on the open map (cerita.ts): where its teller is, and how far the story has come; goal is a HUD message */
+export interface StoryMark {
+  level: string;
+  x: number;
+  z: number;
+  goal: string;
+  done: number;
+  total: number;
+}
+
 /** Where things stand, for the pause menu's map and gear tabs (read when the game pauses). */
 export interface MapState {
   player: { x: number; z: number; yaw: number };
@@ -170,6 +180,8 @@ export interface MapState {
   forges?: readonly { x: number; z: number }[];
   /** the open map's jobs (jobs.ts) */
   jobs?: JobMark[];
+  /** the open map's next story mission (null: all done) */
+  story?: StoryMark | null;
   /** free roam: no exit to draw */
   noExit?: boolean;
   /** the open map: stops reached, to travel to (travel.ts), and why travel is barred now (null: it is not) */

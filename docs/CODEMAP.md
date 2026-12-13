@@ -33,6 +33,7 @@ system calls any other as `this.method()`.
 | `jobs.ts` | Townsfolk's jobs: taking them, their steps, the HUD line and map marks (rules and data in `src/game/jobs.ts`) |
 | `street.ts` | Street events near the player: a thief, a toll, a lost child (rules in `src/game/street.ts`) |
 | `kenalan.ts` | The named people: where each is by the hour, their homes and figures (who they are in `src/game/kenalan.ts`) |
+| `cerita.ts` | Story missions told in the town: the next one's teller, going to it, coming back beside them (who tells what in `src/game/cerita.ts`) |
 | `townsfolk.ts` | Crowds, riders, households |
 | `village.ts` | Prayer, silat practice, torches |
 | `wildlife.ts` | Animals and witnesses |

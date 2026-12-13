@@ -1,7 +1,7 @@
 // Moving between levels.
 import { buildLevel, disposeLevel } from "../level";
 import { LEVELS, type LevelDef } from "../levels";
-import { exitsOf, type ExitDef } from "../worldgraph";
+import { type ExitDef } from "../worldgraph";
 import { NavDebug } from "../navDebug";
 import { QUALITY } from "../touch";
 import { packFog } from "../fog";
@@ -17,11 +17,10 @@ export const travel = {
 
   /** Gate travel: queue the swap; update() ends first, the swap runs at the end of the frame. */
   travel(this: Game, toId: string, arrive: { x: number; z: number; rotY: number }): void {
-    const e = exitsOf(this.def.id).find((x) => x.to === toId && x.arrive.x === arrive.x && x.arrive.z === arrive.z);
-    this.pendingTravel = e ?? { id: "", at: { x: 0, z: 0, w: 0, d: 0 }, to: toId, arrive, label: "" };
+    this.pendingTravel = { to: toId, arrive };
   },
 
-  doTravel(this: Game, e: ExitDef): void {
+  doTravel(this: Game, e: { to: string; arrive?: ExitDef["arrive"] }): void {
     const def = LEVELS.find((l) => l.id === e.to);
     if (!def || this.phase !== "playing") return;
     if (this.fogDirty && this.fog.cols) {

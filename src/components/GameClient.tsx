@@ -659,6 +659,14 @@ export default function GameClient() {
       {t("pause.mainMenu")}
     </button>
   );
+  // a mission told in the town: back to whoever told it (engine/cerita.ts sets the player down beside them)
+  const fromTown = !!game?.storyBack;
+  const townBtn = (cls: string) =>
+    fromTown && (
+      <button className={`btn${cls}`} onClick={() => begin("start", MELAKA)}>
+        {t("cerita.return")}
+      </button>
+    );
   const resume = () => {
     if (touch) enterFullscreenLandscape();
     g()?.resume();
@@ -1118,12 +1126,13 @@ export default function GameClient() {
             )}
             <Best m={mission} lang={lang} />
             {tale && <HikayatScroll text={tale} lang={save.settings.lang} />}
+            {townBtn("")}
             {nextLevel && (
-              <button className="btn" onClick={() => begin("start", nextLevel)}>
+              <button className={`btn${fromTown ? " ghost" : ""}`} onClick={() => begin("start", nextLevel)}>
                 {t("hud.win.next", { name: missionText(lang, nextLevel, "name") ?? nextLevel.name })}
               </button>
             )}
-            <button className={`btn${nextLevel ? " ghost" : ""}`} onClick={() => begin("start")}>
+            <button className={`btn${nextLevel || fromTown ? " ghost" : ""}`} onClick={() => begin("start")}>
               {t("hud.win.again")}
             </button>
             {menuBtn}
@@ -1144,6 +1153,7 @@ export default function GameClient() {
             <button className={`btn${checkpointHere === "target" ? " ghost" : ""}`} onClick={() => begin("start")}>
               {checkpointHere === "target" ? t("hud.lose.restartMission") : t("hud.lose.restart")}
             </button>
+            {townBtn(" ghost")}
             {menuBtn}
             <Best m={mission} lang={lang} />
             {tale && <HikayatScroll text={tale} lang={save.settings.lang} />}

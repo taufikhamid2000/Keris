@@ -22,6 +22,8 @@ const same = (a: Layer, b: Layer) =>
   a.s.dest === b.s.dest &&
   a.s.pins === b.s.pins &&
   a.s.home === b.s.home &&
+  a.s.story?.x === b.s.story?.x &&
+  a.s.story?.z === b.s.story?.z &&
   a.s.mapImage === b.s.mapImage &&
   a.s.escape === b.s.escape &&
   a.s.objective?.x === b.s.objective?.x &&

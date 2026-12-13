@@ -57,9 +57,9 @@ const PAD_ZOOM = 2.4;
 const PB = { pick: 0, pin: 2, home: 3, zoomOut: 6, zoomIn: 7, legend: 8 } as const;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
-type Kind = "dest" | "obj" | "exit" | "stop" | "place" | "home" | "forge" | "gate" | "pin" | "job";
+type Kind = "dest" | "obj" | "exit" | "stop" | "place" | "home" | "forge" | "gate" | "pin" | "job" | "story";
 /** what the legend turns on and off */
-type Layer = "stops" | "places" | "home" | "forges" | "jobs" | "gates" | "pins" | "route" | "roads" | "regions" | "hide";
+type Layer = "stops" | "places" | "home" | "forges" | "jobs" | "story" | "gates" | "pins" | "route" | "roads" | "regions" | "hide";
 const LAYERS_KEY = "keris.mapLegend";
 
 type Stop = NonNullable<MapState["travel"]>[number];
@@ -84,11 +84,12 @@ const COLOR: Record<Kind, string> = {
   gate: "#9be28a",
   pin: "#9fd8e2",
   job: "#d9a8ff",
+  story: "#ff5d78",
 };
 /** which layer hides a kind (none: always shown) */
-const LAYER_OF: Partial<Record<Kind, Layer>> = { stop: "stops", place: "places", home: "home", forge: "forges", gate: "gates", pin: "pins", job: "jobs" };
+const LAYER_OF: Partial<Record<Kind, Layer>> = { stop: "stops", place: "places", home: "home", forge: "forges", gate: "gates", pin: "pins", job: "jobs", story: "story" };
 /** drawn and picked in this order, the last on top */
-const ORDER: Kind[] = ["exit", "gate", "place", "pin", "forge", "stop", "home", "job", "obj", "dest"];
+const ORDER: Kind[] = ["exit", "gate", "place", "pin", "forge", "stop", "home", "job", "story", "obj", "dest"];
 
 /** each kind's mark, in a 24 x 24 box centred on 12, 12 */
 const GLYPH: Record<Kind, string> = {
@@ -102,6 +103,8 @@ const GLYPH: Record<Kind, string> = {
   dest: "M12 19 L7 11.5 A5.6 5.6 0 1 1 17 11.5 Z M12 8 A2 2 0 1 0 12.01 8",
   // a speech bubble: someone to speak to
   job: "M5 6 H19 V15.5 H12.5 L8.5 19.5 V15.5 H5 Z M8.5 10.8 H15.5",
+  // a keris, point down: the story goes on here
+  story: "M12.6 7.6 Q11.4 5.4 13 3.4 L15.6 4.2 M7.6 9.2 L16.4 7.2 M10.4 8.6 Q8.8 11 10.8 13 Q12.8 15.4 11.4 20.8 Q15.4 15.6 13.6 12.6 Q12.2 10.2 14 7.8",
   obj: "M12 5 L19 12 L12 19 L5 12 Z",
   exit: "M12 6 A6 6 0 1 0 12.01 6 M9 12 H15 M13 9.5 L15.5 12 L13 14.5",
 };
@@ -287,6 +290,7 @@ export default function PetaMap({
     if (s.home) out.push({ id: "home", kind: "home", x: s.home.x, z: s.home.z, name: t("map.kind.home") });
     (s.forges ?? []).forEach((f, i) => out.push({ id: `forge:${i}`, kind: "forge", x: f.x, z: f.z, name: t("map.kind.forge") }));
     for (const j of s.jobs ?? []) if (j.state !== "done") out.push({ id: `job:${j.id}`, kind: "job", x: j.x, z: j.z, name: t(`job.${j.id}.name`), text: trMsg(lang, j.goal) });
+    if (s.story) out.push({ id: "story", kind: "story", x: s.story.x, z: s.story.z, name: t(`mission.${s.story.level}.name`), text: trMsg(lang, s.story.goal) });
     for (const st of s.travel ?? []) out.push({ id: `stop:${st.id}`, kind: "stop", x: st.x, z: st.z, name: st.name, stop: st });
     for (const e of mapExits(s)) out.push({ id: `gate:${e.id}`, kind: "gate", x: e.x, z: e.z, name: gateText(e, known, lang) });
     (s.pins ?? []).forEach((p, i) => out.push({ id: `pin:${i}`, kind: "pin", x: p.x, z: p.z, name: `${t("map.kind.pin")} ${i + 1}` }));
@@ -524,12 +528,14 @@ export default function PetaMap({
     const me = st ? toScreen(st.player.x, st.player.z) : null;
     if (me) taken.push({ x0: me.x - 16, y0: me.y - 16, x1: me.x + 16, y1: me.y + 16 });
     // the marks: a dark disc with a ring and a sign in the kind's colour
-    const R = touch ? 13 : 11;
+    const R0 = touch ? 13 : 11;
     const marks: { b: Blip; x: number; y: number; r: number }[] = [];
     for (const bl of L.shown) {
       const p = toScreen(bl.x, bl.z);
       if (p.x < -40 || p.y < -40 || p.x > W + 40 || p.y > H + 40) continue;
       const big = bl.id === L.sel || bl.id === hov;
+      // the story's mark stands out from the rest by size as well as by colour
+      const R = bl.kind === "story" ? R0 * 1.35 : R0;
       marks.push({ b: bl, x: p.x, y: p.y, r: big ? R * 1.3 : R });
       taken.push({ x0: p.x - R, y0: p.y - R, x1: p.x + R, y1: p.y + R });
     }
@@ -1037,6 +1043,7 @@ export default function PetaMap({
     ...(s?.home ? [{ k: "home" as Layer, kind: "home" as Kind, items: all.filter((x) => x.kind === "home") }] : []),
     ...(s?.forges?.length ? [{ k: "forges" as Layer, kind: "forge" as Kind, items: all.filter((x) => x.kind === "forge") }] : []),
     ...(s?.jobs ? [{ k: "jobs" as Layer, kind: "job" as Kind, items: all.filter((x) => x.kind === "job") }] : []),
+    ...(s?.story ? [{ k: "story" as Layer, kind: "story" as Kind, items: all.filter((x) => x.kind === "story") }] : []),
     ...(mapExits(s).length ? [{ k: "gates" as Layer, kind: "gate" as Kind, items: all.filter((x) => x.kind === "gate") }] : []),
     ...(onPin ? [{ k: "pins" as Layer, kind: "pin" as Kind, items: all.filter((x) => x.kind === "pin") }] : []),
     ...(world

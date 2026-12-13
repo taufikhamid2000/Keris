@@ -143,6 +143,8 @@ export const talk = {
     }
     // sitting still in your own sampan: goods from its hold can be sold to whoever is alongside
     if (this.boat && load(this.wallet.petak) > 0) opts.push("hawk");
+    const tale = this.taleWith(q);
+    if (tale) opts.push("story");
     const job = this.jobTalk(q);
     if (job) opts.push(job.act === "give" ? "jobGive" : "job");
     opts.push("bye");
@@ -155,8 +157,8 @@ export const talk = {
     // a greeting is returned
     if (!q.lie && !q.cower && !busy) q.greet = 3.2;
     const known = this.knownAs(q);
-    const hello = known ? this.helloOf(known) : shopOpen && SHOPS[q.asset!].forge ? "chat.hello.forge" : `chat.hello.${kind}`;
-    this.chat = { who: q, as: known ? `kenalan.${known}.name` : undefined, kind, shop: shopOpen ? q.asset! : null, house, opts, sel: opts.includes("jobGive") ? opts.indexOf("jobGive") : kind === "shop" && opts.includes("trade") ? opts.indexOf("trade") : 0, line: [hudMsg(hello)], panel: null };
+    const hello = this.taleHello(q) ?? (known ? this.helloOf(known) : shopOpen && SHOPS[q.asset!].forge ? "chat.hello.forge" : `chat.hello.${kind}`);
+    this.chat = { who: q, as: known ? `kenalan.${known}.name` : undefined, kind, shop: shopOpen ? q.asset! : null, house, opts, sel: opts.includes("jobGive") ? opts.indexOf("jobGive") : tale ? opts.indexOf("story") : kind === "shop" && opts.includes("trade") ? opts.indexOf("trade") : 0, line: [hudMsg(hello)], panel: null };
     this.hudTimer = 0;
   },
 
@@ -256,6 +258,7 @@ export const talk = {
     else if (o === "news" && n % 2 === 0 && this.knownAs(c.who)) c.line = [hudMsg(`kenalan.${this.knownAs(c.who)}.about`)];
     else if (o === "news") c.line = [hudMsg(c.kind === "ulama" ? `chat.ulama.${n % 4}` : `chat.news.${n % 11}`)];
     else if (o === "job" || o === "jobGive" || o === "jobYes" || o === "jobNo") this.pickJob(o);
+    else if (o === "story" || o === "storyGo" || o === "storyNo") this.pickStory(o);
     else if (o === "goods" || o === "walk") this.pickStreet(o);
     else if (o === "trade") c.panel = "trade";
     else if (o === "forge") c.panel = "forge";

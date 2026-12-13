@@ -57,6 +57,7 @@ import { talk, type TalkSystem } from "./talk";
 import { jobs, type JobsSystem } from "./jobs";
 import { street, type StreetSystem } from "./street";
 import { kenalan, type KenalanSystem } from "./kenalan";
+import { cerita, type CeritaSystem } from "./cerita";
 import type { Company } from "../company";
 import type { Site } from "../kenalan";
 import type { Street } from "../street";
@@ -90,7 +91,7 @@ export type * from "./types";
 
 /** the methods each system file adds (see Object.assign below) */
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
-export interface Game extends SpawnSystem, InputSystem, OpeningSystem, ObjectivesSystem, TalkSystem, JobsSystem, StreetSystem, KenalanSystem, MapSystem, CoopSystem, ToolsSystem, ForageSystem, VillageSystem, DebugSystem, TravelSystem, AnimationSystem, LoopSystem, WaterSystem, ClimbingSystem, OpenWorldSystem, TownsfolkSystem, WeaponsSystem, WildlifeSystem, GuardsSystem, StealthSystem, BoatsSystem, HorsesSystem, CombatSystem, HudSystem, SkySystem, RenderSystem {}
+export interface Game extends SpawnSystem, InputSystem, OpeningSystem, ObjectivesSystem, TalkSystem, JobsSystem, StreetSystem, KenalanSystem, CeritaSystem, MapSystem, CoopSystem, ToolsSystem, ForageSystem, VillageSystem, DebugSystem, TravelSystem, AnimationSystem, LoopSystem, WaterSystem, ClimbingSystem, OpenWorldSystem, TownsfolkSystem, WeaponsSystem, WildlifeSystem, GuardsSystem, StealthSystem, BoatsSystem, HorsesSystem, CombatSystem, HudSystem, SkySystem, RenderSystem {}
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export class Game {
@@ -160,6 +161,10 @@ export class Game {
   /** jobs taken from the townsfolk (from the save), the one the HUD speaks of, and the thing one of them has the player find */
   jobLog: JobLog = {};
   jobTrack: JobId | null = null;
+  /** story missions told in the town (cerita.ts): the one gone to from there, whose teller the player comes back to; the one last spoken of as done; the one last set out on */
+  storyBack: string | null = null;
+  taleSaid: string | null = null;
+  taleTried: string | null = null;
   jobProp: THREE.Group | null = null;
   /** what happens on the streets near the player (street.ts), and the figures of those in it */
   street: Street | null = null;
@@ -334,7 +339,8 @@ export class Game {
   gateDwell = 0;
   gateNow: ExitDef | null = null;
   lang: Lang = DEFAULT_LANG;
-  pendingTravel: ExitDef | null = null;
+  /** `arrive` left out: at the map's own start */
+  pendingTravel: { to: string; arrive?: ExitDef["arrive"] } | null = null;
   gateCd = 0;
   gateFade = 0;
   /** Kitab places already written (from the save), so each is announced once */
@@ -651,6 +657,7 @@ void main() {
 
   /** Begin the mission, from the beginning or from the "target down" checkpoint. Guard and alert state is never restored. */
   start(from: Checkpoint = "start") {
+    this.followTale();
     this.resetWorld();
     this.clearKapitan(true);
     this.run = { time: 0, alerts: 0, fromStart: from === "start" };
@@ -849,4 +856,4 @@ void main() {
   }
 }
 
-Object.assign(Game.prototype, spawn, input, opening, objectives, talk, jobs, street, kenalan, map, coop, tools, forage, village, debug, travel, animation, loop, water, climbing, openWorld, townsfolk, weapons, wildlife, guards, stealth, boats, horses, combat, hud, sky, render);
+Object.assign(Game.prototype, spawn, input, opening, objectives, talk, jobs, street, kenalan, cerita, map, coop, tools, forage, village, debug, travel, animation, loop, water, climbing, openWorld, townsfolk, weapons, wildlife, guards, stealth, boats, horses, combat, hud, sky, render);

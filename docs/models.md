@@ -95,6 +95,11 @@ Restore missing files first. Only if every listed removal is intentional, run
 `npm.cmd run models:upload -- --allow-removals`. This permits all omissions for that run. It does not
 delete stored objects or bypass the live read.
 
+For incremental uploads use `npm.cmd run models:upload -- --only props/horse.glb props/tree_a.glb`.
+Use exact manifest paths relative to public/models. Include changed textures and any other dependencies.
+Unknown paths and unselected new entries stop the upload. Selecting a terrain .f32 includes its packed copy.
+The full manifest still publishes. Use a full upload for nested dependencies outside the manifest.
+
 The uploader publishes the manifest last. A failed asset stops the command with a non-zero exit and keeps
 the previous live manifest. Files are overwritten in place, so some models can be new while others remain
 old. There is no rollback. If the manifest send fails, inspect the live manifest before retrying.

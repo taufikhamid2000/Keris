@@ -62,7 +62,7 @@ npm run check
   Stop when it reads right from the distance the player sees it.
 - A changed script changes nothing in the game until its model is exported, optimised and uploaded.
   `public/models/` is not in git; the live game loads it from storage. See `docs/models.md`.
-- `npm run models:upload` re-sends every file. Upload only what changed where you can, and check it arrived.
+- `npm run models:upload` sends all files by default. Use `-- --only folder/file` where possible and check delivery.
 - `place_map.py` draws the whole town from one random stream. An extra `rnd` call re-lays the town, so give additions
   their own `random.Random(seed)`, or place them in code as `src/game/pandai.ts` does.
 

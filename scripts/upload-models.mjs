@@ -25,7 +25,7 @@ function entries(manifest) {
   return paths;
 }
 
-export async function publishModels({ manifest, files, readLive, send, allowRemovals = false }) {
+export async function publishModels({ manifest, files, readLive, send, only, allowRemovals = false }) {
   let live;
   try {
     const response = await readLive();
@@ -38,6 +38,18 @@ export async function publishModels({ manifest, files, readLive, send, allowRemo
   const missing = live.filter(name => !next.has(name));
   if (missing.length && !allowRemovals) {
     throw Error("Live entries missing locally. Nothing uploaded. Inspect before using --allow-removals:\n" + missing.join("\n"));
+  }
+
+  const selected = only && new Set(only.map(name => name.replaceAll("\\", "/")));
+  if (selected) {
+    if (!selected.size) throw Error("Provide at least one model path after --only.");
+    for (const name of selected) {
+      if (!next.has(name)) throw Error("Unknown model entry: " + name);
+    }
+    const previous = new Set(live);
+    for (const name of next) {
+      if (!previous.has(name) && !selected.has(name)) throw Error("Include new entry with --only: " + name);
+    }
   }
 
   const bytes = Buffer.from(JSON.stringify(manifest, null, 2) + "\n");
@@ -58,7 +70,13 @@ export async function publishModels({ manifest, files, readLive, send, allowRemo
   }
 
   try {
-    for (const [name, data] of files) await upload(name, data);
+    const pending = new Set(selected);
+    for (const [name, data] of files) {
+      if (selected && !selected.has(name.replace(/\.f32\.sgz$/, ".f32"))) continue;
+      await upload(name, data);
+      pending.delete(name);
+    }
+    if (pending.size) throw Error("Missing selected files: " + [...pending].join(", "));
   } catch (error) {
     throw Error(error.message + ". Previous live manifest kept.");
   }
@@ -85,6 +103,11 @@ function* modelFiles(dir) {
 }
 
 async function main() {
+  const args = process.argv.slice(2);
+  const allowRemovals = args.includes("--allow-removals");
+  const paths = args.filter(arg => arg !== "--allow-removals");
+  if (paths.length && (paths.shift() !== "--only" || !paths.length || paths.some(p => p.startsWith("--"))))
+    throw Error("Usage: models:upload [--allow-removals] [--only folder/file ...]");
   const pat = process.env.SUPABASE_ACCESS_TOKEN || process.env["All Supabase"];
   if (!pat) {
     console.error("Set SUPABASE_ACCESS_TOKEN to a Supabase personal access token.");
@@ -102,7 +125,8 @@ async function main() {
   await publishModels({
     manifest: writeManifest(),
     files: modelFiles(ROOT),
-    allowRemovals: process.argv.slice(2).includes("--allow-removals"),
+    allowRemovals,
+    only: paths.length ? paths : undefined,
     readLive: () => fetch(`${storage}/${BUCKET}/manifest.json`, { headers, cache: "no-store" }),
     async send(name, body) {
       const url = storage + "/" + BUCKET + "/" + name.split("/").map(encodeURIComponent).join("/");

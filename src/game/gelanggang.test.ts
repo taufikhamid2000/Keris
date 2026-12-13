@@ -123,9 +123,20 @@ describe("the gelanggang", () => {
     for (const m of g.crew) expect(m.q.pose).toBe("salam");
     expect(g.sparring).toBe(false);
     const off = new Map<number, number>();
+    const laneStarts = new Map<Person, number>();
+    const walked = new Set<Person>();
+    const watchLaneWalking = () => {
+      for (const q of crew) {
+        if (q.busy || walked.has(q)) continue;
+        const start = laneStarts.get(q);
+        if (start === undefined) laneStarts.set(q, q.s);
+        else if (Math.abs(q.s - start) >= 0.0005) walked.add(q);
+      }
+    };
     run(c, g, p, null, 60, (t) => {
       w.look();
       for (const m of g.crew) if (m.state === "go" && !off.has(m.role)) off.set(m.role, t);
+      watchLaneWalking();
     });
     expect(g.crew.length).toBe(0);
     expect(off.size).toBe(ALL);
@@ -133,13 +144,13 @@ describe("the gelanggang", () => {
     // back on the lanes and walking on
     const back = crew.filter((q) => c.people.includes(q));
     expect(back.length).toBe(ALL);
-    const s0 = back.map((q) => q.s);
-    run(c, g, p, null, 3);
-    back.forEach((q, i) => {
+    run(c, g, p, null, 3, watchLaneWalking);
+    for (const q of back) {
       expect(q.busy).toBe(false);
       expect(q.speed).toBeGreaterThan(0);
-      if (q.idle <= 0 && !q.with) expect(q.s).not.toBeCloseTo(s0[i], 3);
-    });
+      // A single sample can catch the tick when an idle pause expires, before the next step.
+      expect(walked.has(q)).toBe(true);
+    }
     expect(w.n).toEqual({ jumps: 0, vanished: 0, appeared: 0, walls: 0 });
   });
 

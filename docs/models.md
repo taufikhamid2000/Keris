@@ -88,8 +88,16 @@ master_db project); Vercel's `NEXT_PUBLIC_MODELS_URL` points at it.
 npm run models:upload
 ```
 
-This writes `manifest.json` and uploads everything under `public/models/` with the same layout, overwriting
-files of the same name. The live site picks them up on the next load (models are cached for up to an hour).
+Run only from the main checkout with the complete `public/models/` tree. The uploader writes the local
+`manifest.json` and reads the live manifest before sending any files. An unreadable or invalid live manifest
+stops the upload. If local entries are missing, the command lists them and exits without uploading anything.
+Restore missing files first. Only if every listed removal is intentional, run
+`npm.cmd run models:upload -- --allow-removals`. This permits all omissions for that run. It does not
+delete stored objects or bypass the live read.
+
+The uploader publishes the manifest last. A failed asset stops the command with a non-zero exit and keeps
+the previous live manifest. Files are overwritten in place, so some models can be new while others remain
+old. There is no rollback. The live site picks up changes on the next load (models are cached for up to an hour).
 Without `NEXT_PUBLIC_MODELS_URL`, as with `npm run dev`, the game reads `public/models/` directly.
 Supabase free plan: 50 MB per file, 1 GB stored, about 5 GB of downloads a month.
 

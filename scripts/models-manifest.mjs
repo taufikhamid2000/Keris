@@ -23,7 +23,7 @@ export function writeManifest() {
   return manifest;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const m = writeManifest();
   const n = Object.values(m.folders).reduce((s, f) => s + f.length, 0);
   console.log(`public/models/manifest.json: ${n} files in ${Object.keys(m.folders).join(", ") || "no folders"}`);

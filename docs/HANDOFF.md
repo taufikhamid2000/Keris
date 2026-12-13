@@ -1,6 +1,6 @@
 # Handoffs
 
-No pending handoffs at setup. Check live claims with `node scripts/coordinate.mjs status`.
+No pending handoffs. Check live claims with `node scripts/coordinate.mjs status`.
 
 When another session needs context, add a short entry with the task ID, recipient, relevant files,
 what changed, checks run, outstanding risks and the next action. Link an existing commit if useful.

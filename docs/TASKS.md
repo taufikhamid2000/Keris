@@ -3,10 +3,11 @@
 The owner sets priorities. Either agent can implement or review. A review is read-only unless assigned fixes.
 Use this page for planned work and `HANDOFF.md` for context that must survive a session.
 
-| ID | Candidate work | Owner | Status |
-| --- | --- | --- | --- |
-| ENG-01 | Keep the previous model manifest live if any upload fails, with a failure test | Unassigned | Proposed |
-| ENG-02 | Share one verification command between local development and CI | Unassigned | Proposed |
+| ID | Work | Owner | Reviewer | Status |
+| --- | --- | --- | --- | --- |
+| ENG-01 | Check live model entries and withhold the manifest on upload failure | Codex | Claude | Done, reviewed by Claude |
+| ENG-02 | Share one verification command between local development and CI | Unassigned | — | Proposed |
+| ENG-03 | Uploader: name the file and show storage's reason on failure; explain a failed manifest send, with a test; do not exit successfully when started through a junction; do not list file types that are never uploaded. | Unassigned | — | Proposed |
 
 Proposals are not assignments. Use a fresh ID for work assigned in chat. No board edit is needed for a
 one-session task. Include any relevant board or handoff edits in the task commit.
@@ -22,7 +23,7 @@ one-session task. Include any relevant board or handoff edits in the task commit
    (replace the agent, ID and paths as needed):
 
    ```powershell
-   node scripts/coordinate.mjs claim Claude ENG-01 scripts/upload-models.mjs
+   node scripts/coordinate.mjs claim Claude ENG-02 package.json .github/workflows/ci.yml
    ```
 
    A failed command grants nothing. Check status and wait or do read-only work. Before expanding scope,
@@ -30,13 +31,15 @@ one-session task. Include any relevant board or handoff edits in the task commit
 
 ## Finish one task at a time
 
-1. Run `node scripts/coordinate.mjs build Claude ENG-01` before any build, checks or upload.
+1. Run `node scripts/coordinate.mjs build Claude ENG-02` before any build, checks or upload.
    Wait if occupied. Keep the reservation through verification and push.
-2. Integrate on main. For parallel work, commit locally on the task branch after checks, then have the
+   Run uploads and final checks only from the main checkout with its models present. Report any skipped
+   tests and why they were skipped.
+2. Integrate on main. For parallel work, commit locally on the task branch after preliminary checks, then have the
    main checkout owner integrate the exact commit on a clean main when idle. Transfer the reservation by
    releasing the task claim and claiming the integration paths and build on main. Recheck status first.
-   Never push a task branch to production. If main changed, check the integrated result again.
-3. Follow AGENTS.md for checks, push and report. Run `node scripts/coordinate.mjs release Claude ENG-01`
+   Never push a task branch to production. Always run final checks on the integrated result.
+3. Follow AGENTS.md for checks, push and report. Run `node scripts/coordinate.mjs release Claude ENG-02`
    from the claiming checkout when finished or stopping. This releases both paths and build.
 
 Claims are advisory. They do not block editors or Git. The helper stores local records under the Git common

@@ -31,6 +31,7 @@ system calls any other as `this.method()`.
 | `horses.ts` | Horses and the elephant |
 | `talk.ts` | Subtitles, conversations, shops, bag |
 | `jobs.ts` | Townsfolk's jobs: taking them, their steps, the HUD line and map marks (rules and data in `src/game/jobs.ts`) |
+| `street.ts` | Street events near the player: a thief, a toll, a lost child (rules in `src/game/street.ts`) |
 | `townsfolk.ts` | Crowds, riders, households |
 | `village.ts` | Prayer, silat practice, torches |
 | `wildlife.ts` | Animals and witnesses |

@@ -102,7 +102,7 @@ export const map = {
     const tgt = this.objective !== "main" ? null : o.kind === "steal" ? o.at : this.guards.find((g) => g.isTarget && !g.dead);
     const job = this.jobNow();
     const step = job && stepOf(this.jobLog, job);
-    const at = tgt ?? (step ? stepAt(step) : null);
+    const at = tgt ?? this.streetMark() ?? (step ? stepAt(step) : null);
     return {
       player: { x: this.p.x, z: this.p.z, yaw: this.p.yaw },
       objective: at ? { x: at.x, z: at.z } : null,

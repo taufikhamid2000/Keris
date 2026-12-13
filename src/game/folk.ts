@@ -112,6 +112,8 @@ export interface Person {
   busy?: boolean;
   /** the figure worn, where it is not the slot's own (the Istana's people, court.ts) */
   kind?: Kind;
+  /** their figure's scale, where it is not a grown person's (a child, street.ts) */
+  size?: number;
 }
 
 /** A small seeded random source (mulberry32), so tests are repeatable. */
@@ -205,6 +207,11 @@ export class Crowd {
   drop(q: Person) {
     const i = this.people.indexOf(q);
     if (i >= 0) this.people[i] = null;
+  }
+
+  /** a road by its place in the list */
+  roadAt(i: number): Road {
+    return this.roads[i];
   }
 
   /** where one stands on road `road` at s, `side` metres off its middle */
@@ -556,6 +563,7 @@ export class CrowdView {
         f = this.figs[i] = this.make(i + this.salt, kind);
       }
       f.group.position.set(q.x, q.y, q.z);
+      if (q.size) f.group.scale.setScalar(q.size);
       f.group.rotation.set(q.lie ? -Math.PI / 2 : 0, q.yaw + (q.speaking ? Math.sin(this.tick * 0.09 + i) * 0.12 : 0), q.speaking ? Math.sin(this.tick * 0.13 + i) * 0.03 : 0);
       if (!f.rig) return;
       const v = dt > 0 ? q.pace / dt : 0;

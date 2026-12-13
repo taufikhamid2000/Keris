@@ -46,6 +46,14 @@ const throwing: StorageLike = {
   },
 };
 
+it("loads old settings with ambient sound and remembers mute across sessions", () => {
+  const st = memStorage({ [SAVE_KEY]: JSON.stringify({ version: SAVE_VERSION, settings: {} }) });
+  const store = new SaveStore(st);
+  expect(store.get().settings.ambience).toBe(true);
+  store.update(d => updateSettings(d, { ambience: false }));
+  expect(new SaveStore(st).get().settings.ambience).toBe(false);
+});
+
 describe("rating and formatting", () => {
   it("rates by alerts", () => {
     expect(stealthRating(0)).toBe(3);
@@ -83,7 +91,7 @@ describe("parseSave / sanitize", () => {
       }),
     );
     expect(d.checkpoint).toBeNull();
-    expect(d.settings).toEqual({ quality: "auto", lookSens: 2.5, invertY: false, invertX: false, padSens: 1, deadzone: 0.15, keys: {}, pad: {}, autoCam: true, reduceShake: false, minimap: true, lang: "ms" });
+    expect(d.settings).toEqual({ quality: "auto", lookSens: 2.5, invertY: false, invertX: false, padSens: 1, deadzone: 0.15, keys: {}, pad: {}, autoCam: true, reduceShake: false, minimap: true, ambience: true, lang: "ms" });
     expect(d.missions[MISSION_ID]).toEqual({ completed: false, attempts: 0, bestTime: null, bestRating: 3 });
     expect("evil" in d).toBe(false);
   });

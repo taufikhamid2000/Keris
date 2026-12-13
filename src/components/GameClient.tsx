@@ -1,5 +1,6 @@
 "use client";
 
+import { listenToTown } from "@/game/ambience";
 import ChapterSelect from "./ChapterSelect";
 import { CHAPTERS, STORY, chapterComplete, isUnlocked, nextStoryLevelId, storyLevelId } from "@/game/chapters";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -362,6 +363,9 @@ export default function GameClient() {
   const levelRef = useRef<LevelDef | null>(null);
   const mission = save.missions[level.missionId];
   const qualityPref = save.settings.quality;
+  useEffect(() => {
+    if (game && save.settings.ambience) return listenToTown(game);
+  }, [game, save.settings.ambience]);
   const touch = useSyncExternalStore(subscribeTouch, touchSnapshot, () => false);
   const portrait = useSyncExternalStore(subscribePortrait, portraitSnapshot, () => false) && touch;
   // what the player is holding right now: prompts, key caps and the touch buttons follow it

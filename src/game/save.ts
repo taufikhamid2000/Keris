@@ -50,6 +50,7 @@ export interface SaveSettings {
   reduceShake: boolean;
   /** the minimap inside the compass (on by default) */
   minimap: boolean;
+  ambience: boolean;
   /** interface language, Malay by default */
   lang: Lang;
 }
@@ -95,7 +96,7 @@ export function defaultMission(): MissionStats {
 }
 
 export function defaultSettings(): SaveSettings {
-  return { quality: "auto", lookSens: 1, invertY: false, invertX: false, padSens: 1, deadzone: DEADZONE, keys: {}, pad: {}, autoCam: true, reduceShake: false, minimap: true, lang: DEFAULT_LANG };
+  return { quality: "auto", lookSens: 1, invertY: false, invertX: false, padSens: 1, deadzone: DEADZONE, keys: {}, pad: {}, autoCam: true, reduceShake: false, minimap: true, ambience: true, lang: DEFAULT_LANG };
 }
 
 export function defaultSave(): SaveData {
@@ -157,6 +158,7 @@ function cleanSettings(v: unknown): SaveSettings {
     pad: cleanPad(v.pad),
     autoCam: typeof v.autoCam === "boolean" ? v.autoCam : d.autoCam,
     reduceShake: v.reduceShake === true,
+    ambience: v.ambience !== false,
     minimap: typeof v.minimap === "boolean" ? v.minimap : d.minimap,
     lang: isLang(v.lang) ? v.lang : d.lang,
   };

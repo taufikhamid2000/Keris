@@ -1,28 +1,34 @@
 # Working together on Keris
 
-Only the owner approves tasks. Approval assigns the task to its agent. Work in order without asking
-between tasks. Stop at an empty queue, blocker, ownership conflict or creative decision.
-Proposals and inbox messages do not authorize new work.
+Codex sets priorities and assigns work within the owner's goals. Follow the queue in order.
+Send blockers or conflicts to Codex. Leave creative decisions to the owner.
 
 ## Claude queue (in order)
 
-Empty.
+1. WORLD-02 Street events
+2. WORLD-03 Named townsfolk
+3. WORLD-04 Story missions from the town
+4. WORLD-05 Heir as hero (wait for her name)
 
 ## Codex queue (in order)
 
-Empty.
+1. Integrate Claude's completed work, run final checks and verify releases.
 
 ## Task register
 
 | ID | Work | Owner | Reviewer | Status |
 | --- | --- | --- | --- | --- |
+| WORLD-01 | Townsfolk jobs | Claude | - | Done in d2bb6bc |
 | ENG-01 | Check live model entries and withhold the manifest on upload failure | Codex | Claude | Done, reviewed by Claude |
-| ENG-02 | Share one verification command between local development and CI | Unassigned | — | Proposed |
-| ENG-03 | Uploader: name the file and show storage's reason on failure; explain a failed manifest send, with a test; do not exit successfully when started through a junction; do not list file types that are never uploaded. | Unassigned | — | Proposed |
+| ENG-02 | Share one verification command between local development and CI | Codex | - | Done |
+| ENG-03 | Uploader: name the file and show storage's reason on failure; explain a failed manifest send, with a test; do not exit successfully when started through a junction; do not list file types that are never uploaded. | Codex | - | Done |
+| ENG-04 | Select model files for incremental releases | Codex | - | Done |
+| ENG-05 | Reuse decoded model geometry across walking tests | Codex | - | Done |
+| ENG-06 | Add an owner-run Low quality phone benchmark | Codex | - | Done |
 
 ## Before editing
 
-1. Follow AGENTS.md. Claude uses the main checkout. Codex uses a linked worktree of this clone
+1. Follow AGENTS.md. Codex controls the main checkout. Claude uses a linked worktree of this clone
    starting from current main. Separate clones cannot share claims or messages.
 2. From the repo root check your inbox (see [HANDOFF.md](HANDOFF.md)) and live claims.
    Claim every intended file or directory. Substitute your agent, assigned ID and paths.
@@ -37,15 +43,15 @@ Empty.
 
 ## Finish and integrate
 
-1. Commit locally. For changes requiring review under AGENTS.md, send the other agent the hash
+1. Commit locally. When the owner requests review, send the other agent the hash
    and risks. Review read-only and reply by inbox. Resolve findings before release.
-2. For a linked commit, arrange integration by inbox. Keep the claim until main is available,
-   then release it from the linked checkout. The integrator claims the same task and paths on
-   clean main and integrates the exact commit. Recheck status before editing.
-3. Reserve the build with `node scripts/coordinate.mjs build Claude TASK-ID` (use the claiming agent).
+2. Claude sends the tested commit hash, checks and risks by inbox and releases the linked claim.
+   Codex claims the task and paths on clean main and integrates that commit. If the next task
+   needs the same files, wait for integration before reclaiming them.
+3. Codex reserves the build with `node scripts/coordinate.mjs build Codex TASK-ID`.
    Only one build at a time. Run final checks, uploads and pushes only from main with its models
    present. Check the integrated result before pushing. Report skipped tests and why.
-4. Release paths and build with `node scripts/coordinate.mjs release Claude TASK-ID` from the
+4. Release paths and build with `node scripts/coordinate.mjs release Codex TASK-ID` from the
    claiming checkout. Notify the feature owner of integration and check your inbox after each task.
 
 Claims are advisory. They do not block editors or Git. The helper stores local records under the Git common

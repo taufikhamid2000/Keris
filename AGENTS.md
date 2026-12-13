@@ -21,15 +21,17 @@ Blender scripts. Live at https://keris.taufikhamid.com. Every push to `main` dep
 
 ## Coordination
 
-- Claude owns Melaka, Blender, characters, animation, parkour, townsfolk, missions, story, history,
+- Codex leads planning, assigns tasks, resolves overlaps and handles releases. Claude assists with
+  Melaka, Blender, characters, animation, parkour, townsfolk, missions, story, history,
   lighting, HUD design and sound selection.
 - Codex owns guards, combat, stealth, boats, horses, swimming, co-op, the sound system, saves,
   shared engine code, performance, CI, uploads and tools.
 - One agent owns each feature including tests, old saves and phone performance. Refactor only to
   unblock a feature, fix repeated bugs or address measured performance problems.
-- Claude uses main, Codex a linked worktree. Serialize final checks, uploads and pushes on main only.
-- Review only saves, uploads, deployment, coordination tools and major shared engine changes.
-- Check your inbox before and after each task. Work through the owner-approved queue without asking
+- Codex controls main. Claude works in a linked worktree. Only Codex runs final checks, uploads and
+  pushes, one release at a time from main with models present.
+- When the owner requests review, limit it to saves, uploads, deployment, coordination tools and major shared engine changes.
+- Check your inbox before and after each task. Work through your assigned queue without asking
   between tasks. Stop when empty, blocked, ownership conflicts or a creative decision is needed.
 
 ## Code
@@ -47,7 +49,7 @@ Blender scripts. Live at https://keris.taufikhamid.com. Every push to `main` dep
 Run these once, together, when the work is finished. CI runs the same ones.
 
 ```bash
-npm run lint && npm run typecheck && npm test && npm run build
+npm run check
 ```
 
 - In Windows PowerShell use `npm.cmd`, not `npm`.
@@ -62,7 +64,7 @@ npm run lint && npm run typecheck && npm test && npm run build
   Stop when it reads right from the distance the player sees it.
 - A changed script changes nothing in the game until its model is exported, optimised and uploaded.
   `public/models/` is not in git; the live game loads it from storage. See `docs/models.md`.
-- `npm run models:upload` re-sends every file. Upload only what changed where you can, and check it arrived.
+- `npm run models:upload` sends all files by default. Use `-- --only folder/file` where possible and check delivery.
 - `place_map.py` draws the whole town from one random stream. An extra `rnd` call re-lays the town, so give additions
   their own `random.Random(seed)`, or place them in code as `src/game/pandai.ts` does.
 

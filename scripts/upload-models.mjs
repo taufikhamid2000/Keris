@@ -5,24 +5,11 @@
 import { pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT, writeManifest } from "./models-manifest.mjs";
+import { ROOT, TYPES, writeManifest } from "./models-manifest.mjs";
 import { pack } from "./pack.mjs";
 
 const REF = "hmkjszolqnpcsoatrgcu";
 const BUCKET = "keris-models";
-const TYPES = {
-  ".glb": "model/gltf-binary",
-  ".gltf": "model/gltf+json",
-  ".bin": "application/octet-stream",
-  ".f32": "application/octet-stream",
-  ".fbx": "application/octet-stream",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".webp": "image/webp",
-  ".ktx2": "image/ktx2",
-  ".json": "application/json",
-};
 
 function entries(manifest) {
   const folders = manifest?.folders;
@@ -38,7 +25,7 @@ function entries(manifest) {
   return paths;
 }
 
-export async function publishModels({ manifest, files, readLive, send, allowRemovals = false }) {
+export async function publishModels({ manifest, files, readLive, send, only, allowRemovals = false }) {
   let live;
   try {
     const response = await readLive();
@@ -53,18 +40,51 @@ export async function publishModels({ manifest, files, readLive, send, allowRemo
     throw Error("Live entries missing locally. Nothing uploaded. Inspect before using --allow-removals:\n" + missing.join("\n"));
   }
 
+  const selected = only && new Set(only.map(name => name.replaceAll("\\", "/")));
+  if (selected) {
+    if (!selected.size) throw Error("Provide at least one model path after --only.");
+    for (const name of selected) {
+      if (!next.has(name)) throw Error("Unknown model entry: " + name);
+    }
+    const previous = new Set(live);
+    for (const name of next) {
+      if (!previous.has(name) && !selected.has(name)) throw Error("Include new entry with --only: " + name);
+    }
+  }
+
   const bytes = Buffer.from(JSON.stringify(manifest, null, 2) + "\n");
   async function upload(name, data) {
-    const response = await send(name, data);
-    if (!response.ok) throw Error(name + " failed (HTTP " + response.status + ")");
+    let response;
+    try {
+      response = await send(name, data);
+    } catch {
+      throw Error(name + " failed before storage confirmed the request");
+    }
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      const reason = body?.message ?? body?.error ?? response.statusText;
+      const safe = typeof reason === "string" && !/bearer|token|secret|key|[a-z0-9_-]{32}/i.test(reason)
+        ? reason.replace(/[\r\n]/g, " ").slice(0, 200) : "";
+      throw Error(name + " failed (HTTP " + response.status + ")" + (safe ? ": " + safe : ""));
+    }
   }
 
   try {
-    for (const [name, data] of files) await upload(name, data);
+    const pending = new Set(selected);
+    for (const [name, data] of files) {
+      if (selected && !selected.has(name.replace(/\.f32\.sgz$/, ".f32"))) continue;
+      await upload(name, data);
+      pending.delete(name);
+    }
+    if (pending.size) throw Error("Missing selected files: " + [...pending].join(", "));
   } catch (error) {
     throw Error(error.message + ". Previous live manifest kept.");
   }
-  await upload("manifest.json", bytes);
+  try {
+    await upload("manifest.json", bytes);
+  } catch (error) {
+    throw Error(error.message + ". Asset sends finished. Check the live manifest before retrying.");
+  }
 }
 
 function* modelFiles(dir) {
@@ -83,6 +103,11 @@ function* modelFiles(dir) {
 }
 
 async function main() {
+  const args = process.argv.slice(2);
+  const allowRemovals = args.includes("--allow-removals");
+  const paths = args.filter(arg => arg !== "--allow-removals");
+  if (paths.length && (paths.shift() !== "--only" || !paths.length || paths.some(p => p.startsWith("--"))))
+    throw Error("Usage: models:upload [--allow-removals] [--only folder/file ...]");
   const pat = process.env.SUPABASE_ACCESS_TOKEN || process.env["All Supabase"];
   if (!pat) {
     console.error("Set SUPABASE_ACCESS_TOKEN to a Supabase personal access token.");
@@ -100,7 +125,8 @@ async function main() {
   await publishModels({
     manifest: writeManifest(),
     files: modelFiles(ROOT),
-    allowRemovals: process.argv.slice(2).includes("--allow-removals"),
+    allowRemovals,
+    only: paths.length ? paths : undefined,
     readLive: () => fetch(`${storage}/${BUCKET}/manifest.json`, { headers, cache: "no-store" }),
     async send(name, body) {
       const url = storage + "/" + BUCKET + "/" + name.split("/").map(encodeURIComponent).join("/");
@@ -120,7 +146,7 @@ async function main() {
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
   main().catch(error => {
     console.error(error.message);
     process.exitCode = 1;

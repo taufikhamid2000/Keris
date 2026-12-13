@@ -28,7 +28,7 @@ Blender scripts. Live at https://keris.taufikhamid.com. Every push to `main` dep
 - One agent owns each feature including tests, old saves and phone performance. Refactor only to
   unblock a feature, fix repeated bugs or address measured performance problems.
 - Claude uses main, Codex a linked worktree. Serialize final checks, uploads and pushes on main only.
-- Review only saves, uploads, deployment, coordination tools and major shared engine changes.
+- When the owner requests review, limit it to saves, uploads, deployment, coordination tools and major shared engine changes.
 - Check your inbox before and after each task. Work through the owner-approved queue without asking
   between tasks. Stop when empty, blocked, ownership conflicts or a creative decision is needed.
 
@@ -47,7 +47,7 @@ Blender scripts. Live at https://keris.taufikhamid.com. Every push to `main` dep
 Run these once, together, when the work is finished. CI runs the same ones.
 
 ```bash
-npm run lint && npm run typecheck && npm test && npm run build
+npm run check
 ```
 
 - In Windows PowerShell use `npm.cmd`, not `npm`.

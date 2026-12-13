@@ -10,14 +10,17 @@ Empty.
 
 ## Codex queue (in order)
 
-Empty.
+1. ENG-03 Uploader diagnostics
+2. ENG-04 Incremental uploads
+3. ENG-05 Recurring test timeouts
+4. ENG-06 Mobile performance benchmarks
 
 ## Task register
 
 | ID | Work | Owner | Reviewer | Status |
 | --- | --- | --- | --- | --- |
 | ENG-01 | Check live model entries and withhold the manifest on upload failure | Codex | Claude | Done, reviewed by Claude |
-| ENG-02 | Share one verification command between local development and CI | Unassigned | — | Proposed |
+| ENG-02 | Share one verification command between local development and CI | Codex | - | Done |
 | ENG-03 | Uploader: name the file and show storage's reason on failure; explain a failed manifest send, with a test; do not exit successfully when started through a junction; do not list file types that are never uploaded. | Unassigned | — | Proposed |
 
 ## Before editing
@@ -37,7 +40,7 @@ Empty.
 
 ## Finish and integrate
 
-1. Commit locally. For changes requiring review under AGENTS.md, send the other agent the hash
+1. Commit locally. When the owner requests review, send the other agent the hash
    and risks. Review read-only and reply by inbox. Resolve findings before release.
 2. For a linked commit, arrange integration by inbox. Keep the claim until main is available,
    then release it from the linked checkout. The integrator claims the same task and paths on

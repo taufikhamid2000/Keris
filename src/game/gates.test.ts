@@ -1,20 +1,7 @@
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { blocksFootprint, buildLevel, gateParts, gateStyle } from "./level";
-import { LEVELS } from "./levels";
-
-const getLevel = (id: string) => LEVELS.find((l) => l.id === id)!;
+import { describe, expect, it } from "vitest";
+import { buildGateLevel, gateColliders } from "./gate-test-fixtures";
+import { blocksFootprint, disposeLevel, gateParts, gateStyle } from "./level";
 import { EXITS, type ExitDef } from "./worldgraph";
-
-// buildLevel paints a few canvas textures; a blank canvas is enough to build a level in node
-beforeAll(() => {
-  const ctx: unknown = new Proxy(function () {}, { get: () => ctx, apply: () => ctx, set: () => true });
-  (globalThis as unknown as { document: unknown }).document = {
-    createElement: () => ({ width: 0, height: 0, getContext: () => ctx }),
-  };
-});
-afterEach(() => {
-  for (const k of Object.keys(EXITS)) delete EXITS[k];
-});
 
 const gate = (id: string, to: string, at: ExitDef["at"]): ExitDef => ({ id, at, to, arrive: { x: 0, z: 0, rotY: 0 }, label: "Pintu" });
 
@@ -33,11 +20,16 @@ describe("gate markers", () => {
     expect(gateStyle("kota")).toBe("kota");
     expect(gateStyle("jungle")).toBe("pintu");
   });
-  it("adds meshes but no colliders over the footprint", () => {
+  it("adds meshes but no colliders over the footprint", ({ onTestFinished }) => {
     const at = { x: 0, z: -12, w: 3, d: 2 };
-    const before = buildLevel(getLevel("harbour"));
+    const original = EXITS.harbour;
+    onTestFinished(() => { EXITS.harbour = original; });
+    EXITS.harbour = [];
+    const before = buildGateLevel("harbour");
+    onTestFinished(() => disposeLevel(before));
     EXITS.harbour = [gate("h-test", "kampung", at)];
-    const after = buildLevel(getLevel("harbour"));
+    const after = buildGateLevel("harbour");
+    onTestFinished(() => disposeLevel(after));
     expect(after.colliders.length).toBe(before.colliders.length);
     expect(after.colliders.some((b) => blocksFootprint(b, at))).toBe(false);
     let n = 0;
@@ -60,7 +52,6 @@ const SPOTS: [string, string, ExitDef["at"]][] = [
 describe("gate spots are walkable", () => {
   for (const [id, name, at] of SPOTS)
     it(`${id}: ${name}`, () => {
-      const level = buildLevel(getLevel(id));
-      expect(level.colliders.filter((b) => blocksFootprint(b, at))).toEqual([]);
+      expect(gateColliders(id).filter((b) => blocksFootprint(b, at))).toEqual([]);
     });
 });

@@ -1,7 +1,7 @@
 // Guards: hearing, thinking, patrolling and chasing.
 import { missionText } from "../levels";
 import { pushOut } from "../body";
-import { BODY, bodyReaction, canSee, canSeeBody, isBodyHidden, stepBodyMeter, clamp, detectionRate, dist2D, forceAlert, resumePatrol, stepBrain, stepMeter, wrapAngle, yawTo, type Vec2 } from "../logic";
+import { bodyReaction, canSee, canSeeBody, isBodyHidden, stepBodyMeter, clamp, detectionRate, dist2D, forceAlert, resumePatrol, stepBrain, stepMeter, wrapAngle, yawTo, type Vec2 } from "../logic";
 import { KICK } from "../feel";
 import { shadowVision } from "../wayang";
 import { climbDuration } from "../nav";

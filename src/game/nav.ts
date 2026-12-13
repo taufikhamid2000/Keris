@@ -822,7 +822,10 @@ export class PathAgent {
       return { kind: "fallback" };
     }
     const forced = this.forceReplan;
-    if (forced || shouldRepath({ hasPath: !!this.path, goal, plannedGoal: this.plannedGoal, sincePlan: this.sincePlan })) {
+    // At the end of a route, a small move around a corner matters. Keep the normal throttle en route.
+    const leftBehind = this.path && this.idx >= this.path.points.length && this.plannedGoal &&
+      this.sincePlan >= REPATH.minInterval && dist2D(goal, this.plannedGoal) > 0.5;
+    if (forced || leftBehind || shouldRepath({ hasPath: !!this.path, goal, plannedGoal: this.plannedGoal, sincePlan: this.sincePlan })) {
       this.forceReplan = false;
       this.path = this.nav.findPath(pos, goal);
       this.plannedGoal = { ...goal };

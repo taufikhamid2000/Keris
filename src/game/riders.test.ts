@@ -15,6 +15,21 @@ describe("riders", () => {
     expect(rd.list.length).toBe(0);
   });
 
+  it("keeps a faster rider behind the one ahead and brakes for a sudden obstruction", () => {
+    const rd = new Riders([long()], seeded(9));
+    const p = { x: 0, z: 200 };
+    const rider = { id: 1, road: 0, s: 180, x: RIDERS.side, z: 180, yaw: 0, dir: 1 as const, pace: 5, speed: 5, look: 0 };
+    const lead = { ...rider, id: 2, s: 186, z: 186, speed: 2, pace: 2 };
+    rd.list = [rider, lead];
+    for (let i = 0; i < 100; i++) {
+      rd.update(0.1, p, 2, []);
+      expect(lead.s - rider.s).toBeGreaterThan(2);
+    }
+    const stop = lead.s;
+    rd.update(0.1, p, 2, [{ x: lead.x, z: lead.z + 1 }]);
+    expect(lead.s).toBe(stop);
+  });
+
   it("stop for someone standing in the road ahead, and ride on when they step off", () => {
     const rd = new Riders([long()], seeded(9));
     rd.update(0.1, { x: 0, z: 300 }, 1, []);

@@ -163,6 +163,19 @@ describe("re-path throttle", () => {
     expect(shouldRepath({ hasPath: false, goal: g, plannedGoal: null, sincePlan: REPATH.retry + 0.1 })).toBe(true);
     expect(shouldRepath({ hasPath: false, goal: g, plannedGoal: null, sincePlan: 0.1 })).toBe(false);
   });
+  it("replans a short move once the old route ends, respecting the throttle", () => {
+    const a = new PathAgent(nav);
+    const pos = { x: 5, y: 0, z: 5 };
+    const next = { ...pos, x: 6 };
+    const first = a.update(pos, pos, 0.01);
+    if (first.kind === "walk") a.update({ ...first.to, y: 0 }, pos, 0.01);
+    a.update(pos, next, 0.1);
+    expect(a.plans).toBe(1);
+    a.update(pos, next, REPATH.minInterval);
+    expect(a.plans).toBe(2);
+    expect(a.plannedGoal).toEqual(next);
+  });
+
   it("agent plans rarely while chasing a nearby moving goal", () => {
     const a = new PathAgent(nav);
     const pos = { x: 5, y: 0, z: 5 };

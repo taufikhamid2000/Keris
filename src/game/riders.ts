@@ -110,9 +110,17 @@ export class Riders {
       const along = dx * fx + dz * fz;
       if (along > 0 && Math.abs(dx * fz - dz * fx) < RIDERS.wide) ahead = Math.min(ahead, along);
     }
+    // Measure along the bend too. A slower rider may already be out of the forward strip.
+    for (const other of this.list) {
+      if (other === r || other.road !== r.road || other.dir !== r.dir) continue;
+      const gap = (other.s - r.s) * r.dir;
+      if (gap > 0) ahead = Math.min(ahead, gap);
+    }
     const want = ahead < 3 ? 0 : ahead < RIDERS.look ? Math.min(r.pace, RIDERS.walk * ((ahead - 3) / (RIDERS.look - 3))) : r.pace;
     r.speed += Math.max(-RIDERS.accel * 2 * dt, Math.min(RIDERS.accel * dt, want - r.speed));
     const road = this.roads[r.road];
+    // A pedestrian stepping into the lane can leave less than a normal braking distance.
+    if (dt > 0) r.speed = Math.min(r.speed, Math.max(0, ahead - 2.2) / dt);
     r.s += r.dir * r.speed * dt;
     if (r.s <= 0 || r.s >= road.length) {
       // the road's end: turn back

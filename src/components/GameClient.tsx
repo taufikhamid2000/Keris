@@ -458,6 +458,7 @@ export default function GameClient() {
             onPantun: (id) => store.update((d) => addPantun(d, id)),
             onWallet: (w) => store.update((d) => ({ ...d, wallet: w })),
             onStop: (id) => store.update((d) => (d.stops.includes(id) ? d : { ...d, stops: [...d.stops, id] })),
+            onJobs: (jobs) => store.update((d) => ({ ...d, jobs })),
             onCheckpoint: (cp) => store.update((d) => (cp === "start" ? recordStart(d, missionId()) : withCheckpoint(d, cp))),
           },
           { quality: pickQuality(touch, window.location.search, qualityPref), touch, level: lv },
@@ -505,6 +506,10 @@ export default function GameClient() {
   useEffect(() => {
     game?.setStops(save.stops);
   }, [game, save.stops]);
+
+  useEffect(() => {
+    game?.setJobs(save.jobs);
+  }, [game, save.jobs]);
 
   useEffect(() => {
     game?.setRestu(save.puteri.restu);
@@ -732,7 +737,7 @@ export default function GameClient() {
             {hud.objective && (
               <div className="objective">
                 <span className="label">{t("hud.objective")}</span>
-                {name(hud.objective)}
+                {name(trMsg(lang, hud.objective))}
               </div>
             )}
             <div className={`meter ${alertCls}`}>

@@ -54,6 +54,8 @@ import { input, type InputSystem } from "./input";
 import { opening, type OpeningSystem } from "./opening";
 import { objectives, type ObjectivesSystem } from "./objectives";
 import { talk, type TalkSystem } from "./talk";
+import { jobs, type JobsSystem } from "./jobs";
+import type { JobId, JobLog } from "../jobs";
 import { map, type MapSystem } from "./map";
 import { coop, type CoopSystem } from "./coop";
 import { tools, type Flight, type ToolsSystem } from "./tools";
@@ -83,7 +85,7 @@ export type * from "./types";
 
 /** the methods each system file adds (see Object.assign below) */
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
-export interface Game extends SpawnSystem, InputSystem, OpeningSystem, ObjectivesSystem, TalkSystem, MapSystem, CoopSystem, ToolsSystem, ForageSystem, VillageSystem, DebugSystem, TravelSystem, AnimationSystem, LoopSystem, WaterSystem, ClimbingSystem, OpenWorldSystem, TownsfolkSystem, WeaponsSystem, WildlifeSystem, GuardsSystem, StealthSystem, BoatsSystem, HorsesSystem, CombatSystem, HudSystem, SkySystem, RenderSystem {}
+export interface Game extends SpawnSystem, InputSystem, OpeningSystem, ObjectivesSystem, TalkSystem, JobsSystem, MapSystem, CoopSystem, ToolsSystem, ForageSystem, VillageSystem, DebugSystem, TravelSystem, AnimationSystem, LoopSystem, WaterSystem, ClimbingSystem, OpenWorldSystem, TownsfolkSystem, WeaponsSystem, WildlifeSystem, GuardsSystem, StealthSystem, BoatsSystem, HorsesSystem, CombatSystem, HudSystem, SkySystem, RenderSystem {}
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export class Game {
@@ -150,6 +152,10 @@ export class Game {
   greetedShops = new Set<number>();
   tauntedShops = new Set<number>();
   chatN = 0;
+  /** jobs taken from the townsfolk (from the save), the one the HUD speaks of, and the thing one of them has the player find */
+  jobLog: JobLog = {};
+  jobTrack: JobId | null = null;
+  jobProp: THREE.Group | null = null;
   /** where the player's own rumah stands, once found */
   ownHome: Vec2 | null = null;
   /** kampung houses within 120 m (counted once a second): a village brings out more people */
@@ -831,4 +837,4 @@ void main() {
   }
 }
 
-Object.assign(Game.prototype, spawn, input, opening, objectives, talk, map, coop, tools, forage, village, debug, travel, animation, loop, water, climbing, openWorld, townsfolk, weapons, wildlife, guards, stealth, boats, horses, combat, hud, sky, render);
+Object.assign(Game.prototype, spawn, input, opening, objectives, talk, jobs, map, coop, tools, forage, village, debug, travel, animation, loop, water, climbing, openWorld, townsfolk, weapons, wildlife, guards, stealth, boats, horses, combat, hud, sky, render);

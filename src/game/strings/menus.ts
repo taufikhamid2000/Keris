@@ -163,7 +163,7 @@ const P: Record<string, [string, string]> = {
   "chat.opt.hawk": ["Jual dari petak", "Sell from the hold"],
   "chat.opt.bye": ["Minta diri", "Take your leave"],
   "chat.help.pad": ["D-pad dan [Pad0] untuk pilih · [Pad1] untuk pergi", "D-pad and [Pad0] to pick · [Pad1] to leave"],
-  "chat.help": ["1-6 atau atas / bawah dan [KeyE] · [KeyX] untuk pergi", "1-6 or up / down and [KeyE] · [KeyX] to leave"],
+  "chat.help": ["1-9 atau atas / bawah dan [KeyE] · [KeyX] untuk pergi", "1-9 or up / down and [KeyE] · [KeyX] to leave"],
   "chat.hello.folk": ["Ya, tuan? Ada apa-apa?", "Yes? Can I help you?"],
   "chat.hello.shop": ["Mari, tuan, tengok-tengok dulu barang kami.", "Come, have a look at our goods."],
   "chat.hello.ulama": ["Assalamualaikum, anak muda. Duduklah.", "Peace be upon you, young man. Sit."],

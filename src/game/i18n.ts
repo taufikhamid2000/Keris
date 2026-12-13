@@ -171,8 +171,9 @@ import * as hud from "./strings/hud";
 import * as menus from "./strings/menus";
 import * as story from "./strings/story";
 import * as missions from "./strings/missions";
+import * as jobs from "./strings/jobs";
 
-const AREAS = [hud, menus, story, missions];
+const AREAS = [hud, menus, story, missions, jobs];
 /** Core dictionaries plus one file per area under strings/ (so parallel edits never collide). */
 export const DICTS: Record<Lang, Record<string, string>> = {
   ms: Object.assign({}, MS, ...AREAS.map((a) => a.ms)),

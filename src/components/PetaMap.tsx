@@ -10,6 +10,7 @@ import { MODELS_URL } from "@/game/models";
 import { TRAVEL } from "@/game/travel";
 import { gateText, mapExits } from "./MapSide";
 import { DEFAULT_LANG, type Lang } from "@/game/i18n";
+import { trMsg } from "@/game/hudMsg";
 import { diffButtons, pickPad, readPad } from "@/game/gamepad";
 import { useT } from "./useT";
 import { PAD_CONFIRM_EVENT, useButtons } from "./useInput";
@@ -56,9 +57,9 @@ const PAD_ZOOM = 2.4;
 const PB = { pick: 0, pin: 2, home: 3, zoomOut: 6, zoomIn: 7, legend: 8 } as const;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
-type Kind = "dest" | "obj" | "exit" | "stop" | "place" | "home" | "forge" | "gate" | "pin";
+type Kind = "dest" | "obj" | "exit" | "stop" | "place" | "home" | "forge" | "gate" | "pin" | "job";
 /** what the legend turns on and off */
-type Layer = "stops" | "places" | "home" | "forges" | "gates" | "pins" | "route" | "roads" | "regions" | "hide";
+type Layer = "stops" | "places" | "home" | "forges" | "jobs" | "gates" | "pins" | "route" | "roads" | "regions" | "hide";
 const LAYERS_KEY = "keris.mapLegend";
 
 type Stop = NonNullable<MapState["travel"]>[number];
@@ -82,11 +83,12 @@ const COLOR: Record<Kind, string> = {
   forge: "#ff9a4a",
   gate: "#9be28a",
   pin: "#9fd8e2",
+  job: "#d9a8ff",
 };
 /** which layer hides a kind (none: always shown) */
-const LAYER_OF: Partial<Record<Kind, Layer>> = { stop: "stops", place: "places", home: "home", forge: "forges", gate: "gates", pin: "pins" };
+const LAYER_OF: Partial<Record<Kind, Layer>> = { stop: "stops", place: "places", home: "home", forge: "forges", gate: "gates", pin: "pins", job: "jobs" };
 /** drawn and picked in this order, the last on top */
-const ORDER: Kind[] = ["exit", "gate", "place", "pin", "forge", "stop", "home", "obj", "dest"];
+const ORDER: Kind[] = ["exit", "gate", "place", "pin", "forge", "stop", "home", "job", "obj", "dest"];
 
 /** each kind's mark, in a 24 x 24 box centred on 12, 12 */
 const GLYPH: Record<Kind, string> = {
@@ -98,6 +100,8 @@ const GLYPH: Record<Kind, string> = {
   gate: "M6 19 V10.5 L12 5.5 L18 10.5 V19 M9.5 19 V13.5 H14.5 V19",
   pin: "M12 7.5 A4.5 4.5 0 1 0 12.01 7.5 Z",
   dest: "M12 19 L7 11.5 A5.6 5.6 0 1 1 17 11.5 Z M12 8 A2 2 0 1 0 12.01 8",
+  // a speech bubble: someone to speak to
+  job: "M5 6 H19 V15.5 H12.5 L8.5 19.5 V15.5 H5 Z M8.5 10.8 H15.5",
   obj: "M12 5 L19 12 L12 19 L5 12 Z",
   exit: "M12 6 A6 6 0 1 0 12.01 6 M9 12 H15 M13 9.5 L15.5 12 L13 14.5",
 };
@@ -282,6 +286,7 @@ export default function PetaMap({
     if (!s.noExit) out.push({ id: "exit", kind: "exit", x: s.exit.x, z: s.exit.z, name: t("map.legend.escape") });
     if (s.home) out.push({ id: "home", kind: "home", x: s.home.x, z: s.home.z, name: t("map.kind.home") });
     (s.forges ?? []).forEach((f, i) => out.push({ id: `forge:${i}`, kind: "forge", x: f.x, z: f.z, name: t("map.kind.forge") }));
+    for (const j of s.jobs ?? []) if (j.state !== "done") out.push({ id: `job:${j.id}`, kind: "job", x: j.x, z: j.z, name: t(`job.${j.id}.name`), text: trMsg(lang, j.goal) });
     for (const st of s.travel ?? []) out.push({ id: `stop:${st.id}`, kind: "stop", x: st.x, z: st.z, name: st.name, stop: st });
     for (const e of mapExits(s)) out.push({ id: `gate:${e.id}`, kind: "gate", x: e.x, z: e.z, name: gateText(e, known, lang) });
     (s.pins ?? []).forEach((p, i) => out.push({ id: `pin:${i}`, kind: "pin", x: p.x, z: p.z, name: `${t("map.kind.pin")} ${i + 1}` }));
@@ -1031,6 +1036,7 @@ export default function PetaMap({
     { k: "places", kind: "place", items: all.filter((x) => x.kind === "place") },
     ...(s?.home ? [{ k: "home" as Layer, kind: "home" as Kind, items: all.filter((x) => x.kind === "home") }] : []),
     ...(s?.forges?.length ? [{ k: "forges" as Layer, kind: "forge" as Kind, items: all.filter((x) => x.kind === "forge") }] : []),
+    ...(s?.jobs ? [{ k: "jobs" as Layer, kind: "job" as Kind, items: all.filter((x) => x.kind === "job") }] : []),
     ...(mapExits(s).length ? [{ k: "gates" as Layer, kind: "gate" as Kind, items: all.filter((x) => x.kind === "gate") }] : []),
     ...(onPin ? [{ k: "pins" as Layer, kind: "pin" as Kind, items: all.filter((x) => x.kind === "pin") }] : []),
     ...(world

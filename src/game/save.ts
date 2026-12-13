@@ -10,6 +10,7 @@ import { cleanPantun } from "./pantun";
 import { cleanPuteri, defaultPuteri, type PuteriSave } from "./ghaib";
 import { cleanWallet, defaultWallet, type Wallet } from "./trade";
 import { cleanStops } from "./travel";
+import { cleanJobs, type JobLog } from "./jobs";
 
 export const SAVE_KEY = "keris:save";
 export const SAVE_VERSION = 3;
@@ -82,6 +83,8 @@ export interface SaveData {
   wallet: Wallet;
   /** the open map's travel stops reached (travel.ts) */
   stops: string[];
+  /** the open map's jobs taken, and the steps done of each (jobs.ts) */
+  jobs: JobLog;
 }
 
 export const LOOK_SENS_MIN = 0.4;
@@ -96,7 +99,7 @@ export function defaultSettings(): SaveSettings {
 }
 
 export function defaultSave(): SaveData {
-  return { version: SAVE_VERSION, checkpoint: null, checkpointMission: null, missions: {}, settings: defaultSettings(), seenIntro: false, skills: [], amulets: [], amulet: null, explored: {}, kitab: [], tales: {}, pantun: [], puteri: defaultPuteri(), wallet: defaultWallet(), stops: [] };
+  return { version: SAVE_VERSION, checkpoint: null, checkpointMission: null, missions: {}, settings: defaultSettings(), seenIntro: false, skills: [], amulets: [], amulet: null, explored: {}, kitab: [], tales: {}, pantun: [], puteri: defaultPuteri(), wallet: defaultWallet(), stops: [], jobs: {} };
 }
 
 // ---------------------------------------------------------------- rating and formatting
@@ -217,6 +220,7 @@ export function sanitize(v: unknown): SaveData {
     puteri: cleanPuteri(v.puteri),
     wallet: cleanWallet(v.wallet),
     stops: cleanStops(v.stops),
+    jobs: cleanJobs(v.jobs),
   };
 }
 

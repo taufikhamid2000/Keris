@@ -196,6 +196,7 @@ export const loop = {
     this.stepCalled(dt);
     this.stepBoatCalled(dt);
     this.stepStops(dt);
+    this.stepJobs();
     this.stepTorches(dt);
     this.stepPrayer(dt);
     this.stepSilat(dt);

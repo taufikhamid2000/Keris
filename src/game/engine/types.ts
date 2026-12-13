@@ -10,6 +10,7 @@ import { type Mode, type UseKind } from "../context";
 import { type PadStyle } from "../controls";
 import type { PantunHud } from "../pantun";
 import { type TideReading } from "../tide";
+import type { JobId, JobLog } from "../jobs";
 
 /** The chronicle keeps its own English wording for kills; the HUD toast is a dictionary key per kind. */
 
@@ -19,7 +20,7 @@ export type Phase = "title" | "intro" | "playing" | "paused" | "won" | "lost";
 export type LoseReason = "slain" | "detected" | null;
 
 /** what can be said to someone (hold T / d-pad up / Cakap) */
-export type ChatOpt = "greet" | "taunt" | "way" | "news" | "trade" | "forge" | "hawk" | "bye";
+export type ChatOpt = "greet" | "taunt" | "way" | "news" | "trade" | "forge" | "hawk" | "job" | "jobGive" | "jobYes" | "jobNo" | "bye";
 
 export interface ChatHud {
   /** who is being spoken to, and what they said last (HUD messages, shown one after another) */
@@ -139,6 +140,18 @@ export interface GameCallbacks {
   onWallet?: (w: Wallet) => void;
   /** a travel stop reached (travel.ts) */
   onStop?: (id: string) => void;
+  /** a job taken or moved on (jobs.ts), for the save */
+  onJobs?: (log: JobLog) => void;
+}
+
+/** a job on the pause map: under way (where it leads), on offer (where it is given) or done; goal is a HUD message */
+export interface JobMark {
+  id: JobId;
+  state: "active" | "offer" | "done";
+  x: number;
+  z: number;
+  goal: string;
+  pay: number;
 }
 
 /** Where things stand, for the pause menu's map and gear tabs (read when the game pauses). */
@@ -155,6 +168,8 @@ export interface MapState {
   home?: { x: number; z: number } | null;
   /** the smiths' forges of the open map (pandai.ts) */
   forges?: readonly { x: number; z: number }[];
+  /** the open map's jobs (jobs.ts) */
+  jobs?: JobMark[];
   /** free roam: no exit to draw */
   noExit?: boolean;
   /** the open map: stops reached, to travel to (travel.ts), and why travel is barred now (null: it is not) */

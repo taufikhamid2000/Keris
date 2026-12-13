@@ -138,6 +138,8 @@ export const talk = {
     }
     // sitting still in your own sampan: goods from its hold can be sold to whoever is alongside
     if (this.boat && load(this.wallet.petak) > 0) opts.push("hawk");
+    const job = this.jobTalk(q);
+    if (job) opts.push(job.act === "give" ? "jobGive" : "job");
     opts.push("bye");
     const p = this.p;
     if (q.house === undefined) q.idle = Math.max(q.idle, 8); // a passer-by stops to listen
@@ -148,7 +150,7 @@ export const talk = {
     // a greeting is returned
     if (!q.lie && !q.cower && !busy) q.greet = 3.2;
     const hello = shopOpen && SHOPS[q.asset!].forge ? "chat.hello.forge" : `chat.hello.${kind}`;
-    this.chat = { who: q, kind, shop: shopOpen ? q.asset! : null, house, opts, sel: kind === "shop" && opts.includes("trade") ? opts.indexOf("trade") : 0, line: [hudMsg(hello)], panel: null };
+    this.chat = { who: q, kind, shop: shopOpen ? q.asset! : null, house, opts, sel: opts.includes("jobGive") ? opts.indexOf("jobGive") : kind === "shop" && opts.includes("trade") ? opts.indexOf("trade") : 0, line: [hudMsg(hello)], panel: null };
     this.hudTimer = 0;
   },
 
@@ -241,11 +243,12 @@ export const talk = {
         return;
       }
       if (c.house >= 0) this.tauntedShops.add(c.house);
-      c.opts = c.opts.filter((x) => x !== "trade" && x !== "taunt" && x !== "greet");
+      c.opts = c.opts.filter((x) => !["trade", "taunt", "greet", "job", "jobYes", "jobNo"].includes(x));
       c.sel = 0;
       c.line = [hudMsg(`chat.taunt.${n % 4}`)];
     } else if (o === "way") c.line = this.wayLine();
     else if (o === "news") c.line = [hudMsg(c.kind === "ulama" ? `chat.ulama.${n % 4}` : `chat.news.${n % 11}`)];
+    else if (o === "job" || o === "jobGive" || o === "jobYes" || o === "jobNo") this.pickJob(o);
     else if (o === "trade") c.panel = "trade";
     else if (o === "forge") c.panel = "forge";
     else if (o === "hawk") {
@@ -256,6 +259,38 @@ export const talk = {
       }
     }
     this.hudTimer = 0;
+  },
+
+  /** A job spoken of: asked about, taken, put off, or a step of it handed over. */
+  pickJob(this: Game, o: "job" | "jobGive" | "jobYes" | "jobNo"): void {
+    const c = this.chat;
+    const t = c?.who && this.jobTalk(c.who);
+    if (!c || !t) return;
+    const id = t.job.id;
+    const swap = (to: ChatOpt[]) => {
+      const rest = c.opts.filter((x) => !["job", "jobGive", "jobYes", "jobNo", "bye"].includes(x));
+      c.opts = [...rest, ...to, "bye"];
+      c.sel = to.length ? rest.length : c.opts.length - 1;
+    };
+    if (o === "jobGive") {
+      const n = this.jobLog[id];
+      if (!this.stepJob(t.job)) return;
+      c.line = [hudMsg(`job.${id}.give.${n}`)];
+      // they may have something else to ask, or to be given
+      const next = this.jobTalk(c.who!);
+      swap(next && next.act !== "wait" ? [next.act === "give" ? "jobGive" : "job"] : []);
+    } else if (o === "jobYes") {
+      this.acceptJob(id);
+      c.line = [hudMsg(`job.${id}.yes`)];
+      swap([]);
+    } else if (o === "jobNo") {
+      c.line = [hudMsg("chat.job.no")];
+      swap(["job"]);
+      c.sel = c.opts.length - 1;
+    } else if (t.act === "offer") {
+      c.line = [hudMsg(`job.${id}.ask`), hudMsg("chat.job.pay", { n: t.job.pay })];
+      swap(["jobYes", "jobNo"]);
+    } else c.line = [hudMsg(`job.${id}.wait`)];
   },
 
   /** the way to the map marker, else to the objective: which way and how far */

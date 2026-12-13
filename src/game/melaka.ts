@@ -12,7 +12,7 @@ import { mt } from "./strings/missions";
 
 const START = { x: -132, z: 60 };
 /** beside the Perigi Raja (Blender 2033, 533, ground 21.7), not inside its wall */
-const WELL = { x: -2028, y: 21.65, z: 533 };
+export const WELL = { x: -2028, y: 21.65, z: 533 };
 
 export const MELAKA: LevelDef = {
   id: "melaka",

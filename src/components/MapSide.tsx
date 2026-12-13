@@ -7,6 +7,7 @@ import { placesInBounds } from "@/game/kitab";
 import { missionText, type LevelDef } from "@/game/levels";
 import { gateLabel } from "@/game/worldgraph";
 import { DEFAULT_LANG, t as tr, type Lang } from "@/game/i18n";
+import { trMsg } from "@/game/hudMsg";
 import { useT } from "./useT";
 
 /** A walkable gate to another map, as the engine reports it in MapState.exits. */
@@ -84,6 +85,8 @@ export function MapObjectives({ def, s, places, known = {}, lang = DEFAULT_LANG 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [def, cols, rows]);
   const pct = s && !def.world ? Math.round(exploredFraction(s.fog.seen, walk) * 100) : 0;
+  // the open map has no mission: the townsfolk's jobs stand here instead, those under way and those done
+  const jobs = (s?.jobs ?? []).filter((j) => j.state !== "offer");
   const goals: { key: string; text: string; done: boolean }[] = [
     { key: "main", text: missionText(lang, def, "objective") ?? def.text.objective, done: mainDone || escapeNow },
     { key: "escape", text: missionText(lang, def, "escape") ?? def.text.escape, done: false },
@@ -91,7 +94,25 @@ export function MapObjectives({ def, s, places, known = {}, lang = DEFAULT_LANG 
   const open = here.filter((p) => places.includes(p.id)).length;
   return (
     <aside className="map-side" aria-label={t("map.mission")}>
-      <div>
+      {s?.jobs && (
+        <div>
+          <h4>{t("job.title")}</h4>
+          {!jobs.some((j) => j.state === "active") && <p className="small dim">{t(jobs.length === s.jobs.length ? "job.all" : "job.none")}</p>}
+          <ul>
+            {jobs.map((j) => (
+              <li key={j.id} className={j.state === "done" ? "done" : ""}>
+                <b>{t(`job.${j.id}.name`)}</b>
+                {j.state === "active" && (
+                  <span className="small dim">
+                    {trMsg(lang, j.goal)} {t("job.pay", { n: j.pay })}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {!s?.jobs && <div>
         <h4>{t("map.mission")}</h4>
         <ul>
           {goals.map((g) => (
@@ -105,7 +126,7 @@ export function MapObjectives({ def, s, places, known = {}, lang = DEFAULT_LANG 
             </li>
           )}
         </ul>
-      </div>
+      </div>}
       {exits.length > 0 && (
         <div>
           <h4>{t("map.routes")}</h4>

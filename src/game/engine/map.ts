@@ -10,6 +10,7 @@ import { unpackFog } from "../fog";
 import { STOPS, TRAVEL, fare, hoursFor, reached, stopById } from "../travel";
 import { hudMsg } from "../hudMsg";
 import { FORGES } from "../pandai";
+import { stepAt, stepOf } from "../jobs";
 import { type MapState } from "./types";
 import { FOG, PINS, type Horse, terrainAt } from "./shared";
 import type { Game } from "./index";
@@ -88,6 +89,7 @@ export const map = {
       travelBlock: this.world ? this.travelBlock() : null,
       home: this.ownHome,
       forges: this.def.world === "melaka" ? FORGES : undefined,
+      jobs: this.jobMarks(),
       pins: this.pins.slice(),
       mapImage: this.world?.mapImage() ?? null,
       day: this.world ? { f: dayFraction(this.dayT), clock: clock(dayFraction(this.dayT)), rain: this.weather.rain > 0.2 } : undefined,
@@ -98,9 +100,12 @@ export const map = {
   miniMapState(this: Game): MapState {
     const o = this.def.objective;
     const tgt = this.objective !== "main" ? null : o.kind === "steal" ? o.at : this.guards.find((g) => g.isTarget && !g.dead);
+    const job = this.jobNow();
+    const step = job && stepOf(this.jobLog, job);
+    const at = tgt ?? (step ? stepAt(step) : null);
     return {
       player: { x: this.p.x, z: this.p.z, yaw: this.p.yaw },
-      objective: tgt ? { x: tgt.x, z: tgt.z } : null,
+      objective: at ? { x: at.x, z: at.z } : null,
       exit: { x: this.level.exit.x, z: this.level.exit.z },
       exits: [],
       escape: this.objective === "escape",

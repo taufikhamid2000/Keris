@@ -37,10 +37,11 @@ One keris passes from teacher to student as Melaka is founded, flourishes and fa
 |---|---|---|---|
 | 2A Temasek | **Anindita**, a new keeper, young | Majapahit's hold is starting to weaken. Anindita helps Prince Parameswara through the Pakatan's schemes and the local struggle for Temasek. | Parameswara leaves Temasek and founds Melaka. |
 | 2B Rise (c. 1420s) | **Rama**, young, taught by a middle-aged Anindita | Melaka flourishes. Rama receives the keris, which the Pakatan wants for its rumoured power over people's minds. Court politics, piracy and spies. | Rama defeats the Pakatan's leader, spares them, and later leads the Waris Keris. |
-| 2C Fall (1511) | **The heir**, a young woman (name to be decided), from a keris smith's family, descended from Rama's student | The Portuguese fleet arrives. The heir fights the Pakatan, which is helping it, strengthens the defences and stops a plot against the Sultan. | Melaka falls, however well you play. She carries the keris away and vows to keep it. |
+| 2C Fall (1511) | **Jebat**, the heir, a young man, from a keris smith's family, descended from Rama's student | The Portuguese fleet arrives. Jebat fights the Pakatan, which is helping it, strengthens the defences and stops a plot against the Sultan. | Melaka falls, however well you play. He carries the keris away and vows to keep it. |
 
 **Rules for the arc**
 - **Hang Tuah** is a legend that people talk about, marked *legenda*. Hang Tuah is no longer the playable hero.
+- **Jebat is invented.** He shares a name with Hang Jebat of the hikayat but is another man; the Kitab, credits and townsfolk say so.
 - **The Pakatan is wholly invented** and has members of many backgrounds. It never stands for a real community.
 - **Real events keep their recorded causes.** The Pakatan is not shown to cause them. For example, Bendahara Tun Mutahir's execution stays disputed, as in the fact sheet.
 - **The keris's power stays a rumour** inside the story.
@@ -82,6 +83,7 @@ Build for general players with a school-safe tone: no gore, neutral wording, sou
 4. Sourcing pass is done by research agents (fact sheets in `docs/sources/`); a **human reviewer** must still read chapters 5 and 6 before any public or school release.
 5. (2026-11-28) Melaka is a **three-part arc**: Temasek, the rise, the fall.
 6. (2026-11-28) The 1511 hero is a **new heir of the keris, a young woman**; Hang Tuah is a legend.
+   **Changed 2026-12-13:** the heir is a man, named **Jebat**.
 7. (2026-11-28) The enemy is a **fictional faction of traders and court schemers**.
 8. (2026-11-28) The **other eras stay**, for later.
 

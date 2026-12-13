@@ -59,8 +59,8 @@ const D: Record<string, readonly [string, string]> = {
   ],
   "hud.credits.models": ["Model watak dan animasi oleh Quaternius (CC0).", "Character models and animations by Quaternius (CC0)."],
   "hud.credits.legend": [
-    "Hang Tuah ialah tokoh legenda Melayu. Kisah di sini rekaan.",
-    "Hang Tuah is a figure of Malay legend. The story here is fiction.",
+    "Jebat dan Waris Keris rekaan. Hang Tuah dan Hang Jebat ialah tokoh legenda Melayu; Jebat di sini orang lain.",
+    "Jebat and the Waris Keris are invented. Hang Tuah and Hang Jebat are figures of Malay legend; this Jebat is someone else.",
   ],
   "hud.credits.inspired": ["Diilhamkan oleh genre senyap-senyap. Tiada kaitan dengan Ubisoft.", "Inspired by the stealth genre. Not affiliated with Ubisoft."],
 

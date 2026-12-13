@@ -14,7 +14,7 @@ level(
   {
     name: "Bateri Jambatan",
     story:
-      "Armada Portugis berlabuh di perairan dan bateri mereka menguasai jambatan. Tetua Hang Tuah telah memilihmu, Pendekar, untuk " +
+      "Armada Portugis berlabuh di perairan dan bateri mereka menguasai jambatan. Tetua Waris Keris telah memilihmu, Jebat, untuk " +
       "menyenyapkan Kapitan itu sebelum meriam dihalakan ke arah bandar. Susuri bumbung atap dan lorong-lorong kampung, tikam sekali " +
       "dengan kerismu, kemudian menyelinap keluar melalui jeti.",
     checkpoint: "Kapitan sudah tumbang",
@@ -30,7 +30,7 @@ level(
   {
     name: "The Bridge Battery",
     story:
-      "The Portuguese fleet lies in the roads and their battery commands the bridge. The elder Hang Tuah has chosen you, Pendekar, to " +
+      "The Portuguese fleet lies in the roads and their battery commands the bridge. The elder of the Waris Keris has chosen you, Jebat, to " +
       "silence the Kapitan before the guns are turned on the town. Move over the atap roofs and through the kampung lanes, strike once with " +
       "your keris, and slip out by the jetty.",
     checkpoint: "the Kapitan is down",
@@ -295,7 +295,7 @@ level(
     name: "Kota Batu",
     story:
       "Portugis telah mendirikan kota batu di bukit di atas pelabuhan, dan malam ini para kapten mereka duduk di dalam menara induk " +
-      "mengelilingi peta Melaka yang dilukis: setiap meriam, setiap pintu, setiap jalan yang mereka rancang untuk dirampas. Tetua Hang Tuah memilihmu, Pendekar, " +
+      "mengelilingi peta Melaka yang dilukis: setiap meriam, setiap pintu, setiap jalan yang mereka rancang untuk dirampas. Tetua Waris Keris memilihmu, Jebat, " +
       "untuk mengambil peta itu dari meja di bumbung menara sebelum majlis sempat menggunakannya. Ada tiga jalan masuk. Pintu gerbang itu bising dan " +
       "diawasi dari setiap penjuru. Batu karang di bawah tembok barat sunyi tetapi curam. Dan kota yang sukar dari depan sentiasa " +
       "lemah di suatu tempat di belakang. Apabila peta sudah di tangan, panjat tembok laut dan turun ke jeti.",
@@ -311,7 +311,7 @@ level(
     name: "Kota Batu",
     story:
       "The Portuguese have raised a stone fort, the Kota, on the hill above the harbour, and tonight their captains sit in its keep " +
-      "over a painted map of Malacca: every gun, every gate, every road they mean to take. The elder Hang Tuah has chosen you, Pendekar, " +
+      "over a painted map of Malacca: every gun, every gate, every road they mean to take. The elder of the Waris Keris has chosen you, Jebat, " +
       "to take that map from the table on the keep's roof before the council can use it. There are three ways in. The gate is loud and " +
       "watched from every side. The rocks under the west wall are quiet but steep. And a fort that is hard from the front is always " +
       "soft somewhere behind. When you hold the map, go over the sea wall and down to the jetty.",
@@ -400,14 +400,14 @@ Object.assign(ms, {
   "intro.1": "Melaka, Julai 1511.",
   "intro.2": "Armada Portugis berlabuh di perairan.",
   "intro.3": "Bateri mereka menguasai jambatan, dan meriamnya boleh dihalakan ke arah bandar.",
-  "intro.4": "Tetua Hang Tuah telah memilihmu, Pendekar.",
+  "intro.4": "Tetua Waris Keris telah memilihmu, Jebat.",
   "intro.5": "Senyapkan Kapitan itu. Keluar melalui jeti.",
 });
 Object.assign(en, {
   "intro.1": "Malacca, July 1511.",
   "intro.2": "A Portuguese fleet lies in the roads.",
   "intro.3": "Their battery commands the bridge, and its guns may turn on the town.",
-  "intro.4": "The elder Hang Tuah has chosen you, Pendekar.",
+  "intro.4": "The elder of the Waris Keris has chosen you, Jebat.",
   "intro.5": "Silence the Kapitan. Leave by the jetty.",
 });
 

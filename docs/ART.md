@@ -62,5 +62,5 @@ Each is a before and after screenshot from a fixed camera. You approve all four 
 ## Next concept art to make (ChatGPT or Gemini)
 Ask for **"stylised low-poly game screenshot"**, not a poster, so the result matches what we can build. Use the same prompt for each, then pick:
 - The four scenes above.
-- **The heroine:** a young Malay woman, 1511, practical dark clothing for stealth, a keris at her waist, a *tengkolok* or head cloth. Front, side and back views.
+- **The hero, Jebat:** a young Malay man, 1511, practical dark clothing for stealth, a keris at his waist, a *tengkolok* or head cloth. Front, side and back views.
 - **A Portuguese soldier and a Melaka guard** in the same style, for contrast.

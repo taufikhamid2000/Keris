@@ -50,7 +50,8 @@ many(
     "Siapa yang menang laga ayam semalam? | Ayam Si Daud, tentulah. | Dia memang bertuah.",
     "Kenduri di rumah Penghulu esok. | Aku dengar dia menyembelih kerbau. | Jangan lupa bawa pulut.",
     "Lada dari Pasai baik tahun ini. | Saudagar Cina membeli semuanya. | Untunglah orang Pasai.",
-    "Jangan berjalan seorang di hutan malam-malam. | Kenapa? | Orang kata ada harimau di kaki Bukit Cina."
+    "Jangan berjalan seorang di hutan malam-malam. | Kenapa? | Orang kata ada harimau di kaki Bukit Cina.",
+    "Anak tukang keris itu, siapa namanya? | Jebat. | Macam dalam cerita orang tua-tua? | Nama saja yang sama. Dia orang lain."
   ],
   [
     "Rice is dear again. | The Java ships are late this year, the winds are wrong. | We're done for if it goes on.",
@@ -66,7 +67,8 @@ many(
     "Who won the cockfight last night? | Daud's bird, of course. | He's a lucky one.",
     "There's a kenduri at the Penghulu's tomorrow. | I hear he's slaughtering a buffalo. | Don't forget to bring pulut.",
     "The pepper from Pasai is good this year. | The Chinese merchants are buying all of it. | Lucky Pasai.",
-    "Don't walk the jungle alone at night. | Why not? | They say there's a tiger at the foot of Bukit Cina."
+    "Don't walk the jungle alone at night. | Why not? | They say there's a tiger at the foot of Bukit Cina.",
+    "The keris smith's son, what's his name? | Jebat. | Like the one in the old tales? | Only the name's the same. He's another man."
   ],
 );
 many(
@@ -281,6 +283,8 @@ D["kitab.count"] = ["{n} daripada {total}", "{n} of {total}"];
 D["kitab.pagesOf"] = ["daripada {total} halaman telah ditulis", "of {total} pages written"];
 D["kitab.sec.places.name"] = ["Tempat", "Tempat"];
 D["kitab.sec.places.sub"] = ["Tempat yang dikunjungi", "Places reached"];
+D["kitab.sec.people.name"] = ["Watak", "Watak"];
+D["kitab.sec.people.sub"] = ["Siapa dalam cerita ini", "Who is who"];
 D["kitab.sec.charms.name"] = ["Tangkal", "Tangkal"];
 D["kitab.sec.charms.sub"] = ["Tangkal yang ditemui", "Amulets found"];
 D["kitab.sec.tales.name"] = ["Hikayat", "Hikayat"];
@@ -470,6 +474,18 @@ place(
     "A cavern where the tide runs in through a flooded passage and fills a black lagoon. Sampans knock together at the lanun's dock, and torchlight on wet rock is the only thing that moves.",
   ],
 );
+
+// who the hero is, and the two of legend whose names the story stands beside (docs/sources/ch2-melaka-1511.md, L1 to L3)
+D["kitab.person.jebat.title"] = ["Jebat", "Jebat"];
+D["kitab.person.jebat.text"] = [
+  "Anak seorang tukang keris di Melaka, dan pewaris Waris Keris: mereka yang menjaga sebilah keris, daripada guru kepada murid. Namanya sama dengan Hang Jebat dalam hikayat, tetapi dia orang lain, dan direka untuk permainan ini.",
+  "A keris smith's son in Melaka, and heir of the Waris Keris: those who keep one keris, handed from teacher to student. He shares a name with Hang Jebat of the old tales, but he is another man, invented for this game.",
+];
+D["kitab.person.tuah.title"] = ["Hang Tuah dan Hang Jebat", "Hang Tuah and Hang Jebat"];
+D["kitab.person.tuah.text"] = [
+  "Dua sahabat dalam cerita lama. Menurut Hikayat Hang Tuah, Hang Jebat menuntut bela untuk Tuah, lalu Tuah membunuhnya. Dalam Sejarah Melayu, penderhaka itu ialah Hang Kasturi. Sejarawan berbeza pendapat sama ada Hang Tuah benar-benar wujud.",
+  "Two friends of the old tales. In the Hikayat Hang Tuah, Hang Jebat avenges Tuah, and Tuah kills him. In the Sejarah Melayu the rebel is Hang Kasturi instead. Historians disagree on whether Hang Tuah ever lived.",
+];
 
 const charm = (id: string, text: Pair) => (D[`kitab.charm.${id}`] = text);
 charm("harimau", [
@@ -878,14 +894,14 @@ many(
 many(
   "hikayat.open.start",
   [
-    "Sebermula, pada zaman kapal-kapal Portugis berlabuh di perairan Melaka, seorang pendekar diutus untuk {deed}.",
-    "Alkisah, diceritakan bahawa {dusk}, pendekar itu keluar ke {region} untuk {deed}.",
-    "Adapun pendekar itu, setelah menerima amanah daripada tetua, berangkatlah {dusk} untuk {deed}.",
+    "Sebermula, pada zaman kapal-kapal Portugis berlabuh di perairan Melaka, seorang pendekar bernama Jebat diutus untuk {deed}.",
+    "Alkisah, diceritakan bahawa {dusk}, pendekar Jebat keluar ke {region} untuk {deed}.",
+    "Adapun pendekar Jebat itu, setelah menerima amanah daripada tetua, berangkatlah {dusk} untuk {deed}.",
   ],
   [
-    "Sebermula, in the days when the Portuguese ships lay in the roads off Melaka, a pendekar was sent to {deed}.",
-    "Alkisah, it is told that {dusk}, the pendekar went out into {region} to {deed}.",
-    "Adapun the pendekar, having taken his charge from the elder, set out {dusk} to {deed}.",
+    "Sebermula, in the days when the Portuguese ships lay in the roads off Melaka, a pendekar named Jebat was sent to {deed}.",
+    "Alkisah, it is told that {dusk}, the pendekar Jebat went out into {region} to {deed}.",
+    "Adapun the pendekar Jebat, having taken his charge from the elder, set out {dusk} to {deed}.",
   ],
 );
 
@@ -1226,11 +1242,11 @@ many(
 many(
   "hikayat.end.slain",
   [
-    "Maka di {where} rebahlah pendekar itu akhirnya, dan para askar berdiri mengelilinginya sambil tertanya-tanya siapakah dia.",
+    "Maka di {where} rebahlah pendekar Jebat akhirnya, dan para askar berdiri mengelilinginya sambil tertanya-tanya siapakah dia.",
     "Hatta, di {where} bilah-bilah menutup di sekelilingnya, dan di situlah pendekar itu rebah.",
   ],
   [
-    "Maka there in {where} the pendekar fell at last, and the soldiers stood over him and wondered who he had been.",
+    "Maka there in {where} the pendekar Jebat fell at last, and the soldiers stood over him and wondered who he had been.",
     "Hatta, in {where} the blades closed around him, and there the pendekar fell.",
   ],
 );
@@ -1247,12 +1263,12 @@ many(
   [
     "Demikianlah kisah ini, sebagaimana dituturkan oleh yang empunya cerita; dan Allah lebih mengetahui.",
     "Demikianlah kisahnya, dan demikianlah yang berlaku; wallahualam.",
-    "Tamatlah bahagian hikayat pendekar ini, seperti yang dituturkan oleh para penutur.",
+    "Tamatlah bahagian hikayat pendekar Jebat ini, seperti yang dituturkan oleh para penutur.",
   ],
   [
     "Demikianlah the tale, as the one who owns it told it; and God knows best.",
     "Thus it is told, and thus it was; wallahualam.",
-    "So ends this part of the hikayat of the pendekar, as the tellers tell it.",
+    "So ends this part of the hikayat of the pendekar Jebat, as the tellers tell it.",
   ],
 );
 many(

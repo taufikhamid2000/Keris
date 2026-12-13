@@ -17,7 +17,7 @@ const P: Record<string, [string, string]> = {
   "title.credits.1": ["Reka bentuk oleh Taufik Hamid. Kod ditulis dengan Claude Code berdasarkan spesifikasi pereka.", "Design by Taufik Hamid. Code written with Claude Code from the designer's spec."],
   "title.credits.2": ["Dibina dengan three.js, Next.js dan React. Dunia dijana secara prosedur, tanpa audio.", "Built with three.js, Next.js and React. Procedural world, no audio."],
   "title.credits.3": ["Model watak dan animasi oleh Quaternius (CC0).", "Character models and animations by Quaternius (CC0)."],
-  "title.credits.4": ["Hang Tuah ialah tokoh lagenda Melayu. Kisah di sini adalah rekaan.", "Hang Tuah is a figure of Malay legend. The story here is fiction."],
+  "title.credits.4": ["Jebat dan Waris Keris rekaan. Hang Tuah dan Hang Jebat ialah tokoh legenda Melayu; Jebat di sini orang lain.", "Jebat and the Waris Keris are invented. Hang Tuah and Hang Jebat are figures of Malay legend; this Jebat is someone else."],
   "title.credits.5": ["Diilhamkan oleh genre senyap-sembunyi. Tiada kaitan dengan Ubisoft.", "Inspired by the stealth genre. Not affiliated with Ubisoft."],
 
   // pause menu: gear tab

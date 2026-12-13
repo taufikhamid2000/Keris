@@ -223,8 +223,16 @@ async function fetchJson<T>(url: string): Promise<T | null> {
   }
 }
 
+// Coalesce overlapping prop and character requests, but allow a later reload to see updates.
+let pendingManifest: Promise<Manifest | null> | undefined;
+function readManifest() {
+  return pendingManifest ??= fetchJson<Manifest>(MODELS_URL + "/manifest.json").finally(() => {
+    pendingManifest = undefined;
+  });
+}
+
 /** Load one role's character and clips, or null when its folder has no character file. */
-async function loadRole(role: Role, m: Manifest): Promise<RigTemplate | null> {
+async function loadRole(role: Role, m: Manifest, library: (url: string) => Promise<THREE.AnimationClip[]>): Promise<RigTemplate | null> {
   const files = m.folders[role] ?? [];
   const shared = m.folders.shared ?? [];
   const dir = `${MODELS_URL}/${role}/`;
@@ -264,7 +272,7 @@ async function loadRole(role: Role, m: Manifest): Promise<RigTemplate | null> {
   const lib = [...char.animations];
   if (libUrl) {
     try {
-      lib.push(...(await loadFile(libUrl)).animations);
+      lib.push(...await library(libUrl));
     } catch (e) {
       console.warn(`[models] could not load ${libUrl}`, e);
     }
@@ -273,7 +281,7 @@ async function loadRole(role: Role, m: Manifest): Promise<RigTemplate | null> {
   const poses = shared.find((f) => /^poses./i.test(f) && MODEL_EXT.test(f));
   if (poses) {
     try {
-      lib.push(...(await loadFile(`${MODELS_URL}/shared/${poses}`)).animations);
+      lib.push(...await library(`${MODELS_URL}/shared/${poses}`));
     } catch (e) {
       console.warn("[models] could not load the poses", e);
     }
@@ -318,13 +326,23 @@ async function loadRole(role: Role, m: Manifest): Promise<RigTemplate | null> {
 /** Load every role in parallel. Roles without files are left out; the target borrows the guard's. */
 export async function loadRigs(onRole: (done: number, total: number) => void = () => {}): Promise<Partial<Record<Role, RigTemplate>>> {
   const out: Partial<Record<Role, RigTemplate>> = {};
-  const m = await fetchJson<Manifest>(`${MODELS_URL}/manifest.json`);
+  const m = await readManifest();
   if (!m?.folders) return out;
   const roles: Role[] = ["pendekar", "berkuda", "perempuan", "cina", "gujerat", "ulama", "penghulu", "penunggang", "pandai", "guard", "target"];
   let done = 0;
+  // Decode shared libraries once per batch. loadRole clones clips before fitting them to each body.
+  const clips = new Map<string, Promise<THREE.AnimationClip[]>>();
+  const library = (url: string) => {
+    let pending = clips.get(url);
+    if (!pending) {
+      pending = loadFile(url).then(file => file.animations);
+      clips.set(url, pending);
+    }
+    return pending;
+  };
   const loaded = await Promise.all(
     roles.map((r) =>
-      loadRole(r, m)
+      loadRole(r, m, library)
         .catch((e) => (console.warn(`[models] ${r} failed`, e), null))
         .finally(() => onRole(++done, roles.length)),
     ),
@@ -344,30 +362,24 @@ export async function loadRigs(onRole: (done: number, total: number) => void = (
 export class Rig {
   readonly object: THREE.Object3D;
   private mixer: THREE.AnimationMixer;
+  private readonly clips: RigTemplate["clips"];
   private actions: Partial<Record<Anim, THREE.AnimationAction>> = {};
   private current: Anim | null = null;
 
   constructor(t: RigTemplate, clone: (o: THREE.Object3D) => THREE.Object3D) {
     this.object = clone(t.object);
     this.mixer = new THREE.AnimationMixer(this.object);
-    for (const [name, clip] of Object.entries(t.clips) as [Anim, THREE.AnimationClip][]) {
-      const a = this.mixer.clipAction(clip);
-      if (ONE_SHOT.includes(name)) {
-        a.setLoop(THREE.LoopOnce, 1);
-        a.clampWhenFinished = true;
-      }
-      this.actions[name] = a;
-    }
+    this.clips = t.clips;
   }
 
   has(a: Anim) {
-    return !!this.actions[a];
+    return !!this.clips[a];
   }
 
   /** The clip that would play for `a` after fallbacks, or null. */
   private resolve(a: Anim): Anim | null {
     let k: Anim | undefined = a;
-    while (k && !this.actions[k]) k = FALLBACK[k];
+    while (k && !this.clips[k]) k = FALLBACK[k];
     return k ?? null;
   }
 
@@ -375,7 +387,16 @@ export class Rig {
   play(a: Anim, fade = 0.2, restart = false) {
     const k = this.resolve(a);
     if (!k || (k === this.current && !restart)) return;
-    const next = this.actions[k]!;
+    // A passer-by may only ever walk. Bind tracks on first use, not for every possible pose.
+    let next = this.actions[k];
+    if (!next) {
+      next = this.mixer.clipAction(this.clips[k]!);
+      if (ONE_SHOT.includes(k)) {
+        next.setLoop(THREE.LoopOnce, 1);
+        next.clampWhenFinished = true;
+      }
+      this.actions[k] = next;
+    }
     const prev = this.current ? this.actions[this.current] : null;
     next.reset().setEffectiveWeight(1).fadeIn(fade).play();
     if (prev && prev !== next) prev.fadeOut(fade);
@@ -407,7 +428,7 @@ export async function loadProp(name: string, length: number, by: "length" | "hei
 
 /** A prop with its animation clips (e.g. the horse), fitted like loadProp. Null when the file is missing. */
 export async function loadCreature(name: string, length: number, by: "length" | "height" = "length"): Promise<{ object: THREE.Object3D; clips: THREE.AnimationClip[] } | null> {
-  const m = await fetchJson<Manifest>(`${MODELS_URL}/manifest.json`);
+  const m = await readManifest();
   const file = m?.folders.props?.find((f) => MODEL_EXT.test(f) && f.replace(MODEL_EXT, "").toLowerCase() === name);
   if (!file) return null;
   const loaded = await loadFile(`${MODELS_URL}/props/${file}`);
@@ -416,7 +437,7 @@ export async function loadCreature(name: string, length: number, by: "length" | 
 
 /** A skinned prop from props/ just as it was built (our own horse): not refitted, so its bones stay where they are. */
 export async function loadBuilt(name: string): Promise<THREE.Object3D | null> {
-  const m = await fetchJson<Manifest>(`${MODELS_URL}/manifest.json`);
+  const m = await readManifest();
   const file = m?.folders.props?.find((f) => MODEL_EXT.test(f) && f.replace(MODEL_EXT, "").toLowerCase() === name);
   return file ? (await loadFile(`${MODELS_URL}/props/${file}`)).scene : null;
 }

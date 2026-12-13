@@ -30,6 +30,11 @@ Send blockers or conflicts to Codex. Leave creative decisions to the owner.
 | ENG-09 | Stealth consistency | Codex | - | Done |
 | ENG-10 | Swimming and boat movement near banks | Codex | - | Done |
 | ENG-11 | Open map rendering performance | Codex | - | Done |
+| ENG-12 | Horse handling | Codex | - | Done |
+| ENG-13 | Rider spacing and route refresh | Codex | - | Done |
+| ENG-14 | Environmental audio | Codex | - | Done |
+| ENG-15 | Autosave recovery | Codex | - | Done |
+| ENG-16 | Model loading and animation memory | Codex | - | Done |
 
 ## Before editing
 

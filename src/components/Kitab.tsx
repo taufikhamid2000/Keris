@@ -71,7 +71,18 @@ function Section({ id, pages, t }: { id: string; pages: Page[]; t: T }) {
 export default memo(function Kitab({ save, lang = "ms" }: { save: SaveData; lang?: Lang }) {
   const t = useT(lang);
   const places: Page[] = PLACES.map((p) => ({ key: p.id, open: save.kitab.includes(p.id), ...placeText(lang, p), kind: p.kind, sumber: p.sumber }));
-  const people: Page[] = PEOPLE.map((p) => ({ key: p.id, open: true, title: t(`kitab.person.${p.id}.title`), text: t(`kitab.person.${p.id}.text`), hint: "", kind: p.kind, sumber: p.sumber }));
+  const people: Page[] = PEOPLE.map((p) => {
+    const level = LEVELS.find((l) => l.id === p.after);
+    return {
+      key: p.id,
+      open: !level || !!save.missions[level.missionId]?.completed,
+      title: t(`kitab.person.${p.id}.title`),
+      text: t(`kitab.person.${p.id}.text`),
+      hint: level ? t("kitab.hint.mission", { level: missionText(lang, level, "name") ?? level.name }) : "",
+      kind: p.kind,
+      sumber: p.sumber,
+    };
+  });
   const charms: Page[] = AMULETS.map((a) => {
     const level = LEVELS.find((l) => l.id === a.level);
     return {

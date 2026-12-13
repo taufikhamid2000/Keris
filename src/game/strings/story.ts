@@ -487,6 +487,13 @@ D["kitab.person.tuah.text"] = [
   "Two friends of the old tales. In the Hikayat Hang Tuah, Hang Jebat avenges Tuah, and Tuah kills him. In the Sejarah Melayu the rebel is Hang Kasturi instead. Historians disagree on whether Hang Tuah ever lived.",
 ];
 
+// the enemy of the Melaka arc, written once the mission that names them is done; invented, of many peoples, and the cause of nothing that history records
+D["kitab.person.pakatan.title"] = ["Pakatan Bayang", "The Pakatan Bayang"];
+D["kitab.person.pakatan.text"] = [
+  "Saudagar dan orang istana daripada pelbagai bangsa, yang mahu menguasai laluan dagang. Mereka menjual rahsia kepada sesiapa yang membayar, dan tandanya bulatan separuh hitam. Kata orang, mereka percaya keris Waris Keris boleh menguasai fikiran manusia. Itu khabar angin sahaja. Pakatan ini direka untuk permainan.",
+  "Traders and courtiers of many peoples, who want the trade routes for themselves. They sell secrets to whoever pays, and their mark is a circle half blackened. People say they believe the keris of the Waris Keris can rule men's minds. That is only a rumour. The Pakatan is invented for this game.",
+];
+
 const charm = (id: string, text: Pair) => (D[`kitab.charm.${id}`] = text);
 charm("harimau", [
   "Diukir daripada kuku seekor harimau yang bertahun-tahun menjelajah lorong pelabuhan tanpa pernah dilihat. Pakailah, dan papan lantai akan melupakanmu.",

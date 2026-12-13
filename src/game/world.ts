@@ -12,6 +12,7 @@
 // `root`, which is turned half a turn about y so that inside it the glTF frame applies unchanged: local
 // (x, y, z) = (X, Z, -Y).
 import * as THREE from "three";
+import { drawDistance } from "./drawRange";
 import { makeWater, waterData, type Water } from "./water";
 import { loadSplat, makeGround, weightsAt, type Ground, type Splat } from "./ground";
 import { COVER, GroundCover } from "./cover";
@@ -244,6 +245,7 @@ export class World {
   private leafy: THREE.MeshLambertMaterial | null = null;
   private plantGeos: THREE.BufferGeometry[] = [];
   private placed: Placed[] = [];
+  private shells = new Map<string, Placed>();
   /** each asset's instanced squares, for the interiors */
   private meshesOf = new Map<string, THREE.InstancedMesh[]>();
   private assets = new Map<string, Asset>();
@@ -652,8 +654,8 @@ export class World {
     this.cover?.update(now, cam, env?.walker ?? null);
     const diag = (CH * STEP) / Math.SQRT2;
     for (const ch of this.chunks) {
-      const d = Math.max(0, Math.hypot(ch.x - cam.x, ch.z - cam.z) - diag);
-      ch.mesh.visible = d < far + 50;
+      const d = drawDistance(ch.x - cam.x, ch.z - cam.z, diag, far + 50);
+      ch.mesh.visible = d !== Infinity;
       if (!ch.mesh.visible) continue;
       let l = 0;
       while (d > LOD[l].d) l++;
@@ -666,8 +668,9 @@ export class World {
     const shadows = Math.hypot(cam.x - this.lastShadow.x, cam.z - this.lastShadow.z) > 20;
     if (shadows) this.lastShadow = { x: cam.x, z: cam.z };
     for (const s of this.squares) {
-      const d = Math.max(0, Math.hypot(s.x - cam.x, s.z - cam.z) - sq);
-      s.mesh.visible = d < Math.min(s.range, far);
+      const range = Math.min(s.range, far);
+      const d = drawDistance(s.x - cam.x, s.z - cam.z, sq, shadows ? Math.max(60, range) : range);
+      s.mesh.visible = d < range;
       if (s.live) s.live.visible = s.mesh.visible;
       if (s.thin && s.mesh.visible) {
         const f = Math.min(1, Math.max(0, (d / s.range - THIN_FROM) / (1 - THIN_FROM)));
@@ -684,7 +687,7 @@ export class World {
     for (const [inner, room] of Object.entries(INTERIORS)) {
       const meshes = this.meshesOf.get(inner);
       if (!meshes) continue;
-      const shell = this.placed.find((q) => q.p.asset === room.shell);
+      const shell = this.shells.get(room.shell);
       let near = false;
       if (shell) {
         // the camera in the shell's own frame (the inverse of boxesOf's turn)
@@ -1041,6 +1044,7 @@ export class World {
   private place(name: string, geo: THREE.BufferGeometry, list: WorldPlacement[], plant?: Plant, moving?: THREE.BufferGeometry | null) {
     if (plant) this.leafy ??= plantMaterial();
     const squares = new Map<string, WorldPlacement[]>();
+    const shell = Object.values(INTERIORS).some(room => room.shell === name);
     for (const p of list) {
       const k = `${Math.floor(p.x / SQUARE)},${Math.floor(p.y / SQUARE)}`;
       const sq = squares.get(k);
@@ -1050,6 +1054,7 @@ export class World {
       const g = toGame(p.x, p.y);
       const yaw = (p.yaw_deg * Math.PI) / 180;
       const i = this.placed.push({ p, x: g.x, y: p.z, z: g.z, yaw, boxes: null }) - 1;
+      if (shell && !this.shells.has(name)) this.shells.set(name, this.placed[i]);
       const key = Math.floor(g.x / BUCKET) * 100000 + Math.floor(g.z / BUCKET);
       const b = this.buckets.get(key);
       if (b) b.push(i);

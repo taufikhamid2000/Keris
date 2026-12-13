@@ -25,6 +25,11 @@ Send blockers or conflicts to Codex. Leave creative decisions to the owner.
 | ENG-04 | Select model files for incremental releases | Codex | - | Done |
 | ENG-05 | Reuse decoded model geometry across walking tests | Codex | - | Done |
 | ENG-06 | Add an owner-run Low quality phone benchmark | Codex | - | Done |
+| ENG-07 | Patrol recovery and reactions | Codex | - | Done |
+| ENG-08 | Follow-up inputs and contact checks | Codex | - | Done |
+| ENG-09 | Stealth consistency | Codex | - | Done |
+| ENG-10 | Swimming and boat movement near banks | Codex | - | Done |
+| ENG-11 | Open map rendering performance | Codex | - | Done |
 
 ## Before editing
 

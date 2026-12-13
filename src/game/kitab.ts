@@ -133,6 +133,16 @@ PLACES.push(
   },
 );
 
+/** Who is who, open from the start: the hero, and the figures of legend he must not be taken for. */
+export const PEOPLE: readonly { id: string; kind: KitabKind; sumber?: Sumber[] }[] = [
+  { id: "jebat", kind: "rekaan" },
+  {
+    id: "tuah",
+    kind: "legenda",
+    sumber: [{ label: "Hikayat Hang Tuah" }, { label: "Sejarah Melayu (Sulalatus Salatin)" }, { label: "Wikipedia: Hang Tuah", url: "https://en.wikipedia.org/wiki/Hang_Tuah" }],
+  },
+];
+
 /** Lore for each tangkal, by amulet id (names and effects stay in amulets.ts). */
 export const CHARM_LORE: Record<string, string> = Object.fromEntries(
   ["harimau", "kancil", "besi", "buaya", "merpati", "puteri", "rantai"].map((id) => [id, t("ms", `kitab.charm.${id}`)]),

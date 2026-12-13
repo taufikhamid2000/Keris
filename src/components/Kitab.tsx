@@ -2,7 +2,7 @@
 
 import { memo } from "react";
 import { AMULETS } from "@/game/amulets";
-import { charmLore, CHARM_META, missionLore, PLACES, placeText } from "@/game/kitab";
+import { charmLore, CHARM_META, missionLore, PEOPLE, PLACES, placeText } from "@/game/kitab";
 import type { KitabKind, Sumber } from "@/game/kitab";
 import { LEVELS, missionText } from "@/game/levels";
 import { ghaibPages } from "@/game/ghaib";
@@ -67,10 +67,11 @@ function Section({ id, pages, t }: { id: string; pages: Page[]; t: T }) {
   );
 }
 
-/** The journal: places reached, tangkal found and missions completed, each with a page of its own. `lang` defaults to Malay. */
+/** The journal: who is who, places reached, tangkal found and missions completed, each with a page of its own. `lang` defaults to Malay. */
 export default memo(function Kitab({ save, lang = "ms" }: { save: SaveData; lang?: Lang }) {
   const t = useT(lang);
   const places: Page[] = PLACES.map((p) => ({ key: p.id, open: save.kitab.includes(p.id), ...placeText(lang, p), kind: p.kind, sumber: p.sumber }));
+  const people: Page[] = PEOPLE.map((p) => ({ key: p.id, open: true, title: t(`kitab.person.${p.id}.title`), text: t(`kitab.person.${p.id}.text`), hint: "", kind: p.kind, sumber: p.sumber }));
   const charms: Page[] = AMULETS.map((a) => {
     const level = LEVELS.find((l) => l.id === a.level);
     return {
@@ -90,12 +91,13 @@ export default memo(function Kitab({ save, lang = "ms" }: { save: SaveData; lang
   });
   const pantun: Page[] = pantunPages(save.pantun, lang);
   const ghaib: Page[] = ghaibPages(save, lang);
-  const all = [...places, ...charms, ...tales, ...pantun, ...ghaib];
+  const all = [...people, ...places, ...charms, ...tales, ...pantun, ...ghaib];
   return (
     <div className="kitab">
       <p className="points">
         <b>{all.filter((p) => p.open).length}</b> {t("kitab.pagesOf", { total: all.length })}
       </p>
+      <Section id="people" pages={people} t={t} />
       <Section id="places" pages={places} t={t} />
       <Section id="charms" pages={charms} t={t} />
       <Section id="tales" pages={tales} t={t} />

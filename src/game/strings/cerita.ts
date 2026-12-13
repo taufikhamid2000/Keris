@@ -7,7 +7,7 @@ const TEXT: Record<string, [string, string]> = {
   "chat.opt.storyGo": ["Pergi sekarang", "Go now"],
   "chat.opt.storyNo": ["Belum lagi", "Not yet"],
   "cerita.no": ["Baiklah. Bersiap dahulu. Saya tunggu di sini.", "Very well. Make ready first. I'll be here."],
-  "cerita.back": ["Syukurlah selamat kembali. Tetapi perkara itu belum selesai.", "Thank goodness you're back safe. But that matter isn't settled."],
+  "cerita.back": ["Jebat! Syukurlah kamu selamat. Tetapi perkara itu belum selesai.", "Jebat! Thank goodness you're safe. But that matter isn't settled."],
   "cerita.return": ["Kembali ke bandar", "Back to the town"],
   "cerita.goal": ["Cerita: jumpa {who}.", "Story: go and see {who}."],
   "cerita.shut": ["Cerita: {who} tiada pada waktu ini. Datang semula waktu siang.", "Story: {who} can't be seen at this hour. Come back by day."],
@@ -55,8 +55,8 @@ const TEXT: Record<string, [string, string]> = {
 
   "cerita.wayang.who": ["Melur di gerai sirih Pasar", "Melur at the Pasar's betel stall"],
   "cerita.wayang.ask": [
-    "Orang tok dalang baru membeli sirih untuk malam ini. Dia mahu menuturkan kisah Bateri Jambatan, dan dia mahu Pendekar yang sebenar di belakang kelirnya! Cuma ingat, dekat dengan pelita, bayang jadi besar, dan pengawal pun menatap layar.",
-    "The dalang's people just bought betel for tonight. He means to tell the tale of the Bridge Battery, and he wants the real Pendekar behind his screen! Only remember, close to the lamp a shadow grows huge, and the guards watch the screen too.",
+    "Orang tok dalang baru membeli sirih untuk malam ini. Dia mahu menuturkan kisah Bateri Jambatan, dan dia mahu kamu sendiri, Jebat, di belakang kelirnya! Cuma ingat, dekat dengan pelita, bayang jadi besar, dan pengawal pun menatap layar.",
+    "The dalang's people just bought betel for tonight. He means to tell the tale of the Bridge Battery, and he wants you yourself, Jebat, behind his screen! Only remember, close to the lamp a shadow grows huge, and the guards watch the screen too.",
   ],
   "cerita.wayang.after": ["Ibu ketawa sampai batuk! Katanya bayang di layar itu berjalan betul-betul macam kamu.", "Mother laughed until she coughed! She says the shadow on the screen walked exactly like you."],
 

@@ -33,6 +33,12 @@ import {
 const wall: Box = { minX: -1, maxX: 1, minY: 0, maxY: 5, minZ: 4, maxZ: 5 };
 const calm = { meter: 0, seesPlayer: false, heardNoise: false };
 
+it("does not transfer partial recognition between different people", () => {
+  const fresh = stepBodyMeter(0, true, 3, 0.1);
+  expect(stepBodyMeter(0.9, true, 3, 0.1, true)).toBe(fresh);
+  expect(stepBodyMeter(0.9, true, 3, 0.1, false)).toBeGreaterThan(fresh);
+});
+
 describe("resuming a patrol", () => {
   it("keeps the return leg when a road doubles back", () => {
     const route = [0, 10, 20, 30, 20, 10].map(x => ({ x, z: 0 }));

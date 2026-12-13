@@ -1,5 +1,6 @@
 // Takedowns, silat locks and carrying bodies.
 import * as THREE from "three";
+import { clearContact } from "../engagement";
 import { KUNCI, lockSpot } from "../kunci";
 import { PLAYER_R, pushOut } from "../body";
 import { canAirAssassinate, isBodyHidden, clamp, dist2D, isBehind, leapDuration, yawTo } from "../logic";
@@ -19,7 +20,7 @@ export const stealth = {
     for (const g of this.guards) {
       if (g.dead) continue;
       const d = dist2D(g, p);
-      if (d > 2.0 || Math.abs(p.y - g.y) > 1.8) continue;
+      if (d > 2.0 || Math.abs(p.y - g.y) > 1.8 || !clearContact(p, g, this.solid)) continue;
       near = true;
       const ok = g.stun > 0 || g.stagger > 0 || (g.brain.state !== "alert" && isBehind(g, g.yaw, p));
       if (ok && (!best || d < dist2D(best, p))) best = g;

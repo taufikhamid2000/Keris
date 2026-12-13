@@ -351,7 +351,8 @@ export function canSeeBody(eye: Vec3, yaw: number, body: Vec2, vision: VisionPar
 }
 
 /** Body awareness meter (0..1): rises while a body is in view (faster when close), fades otherwise. */
-export function stepBodyMeter(meter: number, sees: boolean, distance: number, dt: number): number {
+export function stepBodyMeter(meter: number, sees: boolean, distance: number, dt: number, changedTarget = false): number {
+  if (changedTarget) meter = 0;
   const closeness = clamp(1 - distance / BODY.range, 0, 1);
   return clamp(sees ? meter + (0.5 + 1.5 * closeness) * dt : meter - 0.2 * dt, 0, 1);
 }

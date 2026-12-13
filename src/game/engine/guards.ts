@@ -71,13 +71,16 @@ export const guards = {
       return;
     }
     if (g.stun > 0) {
+      g.seesPlayer = false;
       g.atk = null;
       g.stun -= dt;
       g.meter = Math.max(0, g.meter - dt * 0.3);
       if (g.stun <= 0) {
         g.brain = { state: "suspicious", timer: 0 };
-        g.investigate = { x: p.x, z: p.z };
-        g.investigateY = p.y;
+        if (!g.noiseFlag) {
+          g.investigate = g.lastKnown;
+          g.investigateY = g.lastKnownY;
+        }
       }
       return;
     }
@@ -141,6 +144,7 @@ export const guards = {
       } else if (now === "patrol") {
         g.meter = 0;
         g.investigate = null;
+        g.lastKnown = null;
         g.wp = resumePatrol(g, g.waypoints, g.wp);
         g.wait = 0;
       } else if (now === "suspicious") {
@@ -167,8 +171,11 @@ export const guards = {
         break;
       }
       case "suspicious": {
-        if (seen) this.turnToward(g, yawTo(g, p), 6, dt);
-        else {
+        if (seen) {
+          g.investigate = g.lastKnown;
+          g.investigateY = g.lastKnownY;
+          this.turnToward(g, yawTo(g, p), 6, dt);
+        } else {
           const pt = g.investigate ?? g.lastKnown;
           if (pt && dist2D(g, pt) > 2) this.navMove(g, pt, g.investigate ? g.investigateY : g.lastKnownY, 1.3, dt, 5);
           else g.yaw += Math.sin(this.time * 2 + g.id) * dt * 1.5;
@@ -280,10 +287,11 @@ export const guards = {
         seen = b;
       }
     }
-    if (seen) g.bodyTarget = seen;
-    g.bodyMeter = stepBodyMeter(g.bodyMeter, !!seen, seen ? sd : BODY.range, dt);
-    const t = g.bodyTarget;
-    if (!t || t.discovered || !t.dead) return false;
+    g.bodyMeter = stepBodyMeter(g.bodyMeter, !!seen, sd, dt, !!seen && seen !== g.bodyTarget);
+    if (seen || !g.bodyMeter) g.bodyTarget = seen;
+    // Keep fading progress for the same person, but never update a location out of sight.
+    if (!seen) return false;
+    const t = seen;
     const r = bodyReaction(g.bodyMeter);
     if (r === "discovered") {
       t.discovered = true;

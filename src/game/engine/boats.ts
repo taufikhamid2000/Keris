@@ -6,6 +6,7 @@ import { Boatmen, BOATMEN } from "../boatmen";
 import { CrowdView, seeded, type Person } from "../folk";
 import { clamp, dist2D, wrapAngle, type Box, type Vec2 } from "../logic";
 import { inArea } from "../nav";
+import { slideAlongBank } from "../shore";
 import { hudMsg } from "../hudMsg";
 import { BRIDGE } from "../melaka";
 import { RouteGrid } from "../route";
@@ -94,9 +95,11 @@ export const boats = {
     if (this.boatFits(nx, nz, b.yaw)) {
       b.x = nx;
       b.z = nz;
-    } else if (this.boatFits(nx, b.z, b.yaw)) b.x = nx;
-    else if (this.boatFits(b.x, nz, b.yaw)) b.z = nz;
-    else b.speed *= 0.3;
+    } else {
+      const slide = slideAlongBank(b, { x: nx, z: nz }, (x, z) => this.boatFits(x, z, b.yaw));
+      if (slide) Object.assign(b, slide);
+      else b.speed *= 0.3;
+    }
   },
 
   /** The stick or WASD points where to go (camera-relative, like walking); the sampan turns toward it and paddles on. */

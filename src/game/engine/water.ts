@@ -4,6 +4,7 @@ import { clamp, wrapAngle } from "../logic";
 import { inArea, isWet } from "../nav";
 import { inFlood, isTidal, onMudflat, seaMudY, tideAt, tidePhase, type TideMap } from "../tide";
 import { seaSurface } from "../tideScene";
+import { slideAlongBank } from "../shore";
 import { hudMsg } from "../hudMsg";
 import { SWIM, terrainAt, groundHeight } from "./shared";
 import type { Game } from "./index";
@@ -60,6 +61,14 @@ export const water = {
           this.applyBounds();
           return;
         }
+        const slide = slideAlongBank(p, q, (x, z) => {
+          if (!this.tideWet(x, z)) return false;
+          const test = { x, z };
+          pushOut(test, PLAYER_R, this.solid, p.y);
+          return test.x === x && test.z === z;
+        });
+        if (slide) Object.assign(p, slide);
+        else p.moving = false;
       } else {
         p.x = q.x;
         p.z = q.z;

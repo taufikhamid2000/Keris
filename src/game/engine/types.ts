@@ -20,7 +20,7 @@ export type Phase = "title" | "intro" | "playing" | "paused" | "won" | "lost";
 export type LoseReason = "slain" | "detected" | null;
 
 /** what can be said to someone (hold T / d-pad up / Cakap) */
-export type ChatOpt = "greet" | "taunt" | "way" | "news" | "trade" | "forge" | "hawk" | "job" | "jobGive" | "jobYes" | "jobNo" | "bye";
+export type ChatOpt = "greet" | "taunt" | "way" | "news" | "trade" | "forge" | "hawk" | "job" | "jobGive" | "jobYes" | "jobNo" | "goods" | "walk" | "bye";
 
 export interface ChatHud {
   /** who is being spoken to, and what they said last (HUD messages, shown one after another) */

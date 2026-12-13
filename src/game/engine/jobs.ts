@@ -105,6 +105,9 @@ export const jobs = {
 
   /** the HUD's line on the job in hand ("" when there is none) */
   jobGoal(this: Game): string {
+    // something happening in the street just here comes first
+    const now = this.streetGoal();
+    if (now) return now;
     const j = this.jobNow();
     const s = j && stepOf(this.jobLog, j);
     if (!j || !s) return "";

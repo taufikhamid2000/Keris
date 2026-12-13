@@ -126,6 +126,7 @@ export const townsfolk = {
     }
     this.stepRiders(dt);
     this.stepBoatmen(dt);
+    this.stepStreet(dt);
   },
 
   /** The riders on the roads: kept round the player, giving way to whoever is on the road ahead. */

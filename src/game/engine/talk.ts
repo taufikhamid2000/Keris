@@ -110,6 +110,9 @@ export const talk = {
     this.homes?.people.forEach(look);
     // the boatmen and their passengers (from a bank or from alongside in your own sampan)
     this.boatPeople.forEach(look);
+    // (those of a street event before a passer-by just as near)
+    bd = Math.min(2.6, bd + 0.8);
+    this.street?.talkable().forEach(look);
     return best;
   },
 
@@ -126,6 +129,7 @@ export const talk = {
       else this.fishKey();
       return;
     }
+    if (this.talkStreet(q)) return;
     const f = dayFraction(this.dayT);
     const shopOpen = !!q.asset && q.asset in SHOPS && dayPart(f) === "day";
     const kind: "folk" | "shop" | "ulama" = shopOpen ? "shop" : q.asset === "rumah_ulama" ? "ulama" : "folk";
@@ -249,6 +253,7 @@ export const talk = {
     } else if (o === "way") c.line = this.wayLine();
     else if (o === "news") c.line = [hudMsg(c.kind === "ulama" ? `chat.ulama.${n % 4}` : `chat.news.${n % 11}`)];
     else if (o === "job" || o === "jobGive" || o === "jobYes" || o === "jobNo") this.pickJob(o);
+    else if (o === "goods" || o === "walk") this.pickStreet(o);
     else if (o === "trade") c.panel = "trade";
     else if (o === "forge") c.panel = "forge";
     else if (o === "hawk") {
@@ -442,7 +447,7 @@ export const talk = {
       panel = { kind: "store", store: st, pitis: w.pitis, petiPitis: w.petiPitis, bag: w.bag, held: w[st], bagLoad: load(w.bag), heldLoad: load(w[st]), heldCap: STORE_CAP[st] };
     }
     const who = c.kind === "peti" ? `chat.who.${c.store ?? "peti"}` : c.kind === "shop" && c.shop ? `chat.who.${c.shop}` : `chat.who.${c.kind}`;
-    return { who: hudMsg(who), line: c.line, opts: c.opts, sel: c.sel, panel };
+    return { who: hudMsg(c.as ?? who), line: c.line, opts: c.opts, sel: c.sel, panel };
   },
 };
 

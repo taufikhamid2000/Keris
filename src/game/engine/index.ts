@@ -55,6 +55,8 @@ import { opening, type OpeningSystem } from "./opening";
 import { objectives, type ObjectivesSystem } from "./objectives";
 import { talk, type TalkSystem } from "./talk";
 import { jobs, type JobsSystem } from "./jobs";
+import { street, type StreetSystem } from "./street";
+import type { Street } from "../street";
 import type { JobId, JobLog } from "../jobs";
 import { map, type MapSystem } from "./map";
 import { coop, type CoopSystem } from "./coop";
@@ -85,7 +87,7 @@ export type * from "./types";
 
 /** the methods each system file adds (see Object.assign below) */
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
-export interface Game extends SpawnSystem, InputSystem, OpeningSystem, ObjectivesSystem, TalkSystem, JobsSystem, MapSystem, CoopSystem, ToolsSystem, ForageSystem, VillageSystem, DebugSystem, TravelSystem, AnimationSystem, LoopSystem, WaterSystem, ClimbingSystem, OpenWorldSystem, TownsfolkSystem, WeaponsSystem, WildlifeSystem, GuardsSystem, StealthSystem, BoatsSystem, HorsesSystem, CombatSystem, HudSystem, SkySystem, RenderSystem {}
+export interface Game extends SpawnSystem, InputSystem, OpeningSystem, ObjectivesSystem, TalkSystem, JobsSystem, StreetSystem, MapSystem, CoopSystem, ToolsSystem, ForageSystem, VillageSystem, DebugSystem, TravelSystem, AnimationSystem, LoopSystem, WaterSystem, ClimbingSystem, OpenWorldSystem, TownsfolkSystem, WeaponsSystem, WildlifeSystem, GuardsSystem, StealthSystem, BoatsSystem, HorsesSystem, CombatSystem, HudSystem, SkySystem, RenderSystem {}
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export class Game {
@@ -147,7 +149,7 @@ export class Game {
   /** money, the bag and the peti at home (from the save) */
   wallet: Wallet = defaultWallet();
   /** the conversation (or the trade, or the peti) open now */
-  chat: { who: Person | null; kind: "folk" | "shop" | "ulama" | "peti"; shop: string | null; house: number; opts: ChatOpt[]; sel: number; line: string[]; panel: "trade" | "forge" | "store" | null; store?: Store; hawk?: boolean; hawked?: number } | null = null;
+  chat: { who: Person | null; as?: string; kind: "folk" | "shop" | "ulama" | "peti"; shop: string | null; house: number; opts: ChatOpt[]; sel: number; line: string[]; panel: "trade" | "forge" | "store" | null; store?: Store; hawk?: boolean; hawked?: number } | null = null;
   /** shops greeted (a little off) and taunted (will not trade), by house, for this visit */
   greetedShops = new Set<number>();
   tauntedShops = new Set<number>();
@@ -156,6 +158,9 @@ export class Game {
   jobLog: JobLog = {};
   jobTrack: JobId | null = null;
   jobProp: THREE.Group | null = null;
+  /** what happens on the streets near the player (street.ts), and the figures of those in it */
+  street: Street | null = null;
+  streetView: CrowdView | null = null;
   /** where the player's own rumah stands, once found */
   ownHome: Vec2 | null = null;
   /** kampung houses within 120 m (counted once a second): a village brings out more people */
@@ -837,4 +842,4 @@ void main() {
   }
 }
 
-Object.assign(Game.prototype, spawn, input, opening, objectives, talk, jobs, map, coop, tools, forage, village, debug, travel, animation, loop, water, climbing, openWorld, townsfolk, weapons, wildlife, guards, stealth, boats, horses, combat, hud, sky, render);
+Object.assign(Game.prototype, spawn, input, opening, objectives, talk, jobs, street, map, coop, tools, forage, village, debug, travel, animation, loop, water, climbing, openWorld, townsfolk, weapons, wildlife, guards, stealth, boats, horses, combat, hud, sky, render);

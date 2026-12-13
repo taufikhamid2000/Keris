@@ -73,7 +73,7 @@ describe("publishing models", () => {
 
   it("rejects typos and omitted additions before uploading", async () => {
     const job = setup();
-    job.readLive.mockResolvedValue(Response.json({ folders: { props: ["a.glb"] } }));
+    job.readLive.mockImplementation(async () => Response.json({ folders: { props: ["a.glb"] } }));
     await expect(publishModels({ ...job, only: ["props/typo.glb"] })).rejects.toThrow("Unknown model");
     await expect(publishModels({ ...job, only: ["props/a.glb"] })).rejects.toThrow("props/b.glb");
     expect(job.send).not.toHaveBeenCalled();

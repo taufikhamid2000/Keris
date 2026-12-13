@@ -1,8 +1,13 @@
-# Handoffs
+# Local handoffs
 
-No pending handoffs. Check live claims with `node scripts/coordinate.mjs status`.
+Run these from either checkout. Substitute the sender, recipient, task, message and returned note ID.
 
-When another session needs context, add a short entry with the task ID, recipient, relevant files,
-what changed, checks run, outstanding risks and the next action. Link an existing commit if useful.
-Remove resolved notes in the follow-up commit. Keep credentials, personal data and local paths out.
-For uncommitted work, report the checkout and task ID directly to the owner before stopping.
+```powershell
+node scripts/coordinate.mjs note Codex Claude TASK-ID "Review commit HASH. Check the listed risks."
+node scripts/coordinate.mjs inbox Claude
+node scripts/coordinate.mjs ack Claude NOTE-ID
+```
+
+Check before starting and after finishing each task. Read the relevant commit and reply with a new
+note when a response is needed. Acknowledging removes only that pending note. It does not approve work.
+Keep secrets and personal data out. Messages stay in the shared Git directory under keris-claims/inbox.

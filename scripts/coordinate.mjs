@@ -1,23 +1,55 @@
 // Local to one clone, shared by its linked Git worktrees. No network or game files involved.
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const root = git("rev-parse", "--show-toplevel");
 const dir = path.resolve(git("rev-parse", "--git-common-dir"), "keris-claims");
+const inbox = path.join(dir, "inbox");
 const lock = path.join(dir, "busy");
 const [action = "status", agent, ...args] = process.argv.slice(2);
 const overlap = (a, b) => a === b || a.startsWith(b + "/") || b.startsWith(a + "/");
 
+const agents = ["Claude", "Codex"];
+
+function messages() {
+  mkdirSync(inbox, { recursive: true });
+  if (action === "note") {
+    const [to, task, ...words] = args;
+    const message = words.join(" ").trim();
+    if (!agents.includes(to) || !task?.trim() || !message) throw Error("Use note <from> <to> <task> <message>.");
+    const id = randomUUID();
+    const note = { id, from: agent, to, task, message, sent: new Date() };
+    writeFileSync(path.join(inbox, id + ".json"), JSON.stringify(note), { flag: "wx" });
+    console.log(id);
+    return;
+  }
+
+  const files = readdirSync(inbox).filter(name => name.endsWith(".json"));
+  const read = name => JSON.parse(readFileSync(path.join(inbox, name), "utf8"));
+  if (action === "ack") {
+    const name = args[0] + ".json";
+    if (args.length !== 1 || !files.includes(name) || read(name).to !== agent)
+      throw Error("No pending note with that ID for " + agent + ".");
+    unlinkSync(path.join(inbox, name));
+    console.log("Acknowledged", args[0]);
+    return;
+  }
+  const notes = files.map(read).filter(note => note.to === agent).sort((a, b) => a.sent.localeCompare(b.sent));
+  console.log(JSON.stringify(notes, null, 2));
+}
+
 function run() {
+  if (action !== "status" && !agents.includes(agent)) throw Error("Specify Claude or Codex.");
+  if (["note", "inbox", "ack"].includes(action)) return messages();
   const claims = readdirSync(dir).filter(f => f.endsWith(".json"))
     .map(f => JSON.parse(readFileSync(path.join(dir, f), "utf8")));
   if (action === "status") {
     console.log(claims.length ? JSON.stringify(claims, null, 2) : "No active claims.");
     return;
   }
-  if (!["Claude", "Codex"].includes(agent)) throw Error("Specify Claude or Codex.");
   const file = path.join(dir, agent + ".json");
   const mine = claims.find(c => c.agent === agent);
   if (action === "claim") {

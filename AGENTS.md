@@ -5,7 +5,7 @@ Blender scripts. Live at https://keris.taufikhamid.com. Every push to `main` dep
 
 ## Start
 
-1. `git pull --ff-only`. If the working tree has changes you did not make, stop and say so.
+1. On main use `git pull --ff-only`. In a linked worktree use `git pull --ff-only origin main`. If the working tree has changes you did not make, stop and say so.
 2. Read `docs/CODEMAP.md`, then `docs/TASKS.md` for coordination with Claude and Codex. Check live claims
    before editing and reserve the build before checks. Then read only what the task lists or needs.
 3. Do not read these in full; search them: `README.md`, `scripts/blender/cast.py`, `scripts/blender/place_map.py`,
@@ -18,6 +18,19 @@ Blender scripts. Live at https://keris.taufikhamid.com. Every push to `main` dep
 | History | `docs/sources/ch2-melaka-1511.md` (the 1511 fact sheet), by section |
 | Model files and where they live | `docs/models.md` |
 | Direction of the whole game | `docs/PLAN.md` |
+
+## Coordination
+
+- Claude owns Melaka, Blender, characters, animation, parkour, townsfolk, missions, story, history,
+  lighting, HUD design and sound selection.
+- Codex owns guards, combat, stealth, boats, horses, swimming, co-op, the sound system, saves,
+  shared engine code, performance, CI, uploads and tools.
+- One agent owns each feature including tests, old saves and phone performance. Refactor only to
+  unblock a feature, fix repeated bugs or address measured performance problems.
+- Claude uses main, Codex a linked worktree. Serialize final checks, uploads and pushes on main only.
+- Review only saves, uploads, deployment, coordination tools and major shared engine changes.
+- Check your inbox before and after each task. Work through the owner-approved queue without asking
+  between tasks. Stop when empty, blocked, ownership conflicts or a creative decision is needed.
 
 ## Code
 
@@ -69,27 +82,11 @@ npm run lint && npm run typecheck && npm test && npm run build
 
 ## Git
 
-- Commit and push straight to `main`, only with the checks passing. No force pushes.
+- Commit locally, integrate on `main` and push only after checks and any required review pass. No force pushes.
 - Only one agent builds at a time. If the push is rejected, pull, run the checks again, then push.
 - Commit message: one line saying what changed for the player, then a short body if needed. End with a
   `Co-Authored-By` line for the AI that did the work.
 
-## Doing the task
-
-- Do every part without stopping for approval. Ask only when a real choice of direction is open.
-- Stay inside the task. List other problems you notice in the report instead of fixing them.
-- Stop when "done when" is met. No extra polish rounds.
-
 ## Report
 
-End with this, kept short:
-
-```text
-RESULT:    done / partly / blocked, in one line
-COMMIT:    hash, pushed or not
-FILES:     the main ones changed
-CHECKS:    lint, typecheck, tests, build: what actually ran and passed
-UPLOADED:  model files sent to storage, or none
-TRY:       what to look at in the game, and where
-OPEN:      problems, guesses, anything not checked
-```
+Three lines only. Say what changed (including skipped tests), what to try and what decision is needed.

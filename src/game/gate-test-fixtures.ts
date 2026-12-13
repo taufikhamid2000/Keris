@@ -2,7 +2,13 @@ import { afterAll, beforeAll, vi } from "vitest";
 import { buildLevel, disposeLevel } from "./level";
 import { LEVELS } from "./levels";
 
-// Gate checks use the actual scene and colliders. Floor texture resolution only affects rendering.
+// Gate checks build the actual scene and colliders with small, uniform floor textures.
+vi.mock(import("./groundFloor"), async (importOriginal) => {
+  const groundFloor = await importOriginal();
+  const map = { n: 1, a: new Uint8Array(4), b: Uint8Array.of(0, 0, 0, 255) };
+  return { ...groundFloor, floorSplat: () => map };
+});
+
 vi.mock(import("./ground"), async (importOriginal) => {
   const ground = await importOriginal();
   return { ...ground, makeGround: (options: Parameters<typeof ground.makeGround>[0]) => ground.makeGround({ ...options, size: 8 }) };

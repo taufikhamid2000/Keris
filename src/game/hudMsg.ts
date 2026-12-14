@@ -5,7 +5,7 @@ import { t, type Lang, type Vars } from "./i18n";
 
 const MARK = "§";
 
-/** Build a HUD message from a dictionary key and optional {placeholder} values. */
+/** Build a HUD message from a dictionary key and optional {placeholder} values. A value may be a HUD message itself (a place's name). */
 export function hudMsg(key: string, vars?: Vars): string {
   return vars ? `${MARK}${key}|${JSON.stringify(vars)}` : `${MARK}${key}`;
 }
@@ -30,5 +30,6 @@ export function trMsg(lang: Lang, raw: string): string {
       vars = undefined;
     }
   }
+  if (vars) for (const [k, v] of Object.entries(vars)) if (typeof v === "string") vars[k] = trMsg(lang, v);
   return t(lang, key, vars);
 }

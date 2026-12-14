@@ -2,6 +2,7 @@
 // the answer dialogue, overheard lines, the disguise after a right answer and the cry after a wrong one.
 // Imported only by the engine (so three.js stays in the engine's chunk); the data is in pantun.ts.
 import * as THREE from "three";
+import { hudMsg } from "./hudMsg";
 import type { Brain, Vec2 } from "./logic";
 import {
   PANTUN_TUNE as T,
@@ -152,7 +153,7 @@ export class PantunGates {
   /** The prompt to show near a sentry who is still waiting for an answer, else "". */
   prompt(p: Pos) {
     const i = this.nearGate(p, T.askR);
-    return i >= 0 && this.gates[i].state === "open" ? "E  Answer the penjaga pintu" : "";
+    return i >= 0 && this.gates[i].state === "open" ? hudMsg("pantun.prompt.answer") : "";
   }
 
   /** E beside a waiting sentry opens the answer dialogue. */
@@ -180,7 +181,7 @@ export class PantunGates {
     else if (["KeyE", "Space", "Enter", "Mouse0"].includes(code)) this.pick(c.sel, p, guards);
     else if (code === "KeyX" || code === "Backspace") {
       this.choice = null;
-      this.on.toast("You say nothing and step back.");
+      this.on.toast(hudMsg("pantun.toast.back"));
     }
   }
 
@@ -211,7 +212,7 @@ export class PantunGates {
       gate.state = "passed";
       this.disguise = { t: T.disguiseT, x: s.x, z: s.z };
       this.say(SENTRY_LINES.pass);
-      this.on.toast(`The penjaga pintu waves you through. Disguised near ${s.where} for ${T.disguiseT} s.`);
+      this.on.toast(hudMsg("pantun.toast.pass", { where: hudMsg(`pantun.sentry.${s.id}`), s: T.disguiseT }));
       if (!this.known.has(gate.pantun)) {
         this.known.add(gate.pantun);
         this.on.learn(gate.pantun);
@@ -220,7 +221,7 @@ export class PantunGates {
       gate.state = "burned";
       gate.cd = 8;
       this.say(SENTRY_LINES.shout);
-      this.on.toast("Wrong answer! The penjaga pintu raises the cry.");
+      this.on.toast(hudMsg("pantun.toast.wrong"));
       this.raiseCry(s, p, guards);
     }
   }
@@ -248,7 +249,7 @@ export class PantunGates {
       this.disguise.t -= dt;
       if (this.disguise.t <= 0) {
         this.disguise = null;
-        this.on.toast("Your disguise wears thin.");
+        this.on.toast(hudMsg("pantun.toast.disguiseEnd"));
       }
     }
     if (this.line) {
@@ -298,7 +299,7 @@ export class PantunGates {
         if (!this.known.has(pt.id)) {
           this.known.add(pt.id);
           this.on.learn(pt.id);
-          this.on.toast(`Pantun overheard: "${pt.title}". Written in the Kitab.`);
+          this.on.toast(hudMsg("pantun.toast.heard", { title: hudMsg(`pantun.title.${pt.id}`) }));
         }
         return;
       }

@@ -8,6 +8,8 @@ import { gajahRig } from "../fauna";
 import { clamp, dist2D, forceAlert, wrapAngle, type Vec2 } from "../logic";
 import { KICK } from "../feel";
 import { hudMsg } from "../hudMsg";
+import { guardVolume } from "../cueMix";
+import { hoofStep } from "../moveSounds";
 import { TENAGA, newStamina, stepStamina } from "../stamina";
 import { HORSE, TRAMPLE, CALL, type Horse, terrainAt, groundHeight } from "./shared";
 import type { Game } from "./index";
@@ -75,11 +77,21 @@ export const horses = {
     }
     // pulling up against a wall
     if (step > 0.01 && Math.hypot(q.x - h.x, q.z - h.z) < step * 0.3) h.speed *= 0.8;
+    this.hooves(h, Math.hypot(q.x - h.x, q.z - h.z));
     h.x = q.x;
     h.z = q.z;
     h.y = groundHeight(h.x, h.z, h.y, C);
     Object.assign(p, { x: h.x, y: h.y + M.saddleY, z: h.z, vy: 0, grounded: true, yaw: h.yaw, moving: Math.abs(h.speed) > 0.3 });
     if (h.kind === "gajah") this.trample(h);
+  },
+
+  /** A horse's hooves over the ground it has just covered (an elephant goes softly). */
+  hooves(this: Game, h: Horse, moved: number, volume = 1): void {
+    if (h.kind !== "kuda") return;
+    const gallop = h.speed > h.spec.walk + 1;
+    const { phase, beat } = hoofStep(this.hoofPhase, moved, gallop);
+    this.hoofPhase = phase;
+    if (beat) this.playCue?.("hoof", volume * (h.speed > h.spec.gallop + 0.5 ? 1 : gallop ? 0.85 : 0.55));
   },
 
   /** An elephant in a hurry bowls over the guards in its way: down and dazed, and alert after. */
@@ -199,6 +211,7 @@ export const horses = {
     }
     const moved = Math.hypot(q.x - h.x, q.z - h.z);
     c.still = moved < step * 0.3 ? c.still + dt : 0;
+    this.hooves(h, moved, guardVolume(d));
     h.x = q.x;
     h.z = q.z;
     h.y = groundHeight(h.x, h.z, terrainAt(h.x, h.z) + 0.5, this.solid);

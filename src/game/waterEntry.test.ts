@@ -74,16 +74,18 @@ describe("Footsteps and water entry", () => {
     expect(vi.mocked(g.playCue!).mock.calls.map(([cue]) => cue)).toEqual(["dirt", "timber", "splash"]);
   });
 
-  it("stays quiet while blocked, in the air, climbing or rolling", () => {
+  it("stays quiet while blocked, in the air or rolling, and a climb has its own sound and no steps", () => {
     const blocked = play({ shore: 50, z: 0.5, keys: ["KeyW"] });
     const air = play({ shore: 50, solid: [], keys: ["KeyW"] });
     Object.assign(air.g.p, { y: 4, grounded: false });
     const climb = play({ shore: 50 });
     const roll = play({ shore: 50, solid: [], roll: { t: 0, dx: 0, dz: 1 } });
-    for (const { g, frame } of [blocked, air, climb, roll]) {
+    for (const { g, frame } of [blocked, air, roll]) {
       for (let i = 0; i < 6; i++) frame(0.05);
       expect(g.playCue).not.toHaveBeenCalled();
     }
+    for (let i = 0; i < 6; i++) climb.frame(0.05);
+    expect(vi.mocked(climb.g.playCue!).mock.calls).toEqual([["climb"]]);
   });
 });
 

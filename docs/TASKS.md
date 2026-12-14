@@ -5,9 +5,8 @@ Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 
 ## Claude queue (in order)
 
-1. AUDIO-04: the sounds still missing (hooves, things thrown, torches, climbing, landing, out of stamina).
-2. Change sounds by the owner's listening notes.
-3. Integrate finished work, run final checks and verify releases.
+1. Change sounds by the owner's listening notes.
+2. Integrate finished work, run final checks and verify releases.
 
 ## Codex queue (in order)
 
@@ -45,6 +44,7 @@ Empty.
 | AUDIO-02 | Dirt and timber steps, water entry and a successful parry cue | Codex | - | Done |
 | AUDIO-03A | Seven original combat and guard sounds | Claude | - | Done in 644b14b |
 | AUDIO-03 | Combat and guard audio, distance, priority and mixing on phones | Codex | - | Done |
+| AUDIO-04 | Hooves, thrown things, torches, climbing, landing and out of stamina | Claude | - | Done |
 
 ## Before editing
 

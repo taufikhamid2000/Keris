@@ -20,11 +20,21 @@ covers the generators and their output.
 | Roll | [actionSounds.ts](../src/game/actionSounds.ts) two brushes and soft bumps | MIT |
 | Guard notice | [actionSounds.ts](../src/game/actionSounds.ts) one soft wooden knock | MIT |
 | Alarm | [actionSounds.ts](../src/game/actionSounds.ts) three lower, louder knocks | MIT |
+| Horse's hoof | [moveSounds.ts](../src/game/moveSounds.ts) earth thump and a short hollow note | MIT |
+| Climb | [moveSounds.ts](../src/game/moveSounds.ts) hand slap and cloth over the edge | MIT |
+| Landing | [moveSounds.ts](../src/game/moveSounds.ts) two feet and a low thump | MIT |
+| Out of stamina | [moveSounds.ts](../src/game/moveSounds.ts) one breath in and out, noise through a resonance | MIT |
+| Stone lands | [moveSounds.ts](../src/game/moveSounds.ts) a strike and one skip | MIT |
+| Knife lands | [moveSounds.ts](../src/game/moveSounds.ts) four small high clinks | MIT |
+| Torch lit or landed | [moveSounds.ts](../src/game/moveSounds.ts) a rush of air and crackle | MIT |
 
-The existing saved ambience switch controls all of these. The first gesture prepares eleven mono
-effects at 22,050 Hz using under 300 KiB of sample data. Up to four play together through a shared
+The existing saved ambience switch controls all of these. The first gesture prepares eighteen mono
+effects at 22,050 Hz using under 470 KiB of sample data. Up to four play together through a shared
 compressor. Guard warnings fade with distance. An alarm replaces a notice, and nearby guards
 share the same warning while it plays. The knocks are invented for gameplay.
+Hooves follow the ground covered, four to a walking stride and three to a gallop, for the horse ridden
+or coming when called; elephants are silent. A thrown thing sounds where it comes down: a hit on a man,
+a splash, or its own sound, fainter with distance. Darts stay silent.
 Footsteps use distance travelled. The maps have no material tags, so raised
 collision surfaces count as timber and terrain or exposed mud counts as dirt.
 

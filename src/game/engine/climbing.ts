@@ -58,6 +58,7 @@ export const climbing = {
       lip: lip ?? len / 2,
     };
     p.vy = 0;
+    this.playCue?.("climb");
     return true;
   },
 

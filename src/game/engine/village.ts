@@ -86,7 +86,9 @@ export const village = {
     // thrown with the left hand, the one in it goes (the last one too) as the throw lets go, and the next is lit after
     const g = this.gest;
     const inHand = g?.kind === "throw" && g.side === "l" ? g.t < GESTURE.throw.release : this.torches > 0;
-    this.heldTorch.visible = night && this.tool === "obor" && inHand && !this.swim && !this.boat && this.phase === "playing";
+    const lit = night && this.tool === "obor" && inHand && !this.swim && !this.boat && this.phase === "playing";
+    if (lit && !this.heldTorch.visible) this.playCue?.("flame", 0.7);
+    this.heldTorch.visible = lit;
     for (const g of this.guards) {
       if (!g.torch) continue;
       if (g.dead) this.dropGuardTorch(g);

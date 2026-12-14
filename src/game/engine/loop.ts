@@ -8,6 +8,7 @@ import { shadowOnScreen } from "../wayang";
 import { TIDE } from "../tide";
 import { hudMsg } from "../hudMsg";
 import { TENAGA, stepStamina } from "../stamina";
+import { landVolume } from "../moveSounds";
 import { SWIM, ROLL, groundHeight, terrainAt } from "./shared";
 import type { Game } from "./index";
 
@@ -81,6 +82,9 @@ export const loop = {
     const afoot = !this.boat && !this.horse && !this.swim && !this.kuncian && !this.leap && !this.climb && !this.roll;
     let sprinting = stepStamina(this.tenaga, TENAGA.kaki, held && !this.boat && !this.horse, p.running && afoot, dt);
     for (const h of this.horses) if (h !== this.horse && h.tenaga) stepStamina(h.tenaga, TENAGA.kuda, false, false, dt);
+
+    if (this.tenaga.blown && !this.blownHeard) this.playCue?.("winded");
+    this.blownHeard = this.tenaga.blown;
 
     let walked = 0;
     if (this.boat) {
@@ -173,7 +177,10 @@ export const loop = {
       const g = this.mudGround(p.x, p.z, groundHeight(p.x, p.z, p.y, this.solid));
       if (p.y <= g) {
         // landing weight: a hop barely dips the view, a drop off a roof settles hard
-        if (!p.grounded && p.vy < -4) this.feel.kick({ dip: landDip(-p.vy), trauma: landTrauma(-p.vy) });
+        if (!p.grounded && p.vy < -4) {
+          this.feel.kick({ dip: landDip(-p.vy), trauma: landTrauma(-p.vy) });
+          this.playCue?.("land", landVolume(-p.vy));
+        }
         p.y = g;
         p.vy = 0;
         p.grounded = true;

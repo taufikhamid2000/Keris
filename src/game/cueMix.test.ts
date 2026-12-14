@@ -2,13 +2,15 @@ import { expect, it } from "vitest";
 import { ACTION_SECONDS } from "./actionSounds";
 import { chooseVoice, guardVolume, VOICES, type GameCue } from "./cueMix";
 import { CUE_RATE, CUE_SECONDS } from "./gameplayAudio";
+import { MOVE_SECONDS } from "./moveSounds";
 
 const active = (...cues: GameCue[]) => cues.map((cue, i) => ({ cue, until: 1 + i / 10 }));
 
-it("keeps four effects and the full mono sample bank under 300 KiB", () => {
-  const bytes = Object.values({ ...CUE_SECONDS, ...ACTION_SECONDS })
-    .reduce((sum, t) => sum + Math.round(t * CUE_RATE) * Float32Array.BYTES_PER_ELEMENT, 0);
-  expect(bytes).toBeLessThan(300 * 1024);
+it("keeps four effects, the fight's samples under 300 KiB and the full mono bank under 470 KiB", () => {
+  const bytes = (seconds: Record<string, number>) =>
+    Object.values(seconds).reduce((sum, t) => sum + Math.round(t * CUE_RATE) * Float32Array.BYTES_PER_ELEMENT, 0);
+  expect(bytes({ ...CUE_SECONDS, ...ACTION_SECONDS })).toBeLessThan(300 * 1024);
+  expect(bytes({ ...CUE_SECONDS, ...ACTION_SECONDS, ...MOVE_SECONDS })).toBeLessThan(470 * 1024);
   expect(VOICES).toBe(4);
 });
 

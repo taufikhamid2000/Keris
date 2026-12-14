@@ -1,15 +1,17 @@
 import type { ActionCue } from "./actionSounds";
 import type { Cue } from "./gameplayAudio";
+import type { MoveCue } from "./moveSounds";
 
-export type GameCue = Cue | ActionCue;
+export type GameCue = Cue | ActionCue | MoveCue;
 export const VOICES = 4;
 const priority: Record<GameCue, number> = {
   alarm: 5, hurt: 4, parry: 4, notice: 3, lightHit: 2, heavyHit: 2, takedown: 2,
+  stone: 2, knife: 2, winded: 2, flame: 1, climb: 1, land: 1, hoof: 1,
   splash: 1, roll: 1, dirt: 1, timber: 1,
 };
 
 export const guardVolume = (metres: number) => Math.max(0, Math.min(1, (32 - metres) / 26));
-export const isStep = (cue: GameCue) => cue === "dirt" || cue === "timber";
+export const isStep = (cue: GameCue) => cue === "dirt" || cue === "timber" || cue === "hoof";
 
 interface Voice {
   cue: GameCue | null;

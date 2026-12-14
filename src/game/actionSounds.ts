@@ -21,16 +21,16 @@ const LEVEL: Record<ActionCue, number> = { lightHit: 0.4, heavyHit: 0.35, takedo
 
 const TAU = 2 * Math.PI;
 /** a blow at `at`, dying away */
-const after = (t: number, at: number, decay: number) => (t < at ? 0 : Math.exp(-decay * (t - at)));
+export const after = (t: number, at: number, decay: number) => (t < at ? 0 : Math.exp(-decay * (t - at)));
 /** a brush of cloth about `at`, `half` seconds either side */
-const brush = (t: number, at: number, half: number) => Math.max(0, 1 - Math.abs(t - at) / half);
+export const brush = (t: number, at: number, half: number) => Math.max(0, 1 - Math.abs(t - at) / half);
 /** a tone from `at` that slides from one pitch towards another (Hz), `rate` times a second */
-function slide(t: number, at: number, from: number, to: number, rate: number) {
+export function slide(t: number, at: number, from: number, to: number, rate: number) {
   const s = t - at;
   return s < 0 ? 0 : Math.sin(TAU * (to * s + ((from - to) * (1 - Math.exp(-rate * s))) / rate));
 }
 /** a knock on hollow wood at `at`: the note, two overtones that are gone at once, and the stick */
-const knock = (t: number, at: number, hz: number, decay: number, stick: number) =>
+export const knock = (t: number, at: number, hz: number, decay: number, stick: number) =>
   slide(t, at, hz, hz, 1) * after(t, at, decay) + 0.45 * slide(t, at, hz * 2.42, hz * 2.42, 1) * after(t, at, decay * 2.2) + 0.2 * slide(t, at, hz * 4.1, hz * 4.1, 1) * after(t, at, decay * 4) + stick * after(t, at, 260);
 
 /** Fill `out` (mono, CUE_RATE) with one cue. `noise` is white, -1..1, and only read. */

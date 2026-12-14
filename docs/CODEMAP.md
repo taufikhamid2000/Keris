@@ -52,6 +52,7 @@ type (without one the types can turn circular). A new field goes in `index.ts`.
 | Path | What is in it |
 | --- | --- |
 | `src/game/*.ts` | Rules and data, mostly free of the engine and tested beside themselves (`name.test.ts`) |
+| `src/game/ambience.ts`, `cueMix.ts` | The audio device, the town's loops and which effects play at once; the recipes are in `gameplayAudio.ts` (steps, splash, parry), `actionSounds.ts` (fights, guards) and `moveSounds.ts` (hooves, throws, climbs) |
 | `src/game/stamina.ts` | Stamina: the sprint (run pressed twice and held) on foot and on a horse, how long it lasts and comes back |
 | `src/game/mantle.ts` | The player's body over a ledge and on landing: when the hands leave the edge, when each foot steps up, how far the knees give (`Poser.mantle`, `Poser.land` in `gesture.ts` put it on the bones) |
 | `src/game/gesture.ts` | The player's hands over whatever clip plays, for what the library has no clip for: the obor held up, a throw, pepper flung, the sumpit raised, a pickup. Hands are sent to points and the arms bend to reach them (`Poser.reach`), the back bends and turns; bones by name, axes never needed |

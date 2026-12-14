@@ -9,6 +9,7 @@ import { toolName, type ToolId } from "../tools";
 import { DART } from "../weapons";
 import { hudMsg } from "../hudMsg";
 import { GESTURE, type GestureKind, type Side } from "../gesture";
+import { thrownVolume } from "../moveSounds";
 import { TORCH, TOOL, type Burning, type Guard, groundHeight, makeTorch, terrainAt } from "./shared";
 import type { Game } from "./index";
 
@@ -31,6 +32,8 @@ export interface Flight {
   side: Side | null;
   /** what happens as it lands (a thrown obor starts burning where it fell) */
   land: (() => void) | null;
+  /** it found a man or a beast, not the ground */
+  struck: boolean;
 }
 
 /** how fast each flies (m/s), how high it arcs (a share of the way, at most `top` m), and how fast it turns over (rad/s) */
@@ -103,14 +106,14 @@ export const tools = {
   },
 
   /** Something thrown or shot, seen on its way to `to` from the hand, once the throw lets go. */
-  fly(this: Game, kind: FlightKind, side: Side | null, to: THREE.Vector3, land: (() => void) | null = null, fallTo: THREE.Vector3 | null = null): void {
+  fly(this: Game, kind: FlightKind, side: Side | null, to: THREE.Vector3, land: (() => void) | null = null, fallTo: THREE.Vector3 | null = null, struck = false): void {
     const mesh = thrownMesh(kind);
     mesh.visible = false;
     this.scene.add(mesh);
     const g = this.gest;
     // no model to throw it: it goes at once, from the chest
     const wait = g && this.poser && this.playerRig?.object.visible ? Math.max(0, GESTURE[g.kind].release - g.t) : 0;
-    this.flights.push({ kind, mesh, out: false, wait, t: 0, dur: 0.2, from: new THREE.Vector3(), to: to.clone(), side, land, fallTo, falling: false });
+    this.flights.push({ kind, mesh, out: false, wait, t: 0, dur: 0.2, from: new THREE.Vector3(), to: to.clone(), side, land, fallTo, falling: false, struck });
   },
 
   stepFlights(this: Game, dt: number): void {
@@ -146,11 +149,22 @@ export const tools = {
           continue;
         }
         f.mesh.removeFromParent();
+        this.landSound(f);
         f.land?.();
         f.land = null;
       }
     }
     this.flights = this.flights.filter((f) => f.mesh.parent);
+  },
+
+  /** What is heard as a thrown thing comes down: on a man, in the water, or on the ground. A dart makes no sound. */
+  landSound(this: Game, f: Flight): void {
+    if (!this.playCue || f.kind === "dart") return;
+    const { x, y, z } = f.to;
+    const far = thrownVolume(Math.hypot(x - this.p.x, y - this.p.y, z - this.p.z));
+    if (f.struck) this.playCue("lightHit", far);
+    else if (f.kind === "obor") this.playCue("flame", far);
+    else this.playCue(this.waterAt(x, z) && y < this.waterY(x, z) + 0.15 ? "splash" : f.kind, far);
   },
 
   /** Clear what is in the air and what is being picked up (a new attempt, a gate). */
@@ -434,14 +448,14 @@ export const tools = {
     if (prey) {
       const at = new THREE.Vector3(prey.a.x, prey.a.y + 0.2, prey.a.z);
       this.startGesture("throw", "r", at);
-      this.fly("knife", "r", at);
+      this.fly("knife", "r", at, null, null, true);
       this.huntKill(prey.a);
       return;
     }
     const t = hitGuard ? tg : tMax;
     const hit = o.clone().addScaledVector(dir, t);
     this.startGesture("throw", "r", hit);
-    this.fly("knife", "r", hit);
+    this.fly("knife", "r", hit, null, null, !!hitGuard);
     this.chron.add({ k: "tool", tool: "knife", hit: hitGuard ? 1 : 0 });
     if (hitGuard) {
       hitGuard.stun = this.mods.knifeStun;

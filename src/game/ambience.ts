@@ -2,6 +2,7 @@
 import type { Game } from "./engine";
 import { CUE_RATE, CUE_SECONDS, FIRST_STEP, renderCue } from "./gameplayAudio";
 import { ACTION_SECONDS, renderAction } from "./actionSounds";
+import { MOVE_SECONDS, renderMove } from "./moveSounds";
 import { chooseVoice, isStep, VOICES, type GameCue } from "./cueMix";
 import { waterSound } from "./soundscape";
 
@@ -36,6 +37,7 @@ function start(ctx: AudioContext, game: Game) {
   }
   cache(CUE_SECONDS, renderCue);
   cache(ACTION_SECONDS, renderAction);
+  cache(MOVE_SECONDS, renderMove);
   const wind = layer("lowpass", 280, 0);
   const water = layer("bandpass", 680, 1);
   const rain = layer("highpass", 1600, 2);

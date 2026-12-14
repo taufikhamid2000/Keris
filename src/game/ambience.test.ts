@@ -1,6 +1,12 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { listenToTown } from "./ambience";
 import type { Game } from "./engine";
+import { ACTION_SECONDS } from "./actionSounds";
+import { CUE_SECONDS } from "./gameplayAudio";
+import { MOVE_SECONDS } from "./moveSounds";
+
+/** the noise, and one for each cue */
+const BUFFERS = 1 + Object.keys({ ...CUE_SECONDS, ...ACTION_SECONDS, ...MOVE_SECONDS }).length;
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -28,7 +34,7 @@ it("uses one gesture, one context and cached sounds, and stops on hide or mute",
   expect(game.playCue).toBeUndefined();
   win.dispatchEvent(new Event("pointerdown"));
   win.dispatchEvent(new Event("keydown"));
-  expect(createBuffer).toHaveBeenCalledTimes(12);
+  expect(createBuffer).toHaveBeenCalledTimes(BUFFERS);
   expect(createDynamicsCompressor).toHaveBeenCalledOnce();
   expect(createBufferSource).toHaveBeenCalledTimes(3);
   const play = game.playCue!;
@@ -62,7 +68,7 @@ it("uses one gesture, one context and cached sounds, and stops on hide or mute",
   play("hurt");
   play("dirt");
   expect(createBufferSource).toHaveBeenCalledTimes(10);
-  expect(createBuffer).toHaveBeenCalledTimes(12);
+  expect(createBuffer).toHaveBeenCalledTimes(BUFFERS);
   ctx.currentTime = 1;
   play("alarm");
   expect(createBufferSource).toHaveBeenCalledTimes(11);

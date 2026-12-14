@@ -416,6 +416,9 @@ export class Game {
   feel = new Feel();
   playCue?: (cue: GameCue, volume?: number) => void;
   stepPhase = FIRST_STEP;
+  /** where the horse's stride is (0..1, moveSounds.ts), and whether the player's being out of breath has been heard */
+  hoofPhase = 0;
+  blownHeard = false;
   /** seconds into the charm pickup pop, or null */
   charmPopT: number | null = null;
   /** eased camera look height, so crouching does not snap the view */

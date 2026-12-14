@@ -8,7 +8,7 @@ import { toolName, type ToolId } from "../tools";
 import { DART } from "../weapons";
 import { hudMsg } from "../hudMsg";
 import { GESTURE, type GestureKind, type Side } from "../gesture";
-import { TORCH, TOOL, type Burning, type Guard, makeTorch } from "./shared";
+import { TORCH, TOOL, type Burning, type Guard, makeTorch, terrainAt } from "./shared";
 import type { Game } from "./index";
 
 export type FlightKind = "knife" | "stone" | "obor" | "dart";
@@ -193,6 +193,29 @@ export const tools = {
     else this.throwPepper();
   },
 
+  /** How far along a ray it goes `deep` metres into the ground or the water, at most `max`. */
+  groundAlong(this: Game, o: THREE.Vector3, dir: THREE.Vector3, max: number, deep = 0): number {
+    const above = (t: number) => {
+      const x = o.x + dir.x * t;
+      const z = o.z + dir.z * t;
+      return o.y + dir.y * t + deep > Math.max(terrainAt(x, z), this.world?.waterLevel(x, z) ?? -Infinity);
+    };
+    let a = 0;
+    while (a < max) {
+      let b = Math.min(max, a + 0.5);
+      if (above(a) && !above(b)) {
+        for (let i = 0; i < 8; i++) {
+          const m = (a + b) / 2;
+          if (above(m)) a = m;
+          else b = m;
+        }
+        return b;
+      }
+      a = b;
+    }
+    return max;
+  },
+
   /** Camera aim point: the first wall or roof along the view, else the ground, at most 40 m out. */
   aimPoint(this: Game): THREE.Vector3 {
     const dir = new THREE.Vector3();
@@ -201,7 +224,7 @@ export const tools = {
     let t = 40;
     const wall = raycastBoxes({ x: o.x, y: o.y, z: o.z }, dir, this.solid, t);
     if (wall !== null) t = wall;
-    if (dir.y < -0.01) t = Math.min(t, o.y / -dir.y);
+    t = this.groundAlong(o, dir, t);
     return o.clone().addScaledVector(dir, t);
   },
 
@@ -307,8 +330,8 @@ export const tools = {
     if (this.darts <= 0) return;
     this.darts--;
     this.knifeCd = 0.9;
-    const { o, dir, tMax, guard: hitGuard, t: tg } = this.aimRay(DART.range, 0.6);
-    const prey = hitGuard ? null : this.preyOnRay(o, dir, tMax);
+    const { o, dir, tMax, reach, guard: hitGuard, t: tg } = this.aimRay(DART.range, 0.6);
+    const prey = hitGuard ? null : this.preyOnRay(o, dir, reach);
     if (prey) {
       const at = new THREE.Vector3(prey.a.x, prey.a.y + 0.2, prey.a.z);
       this.startGesture("blow", "r", at);
@@ -358,16 +381,21 @@ export const tools = {
     this.toast(n ? hudMsg(n === 1 ? "play.toast.pepper.one" : "play.toast.pepper.many", { n }) : hudMsg("play.toast.pepper.none"));
   },
 
-  /** Along the view to the first wall within range: the nearest living guard within r of the line on the way, and how far. */
-  aimRay(this: Game, range: number, r: number): { o: THREE.Vector3; dir: THREE.Vector3; tMax: number; guard: Guard | null; t: number } {
+  /**
+   * Along the view to the first wall or the ground within range (tMax): the nearest living guard within r of the line on
+   * the way, and how far. Bodies low on the ground or in the water are looked for a little past it, as far as `reach`.
+   */
+  aimRay(this: Game, range: number, r: number): { o: THREE.Vector3; dir: THREE.Vector3; tMax: number; reach: number; guard: Guard | null; t: number } {
     const dir = new THREE.Vector3();
     this.camera.getWorldDirection(dir);
     const o = this.camera.position;
     let tMax = range;
     const wall = raycastBoxes({ x: o.x, y: o.y, z: o.z }, dir, this.solid, tMax);
     if (wall !== null) tMax = wall;
+    const reach = this.groundAlong(o, dir, tMax, r);
+    tMax = this.groundAlong(o, dir, tMax);
     let guard: Guard | null = null;
-    let tg = tMax;
+    let tg = reach;
     for (const g of this.guards) {
       if (g.dead) continue;
       const c = new THREE.Vector3(g.x, g.group.position.y + 1.1, g.z).sub(o);
@@ -378,15 +406,15 @@ export const tools = {
         tg = t;
       }
     }
-    return { o, dir, tMax, guard, t: tg };
+    return { o, dir, tMax, reach, guard, t: tg };
   },
 
   tryThrow(this: Game): void {
     if (this.knives <= 0 || this.knifeCd > 0 || this.climb || this.leap || this.swim) return;
     this.knives--;
     this.knifeCd = 0.8;
-    const { o, dir, tMax, guard: hitGuard, t: tg } = this.aimRay(40, 0.8);
-    const prey = hitGuard ? null : this.preyOnRay(o, dir, tMax);
+    const { o, dir, tMax, reach, guard: hitGuard, t: tg } = this.aimRay(40, 0.8);
+    const prey = hitGuard ? null : this.preyOnRay(o, dir, reach);
     if (prey) {
       const at = new THREE.Vector3(prey.a.x, prey.a.y + 0.2, prey.a.z);
       this.startGesture("throw", "r", at);
@@ -409,7 +437,7 @@ export const tools = {
       this.toast(hudMsg("play.toast.stunned"));
     } else {
       // clatter: guards near the landing point go and look
-      for (const g of this.guards) if (!g.dead && dist2D(g, hit) < 11) this.hear(g, { x: hit.x, z: hit.z });
+      for (const g of this.guards) if (!g.dead && dist2D(g, hit) < 11) this.hear(g, { x: hit.x, z: hit.z, y: hit.y });
       this.toast(hudMsg("play.toast.distraction"));
     }
   },

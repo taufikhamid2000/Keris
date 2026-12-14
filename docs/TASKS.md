@@ -21,6 +21,7 @@ Empty.
 | WORLD-04 | Story missions from the town | Claude | Codex | Done |
 | WORLD-05 | Jebat as the hero | Claude | Codex | Done |
 | WORLD-06 | Pakatan Bayang clues and Kitab entry | Claude | Codex | Done |
+| WORLD-07 | Kota Batu epilogue and return to free roaming | Codex | - | Done from Claude's approved draft |
 | ENG-01 | Check live model entries and withhold the manifest on upload failure | Codex | Claude | Done, reviewed by Claude |
 | ENG-02 | Share one verification command between local development and CI | Codex | - | Done |
 | ENG-03 | Uploader: name the file and show storage's reason on failure; explain a failed manifest send, with a test; do not exit successfully when started through a junction; do not list file types that are never uploaded. | Codex | - | Done |

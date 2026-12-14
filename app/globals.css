@@ -226,6 +226,11 @@ kbd { white-space: nowrap; background: #3a2a40; border: 1px solid #6a5470; borde
 .intro-caption { position: absolute; left: 50%; bottom: 14%; transform: translateX(-50%); width: min(780px, calc(100vw - 48px)); margin: 0; text-align: center; font-size: clamp(1rem, 2.6vw, 1.6rem); line-height: 1.4; color: #ffe9c8; letter-spacing: .02em; text-shadow: 0 2px 8px #000, 0 0 2px #000; pointer-events: none; }
 .intro-skip { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); margin: 0; padding: 8px 22px; background: rgba(20, 10, 24, .55); min-height: 40px; }
 .intro-hint { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font-size: .72rem; opacity: .7; pointer-events: none; }
+.epilogue { background: linear-gradient(transparent 25%, rgba(12, 7, 16, .86) 93%); }
+.epilogue .intro-caption { text-wrap: balance; animation: epilogue-line .45s ease-out; }
+@keyframes epilogue-line { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .epilogue .intro-caption { animation-name: none; } }
+.epilogue .intro-caption small { font-size: .85em; }
 @media (max-height: 480px) { .intro-caption { bottom: 13%; font-size: clamp(.9rem, 2.4vw, 1.2rem); } .intro-skip { padding: 6px 18px; } }
 
 /* start screen + main menu: gold and muted teal, songket border, the harbour drifts behind */

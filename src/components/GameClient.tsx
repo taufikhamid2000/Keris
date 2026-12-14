@@ -1,9 +1,11 @@
 "use client";
 
 import { listenToTown } from "@/game/ambience";
+import { firstKotaWin } from "@/game/epilogue";
+import Epilogue from "./Epilogue";
 import ChapterSelect from "./ChapterSelect";
 import { CHAPTERS, STORY, chapterComplete, isUnlocked, nextStoryLevelId, storyLevelId } from "@/game/chapters";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Game, HudState, IntroView, LoseReason, MapState, Phase } from "@/game/engine";
 import { TOOLS, toolName } from "@/game/tools";
 import { isTouchDevice, pickQuality, qualityFromUrl } from "@/game/touch";
@@ -338,6 +340,8 @@ export default function GameClient() {
   const [failed, setFailed] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [win, setWin] = useState<WinResult | null>(null);
+  const [epilogue, setEpilogue] = useState(false);
+  const finishEpilogue = useCallback(() => setEpilogue(false), []);
   /** the hikayat of the attempt that just ended (win or loss) */
   const [tale, setTaleText] = useState("");
   /** the puteri's whisper on the last win (ghaib.ts) */
@@ -404,6 +408,7 @@ export default function GameClient() {
             onPhase: (p, r) => {
               if (p === "won" && inst) {
                 const before = store.get();
+                setEpilogue(firstKotaWin(before, missionId()));
                 const out = recordWin(before, inst.stats(), missionId());
                 store.set(out.data);
                 setWin({
@@ -659,10 +664,10 @@ export default function GameClient() {
       {t("pause.mainMenu")}
     </button>
   );
-  // a mission told in the town: back to whoever told it (engine/cerita.ts sets the player down beside them)
-  const fromTown = !!game?.storyBack;
+  // Return to the teller when there is one. Kota Batu also offers free roam after a standalone win.
+  const offerTown = !!game?.storyBack || (phase === "won" && level.id === "kota");
   const townBtn = (cls: string) =>
-    fromTown && (
+    offerTown && (
       <button className={`btn${cls}`} onClick={() => begin("start", MELAKA)}>
         {t("cerita.return")}
       </button>
@@ -1113,7 +1118,10 @@ export default function GameClient() {
         />
       )}
 
-      {phase === "won" && (
+      {phase === "won" && epilogue && (
+        <Epilogue lang={lang} finish={finishEpilogue} hint={fingers ? "" : name(t(device === "pad" ? "hud.intro.hint.pad" : "hud.intro.hint"))} />
+      )}
+      {phase === "won" && !epilogue && (
         <div className="overlay">
           <div className="panel">
             <h2>{win?.text?.title ?? missionText(lang, level, "winTitle") ?? level.win.title}</h2>
@@ -1139,12 +1147,15 @@ export default function GameClient() {
             <Best m={mission} lang={lang} />
             {tale && <HikayatScroll text={tale} lang={save.settings.lang} />}
             {townBtn("")}
+            {level.id === "kota" && (
+              <button className="btn ghost" onClick={() => setEpilogue(true)}>{t("epilogue.replay")}</button>
+            )}
             {nextLevel && (
-              <button className={`btn${fromTown ? " ghost" : ""}`} onClick={() => begin("start", nextLevel)}>
+              <button className={`btn${offerTown ? " ghost" : ""}`} onClick={() => begin("start", nextLevel)}>
                 {t("hud.win.next", { name: missionText(lang, nextLevel, "name") ?? nextLevel.name })}
               </button>
             )}
-            <button className={`btn${nextLevel || fromTown ? " ghost" : ""}`} onClick={() => begin("start")}>
+            <button className={`btn${nextLevel || offerTown ? " ghost" : ""}`} onClick={() => begin("start")}>
               {t("hud.win.again")}
             </button>
             {menuBtn}

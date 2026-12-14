@@ -7,6 +7,7 @@ import { KUNCI, stance as silatStance } from "../kunci";
 import { Rig, type Anim } from "../models";
 import { clamp, dist2D } from "../logic";
 import { GESTURE, Poser, gestureWeight } from "../gesture";
+import { landingDrop, mantlePose, stepLanding } from "../mantle";
 import { SUMPIT_LEN } from "./tools";
 import { FAR_DRAW, HORSE, HORSE_WARY, TORCH_AT, ARMS_ASTRIDE, type Guard, dropRiderView } from "./shared";
 import type { Game } from "./index";
@@ -19,6 +20,7 @@ const TORCH_GRIP = 0.1;
 const UP = new THREE.Vector3(0, 1, 0);
 const _grip = new THREE.Vector3();
 const _arm = new THREE.Vector3();
+const _feet = new THREE.Vector3();
 const _groupQ = new THREE.Quaternion();
 const _swing = new THREE.Quaternion();
 
@@ -79,6 +81,8 @@ export const animation = {
       gest.t += dt;
       if (gest.t >= GESTURE[gest.kind].dur) this.gest = null;
     }
+    const climb = this.climb;
+    stepLanding(this.landing, { at: p, climb: climb && climb.t / climb.dur, grounded: p.grounded, vy: p.vy, free: !this.swim && !this.leap && !this.roll && !this.kuncian && !this.mounted && !this.rest }, dt);
     const pr = this.playerRig;
     if (pr) {
       this.stabT = Math.max(0, this.stabT - dt);
@@ -92,7 +96,8 @@ export const animation = {
       else if (this.stabT > 0 && pr.has("stab")) a = this.swing?.heavy ? "heavy" : "stab";
       else if (this.charge !== null) a = "block";
       else if (this.parryT > 0) a = "tangkis";
-      else if (this.leap || this.climb || (!p.grounded && pr.has("jump"))) a = "jump";
+      else if (climb && this.poser) a = this.crouched ? "crouchIdle" : "idle"; // the climb itself is laid over it (Poser.mantle)
+      else if (this.leap || climb || (!p.grounded && pr.has("jump"))) a = "jump";
       else if (this.carrying) a = "carry";
       else if (this.phase !== "title" && this.crouched) a = p.moving ? "crouchWalk" : "crouchIdle";
       else a = p.moving ? (p.running ? "run" : "walk") : (this.phase === "playing" && silatStance(false, false, !!this.hostileNear(KUNCI.stance))) || "idle";
@@ -118,6 +123,9 @@ export const animation = {
       const free = !astrideNow && !this.roll && !this.kuncian && !this.climb && !this.leap && !this.rest && !this.swim && this.phase !== "title";
       this.torchW = clamp(this.torchW + (free && this.heldTorch.visible ? dt : -dt) * 5, 0, 1);
       const poser = astrideNow ? null : this.poser;
+      if (poser && climb) poser.mantle(climb, _feet.set(p.x, p.y, p.z), p.yaw, mantlePose(climb.t / climb.dur, climb.t, climb.to.y - climb.from.y, climb.to.y - p.y));
+      // a run carries on through it, and a crouch is low already
+      else if (free) poser?.land(p.yaw, landingDrop(this.landing) * (this.crouched ? 0.3 : p.moving ? 0.7 : 1));
       poser?.apply({ yaw: p.yaw, torch: this.torchW, gest: free ? this.gest : null, feetY: p.y });
       this.holdTorch(astrideNow, free);
       this.holdSumpit(!!poser && free);

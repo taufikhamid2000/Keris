@@ -83,4 +83,12 @@ describe("climbing onto a ledge", () => {
     expect(t.y).toBe(0.6);
     settles(t, jetty);
   });
+
+  it("finds the ledge's edge for the hands, short of the landing", () => {
+    const g = Object.assign(Object.create(climbing), { climb: null, p: { x: 0, y: 0, z: 0, yaw: 0, vy: 0 }, solid: new BoxIndex([box(-3, 3, 0.6, 4, 0, 1.5)]) }) as Game;
+    expect(climbing.tryClimb.call(g)).toBe(true);
+    expect(g.climb!.lip).toBeCloseTo(0.6);
+    expect(g.climb!.to.z).toBeCloseTo(PLAYER_R + 0.95);
+    expect(g.climb!.dur).toBeCloseTo(0.35 + 1.5 * 0.13);
+  });
 });

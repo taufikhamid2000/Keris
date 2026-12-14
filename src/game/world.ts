@@ -27,6 +27,7 @@ import { levelGround } from "./pads";
 import { makeSolver } from "./solver";
 import { unshuffle } from "./packed";
 import { stallTrade } from "./pasar";
+import { paintRoadLinks, roadAlbedo } from "./roadSurface";
 
 const SIZE = 8000;
 const N = 1025;
@@ -757,6 +758,15 @@ export class World {
     this.water = makeWater(waterData(this.H!, this.W, DRY), N, HALF);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
+    const dry = (x: number, z: number) => this.waterLevel(x, z) === null;
+    if (splat) paintRoadLinks(splat, SIZE, dry);
+    else {
+      const drawn = roadAlbedo(tex.image, SIZE, dry);
+      if (drawn) {
+        tex.image = drawn;
+        tex.needsUpdate = true;
+      }
+    }
     this.splat = splat;
     this.buildTerrain(tex);
     this.buildRivers();

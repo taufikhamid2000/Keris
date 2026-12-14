@@ -7,7 +7,7 @@ import { Jemaah, type Town } from "../jemaah";
 import { Court, ISTANA } from "../court";
 import { HALL_NAMES } from "../prayer";
 import { DoorView, HOMES, HOUSE_NAMES, Homes, dayPart } from "../homes";
-import { roads } from "../roads";
+import { roadLinks, roads } from "../roads";
 import { PASAR, PASAR_R } from "../pasar";
 import { melakaGuards } from "../melaka";
 import { dayFraction } from "../daycycle";
@@ -66,7 +66,7 @@ export const townsfolk = {
     );
     this.faunaView = new FaunaView();
     this.scene.add(this.faunaView.root);
-    this.crowd = new Crowd(rs, seeded(this.def.seed));
+    this.crowd = new Crowd(this.def.world === "melaka" ? [...rs, ...roadLinks(dry)] : rs, seeded(this.def.seed));
     // at the prayer hours some of the crowd walk to the masjid or a surau, and others come out of the houses to join them
     this.jemaah = new Jemaah(this.crowd, townOf(w), seeded(this.def.seed + 13));
     // (the imam among them is the ulama)

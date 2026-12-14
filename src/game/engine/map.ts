@@ -1,7 +1,7 @@
 // The map: explored ground, travel stops, pins, destinations, routes and auto-ride.
 import * as THREE from "three";
 import { exitsOf, gateLabel } from "../worldgraph";
-import { roads } from "../roads";
+import { roadLinks, roads } from "../roads";
 import { BRIDGE, bridgeHeads } from "../melaka";
 import { ROUTE, RouteGrid } from "../route";
 import { DAY, clock, dayFraction } from "../daycycle";
@@ -311,6 +311,7 @@ export const map = {
         return Math.hypot(a.x + ex * k - x, a.z + ez * k - z) < 5;
       };
       const S = ROUTE.cell / 2;
+      const dry = (x: number, z: number) => w.waterLevel(x, z) === null;
       this.routeGrid = new RouteGrid(
         {
           passable: (x, z) => {
@@ -323,7 +324,7 @@ export const map = {
             return Math.max(Math.abs(terrainAt(x + S, z) - g), Math.abs(terrainAt(x - S, z) - g), Math.abs(terrainAt(x, z + S) - g), Math.abs(terrainAt(x, z - S) - g)) < 1.75;
           },
         },
-        roads((a, c) => w.waterLevel(a, c) === null),
+        [...roads(dry), ...roadLinks(dry)],
       );
     }
     return this.routeGrid.plan(from, to);

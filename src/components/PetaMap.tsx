@@ -5,7 +5,7 @@ import type { MapState } from "@/game/engine";
 import { PLACES, placeCentre, placeOnLevel, placeText } from "@/game/kitab";
 import type { LevelDef, Rect } from "@/game/levels";
 import { REGIONS } from "@/game/melaka";
-import { ROAD_PATHS, planToGame, samplePath } from "@/game/roads";
+import { MAP_ROADS, planToGame } from "@/game/roads";
 import { MODELS_URL } from "@/game/models";
 import { TRAVEL } from "@/game/travel";
 import type { WalkId, WorldWalk } from "@/game/worldWalks";
@@ -121,9 +121,8 @@ let ROADS: Path2D | null = null;
 function roadPath() {
   if (ROADS) return ROADS;
   const p = new Path2D();
-  for (const d of ROAD_PATHS) {
-    samplePath(d).forEach(([u, v], i) => {
-      const g = planToGame(u, v);
+  for (const d of MAP_ROADS) {
+    d.forEach((g, i) => {
       if (i) p.lineTo(g.x, g.z);
       else p.moveTo(g.x, g.z);
     });

@@ -1,7 +1,7 @@
 // The open map's roads, for the people who walk them (folk.ts) and the patrols (melaka.ts).
 //
-// The tracks are the ROADS paths in scripts/blender/terrain.py (plan units, 1200 to the 8 km map), which carve the
-// dirt tracks into the terrain; place_map.py keeps buildings off them. Keep the two lists the same.
+// The main tracks are baked by scripts/blender/terrain.py. Additional links use surveyed game coordinates and are
+// painted on the loaded terrain by roadSurface.ts; the map and route planner use both sets.
 import type { Vec2 } from "./logic";
 
 export const ROAD_PATHS = [
@@ -57,6 +57,31 @@ export function samplePath(d: string, steps = 16): [number, number][] {
   return out;
 }
 
+const MAIN_ROADS = ROAD_PATHS.map((path) => samplePath(path).map(([u, v]) => planToGame(u, v)));
+
+/** Snap a surveyed plan point to the track it joins. */
+function junction(main: number, u: number, v: number): Vec2 {
+  const line = road(MAIN_ROADS[main]);
+  const at = planToGame(u, v);
+  const on = nearestOnRoads([line], at.x, at.z)!;
+  const { x, z } = along(line, on.s);
+  return { x, z };
+}
+
+export const ROAD_LINKS: readonly (readonly Vec2[])[] = [
+  // Royal road to the mosque gate.
+  [junction(1, 650.1, 585.8), planToGame(625.5, 588.3)],
+  // From the eastern road between the houses of Kampung Hulu.
+  [junction(3, 794.8, 577.5), planToGame(793.2, 583.2), planToGame(793.8, 586.2), planToGame(790.8, 589.8), planToGame(790, 589.9)],
+  // The last stretch up the northern approach to the Istana.
+  [planToGame(660, 640), planToGame(660.8, 644.7)],
+  // Join the two roads near Pasar.
+  [planToGame(640, 545), junction(3, 650.7, 523.6)],
+  // From the eastern road to the southern bridge approach, on the town bank.
+  [planToGame(640, 520), planToGame(630, 520.8), planToGame(615.6, 526.2), planToGame(614.7, 526.6)],
+];
+export const MAP_ROADS = [...MAIN_ROADS, ...ROAD_LINKS];
+
 /** A walkable stretch of road: points in game metres and the distance along it at each. */
 export interface Road {
   pts: Vec2[];
@@ -80,9 +105,16 @@ export function road(pts: Vec2[], wet: [boolean, boolean] = [false, false]): Roa
  * `min` metres are dropped.
  */
 export function roads(dry: (x: number, z: number) => boolean, step = 4, min = 40): Road[] {
+  return dryStretches(MAIN_ROADS, dry, step, min);
+}
+
+export function roadLinks(dry: (x: number, z: number) => boolean): Road[] {
+  return dryStretches(ROAD_LINKS, dry, 4, 12).map((r) => ({ ...r, side: 1 }));
+}
+
+function dryStretches(plans: readonly (readonly Vec2[])[], dry: (x: number, z: number) => boolean, step: number, min: number): Road[] {
   const out: Road[] = [];
-  for (const d of ROAD_PATHS) {
-    const plan = samplePath(d).map(([u, v]) => planToGame(u, v));
+  for (const plan of plans) {
     let run: Vec2[] = [];
     let wetStart = false;
     const flush = (wetEnd: boolean) => {

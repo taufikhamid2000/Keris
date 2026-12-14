@@ -14,13 +14,12 @@ import PetaMap from "./PetaMap";
 import KerisEmblem from "./KerisEmblem";
 import { MapObjectives } from "./MapSide";
 import { MODELS_URL } from "@/game/models";
-import { ROAD_PATHS, planToGame, samplePath } from "@/game/roads";
+import { MAP_ROADS } from "@/game/roads";
 import type { WalkId } from "@/game/worldWalks";
 
 /** the open map's roads as screen polylines (game x, z flipped), worked out once */
-const ROAD_LINES = ROAD_PATHS.map((d) =>
-  samplePath(d)
-    .map(([u, v]) => planToGame(u, v))
+const ROAD_LINES = MAP_ROADS.map((d) =>
+  d
     .map((p) => `${-p.x},${-p.z}`)
     .join(" "),
 );

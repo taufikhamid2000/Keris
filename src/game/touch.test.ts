@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { QUALITY, clampToRadius, isTouchDevice, joystickVector, lookDelta, pickQuality, pixelRatioFor, qualityFromUrl, spreadIndices } from "./touch";
+import { TENAGA, newStamina, stepStamina } from "./stamina";
+import { JOY_RUN_AT, JOY_RUN_KEEP, QUALITY, clampToRadius, isTouchDevice, joystickVector, lookDelta, pickQuality, pixelRatioFor, qualityFromUrl, spreadIndices } from "./touch";
 
 describe("joystickVector", () => {
   it("is zero inside the deadzone", () => {
@@ -33,6 +34,47 @@ describe("joystickVector", () => {
   });
   it("handles a bad radius", () => {
     expect(joystickVector(10, 10, 0).mag).toBe(0);
+  });
+});
+
+describe("running at the stick's edge", () => {
+  const R = 56; // TouchControls.tsx
+  /** the thumb at each distance (px) for so many frames, as TouchControls and the engine take it: did it run, did it sprint */
+  const trace = (...legs: [px: number, frames: number][]) => {
+    const s = newStamina();
+    let run = false;
+    const ran: boolean[] = [];
+    let sprinted = false;
+    for (const [px, frames] of legs)
+      for (let i = 0; i < frames; i++) {
+        run = joystickVector(px, 0, R, run).run;
+        ran.push(run);
+        sprinted = stepStamina(s, TENAGA.kaki, run, run, 1 / 60) || sprinted;
+      }
+    return { run, ran, sprinted };
+  };
+
+  it("starts at the edge, and is kept until the thumb is pulled well back", () => {
+    expect(joystickVector(R * (JOY_RUN_AT - 0.02), 0, R).run).toBe(false);
+    expect(joystickVector(R * JOY_RUN_AT + 0.1, 0, R).run).toBe(true);
+    expect(joystickVector(R * (JOY_RUN_AT - 0.02), 0, R, true).run).toBe(true);
+    expect(joystickVector(R * (JOY_RUN_KEEP - 0.02), 0, R, true).run).toBe(false);
+    expect(joystickVector(0, 0, R, true).run).toBe(false);
+  });
+
+  it("a thumb trembling about the edge runs on, and never sprints", () => {
+    for (const dip of [50, 47, 44]) {
+      const t = trace([54, 30], [dip, 5], [54, 10], [dip, 12], [54, 30]);
+      expect(t.ran.every(Boolean), `${dip} px`).toBe(true);
+      expect(t.sprinted, `${dip} px`).toBe(false);
+    }
+  });
+
+  it("pulled back and pushed out again, or let go and pushed again, sprints; too slowly, only runs", () => {
+    expect(trace([54, 30], [30, 8], [54, 5]).sprinted).toBe(true);
+    expect(trace([54, 30], [0, 8], [54, 5]).sprinted).toBe(true);
+    const slow = trace([54, 30], [30, 40], [54, 5]);
+    expect([slow.run, slow.sprinted]).toEqual([true, false]);
   });
 });
 

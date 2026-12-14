@@ -59,7 +59,7 @@ export const sky = {
   restBar(this: Game): "busy" | "unsafe" | null {
     if (!this.world) return "busy";
     const p = this.p;
-    if (this.swim || this.boat || this.horse || this.climb || this.leap || this.carrying || !p.grounded) return "busy";
+    if (this.swim || this.boat || this.horse || this.climb || this.leap || this.roll || this.carrying || !p.grounded) return "busy";
     if (this.guards.some((g) => !g.dead && (dist2D(g, p) < REST.safe || (g.brain.state !== "patrol" && dist2D(g, p) < REST.wary)))) return "unsafe";
     return null;
   },

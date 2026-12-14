@@ -8,19 +8,22 @@ export interface JoystickOut {
   y: number;
   /** 0..1 after deadzone rescale */
   mag: number;
-  /** pushed (nearly) to the edge */
+  /** pushed (nearly) to the edge, and not yet pulled well back from it */
   run: boolean;
 }
 
 export const JOY_DEADZONE = 0.18;
 export const JOY_RUN_AT = 0.92;
+/** a run, once begun, is kept down to here: a thumb trembling at the edge is not a second push (a sprint, stamina.ts) */
+export const JOY_RUN_KEEP = 0.75;
 
 /**
  * Turn a thumb offset from the joystick centre into a movement vector.
  * dx/dy are screen pixels (y grows downward); screen-up becomes forward (+y).
  * Inside the deadzone the output is zero; outside it the magnitude is rescaled to 0..1.
+ * `running`: whether this same touch was running at its last move.
  */
-export function joystickVector(dx: number, dy: number, radius: number, deadzone = JOY_DEADZONE, runAt = JOY_RUN_AT): JoystickOut {
+export function joystickVector(dx: number, dy: number, radius: number, running = false, deadzone = JOY_DEADZONE, runAt = JOY_RUN_AT): JoystickOut {
   const zero: JoystickOut = { x: 0, y: 0, mag: 0, run: false };
   if (!(radius > 0)) return zero;
   const len = Math.hypot(dx, dy);
@@ -29,7 +32,7 @@ export function joystickVector(dx: number, dy: number, radius: number, deadzone 
   const mag = (raw - deadzone) / (1 - deadzone);
   const ux = dx / len;
   const uy = -dy / len;
-  return { x: ux * mag, y: uy * mag, mag, run: raw >= runAt };
+  return { x: ux * mag, y: uy * mag, mag, run: raw >= (running ? Math.min(JOY_RUN_KEEP, runAt) : runAt) };
 }
 
 /** Clamp a thumb offset to the joystick radius (for drawing the knob). */

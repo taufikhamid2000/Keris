@@ -156,7 +156,7 @@ export default function TouchControls({ game, hud, lang }: { game: Game | null; 
   const tr = useT(lang);
   const base = useRef<HTMLDivElement>(null);
   const knob = useRef<HTMLDivElement>(null);
-  const joy = useRef<{ id: number; ox: number; oy: number } | null>(null);
+  const joy = useRef<{ id: number; ox: number; oy: number; run: boolean } | null>(null);
   const lk = useRef<{ id: number; x: number; y: number } | null>(null);
 
   const setKnob = (dx: number, dy: number, active: boolean) => {
@@ -184,7 +184,7 @@ export default function TouchControls({ game, hud, lang }: { game: Game | null; 
           e.preventDefault();
           e.currentTarget.setPointerCapture?.(e.pointerId);
           const rect = e.currentTarget.getBoundingClientRect();
-          joy.current = { id: e.pointerId, ox: e.clientX, oy: e.clientY };
+          joy.current = { id: e.pointerId, ox: e.clientX, oy: e.clientY, run: false };
           if (base.current) {
             base.current.style.left = `${e.clientX - rect.left}px`;
             base.current.style.top = `${e.clientY - rect.top}px`;
@@ -196,7 +196,8 @@ export default function TouchControls({ game, hud, lang }: { game: Game | null; 
           if (!j || j.id !== e.pointerId) return;
           const dx = e.clientX - j.ox;
           const dy = e.clientY - j.oy;
-          const v = joystickVector(dx, dy, JOY_R);
+          const v = joystickVector(dx, dy, JOY_R, j.run);
+          j.run = v.run;
           game?.setTouchMove(v.x, v.y, v.run);
           const c = clampToRadius(dx, dy, JOY_R);
           setKnob(c.x, c.y, true);

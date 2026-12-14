@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { BoxIndex } from "./boxIndex";
 import type { Game } from "./engine";
 import { stealth } from "./engine/stealth";
@@ -42,5 +42,37 @@ describe("picking up bodies", () => {
     const nearby = body(0, 1.2);
     const game = setup([{ ...wall, maxY: 0.25 }], nearby);
     expect(game.nearestBody()).toBe(nearby);
+  });
+});
+
+describe("takedowns during a dodge roll", () => {
+  it.each([
+    { kind: "ground", height: 0, air: false },
+    { kind: "air", height: 3, air: true },
+  ])("waits until the roll ends before allowing a $kind takedown", ({ height, air }) => {
+    const guard = { x: 0, y: 0, z: 1.2, yaw: 0, brain: { state: "patrol" }, dead: false, stun: 0, stagger: 0 };
+    const kill = vi.fn();
+    const game: Game = Object.assign(setup([]), {
+      p: { x: 0, y: height, z: 0, grounded: true, vy: 0 },
+      guards: [guard],
+      roll: { t: 0.1, dx: 0, dz: 1 },
+      leap: null,
+      mods: { airDrop: 7 },
+      nearCharm: () => false,
+      nearLoot: () => false,
+      inSanctuary: () => false,
+      killGuard: kill,
+    });
+
+    expect(game.takedownTarget()).toEqual({ guard: null, near: false, air: false });
+    game.tryTakedown();
+    expect(kill).not.toHaveBeenCalled();
+    expect(game.leap).toBeNull();
+
+    game.roll = null;
+    expect(game.takedownTarget()).toMatchObject({ guard, air });
+    game.tryTakedown();
+    if (air) expect(game.leap?.guard).toBe(guard);
+    else expect(kill).toHaveBeenCalledWith(guard, "silent");
   });
 });

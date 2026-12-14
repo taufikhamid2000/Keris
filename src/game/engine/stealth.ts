@@ -14,6 +14,7 @@ export const stealth = {
 
   /** Who E would kill: a guard within reach from behind, or failing that one below the player to leap onto. */
   takedownTarget(this: Game): { guard: Guard | null; near: boolean; air: boolean } {
+    if (this.roll) return { guard: null, near: false, air: false };
     const p = this.p;
     let best: Guard | null = null;
     let near = false;
@@ -50,7 +51,7 @@ export const stealth = {
       if (b) this.board(b);
       return;
     }
-    if (this.climb || this.leap || this.carrying) return;
+    if (this.roll || this.climb || this.leap || this.carrying) return;
     if (this.nearCharm() && this.charm) {
       const at = this.charm.group.getWorldPosition(new THREE.Vector3());
       this.startGesture("pick", "r", at, at);

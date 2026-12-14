@@ -74,8 +74,8 @@ function carveWalls(): (Rect & { h: number })[] {
       z: ((run.r0 + r1) / 2) * CELL,
       w: (run.c1 - run.c0 + 1) * CELL,
       d: (r1 - run.r0) * CELL,
-      // far taller than anything can be climbed (3.7 m), a little uneven
-      h: 6 + rnd() * 2,
+      // Even from a hut roof (3.2 m), a jump and a 3.7 m climb must fall short of the rim.
+      h: 8.3 + rnd() * 2,
     });
   let active = new Map<string, Run>();
   for (let r = 0; r <= ROWS; r++) {

@@ -15,8 +15,8 @@ const OX = -80;
 const OZ = 7.75;
 const X0 = OX - (COLS * T) / 2;
 const Z0 = OZ + (ROWS * T) / 2;
-/** wall height: above the 3.7 m a climber can reach from the ground, so the walls are not a way over */
-const WALL_H = 4.2;
+/** Keep the cells closed even from a crate (1.3 m) plus a jump (1.3 m) and a climb (3.7 m). */
+const WALL_H = 6.4;
 
 /**
  * # stone wall   . floor   ~ river

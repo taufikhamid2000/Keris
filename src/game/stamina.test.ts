@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { BoxIndex } from "./boxIndex";
+import { gateColliders } from "./gate-test-fixtures";
+import { LEVELS } from "./levels";
 import type { Game } from "./engine";
 import { climbing } from "./engine/climbing";
 import { combat } from "./engine/combat";
@@ -147,6 +149,36 @@ function open(over: object = {}) {
   };
   return { g, keys, pace, twice };
 }
+
+describe("a sprint jump with climb held", () => {
+  function jump(id: string, x: number, y: number, z: number, yaw: number) {
+    const def = LEVELS.find(l => l.id === id)!;
+    const { g, keys, twice, pace } = open({ ...climbing, intoWater: () => false });
+    twice();
+    expect(g.tenaga.sprint).toBe(true);
+    g.def = def;
+    g.level.bounds = { ...def.bounds, decks: [], water: [] };
+    Object.assign(g, { solid: new BoxIndex(gateColliders(id)), camYaw: yaw });
+    Object.assign(g.p, { x, y, z, yaw });
+    keys.add("Space");
+    g.tryJumpOrClimb();
+    expect(g.p.vy).toBeGreaterThan(0);
+    pace(1.5);
+    return g.p;
+  }
+
+  it("cannot get over the prison wall between the two doors from the yard", () => {
+    const p = jump("penjara", -90, 0, -12, 0);
+    expect(p.z).toBeLessThan(-8.5);
+    expect(p.y).toBe(0);
+  });
+
+  it("cannot get onto the cave rim from the western hut roof", () => {
+    const p = jump("gualanun", 65, 3.2, 90, -Math.PI / 2);
+    expect(p.x).toBeGreaterThan(60);
+    expect(p.y).toBe(0);
+  });
+});
 
 describe("four speeds on foot", () => {
   it("crouch, walk, run and sprint, each faster, and back to a run when it is spent", () => {

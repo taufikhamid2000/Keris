@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { CROUCH_H, PLAYER_R, STEP_H, floorUnder, pushOut } from "../body";
 import { clamp, raycastBoxes, type Box } from "../logic";
 import { sampleClimb } from "../nav";
+import { BLOWN_CLIMB, COST, spend } from "../stamina";
 import { SWIM, type Guard } from "./shared";
 import type { Game } from "./index";
 
@@ -51,7 +52,7 @@ export const climbing = {
     const lip = len > 0 ? raycastBoxes({ x: p.x, y: t.y - 0.15, z: p.z }, { x: (t.x - p.x) / len, y: 0, z: (t.z - p.z) / len }, this.solid, len) : null;
     this.climb = {
       t: 0,
-      dur: 0.35 + h * 0.13,
+      dur: (0.35 + h * 0.13) * (spend(this.tenaga, COST.climb * h) ? 1 : BLOWN_CLIMB),
       from: new THREE.Vector3(p.x, p.y, p.z),
       to: new THREE.Vector3(t.x, t.y, t.z),
       lip: lip ?? len / 2,

@@ -4,6 +4,7 @@ import { PLAYER_R, pushOut } from "../body";
 import { dist2D, forceAlert, wrapAngle, yawTo } from "../logic";
 import { KICK, type Kick } from "../feel";
 import { hudMsg } from "../hudMsg";
+import { COST, spend } from "../stamina";
 import { REGEN_STEP, ROLL, PARRY, GUARD_ATK, STAGGER, FLINCH, POISE, type Guard } from "./shared";
 import type { Game } from "./index";
 
@@ -25,6 +26,10 @@ export const combat = {
   tryRoll(this: Game): void {
     const p = this.p;
     if (this.roll || this.rollCd > 0 || this.climb || this.leap || this.carrying || this.mounted || !p.grounded) return;
+    if (!spend(this.tenaga, COST.roll)) {
+      this.toast(hudMsg("play.toast.winded"));
+      return;
+    }
     const d = p.moving ? this.moveDir : { x: Math.sin(p.yaw), z: Math.cos(p.yaw) };
     const n = Math.hypot(d.x, d.z) || 1;
     this.roll = { t: 0, dx: d.x / n, dz: d.z / n };
@@ -71,12 +76,14 @@ export const combat = {
     this.trySwing(heavy);
   },
 
-  /** An open keris strike at an alert guard in front: light, or heavy after a held press. */
-  trySwing(this: Game, heavy: boolean): void {
+  /** An open keris strike at an alert guard in front: light, or heavy after a held press (while he has the stamina for it). */
+  trySwing(this: Game, held: boolean): void {
     const p = this.p;
     if (this.swing || this.roll || this.climb || this.leap || this.carrying || this.mounted || this.kuncian || !p.grounded || this.inSanctuary()) return;
     const g = this.hostileNear(this.wpn.reach + 0.6);
     if (!g) return;
+    const heavy = held && spend(this.tenaga, COST.heavy);
+    if (held && !heavy) this.toast(hudMsg("play.toast.winded"));
     p.yaw = yawTo(p, g);
     this.swing = { t: 0, hit: false, heavy };
     this.stabT = heavy ? this.wpn.heavyDur : this.wpn.dur;

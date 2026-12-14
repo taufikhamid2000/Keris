@@ -55,7 +55,7 @@ export const hud = {
     else if (this.horse && this.autoRide) prompt = hudMsg("play.prompt.autoRiding");
     else if (this.horse && this.dest) prompt = hudMsg("play.prompt.autoRide");
     else if (this.horse) prompt = this.horseSpot() ? hudMsg("play.prompt.dismount") : "";
-    else if (this.charge !== null) prompt = hudMsg(this.charge >= this.wpn.hold ? "play.prompt.heavyGo" : "play.prompt.heavyHold");
+    else if (this.charge !== null) prompt = hudMsg(this.charge >= this.wpn.hold && !this.tenaga.blown ? "play.prompt.heavyGo" : "play.prompt.heavyHold");
     else if (this.nearCharm() && !this.carrying && this.charm) prompt = hudMsg("play.prompt.takeCharm", { name: this.charm.name });
     else if (this.nearLoot() && !this.carrying) prompt = missionText(this.lang, this.def, "take") ? `E  ${missionText(this.lang, this.def, "take")}` : hudMsg("play.prompt.take");
     else if (tg.guard && tg.air) prompt = tg.guard.isTarget && missionText(this.lang, this.def, "leap") ? `E  ${missionText(this.lang, this.def, "leap")}` : hudMsg("play.prompt.air");

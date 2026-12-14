@@ -1,6 +1,7 @@
 // Tenaga: the stamina a sprint runs on, for the player on foot and for a horse. Walking, running and galloping are free;
-// the run button tapped twice and held sprints while it lasts. Run dry, he (or the horse) is blown: back to a run until
-// some of it has come back. One state each, kept by the engine; rules and numbers here.
+// the run button tapped twice and held sprints while it lasts. A roll, a climb and a heavy strike take some of the
+// player's too. Run dry, he (or the horse) is blown until some of it has come back: no sprint, no roll, a heavy strike
+// comes out light and a climb goes slowly (never refused, so he is not left in the water or at the foot of a wall). One state each, kept by the engine; rules and numbers here.
 
 export interface Stamina {
   /** what is left, 0..1 */
@@ -36,6 +37,11 @@ export const TENAGA: Record<"kaki" | "kuda", StaminaSpec> = {
   kuda: { speed: 11.5, last: 12, rest: 9, run: 24, wait: 1, again: 0.35 },
 };
 
+/** what else takes the player's stamina, as shares of a full one: a roll, a heavy strike, each metre climbed */
+export const COST = { roll: 0.2, heavy: 0.25, climb: 0.05 };
+/** a blown climber takes this many times as long */
+export const BLOWN_CLIMB = 1.6;
+
 /** the second press comes this soon after the first is let go (s); sooner than `min` is a thumb trembling at the stick's edge */
 export const TWICE = { min: 0.04, max: 0.35 };
 
@@ -67,4 +73,17 @@ export function stepStamina(s: Stamina, spec: StaminaSpec, held: boolean, going:
   if (s.wait === 0) s.left = Math.min(1, s.left + dt / (going ? spec.run : spec.rest));
   if (s.left >= spec.again) s.blown = false;
   return false;
+}
+
+/** Take `cost` for something done at once. The last of it will do for a whole one; false, and nothing taken, when he is blown. */
+export function spend(s: Stamina, cost: number): boolean {
+  if (s.blown) return false;
+  s.left = Math.max(0, s.left - cost);
+  s.wait = TENAGA.kaki.wait;
+  if (s.left < 1e-6) {
+    s.left = 0;
+    s.blown = true;
+    s.twice = false;
+  }
+  return true;
 }

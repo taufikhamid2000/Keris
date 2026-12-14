@@ -2,11 +2,13 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { BoxIndex } from "./boxIndex";
 import type { Game } from "./engine";
+import { climbing } from "./engine/climbing";
+import { combat } from "./engine/combat";
 import { horses } from "./engine/horses";
 import { loop } from "./engine/loop";
 import { GAJAH_RIDE, HORSE, type Horse } from "./engine/shared";
 import { detectionRate, noiseRadius } from "./logic";
-import { TENAGA, newStamina, stepStamina } from "./stamina";
+import { BLOWN_CLIMB, COST, TENAGA, newStamina, spend, stepStamina } from "./stamina";
 
 const DT = 1 / 60;
 
@@ -184,5 +186,58 @@ describe("a mount's stamina", () => {
     pace(5);
     expect(h.speed).toBeCloseTo(GAJAH_RIDE.gallop);
     expect(h.tenaga).toBeUndefined();
+  });
+});
+
+describe("rolls, heavy strikes and climbs", () => {
+  const spent = () => ({ ...newStamina(), left: 0, blown: true });
+
+  it("the last of it does for a whole one, and then nothing until some is back", () => {
+    const s = { ...newStamina(), left: 0.1 };
+    expect(spend(s, COST.roll)).toBe(true);
+    expect(s).toMatchObject({ left: 0, blown: true });
+    expect(spend(s, COST.roll)).toBe(false);
+    for (let t = 0; t < TENAGA.kaki.wait + TENAGA.kaki.rest * TENAGA.kaki.again + 0.1; t += DT) stepStamina(s, TENAGA.kaki, false, false, DT);
+    expect(spend(s, COST.roll)).toBe(true);
+  });
+
+  it("a roll takes some, is refused when blown, and takes nothing when there is no roll", () => {
+    const toasts: string[] = [];
+    const { g } = open({ tryRoll: combat.tryRoll, toast: (m: string) => toasts.push(m) });
+    g.tryRoll();
+    expect(g.roll).not.toBeNull();
+    g.tryRoll();
+    expect(g.tenaga.left).toBeCloseTo(1 - COST.roll);
+    expect(toasts).toEqual([]);
+    const b = open({ tryRoll: combat.tryRoll, tenaga: spent(), toast: (m: string) => toasts.push(m) }).g;
+    b.tryRoll();
+    expect(b.roll).toBeNull();
+    expect(toasts).toHaveLength(1);
+  });
+
+  it("a heavy strike takes some, and comes out light when blown; a light one is free", () => {
+    const strike = (held: boolean, tenaga = newStamina()) => {
+      const { g } = open({ trySwing: combat.trySwing, tenaga, inSanctuary: () => false, hostileNear: () => ({ x: 0, z: 1 }), wpn: { reach: 2, dur: 0.4, heavyDur: 0.6 } });
+      g.trySwing(held);
+      return { heavy: g.swing!.heavy, left: g.tenaga.left };
+    };
+    expect(strike(true)).toEqual({ heavy: true, left: 1 - COST.heavy });
+    expect(strike(false)).toEqual({ heavy: false, left: 1 });
+    expect(strike(true, spent())).toEqual({ heavy: false, left: 0 });
+    // nobody to strike: nothing spent
+    const { g } = open({ trySwing: combat.trySwing, inSanctuary: () => false, hostileNear: () => null, wpn: { reach: 2 } });
+    g.trySwing(true);
+    expect(g.tenaga.left).toBe(1);
+  });
+
+  it("a climb takes more the higher it is, and is slow but never refused when blown", () => {
+    const climb = (h: number, tenaga = newStamina()) => {
+      const { g } = open({ tryClimb: climbing.tryClimb, tenaga, findClimb: () => ({ x: 0, y: h, z: 1 }) });
+      expect(g.tryClimb()).toBe(true);
+      return { dur: g.climb!.dur, left: g.tenaga.left };
+    };
+    expect(climb(3).left).toBeCloseTo(1 - 3 * COST.climb);
+    expect(climb(1).left).toBeGreaterThan(climb(3).left);
+    expect(climb(2, spent()).dur).toBeCloseTo(climb(2).dur * BLOWN_CLIMB);
   });
 });

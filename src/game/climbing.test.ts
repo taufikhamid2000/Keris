@@ -3,6 +3,7 @@ import { BoxIndex } from "./boxIndex";
 import { CROUCH_H, PLAYER_R, floorUnder, pushOut } from "./body";
 import { climbing } from "./engine/climbing";
 import { SWIM } from "./engine/shared";
+import { newStamina } from "./stamina";
 import type { Game } from "./engine";
 import type { Box } from "./logic";
 
@@ -85,7 +86,7 @@ describe("climbing onto a ledge", () => {
   });
 
   it("finds the ledge's edge for the hands, short of the landing", () => {
-    const g = Object.assign(Object.create(climbing), { climb: null, p: { x: 0, y: 0, z: 0, yaw: 0, vy: 0 }, solid: new BoxIndex([box(-3, 3, 0.6, 4, 0, 1.5)]) }) as Game;
+    const g = Object.assign(Object.create(climbing), { tenaga: newStamina(), climb: null, p: { x: 0, y: 0, z: 0, yaw: 0, vy: 0 }, solid: new BoxIndex([box(-3, 3, 0.6, 4, 0, 1.5)]) }) as Game;
     expect(climbing.tryClimb.call(g)).toBe(true);
     expect(g.climb!.lip).toBeCloseTo(0.6);
     expect(g.climb!.to.z).toBeCloseTo(PLAYER_R + 0.95);
@@ -96,7 +97,7 @@ describe("climbing onto a ledge", () => {
 describe("Space during a roll", () => {
   const wall = box(-3, 3, 0.6, 4, 0, 1.5);
   const player = (boxes: Box[], over: object = {}) =>
-    Object.assign(Object.create(climbing), { climb: null, leap: null, swim: null, mounted: false, roll: { t: 0.2, dx: 0, dz: 1 }, p: { x: 0, y: 0, z: 0, yaw: 0, vy: 0, grounded: true }, solid: new BoxIndex(boxes), ...over }) as Game;
+    Object.assign(Object.create(climbing), { tenaga: newStamina(), climb: null, leap: null, swim: null, mounted: false, roll: { t: 0.2, dx: 0, dz: 1 }, p: { x: 0, y: 0, z: 0, yaw: 0, vy: 0, grounded: true }, solid: new BoxIndex(boxes), ...over }) as Game;
 
   it("pressed, starts neither a climb nor a jump", () => {
     for (const boxes of [[wall], []]) {

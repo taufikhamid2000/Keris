@@ -11,8 +11,9 @@ import { STOPS, TRAVEL, fare, hoursFor, reached, stopById } from "../travel";
 import { hudMsg } from "../hudMsg";
 import { FORGES } from "../pandai";
 import { stepOf } from "../jobs";
+import { advanceWalk, type WalkId } from "../worldWalks";
 import { type MapState } from "./types";
-import { FOG, PINS, type Horse, terrainAt } from "./shared";
+import { DEST_ARRIVE, FOG, PINS, type Horse, terrainAt } from "./shared";
 import type { Game } from "./index";
 
 export const map = {
@@ -82,6 +83,8 @@ export const map = {
       fog: { minX: this.def.bounds.minX, minZ: this.def.bounds.minZ, cell: FOG.cell, cols: this.fog.cols, rows: this.fog.rows, seen: this.fog.seen.slice() },
       dest: this.dest,
       route: this.route,
+      walks: this.worldWalks,
+      walk: this.walk,
       mount: this.horse || this.boat ? { kind: this.boat ? "boat" : "horse", auto: !!this.autoRide } : null,
       weapon: this.wallet.wield,
       darts: this.darts,
@@ -124,6 +127,7 @@ export const map = {
       fog: { minX: 0, minZ: 0, cell: 1, cols: 0, rows: 0, seen: new Uint8Array(0) },
       dest: this.dest,
       route: this.route,
+      walk: this.walk,
       pins: this.pins,
       home: this.ownHome,
       story: this.storyMark(),
@@ -204,7 +208,7 @@ export const map = {
       if (hs) Object.assign(h, { x: hs.x, z: hs.z, y: terrainAt(hs.x, hs.z), speed: 0, yaw: this.p.yaw });
     }
     this.dayT += (hours / 24) * DAY.length;
-    if (this.dest && dist2D(this.p, this.dest) < 60) this.setDestination(null);
+    if (!this.walk && this.dest && dist2D(this.p, this.dest) < 60) this.setDestination(null);
     else if (this.dest) this.route = this.planRoute(this.p, this.dest);
     this.stopT = 0;
     this.toast(hudMsg("play.toast.travelled", { name: st.name[this.lang === "en" ? 1 : 0], h: Math.max(1, Math.round(hours)), n: fr }));
@@ -226,6 +230,43 @@ export const map = {
    * and stand a beam of light on it. Null clears it.
    */
   setDestination(this: Game, x: number | null, z = 0): boolean {
+    this.walk = null;
+    return this.setRouteDestination(x, z);
+  },
+
+  startWalk(this: Game, id: WalkId): void {
+    if (!this.world?.ready) return;
+    const walk = this.worldWalks.find((w) => w.id === id);
+    if (!walk) return;
+    this.walk = { walk, next: 0 };
+    this.autoRide = null;
+    const first = walk.stops[0];
+    this.setRouteDestination(first.x, first.z);
+  },
+
+  stepDestination(this: Game): void {
+    const active = this.walk;
+    if (active) {
+      const next = advanceWalk(active, this.p, this.p.grounded && !this.mounted && !this.climb && !this.leap);
+      if (next === active) return;
+      this.walk = next;
+      if (next) {
+        const stop = next.walk.stops[next.next];
+        this.setRouteDestination(stop.x, stop.z);
+        this.toast(hudMsg("map.walk.reached", { n: next.next, total: next.walk.stops.length }));
+      } else {
+        this.setRouteDestination(null);
+        this.toast(hudMsg("map.walk.done"));
+      }
+      return;
+    }
+    if (this.dest && dist2D(this.p, this.dest) < DEST_ARRIVE) {
+      this.setRouteDestination(null);
+      this.toast(hudMsg("play.toast.arrived"));
+    }
+  },
+
+  setRouteDestination(this: Game, x: number | null, z = 0): boolean {
     // a ride under way goes on to a new marker (on the way planned below); clearing the marker ends it
     const riding = !!this.autoRide;
     this.autoRide = null;
@@ -246,6 +287,7 @@ export const map = {
       this.scene.add(this.destBeam);
     }
     this.destBeam.visible = true;
+    this.destBeam.material.color.set(this.walk?.walk.color ?? 0xffd24a);
     this.destBeam.position.set(x, terrainAt(x, z) + 60, z);
     if (riding && this.route && (this.horse || this.boat)) this.autoRide = { i: 1, slow: 0, replans: 0 };
     return !!this.route;

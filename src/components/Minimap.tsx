@@ -19,6 +19,7 @@ type Layer = { def: LevelDef; s: MapState };
 const same = (a: Layer, b: Layer) =>
   a.def === b.def &&
   a.s.route === b.s.route &&
+  a.s.walk === b.s.walk &&
   a.s.dest === b.s.dest &&
   a.s.pins === b.s.pins &&
   a.s.home === b.s.home &&

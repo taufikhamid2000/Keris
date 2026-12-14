@@ -6,7 +6,7 @@ import { KICK, landDip, landTrauma } from "../feel";
 import { shadowOnScreen } from "../wayang";
 import { TIDE } from "../tide";
 import { hudMsg } from "../hudMsg";
-import { DEST_ARRIVE, SWIM, ROLL, groundHeight } from "./shared";
+import { SWIM, ROLL, groundHeight } from "./shared";
 import type { Game } from "./index";
 
 export const loop = {
@@ -201,10 +201,7 @@ export const loop = {
     this.stepPrayer(dt);
     this.stepSilat(dt);
     this.stepFishing(dt);
-    if (this.dest && dist2D(this.p, this.dest) < DEST_ARRIVE) {
-      this.setDestination(null);
-      this.toast(hudMsg("play.toast.arrived"));
-    }
+    this.stepDestination();
     this.stepRest(dt);
 
     // ---- fighting

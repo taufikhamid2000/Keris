@@ -1,0 +1,87 @@
+import * as THREE from "three";
+import { describe, expect, it, vi } from "vitest";
+import { map } from "./engine/map";
+import type { Game } from "./engine";
+import { DICTS } from "./i18n";
+import { BRIDGE } from "./melaka";
+import type { Vec2 } from "./logic";
+import { waymarkers } from "./waymarkers";
+import { advanceWalk, placeWalks, type WalkProgress, type WorldWalk } from "./worldWalks";
+
+const raised = (at: Vec2) => ({ ...at, y: 4 });
+const dry = (_x: number, z: number) => Math.abs(z - BRIDGE.z) > 12;
+
+function setup(walks: WorldWalk[]) {
+  const planRoute = vi.fn((p: Vec2, to: Vec2) => [{ x: p.x, z: p.z }, to]);
+  const game: Game = Object.assign(Object.create(map), {
+    world: { ready: true }, worldWalks: walks, walk: null, autoRide: null, dest: null, route: null,
+    p: { x: 0, y: 4, z: 0, grounded: true }, scene: new THREE.Scene(), planRoute, toast: vi.fn(),
+  });
+  return { game, planRoute };
+}
+
+describe("Melaka walking routes", () => {
+  it("places three named walks and puts the river stops on opposite banks in order", () => {
+    const walks = placeWalks(dry, raised);
+    expect(walks.map((walk) => walk.id)).toEqual(["river", "royal", "well"]);
+    const [, south, north] = walks[0].stops;
+    expect(south.z).toBeLessThan(BRIDGE.z);
+    expect(north.z).toBeGreaterThan(BRIDGE.z);
+    for (const lang of ["ms", "en"] as const) {
+      for (const walk of walks) {
+        expect(DICTS[lang][`map.walk.${walk.id}`]).toBeTruthy();
+        for (const stop of walk.stops) expect(DICTS[lang][`map.walk.stop.${stop.name}`]).toBeTruthy();
+      }
+    }
+  });
+
+  it("leaves out a walk whose bridge or a stop cannot be placed", () => {
+    const walks = placeWalks(() => false, (at) => at.z === 533 ? null : raised(at));
+    expect(walks.map((walk) => walk.id)).toEqual(["royal"]);
+  });
+
+  it("accepts each stop in order and only when close to it on foot at ground level", () => {
+    const walk = placeWalks(dry, raised)[0];
+    const current: WalkProgress = { walk, next: 0 };
+    const [first, second] = walk.stops;
+    expect(advanceWalk(current, second, true)).toBe(current);
+    expect(advanceWalk(current, first, false)).toBe(current);
+    expect(advanceWalk(current, { ...first, y: first.y + 3 }, true)).toBe(current);
+    expect(advanceWalk(current, first, true)).toEqual({ walk, next: 1 });
+    expect(advanceWalk({ walk, next: 3 }, walk.stops[3], true)).toBeNull();
+  });
+
+  it("uses the ordinary route planner for each leg and clears the destination when complete", () => {
+    const walks = placeWalks(dry, raised);
+    const { game, planRoute } = setup(walks);
+    game.startWalk("royal");
+    for (const stop of walks[1].stops) {
+      const target = { x: stop.x, z: stop.z };
+      expect(game.dest).toEqual(target);
+      expect(planRoute).toHaveBeenLastCalledWith(game.p, target);
+      Object.assign(game.p, stop);
+      game.stepDestination();
+    }
+    expect(game.walk).toBeNull();
+    expect(game.dest).toBeNull();
+    expect(game.route).toBeNull();
+  });
+
+  it("lets a regular destination replace the walk", () => {
+    const { game } = setup(placeWalks(dry, raised));
+    game.startWalk("well");
+    game.setDestination(26, 72);
+    expect(game.walk).toBeNull();
+    expect(game.dest).toEqual({ x: 26, z: 72 });
+  });
+
+  it("places waymarkers at the same world coordinates the maps display", () => {
+    const [walk] = placeWalks(dry, raised);
+    const world = new THREE.Group();
+    world.rotation.y = Math.PI;
+    world.add(waymarkers([walk]));
+    const bounds = new THREE.Box3().setFromObject(world);
+    expect(bounds.min.y).toBeCloseTo(4);
+    for (const stop of walk.stops) expect(bounds.containsPoint(new THREE.Vector3(stop.x, stop.y + 1, stop.z))).toBe(true);
+  });
+});

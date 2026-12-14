@@ -15,6 +15,7 @@ import KerisEmblem from "./KerisEmblem";
 import { MapObjectives } from "./MapSide";
 import { MODELS_URL } from "@/game/models";
 import { ROAD_PATHS, planToGame, samplePath } from "@/game/roads";
+import type { WalkId } from "@/game/worldWalks";
 
 /** the open map's roads as screen polylines (game x, z flipped), worked out once */
 const ROAD_LINES = ROAD_PATHS.map((d) =>
@@ -159,7 +160,7 @@ export function MapView({
       {on("route") && routePts && (
         <>
           <polyline className="m-route-edge" points={routePts} strokeWidth={mark * 0.8} />
-          <polyline className="m-route" points={routePts} strokeWidth={mark * 0.45} />
+          <polyline className="m-route" points={routePts} strokeWidth={mark * 0.45} style={s?.walk ? { stroke: s.walk.walk.color } : undefined} />
         </>
       )}
       {on("pins") &&
@@ -286,6 +287,7 @@ export default function PauseMenu({
   onPick,
   onPin,
   onTravel,
+  onWalk,
   detail,
 }: {
   def: LevelDef;
@@ -300,6 +302,7 @@ export default function PauseMenu({
   onPin?: (x: number, z: number, r: number) => void;
   /** the open map: travel to a stop reached before (travel.ts) */
   onTravel?: (id: string) => void;
+  onWalk?: (id: WalkId) => void;
   touch: boolean;
   /** the settings panel is open over the menu and has the keys */
   keysOff?: boolean;
@@ -435,6 +438,7 @@ export default function PauseMenu({
           onPin={onPin}
           detail={def.world ? detail : undefined}
           onTravel={def.world ? onTravel : undefined}
+          onWalk={def.world ? onWalk : undefined}
           onHome={() => setHome(true)}
         />
       )}

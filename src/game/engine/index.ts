@@ -21,6 +21,7 @@ import { type Court } from "../court";
 import { defaultWallet, type Store, type Wallet } from "../trade";
 import type { Person } from "../folk";
 import { RouteGrid } from "../route";
+import type { WalkProgress, WorldWalk } from "../worldWalks";
 import { Weather, type SkyLook } from "../daycycle";
 import { RainView } from "../rain";
 import { Fauna, FaunaView } from "../fauna";
@@ -191,8 +192,10 @@ export class Game {
   dest: Vec2 | null = null;
   pins: Vec2[] = [];
   route: Vec2[] | null = null;
+  worldWalks: readonly WorldWalk[] = [];
+  walk: WalkProgress | null = null;
   autoRide: { i: number; slow: number; replans: number } | null = null;
-  destBeam: THREE.Mesh | null = null;
+  destBeam: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial> | null = null;
   /** town cells (LANE.cell squares) whose lanes have been laid */
   laneCells = new Set<number>();
   /** the open map's walking grid round the player (ground only), where it was built and when */

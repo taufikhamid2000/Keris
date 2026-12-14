@@ -11,6 +11,7 @@ import { type PadStyle } from "../controls";
 import type { PantunHud } from "../pantun";
 import { type TideReading } from "../tide";
 import type { JobId, JobLog } from "../jobs";
+import type { WalkProgress, WorldWalk } from "../worldWalks";
 
 /** The chronicle keeps its own English wording for kills; the HUD toast is a dictionary key per kind. */
 
@@ -170,6 +171,9 @@ export interface MapState {
   /** the open map: the marker the player set, and the way there (route.ts) */
   dest?: { x: number; z: number } | null;
   route?: { x: number; z: number }[] | null;
+  /** Melaka walking routes, and the next stop on the one the player is following. */
+  walks?: readonly WorldWalk[];
+  walk?: WalkProgress | null;
   /** the horse or sampan the player is on, and whether it is taking them to the marker (null on foot) */
   mount?: { kind: "horse" | "boat"; auto: boolean } | null;
   /** the open map: plain pins the player dropped (no route), its flat picture (World.mapImage), and the hour */

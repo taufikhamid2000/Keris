@@ -209,7 +209,7 @@ function Compass({ north, obj, lang, mini, def }: { north: number; obj: number |
       </div>
       {obj !== null && (
         <div className="compass-obj" style={{ transform: `rotate(${obj}deg)` }}>
-          <i />
+          <i style={mini?.walk ? { borderBottomColor: mini.walk.walk.color } : undefined} />
         </div>
       )}
       <b />
@@ -1075,6 +1075,11 @@ export default function GameClient() {
           onTravel={(id) => {
             if (!game || !game.fastTravel(id)) return;
             resume();
+          }}
+          onWalk={(id) => {
+            if (!game) return;
+            game.startWalk(id);
+            setMapState(game.mapState());
           }}
           keysOff={showSettings}
           detail={(sx0, sy0, sx1, sy1, w, h, done) => (game ? game.mapDetail(sx0, sy0, sx1, sy1, w, h, done) : done(null))}

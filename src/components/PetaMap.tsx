@@ -8,6 +8,7 @@ import { REGIONS } from "@/game/melaka";
 import { ROAD_PATHS, planToGame, samplePath } from "@/game/roads";
 import { MODELS_URL } from "@/game/models";
 import { TRAVEL } from "@/game/travel";
+import type { WalkId, WorldWalk } from "@/game/worldWalks";
 import { gateText, mapExits } from "./MapSide";
 import { DEFAULT_LANG, type Lang } from "@/game/i18n";
 import { trMsg } from "@/game/hudMsg";
@@ -57,9 +58,9 @@ const PAD_ZOOM = 2.4;
 const PB = { pick: 0, pin: 2, home: 3, zoomOut: 6, zoomIn: 7, legend: 8 } as const;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
-type Kind = "dest" | "obj" | "exit" | "stop" | "place" | "home" | "forge" | "gate" | "pin" | "job" | "story";
+type Kind = "dest" | "obj" | "exit" | "stop" | "place" | "home" | "forge" | "gate" | "pin" | "job" | "story" | "walk";
 /** what the legend turns on and off */
-type Layer = "stops" | "places" | "home" | "forges" | "jobs" | "story" | "gates" | "pins" | "route" | "roads" | "regions" | "hide";
+type Layer = "stops" | "places" | "home" | "forges" | "jobs" | "story" | "gates" | "pins" | "route" | "roads" | "regions" | "hide" | "walks";
 const LAYERS_KEY = "keris.mapLegend";
 
 type Stop = NonNullable<MapState["travel"]>[number];
@@ -71,6 +72,7 @@ interface Blip {
   name: string;
   text?: string;
   stop?: Stop;
+  walk?: WorldWalk;
 }
 
 const COLOR: Record<Kind, string> = {
@@ -85,11 +87,13 @@ const COLOR: Record<Kind, string> = {
   pin: "#9fd8e2",
   job: "#d9a8ff",
   story: "#ff5d78",
+  walk: "#c5d48a",
 };
+const blipColor = (b: Blip) => b.walk?.color ?? COLOR[b.kind];
 /** which layer hides a kind (none: always shown) */
-const LAYER_OF: Partial<Record<Kind, Layer>> = { stop: "stops", place: "places", home: "home", forge: "forges", gate: "gates", pin: "pins", job: "jobs", story: "story" };
+const LAYER_OF: Partial<Record<Kind, Layer>> = { stop: "stops", place: "places", home: "home", forge: "forges", gate: "gates", pin: "pins", job: "jobs", story: "story", walk: "walks" };
 /** drawn and picked in this order, the last on top */
-const ORDER: Kind[] = ["exit", "gate", "place", "pin", "forge", "stop", "home", "job", "story", "obj", "dest"];
+const ORDER: Kind[] = ["exit", "gate", "place", "pin", "forge", "stop", "home", "job", "story", "walk", "obj", "dest"];
 
 /** each kind's mark, in a 24 x 24 box centred on 12, 12 */
 const GLYPH: Record<Kind, string> = {
@@ -106,6 +110,7 @@ const GLYPH: Record<Kind, string> = {
   // a keris, point down: the story goes on here
   story: "M12.6 7.6 Q11.4 5.4 13 3.4 L15.6 4.2 M7.6 9.2 L16.4 7.2 M10.4 8.6 Q8.8 11 10.8 13 Q12.8 15.4 11.4 20.8 Q15.4 15.6 13.6 12.6 Q12.2 10.2 14 7.8",
   obj: "M12 5 L19 12 L12 19 L5 12 Z",
+  walk: "M8 20 V5 M8 6 H16 L19 9 L16 12 H8 M5 20 H11",
   exit: "M12 6 A6 6 0 1 0 12.01 6 M9 12 H15 M13 9.5 L15.5 12 L13 14.5",
 };
 const PATHS: Partial<Record<Kind, Path2D>> = {};
@@ -237,6 +242,7 @@ export default function PetaMap({
   onPin,
   onHome,
   onTravel,
+  onWalk,
   detail,
 }: {
   def: LevelDef;
@@ -255,6 +261,7 @@ export default function PetaMap({
   onHome?: () => void;
   /** the open map: travel to a stop reached before */
   onTravel?: (id: string) => void;
+  onWalk?: (id: WalkId) => void;
   /** the open map: paint a close-up of a screen box at w x h pixels (World.mapDetail) */
   detail?: (sx0: number, sy0: number, sx1: number, sy1: number, w: number, h: number, done: (url: string | null) => void) => void;
 }) {
@@ -292,6 +299,10 @@ export default function PetaMap({
     for (const j of s.jobs ?? []) if (j.state !== "done") out.push({ id: `job:${j.id}`, kind: "job", x: j.x, z: j.z, name: t(`job.${j.id}.name`), text: trMsg(lang, j.goal) });
     if (s.story) out.push({ id: "story", kind: "story", x: s.story.x, z: s.story.z, name: t(`mission.${s.story.level}.name`), text: trMsg(lang, s.story.goal) });
     for (const st of s.travel ?? []) out.push({ id: `stop:${st.id}`, kind: "stop", x: st.x, z: st.z, name: st.name, stop: st });
+    for (const walk of s.walks ?? []) {
+      const first = walk.stops[0];
+      out.push({ id: `walk:${walk.id}`, kind: "walk", x: first.x, z: first.z, name: t(`map.walk.${walk.id}`), walk });
+    }
     for (const e of mapExits(s)) out.push({ id: `gate:${e.id}`, kind: "gate", x: e.x, z: e.z, name: gateText(e, known, lang) });
     (s.pins ?? []).forEach((p, i) => out.push({ id: `pin:${i}`, kind: "pin", x: p.x, z: p.z, name: `${t("map.kind.pin")} ${i + 1}` }));
     return out;
@@ -488,7 +499,7 @@ export default function PetaMap({
       ctx.strokeStyle = "rgba(20, 12, 24, .75)";
       ctx.lineWidth = 9 / k;
       ctx.stroke(p);
-      ctx.strokeStyle = "#ffd24a";
+      ctx.strokeStyle = st.walk?.walk.color ?? COLOR.dest;
       ctx.lineWidth = 5 / k;
       ctx.stroke(p);
       ctx.strokeStyle = "rgba(255, 250, 225, .85)";
@@ -503,6 +514,25 @@ export default function PetaMap({
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.lineJoin = "round";
+    const preview = L.shown.find((bl) => bl.id === L.sel)?.walk;
+    const walk = preview ?? st?.walk?.walk;
+    if (walk && lay("walks")) {
+      for (const [i, stop] of walk.stops.entries()) {
+        if (!i) continue;
+        const p = toScreen(stop.x, stop.z);
+        if (p.x < -16 || p.y < -16 || p.x > W + 16 || p.y > H + 16) continue;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 9, 0, Math.PI * 2);
+        ctx.fillStyle = "#1a1220";
+        ctx.fill();
+        ctx.strokeStyle = walk.color;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = walk.color;
+        ctx.font = `600 11px ${fonts.current.ui}`;
+        ctx.fillText(String(i + 1), p.x, p.y);
+      }
+    }
     const taken: { x0: number; y0: number; x1: number; y1: number }[] = [];
     const free = (x0: number, y0: number, x1: number, y1: number) => {
       if (taken.some((r) => x0 < r.x1 && x1 > r.x0 && y0 < r.y1 && y1 > r.y0)) return false;
@@ -554,10 +584,10 @@ export default function PetaMap({
     for (const m of [...marks].sort((a, c2) => (a.b.id === L.sel || a.b.id === hov ? -1 : 0) - (c2.b.id === L.sel || c2.b.id === hov ? -1 : 0))) {
       const must = m.b.id === L.sel || m.b.id === hov;
       if (!must && (!named || m.b.kind === "pin" || m.b.kind === "dest")) continue;
-      label(m.b.name, m.x, m.y + m.r + 11, must ? 14 : 12.5, must ? "#fff6e0" : COLOR[m.b.kind], fonts.current.ui, 0.3);
+      label(m.b.name, m.x, m.y + m.r + 11, must ? 14 : 12.5, must ? "#fff6e0" : blipColor(m.b), fonts.current.ui, 0.3);
     }
     for (const m of marks) {
-      const col = COLOR[m.b.kind];
+      const col = m.b.kind === "dest" && st?.walk ? st.walk.walk.color : blipColor(m.b);
       const picked = m.b.id === L.sel;
       if (picked) {
         ctx.beginPath();
@@ -1039,6 +1069,7 @@ export default function PetaMap({
   };
   const rows: { k: Layer; kind?: Kind; line?: string; items: Blip[] }[] = [
     ...(world ? [{ k: "stops" as Layer, kind: "stop" as Kind, items: all.filter((x) => x.kind === "stop") }] : []),
+    ...(s?.walks?.length ? [{ k: "walks" as Layer, kind: "walk" as Kind, items: all.filter((x) => x.kind === "walk") }] : []),
     { k: "places", kind: "place", items: all.filter((x) => x.kind === "place") },
     ...(s?.home ? [{ k: "home" as Layer, kind: "home" as Kind, items: all.filter((x) => x.kind === "home") }] : []),
     ...(s?.forges?.length ? [{ k: "forges" as Layer, kind: "forge" as Kind, items: all.filter((x) => x.kind === "forge") }] : []),
@@ -1065,8 +1096,15 @@ export default function PetaMap({
   // how to be taken to the marker from where the player is: on foot, on a horse or in a sampan, or already on the way
   const m = s?.mount;
   const go = !m ? "map.dest.ride" : m.kind === "boat" ? (m.auto ? "map.dest.paddling" : "map.dest.paddleNow") : m.auto ? "map.dest.riding" : "map.dest.rideNow";
+  const activeWalk = s?.walk;
+  let guidance = "";
+  if (pinMode) guidance = t("map.pin.hint");
+  else if (activeWalk) guidance = s?.route ? t("map.walk.distance", { d: metres(km * 1000) }) : t("map.walk.noRoad");
+  else if (world && s?.dest) guidance = s.route ? `${t("map.dest.route", { km: km.toFixed(1) })} · ${buttons.name(t(go))}` : t("map.dest.noWay");
+  else if (world) guidance = padOn ? t("map.dest.hintPad", { a: buttons.button(PB.pick) }) : t("map.dest.hint");
   const status = [
-    pinMode ? t("map.pin.hint") : world && s?.dest ? (s.route ? `${t("map.dest.route", { km: km.toFixed(1) })} · ${buttons.name(t(go))}` : t("map.dest.noWay")) : world ? (padOn ? t("map.dest.hintPad", { a: buttons.button(PB.pick) }) : t("map.dest.hint")) : "",
+    activeWalk ? t("map.walk.next", { name: t(`map.walk.stop.${activeWalk.walk.stops[activeWalk.next].name}`), n: activeWalk.next + 1, total: activeWalk.walk.stops.length }) : "",
+    guidance,
     padOn ? t("map.pad.zoom", { lt: buttons.button(PB.zoomOut), rt: buttons.button(PB.zoomIn) }) : "",
   ]
     .filter(Boolean)
@@ -1236,9 +1274,9 @@ export default function PetaMap({
       </aside>
 
       {picked && (
-        <section className="peta-ui peta-card" style={{ borderColor: COLOR[picked.kind] }} aria-live="polite">
+        <section className="peta-ui peta-card" style={{ borderColor: blipColor(picked) }} aria-live="polite">
           <header>
-            <span className="pc-kind" style={{ color: COLOR[picked.kind] }}>
+            <span className="pc-kind" style={{ color: blipColor(picked) }}>
               {kindName(picked.kind)}
             </span>
             <button type="button" className="pc-x" aria-label={t("map.card.close")} onClick={() => setSel(null)}>
@@ -1247,6 +1285,18 @@ export default function PetaMap({
           </header>
           <h3>{picked.name}</h3>
           {picked.text && <p className="pc-text">{picked.text}</p>}
+          {picked.walk && (
+            <>
+              <p className="small dim">{t("map.walk.onFoot")}</p>
+              <ol className="small">
+                {picked.walk.stops.map((stop, i) => (
+                  <li key={stop.name} aria-current={activeWalk?.walk.id === picked.walk?.id && activeWalk?.next === i ? "step" : undefined}>
+                    {t(`map.walk.stop.${stop.name}`)}
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
           {s && <p className="small dim">{t("map.card.away", { d: metres(away) })}{picked.stop && <> · {t("map.travel.cost", { n: picked.stop.fare, h: Math.max(1, Math.round(picked.stop.hours)) })}</>}</p>}
           <div className="pc-acts">
             {picked.stop && onTravel && (
@@ -1254,7 +1304,12 @@ export default function PetaMap({
                 {t("map.travel.go")}
               </button>
             )}
-            {onPick && picked.kind !== "dest" && (
+            {picked.walk && onWalk && activeWalk?.walk.id !== picked.walk.id && (
+              <button type="button" className="btn sm" onClick={() => { if (picked.walk) onWalk(picked.walk.id); setSel(null); }}>
+                {t("map.walk.follow")}
+              </button>
+            )}
+            {onPick && picked.kind !== "dest" && !picked.walk && (
               <button
                 type="button"
                 className="btn ghost sm"
@@ -1275,7 +1330,7 @@ export default function PetaMap({
                   setSel(null);
                 }}
               >
-                {t("map.dest.clear")}
+                {t(activeWalk ? "map.walk.stop" : "map.dest.clear")}
               </button>
             )}
             {onPin && picked.kind === "pin" && (
@@ -1297,6 +1352,11 @@ export default function PetaMap({
 
       <div className="peta-ui peta-keys">
         {status && <p className="peta-status">{status}</p>}
+        {!!s?.walks?.length && (
+          <button type="button" aria-expanded={legend && open === "walks"} onClick={() => { setLegend(true); setOpen(legend && open === "walks" ? null : "walks"); }}>
+            {t("map.layer.walks")}
+          </button>
+        )}
         <button type="button" onClick={recentre} disabled={!s}>
           {t("map.act.recentre")} {keyed && <kbd>C</kbd>}
           {padOn && <kbd>{buttons.button(PB.home)}</kbd>}
@@ -1309,7 +1369,7 @@ export default function PetaMap({
         )}
         {onPick && s?.dest && (
           <button type="button" onClick={() => onPick(null)}>
-            {t("map.dest.clear")}
+            {t(activeWalk ? "map.walk.stop" : "map.dest.clear")}
           </button>
         )}
         {onHome && (

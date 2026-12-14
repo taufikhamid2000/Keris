@@ -12,6 +12,8 @@ import { QUALITY } from "../touch";
 import { buildNav } from "../nav";
 import { BoxIndex } from "../boxIndex";
 import { hudMsg } from "../hudMsg";
+import { placeWalks } from "../worldWalks";
+import { waymarkers } from "../waymarkers";
 import { TORCH, FAR_AI, NAV_SPAN, NAV_MOVE, WORLD_LAMPS, WORLD_FOG, setTerrain, terrainAt, groundHeight, dropRiderView, instanceModel } from "./shared";
 import type { Game } from "./index";
 
@@ -143,6 +145,8 @@ export const openWorld = {
     this.pins = [];
     this.dest = null;
     this.route = null;
+    this.walk = null;
+    this.worldWalks = [];
     this.autoRide = null;
     this.destBeam?.removeFromParent();
     this.destBeam = null;
@@ -188,6 +192,13 @@ export const openWorld = {
       this.horsesLaid = true;
       this.worldHorses(w);
       this.findOwnHome(w);
+      if (this.def.world === "melaka") {
+        this.worldWalks = placeWalks((x, z) => w.waterLevel(x, z) === null, (at) => {
+          const clear = this.clearSpot(w, at, 48, 2);
+          return clear ? { ...clear, y: terrainAt(clear.x, clear.z) } : null;
+        });
+        w.root.add(waymarkers(this.worldWalks));
+      }
     }
     if (!this.boatsLaid && w.loaded) {
       this.boatsLaid = true;

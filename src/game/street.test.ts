@@ -287,6 +287,42 @@ describe("the lost child", () => {
     }, () => !st.kind || !way[i]);
     expect(off).toBeLessThan(2.1);
   });
+  it("is not home while a wall stands between him and his mother, but is as soon as the way is open", () => {
+    const near = (make: (m: { x: number; z: number }) => Box[]) => {
+      let solid = new BoxIndex([]);
+      const st = new Street(town({ walk: (a, b) => clearWay(a, b, solid, () => 0), clear: (a, b) => clearContact(a, b, solid) }), seeded(5));
+      const c = ctx();
+      expect(st.begin("anak", c)).toBe(true);
+      run(st, c, 60, toward(c, () => child(st), 3.4), () => gap(c.p, child(st)) < 2);
+      st.answer("walk");
+      const m = mother(st);
+      solid = new BoxIndex(make(m));
+      // the two of them at the far side of it, 4 m from her
+      Object.assign(child(st), { x: m.x, z: m.z - 4 });
+      Object.assign(c.p, { x: m.x, z: m.z - 5, moving: false });
+      return { st, c, m: { x: m.x, z: m.z } };
+    };
+    const open = near(() => []);
+    expect(open.st.update(DT, open.c)).toEqual(["anak.home"]);
+    // a mother with her back to a post is still reached
+    const post = near((m) => [{ minX: m.x - 0.1, maxX: m.x + 0.1, minY: 0, maxY: 3, minZ: m.z + 0.1, maxZ: m.z + 0.3 }]);
+    expect(run(post.st, post.c, 20, toward(post.c, () => ({ x: post.m.x + 1, z: post.m.z }), 3.4), () => !post.st.kind)).toEqual(["anak.home"]);
+
+    const { st, c, m } = near((q) => [{ minX: q.x - 5, maxX: q.x + 5, minY: 0, maxY: 3, minZ: q.z - 2.1, maxZ: q.z - 2 }]);
+    expect(run(st, c, 3)).toEqual([]);
+    expect(st.phase).toBe("walk");
+    // round the end of it
+    const way = [{ x: m.x + 7, z: m.z - 5 }, { x: m.x + 7, z: m.z + 1 }, { x: m.x, z: m.z + 1 }];
+    let i = 0;
+    const news = run(st, c, 40, () => {
+      if (way[i] && gap(c.p, way[i]) < 0.15) i++;
+      if (way[i]) toward(c, () => way[i], 3.4)();
+    }, () => !st.kind);
+    expect(news).toEqual(["anak.home"]);
+    // and he walks on to her, not through it
+    run(st, c, 8);
+    expect(gap(child(st), m)).toBeLessThan(1.1);
+  });
   it("calls out and waits when left behind, and comes on again when fetched", () => {
     const { st, c } = meet();
     c.p.x += 40;

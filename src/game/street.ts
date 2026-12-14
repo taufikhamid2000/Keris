@@ -425,7 +425,9 @@ export class Street {
       q.pose = "crouchIdle"; // keeps down until it is over
       return;
     }
-    if (mother && gap(q, mother) < STREET.child.home) {
+    // (near her with the way open, or at her side: she may stand against something herself)
+    const off = mother ? gap(q, mother) : Infinity;
+    if (mother && off < STREET.child.home && (this.open(q, mother) || (off < 2 && this.w.clear(q, mother)))) {
       news.push("anak.home");
       this.end();
       return;

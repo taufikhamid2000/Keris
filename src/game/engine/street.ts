@@ -7,7 +7,7 @@ import { PITIS_MAX } from "../trade";
 import { clearContact } from "../engagement";
 import { dist2D, type Vec2 } from "../logic";
 import { hudMsg } from "../hudMsg";
-import { STREET, Street, type StreetCtx, type StreetKind, type StreetOpt, type StreetWorld } from "../street";
+import { STREET, Street, clearWay, type StreetCtx, type StreetKind, type StreetOpt, type StreetWorld } from "../street";
 import { terrainAt } from "./shared";
 import type { Game } from "./index";
 
@@ -43,6 +43,7 @@ export const street = {
       spot: (i, s, side) => c.spotOn(i, s, side),
       ground: terrainAt,
       clear: (a, b) => clearContact(a, b, this.solid),
+      walk: (a, b) => clearWay(a, b, this.solid, terrainAt),
       dry: (x, z) => w.waterLevel(x, z) === null,
       homes: (x, z, r) => w.housesNear(x, z, r, DWELLINGS).filter((h) => h.i !== this.homes?.own && household(h) > 0),
     };
@@ -55,6 +56,7 @@ export const street = {
     return {
       p,
       onFoot: !this.mounted && !this.climb && !this.leap && !this.carrying && p.grounded,
+      hop: !this.mounted && !this.climb && !this.leap && !this.carrying && !p.grounded,
       calm: !hunted && !this.rest && !this.fishing && !this.forcing && !this.hidden && !this.chat && Math.abs(p.y - terrainAt(p.x, p.z)) < 1,
       danger: !!this.hostileNear(16),
       part: dayPart(dayFraction(this.dayT)),

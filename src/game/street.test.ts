@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { BoxIndex } from "./boxIndex";
+import { PLAYER_R, pushOut } from "./body";
 import { clearContact } from "./engagement";
 import { Game } from "./engine";
 import { Crowd, seeded, type Person } from "./folk";
@@ -10,7 +11,8 @@ import { DICTS } from "./i18n";
 import { melakaGuards } from "./melaka";
 import { PASAR } from "./pasar";
 import { road, roads } from "./roads";
-import { STREET, STREET_KINDS, Street, type StreetCtx, type StreetGuard, type StreetKind, type StreetWorld } from "./street";
+import type { Box } from "./logic";
+import { STREET, STREET_KINDS, Street, clearWay, type StreetCtx, type StreetGuard, type StreetKind, type StreetWorld } from "./street";
 import { defaultWallet, type Wallet } from "./trade";
 
 /** one straight road, 400 m along x at z = 0, with a house every 20 m; nothing but dry, flat ground */
@@ -24,6 +26,7 @@ function town(over: Partial<StreetWorld> = {}): StreetWorld {
     spot: (i, s, side) => c.spotOn(i, s, side),
     ground: () => 0,
     clear: () => true,
+    walk: () => true,
     dry: () => true,
     homes: (x, z, r) => houses.filter((h) => Math.hypot(h.x - x, h.z - z) < r),
     ...over,
@@ -313,6 +316,119 @@ describe("the lost child", () => {
     expect(st.update(DT, c)).toEqual(["anak.neighbour"]);
     expect(st.kind).toBeNull();
   });
+  /** the child met, with these boxes standing about (given from where he is), and whether he is ever inside one */
+  const among = (make: (x: number, z: number) => Box[], dry: (x: number, z: number) => boolean = () => true) => {
+    let solid = new BoxIndex([]);
+    const st = new Street(town({ dry: (x, z) => dry(x, z), walk: (a, b) => clearWay(a, b, solid, () => 0) }), seeded(5));
+    const c = ctx();
+    expect(st.begin("anak", c)).toBe(true);
+    run(st, c, 60, toward(c, () => child(st), 3.4), () => gap(c.p, child(st)) < 2);
+    st.answer("walk");
+    const from = { x: child(st).x, z: child(st).z };
+    solid = new BoxIndex(make(from.x, from.z));
+    const inside = () => {
+      const q = child(st);
+      const at = { x: q.x, z: q.z };
+      pushOut(at, 0.1, solid, 0, 1.2);
+      return gap(at, q) > 1e-6;
+    };
+    return { st, c, from, inside, solid: () => solid };
+  };
+  /** the player walks these places in turn, pushed out of what is solid as the engine does, at so many frames a second */
+  const walkWay = (s: ReturnType<typeof among>, way: { x: number; z: number }[], speed: number, fps = 30) => {
+    const news: string[] = [];
+    let hit = 0;
+    let i = 0;
+    for (let t = 0; t < 60 && i < way.length && s.st.kind; t += 1 / fps) {
+      const d = gap(s.c.p, way[i]);
+      const go = Math.min(d, speed / fps);
+      if (d < 0.15) {
+        i++;
+        continue;
+      }
+      s.c.p.x += ((way[i].x - s.c.p.x) / d) * go;
+      s.c.p.z += ((way[i].z - s.c.p.z) / d) * go;
+      s.c.p.moving = true;
+      pushOut(s.c.p, PLAYER_R, s.solid(), 0);
+      news.push(...s.st.update(1 / fps, s.c));
+      if (s.inside()) hit++;
+    }
+    return { news, hit };
+  };
+  const wallAt = (x: number, z: number): Box => ({ minX: x - 6, maxX: x + 6, minY: 0, maxY: 3, minZ: z - 5.1, maxZ: z - 5 });
+
+  it("goes round a corner with the player, close in or at a run on a slow phone, and never through it", () => {
+    for (const [speed, fps] of [[3.4, 30], [6.2, 30], [6.2, 12]]) {
+      const s = among((x, z) => [{ minX: x + 3, maxX: x + 9, minY: 0, maxY: 3, minZ: z - 12, maxZ: z - 3 }]);
+      const { x, z } = s.from;
+      // along the near wall, hard round the corner and up the side
+      const r = walkWay(s, [{ x: x + 7, z: z - 2.55 }, { x: x + 2.55, z: z - 2.55 }, { x: x + 2.55, z: z - 12 }], speed, fps);
+      expect([speed, fps, r.hit, r.news]).toEqual([speed, fps, 0, []]);
+      run(s.st, s.c, 6);
+      expect(gap(child(s.st), s.c.p)).toBeLessThan(2.1);
+    }
+  });
+  it("can step away from a post he stands against, but not through a wall", () => {
+    const way = (b: Box, to: { x: number; z: number }) => clearWay({ x: 0, z: 0 }, to, new BoxIndex([b]), () => 0);
+    const post: Box = { minX: 0.05, maxX: 0.25, minY: 0, maxY: 2, minZ: -0.1, maxZ: 0.1 };
+    expect(way(post, { x: -2, z: 0 })).toBe(true);
+    expect(way({ ...post, maxX: 3 }, { x: 2, z: 0 })).toBe(false);
+    expect(way({ minX: -5, maxX: 5, minY: 0, maxY: 3, minZ: 0.3, maxZ: 0.34 }, { x: 0, z: 2 })).toBe(false);
+  });
+  it("goes round a corner the player takes at a running jump", () => {
+    const s = among((x, z) => [{ minX: x + 3, maxX: x + 9, minY: 0, maxY: 3, minZ: z - 12, maxZ: z - 3 }]);
+    const { x, z } = s.from;
+    const near = walkWay(s, [{ x: x + 5, z: z - 2.55 }], 6.2);
+    // in the air round the corner (4.5 m in 0.72 s)
+    Object.assign(s.c, { onFoot: false, hop: true });
+    s.c.p.y = 1.2;
+    const over = walkWay(s, [{ x: x + 2.55, z: z - 2.55 }, { x: x + 2.55, z: z - 5 }], 6.2);
+    Object.assign(s.c, { onFoot: true, hop: false });
+    s.c.p.y = 0;
+    const after = walkWay(s, [{ x: x + 2.55, z: z - 12 }], 6.2);
+    expect([near, over, after]).toEqual(Array(3).fill({ news: [], hit: 0 }));
+    run(s.st, s.c, 6);
+    expect(gap(child(s.st), s.c.p)).toBeLessThan(2.1);
+  });
+  it("does not follow over a wall the player climbs: he calls once, waits, and comes on round it when fetched", () => {
+    const s = among((x, z) => [wallAt(x, z)]);
+    const { x, z } = s.from;
+    walkWay(s, [{ x, z: z - 4.5 }], 3.4);
+    // up and over, not on the ground meanwhile
+    s.c.onFoot = false;
+    run(s.st, s.c, 0.6);
+    s.c.onFoot = true;
+    s.c.p.z = z - 8;
+    const heard = run(s.st, s.c, 10, () => void expect(s.inside()).toBe(false));
+    expect(heard).toEqual(["anak.wait"]);
+    expect(child(s.st).z).toBeGreaterThan(z - 5);
+    expect(child(s.st).pose).toBe("wonder");
+    // round by the end of it, back to him, and round again with him
+    const back = walkWay(s, [{ x: x + 7, z: z - 7 }, { x: x + 7, z: z - 4 }, { x: x + 1, z: z - 4 }, { x: x + 7, z: z - 4 }, { x: x + 7, z: z - 7 }, { x, z: z - 7 }], 3.4);
+    expect(back).toEqual({ news: [], hit: 0 });
+    run(s.st, s.c, 6);
+    expect(gap(child(s.st), s.c.p)).toBeLessThan(2.1);
+  });
+  it("does not cross water the player jumps, nor a crate, but steps over what is low", () => {
+    const over = (s: ReturnType<typeof among>) => {
+      const { x, z } = s.from;
+      walkWay(s, [{ x, z: z - 2.5 }], 3.4);
+      Object.assign(s.c, { onFoot: false, hop: true });
+      s.c.p.y = 1.2;
+      run(s.st, s.c, 0.6, () => void (s.c.p.z -= 6 * DT));
+      Object.assign(s.c, { onFoot: true, hop: false });
+      s.c.p.y = 0;
+      s.c.p.z = z - 6;
+      run(s.st, s.c, 8);
+      return child(s.st).z - z;
+    };
+    let ditch = Infinity;
+    const wet = among((_x, z) => ((ditch = z), []), (_x, z) => z > ditch - 3 || z < ditch - 5);
+    expect(over(wet)).toBeGreaterThan(-3);
+    const crate = (h: number) => among((x, z) => [{ minX: x - 1, maxX: x + 1, minY: 0, maxY: h, minZ: z - 5, maxZ: z - 4 }]);
+    expect(over(crate(0.9))).toBeGreaterThan(-4);
+    expect(over(crate(0.4))).toBeLessThan(-4);
+  });
   it("never lives across the water", () => {
     const st = new Street(town({ dry: (x) => x < 195 || x > 205 }), seeded(5));
     for (let i = 0; i < 20; i++) {
@@ -411,6 +527,7 @@ describe.skipIf(!have)("on the real map", () => {
     const c = new Crowd(rs);
     const w = town({
       clear: () => true,
+      walk: () => true,
       near: (x, z, r) => c.pointsNear(x, z, r),
       length: (i) => c.roadAt(i).length,
       spot: (i, s, side) => c.spotOn(i, s, side),

@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { type GuardDef } from "../levels";
 import { newBrain, yawTo } from "../logic";
 import { PathAgent } from "../nav";
+import { newLanding } from "../mantle";
 import { TORCH, TOOL, VIS, GUARD_HP, type Guard, groundHeight, makeGuardFigure, makeConeGeo } from "./shared";
 import type { Game } from "./index";
 
@@ -110,6 +111,7 @@ export const spawn = {
     this.camPitch = 0.35;
     this.climb = null;
     this.leap = null;
+    this.landing = newLanding();
     this.eagle = false;
     this.ghaib.reset();
     this.knives = this.maxKnives;

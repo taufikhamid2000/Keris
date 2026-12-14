@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { spawn } from "./engine/spawn";
+import type { Game } from "./engine";
 import { MANTLE, landingDrop, mantlePose, newLanding, stepLanding, type LandingStep } from "./mantle";
 
 /** the pose at k as the engine climbs: up in the first 1 / 1.6 of it */
@@ -98,6 +100,38 @@ describe("the knees on landing", () => {
       stepLanding(l, down, 0.016);
       expect(landingDrop(l)).toBe(0);
     }
+  });
+
+  it("start afresh in resetWorld, even a step from where the player was", () => {
+    const none = { reset() {}, clear() {} };
+    const g = {
+      landing: newLanding(),
+      level: { start: { x: 0, z: 0 }, exitBeam: { material: {} } },
+      ghaib: none,
+      feel: none,
+      pantun: none,
+      burning: [],
+      carcasses: [],
+      boats: [],
+      horses: [],
+      guards: [],
+      clearFlights() {},
+      stopFishing() {},
+      fillDarts() {},
+      syncMeshes() {},
+    } as unknown as Game;
+    stepLanding(g.landing, up(0.9), 0.016);
+    spawn.resetWorld.call(g);
+    stepLanding(g.landing, down, 0.016);
+    expect(landingDrop(g.landing)).toBe(0);
+    // and while the knees are giving
+    stepLanding(g.landing, air(-12), 0.016);
+    stepLanding(g.landing, down, 0.016);
+    stepLanding(g.landing, down, 0.05);
+    expect(landingDrop(g.landing)).toBeGreaterThan(0.1);
+    spawn.resetWorld.call(g);
+    stepLanding(g.landing, down, 0.016);
+    expect(landingDrop(g.landing)).toBe(0);
   });
 
   it("do not give on wading ashore, after a leap at a guard, or off a horse", () => {

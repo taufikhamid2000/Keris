@@ -32,7 +32,7 @@ downloading and confirm the license at the source before use.
 | Water entry | [yurkobb, lake jump](https://freesound.org/people/yurkobb/sounds/280219/) | [Nox_Sound, three jumps](https://freesound.org/people/Nox_Sound/sounds/585744/) |
 | Parry | [spycrah, short clash](https://freesound.org/people/spycrah/sounds/471095/) | [StarNinjas, clashes](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes) |
 
-For a later three-line Malay Dalang audition, Claude suggested the opening of
-`mission.wayang.story`, `kitab.mission.wayang.text` and `mission.wayang.winBody`.
-These narrate the scene in the third person. The Dalang's own dialogue in
-[wayang.ts](../src/game/wayang.ts) is currently English only. Voice and music remain deferred.
+For a later three-line Malay audition, Claude suggested the Dalang's opening
+(`wayang.line.begin.0`), warning (`wayang.line.spotted.2`) and lament
+(`wayang.line.kill.2`) from [the bilingual captions](../src/game/strings/hud.ts).
+Voice and music remain deferred.

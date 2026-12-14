@@ -3,12 +3,13 @@
 // hand when the throw lets go and lands where the aim fell; what it does there is settled when it is thrown.
 import * as THREE from "three";
 import { clamp, dist2D, raycastBoxes } from "../logic";
+import { STEP_H } from "../body";
 import { KICK } from "../feel";
 import { toolName, type ToolId } from "../tools";
 import { DART } from "../weapons";
 import { hudMsg } from "../hudMsg";
 import { GESTURE, type GestureKind, type Side } from "../gesture";
-import { TORCH, TOOL, type Burning, type Guard, makeTorch, terrainAt } from "./shared";
+import { TORCH, TOOL, type Burning, type Guard, groundHeight, makeTorch, terrainAt } from "./shared";
 import type { Game } from "./index";
 
 export type FlightKind = "knife" | "stone" | "obor" | "dart";
@@ -24,6 +25,8 @@ export interface Flight {
   dur: number;
   from: THREE.Vector3;
   to: THREE.Vector3;
+  fallTo: THREE.Vector3 | null;
+  falling: boolean;
   /** the hand it leaves (null: the sumpit's far end) */
   side: Side | null;
   /** what happens as it lands (a thrown obor starts burning where it fell) */
@@ -100,14 +103,14 @@ export const tools = {
   },
 
   /** Something thrown or shot, seen on its way to `to` from the hand, once the throw lets go. */
-  fly(this: Game, kind: FlightKind, side: Side | null, to: THREE.Vector3, land: (() => void) | null = null): void {
+  fly(this: Game, kind: FlightKind, side: Side | null, to: THREE.Vector3, land: (() => void) | null = null, fallTo: THREE.Vector3 | null = null): void {
     const mesh = thrownMesh(kind);
     mesh.visible = false;
     this.scene.add(mesh);
     const g = this.gest;
     // no model to throw it: it goes at once, from the chest
     const wait = g && this.poser && this.playerRig?.object.visible ? Math.max(0, GESTURE[g.kind].release - g.t) : 0;
-    this.flights.push({ kind, mesh, out: false, wait, t: 0, dur: 0.2, from: new THREE.Vector3(), to: to.clone(), side, land });
+    this.flights.push({ kind, mesh, out: false, wait, t: 0, dur: 0.2, from: new THREE.Vector3(), to: to.clone(), side, land, fallTo, falling: false });
   },
 
   stepFlights(this: Game, dt: number): void {
@@ -124,8 +127,8 @@ export const tools = {
       f.t += dt;
       const k = Math.min(1, f.t / f.dur);
       const fl = FLY[f.kind];
-      const arc = Math.min(fl.top, fl.arc * f.from.distanceTo(f.to));
-      f.mesh.position.lerpVectors(f.from, f.to, k);
+      const arc = f.falling ? 0 : Math.min(fl.top, fl.arc * f.from.distanceTo(f.to));
+      f.mesh.position.lerpVectors(f.from, f.to, f.falling ? k * k : k);
       f.mesh.position.y += arc * 4 * k * (1 - k);
       // the way it is going now (the arc's slope included)
       _way.subVectors(f.to, f.from).divideScalar(f.dur);
@@ -133,6 +136,15 @@ export const tools = {
       if (f.kind === "knife" || f.kind === "dart") f.mesh.lookAt(_ahead.copy(f.mesh.position).add(_way));
       else f.mesh.rotation.set(fl.spin * f.t, Math.atan2(_way.x, _way.z), 0, "YXZ");
       if (k >= 1) {
+        if (f.fallTo) {
+          f.from.copy(f.to);
+          f.to.copy(f.fallTo);
+          f.fallTo = null;
+          f.falling = true;
+          f.dur = Math.sqrt(2 * (f.from.y - f.to.y) / 20);
+          f.t = 0;
+          continue;
+        }
         f.mesh.removeFromParent();
         f.land?.();
         f.land = null;
@@ -254,19 +266,23 @@ export const tools = {
     this.torches--;
     this.knifeCd = 0.8;
     const hit = this.aimPoint();
-    const mesh = makeTorch(1);
-    mesh.rotation.z = Math.PI / 2 - 0.25;
-    mesh.position.set(hit.x, hit.y + 0.06, hit.z);
-    mesh.visible = false;
-    this.scene.add(mesh);
+    const { x, z } = hit;
+    // A wall or the end of the aiming ray may be above the first surface that can hold the torch.
+    const y = Math.max(groundHeight(x, z, hit.y - STEP_H + 0.01, this.solid), this.world?.waterLevel(x, z) ?? -Infinity);
+    const rest = new THREE.Vector3(x, y, z);
     this.startGesture("throw", "l", hit);
-    this.fly("obor", "l", hit, () => (mesh.visible = true));
-    this.burning.push({ x: hit.x, y: hit.y, z: hit.z, t: TORCH.burn, mesh });
-    if (this.burning.length > TORCH.thrown) this.burning.shift()!.mesh.removeFromParent();
+    this.fly("obor", "l", hit, () => {
+      const mesh = makeTorch(1);
+      mesh.rotation.z = Math.PI / 2 - 0.25;
+      mesh.position.set(x, y + 0.06, z);
+      this.scene.add(mesh);
+      this.burning.push({ x, y, z, t: TORCH.burn, mesh });
+      if (this.burning.length > TORCH.thrown) this.burning.shift()!.mesh.removeFromParent();
+    }, hit.y - y > 0.03 ? rest : null);
     let n = 0;
     for (const g of this.guards) {
-      if (g.dead || dist2D(g, hit) >= TORCH.hear) continue;
-      this.hear(g, { x: hit.x, z: hit.z, y: hit.y });
+      if (g.dead || dist2D(g, rest) >= TORCH.hear) continue;
+      this.hear(g, rest);
       n++;
     }
     this.chron.add({ k: "tool", tool: "obor", hit: n });

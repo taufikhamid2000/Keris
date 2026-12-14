@@ -21,7 +21,8 @@ function setup({ y = 3, pitch = 0.35, boxes = [] as Box[], guards = [] as object
     camera, guards, world, fly, hear, huntKill,
     solid: new BoxIndex(boxes),
     p: { x: 0, y: y - 2, z: 0 },
-    knives: 3, stones: 3, darts: 3, knifeCd: 0,
+    knives: 3, stones: 3, darts: 3, torches: 3, knifeCd: 0,
+    scene: new THREE.Scene(), burning: [], flights: [],
     wallet: { arms: ["sumpit"] },
     mods: { knifeStun: 5 },
     ghaib: { onStun: vi.fn() },
@@ -85,6 +86,38 @@ describe("where a throw lands", () => {
     const { game, landed } = setup({ boxes: [{ minX: -2, maxX: 2, minY: 0, maxY: 4, minZ: 4, maxZ: 5 }] });
     game.tryThrow();
     expect(landed().z).toBeCloseTo(4, 1);
+  });
+
+  it("drops a torch after it hits a wall and starts the ground flame only on landing", () => {
+    const { game, hear } = setup({ pitch: 0, boxes: [{ minX: -2, maxX: 2, minY: 0, maxY: 4, minZ: 4, maxZ: 5 }], guards: [guard(6)] });
+    game.fly = tools.fly;
+    game.launchPoint = (_side, out) => out.copy(game.camera.position);
+    game.throwTorch();
+    expect(game.flights[0].to).toMatchObject({ y: 3, z: 4 });
+    expect(hear).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ y: 0, z: 4 }));
+    game.stepFlights(1);
+    expect(game.flights[0].falling).toBe(true);
+    expect(game.burning).toHaveLength(0);
+    game.stepFlights(0.25);
+    expect(game.flights[0].mesh.position.y).toBeGreaterThan(0);
+    game.stepFlights(1);
+    expect(game.flights).toHaveLength(0);
+    expect(game.burning[0]).toMatchObject({ y: 0, z: 4 });
+    expect(game.burning[0].mesh.visible).toBe(true);
+  });
+
+  it("brings a torch aimed into the sky down to terrain, and keeps a direct roof hit on the roof", () => {
+    const upward = setup({ y: 13, pitch: -0.35, world: hill(() => 10) });
+    upward.game.throwTorch();
+    expect(upward.landed().y).toBeGreaterThan(13);
+    expect(upward.fly.mock.calls[0][4]).toMatchObject({ y: 10, z: upward.landed().z });
+    setTerrain(null);
+    const rooftop = setup({ y: 6, boxes: [{ minX: -2, maxX: 2, minY: 2.8, maxY: 3, minZ: 5, maxZ: 27 }] });
+    rooftop.game.throwTorch();
+    expect(rooftop.fly.mock.calls[0][4]).toBeNull();
+    const land = rooftop.fly.mock.calls[0][3] as () => void;
+    land();
+    expect(rooftop.game.burning[0].y).toBe(3);
   });
 
   it("still hits a guard standing there, one swimming, and small game on the ground", () => {

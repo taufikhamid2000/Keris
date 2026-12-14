@@ -218,6 +218,7 @@ export const combat = {
       this.parryT = 0;
       this.parryCd = 0;
       this.feel.kick(KICK.parry);
+      this.playCue?.("parry");
       this.toast(hudMsg("play.toast.parried"));
       this.chron.add({ k: "parry" });
       return;

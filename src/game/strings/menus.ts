@@ -1,7 +1,7 @@
 // menus strings: Malay (ms, source of truth) and English (en). Same keys in both; i18n.test.ts checks.
 // Written as [ms, en] pairs so a key can never exist in one language only.
 const P: Record<string, [string, string]> = {
-  "settings.ambience": ["Bunyi persekitaran", "Ambient sound"],
+  "settings.ambience": ["Bunyi persekitaran dan aksi", "Ambience and effects"],
   "common.back": ["Kembali", "Back"],
 
   // title screen

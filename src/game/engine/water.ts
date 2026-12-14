@@ -13,6 +13,7 @@ export const water = {
   enterWater(this: Game): void {
     const p = this.p;
     this.swim = { under: false, breath: SWIM.breath * this.mods.breath, gasp: 0 };
+    this.playCue?.("splash");
     this.crouchToggle = false;
     this.swing = null;
     this.charge = null;

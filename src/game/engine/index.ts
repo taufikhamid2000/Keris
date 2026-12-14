@@ -38,6 +38,7 @@ import { ACES_INVERSE_GLSL } from "../tone";
 import { BASE_MODS, type SkillMods } from "../skills";
 import { packFog } from "../fog";
 import { Feel } from "../feel";
+import { FIRST_STEP, type Cue } from "../gameplayAudio";
 import { type ToolId } from "../tools";
 import { forgedWeapon } from "../forge";
 import { Chronicle, type ChronicleData } from "../chronicle";
@@ -412,6 +413,8 @@ export class Game {
   lookIdle = 0;
   /** camera shake, hit-stop and dip (feel.ts) */
   feel = new Feel();
+  playCue?: (cue: Cue, volume?: number) => void;
+  stepPhase = FIRST_STEP;
   /** seconds into the charm pickup pop, or null */
   charmPopT: number | null = null;
   /** eased camera look height, so crouching does not snap the view */

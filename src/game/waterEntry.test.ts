@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { BoxIndex } from "./boxIndex";
 import type { Game } from "./engine";
 import { climbing } from "./engine/climbing";
@@ -6,6 +6,7 @@ import { loop } from "./engine/loop";
 import { newStamina } from "./stamina";
 import { ROLL, SWIM } from "./engine/shared";
 import { water } from "./engine/water";
+import { FIRST_STEP } from "./gameplayAudio";
 import type { Box } from "./logic";
 
 const box = (minX: number, maxX: number, minZ: number, maxZ: number, minY: number, maxY: number): Box => ({ minX, maxX, minZ, maxZ, minY, maxY });
@@ -46,6 +47,8 @@ function play(over: { z?: number; shore?: number; solid?: Box[]; keys?: string[]
     chron: { tick() {} },
     dalang: { tick() {} },
     feel: { kick() {} },
+    stepPhase: FIRST_STEP,
+    playCue: vi.fn(),
     cb: { onHud() {} },
     guards: [],
     roll: over.roll ?? null,
@@ -59,6 +62,30 @@ function play(over: { z?: number; shore?: number; solid?: Box[]; keys?: string[]
   const g = new Proxy(own, { get: (o, k) => (k in o ? o[k] : () => undefined) }) as unknown as Game;
   return { g, keys, frame: (dt = 1 / 60) => loop.update.call(g, dt) };
 }
+
+describe("Footsteps and water entry", () => {
+  it("sounds the surface reached, then splashes once even while diving", () => {
+    const deck = box(-2, 2, 1, 4, 0, 0.4);
+    const { g, frame, keys } = play({ z: 0, shore: 4, solid: [deck], keys: ["KeyW"] });
+    for (let i = 0; i < 26; i++) frame(0.05);
+    keys.add("ControlLeft");
+    for (let i = 0; i < 30; i++) frame(0.05);
+    expect(g.swim?.under).toBe(true);
+    expect(vi.mocked(g.playCue!).mock.calls.map(([cue]) => cue)).toEqual(["dirt", "timber", "splash"]);
+  });
+
+  it("stays quiet while blocked, in the air, climbing or rolling", () => {
+    const blocked = play({ shore: 50, z: 0.5, keys: ["KeyW"] });
+    const air = play({ shore: 50, solid: [], keys: ["KeyW"] });
+    Object.assign(air.g.p, { y: 4, grounded: false });
+    const climb = play({ shore: 50 });
+    const roll = play({ shore: 50, solid: [], roll: { t: 0, dx: 0, dz: 1 } });
+    for (const { g, frame } of [blocked, air, climb, roll]) {
+      for (let i = 0; i < 6; i++) frame(0.05);
+      expect(g.playCue).not.toHaveBeenCalled();
+    }
+  });
+});
 
 describe("Jump held on the way into the water", () => {
   it("starts the swim and no climb in the same frame", () => {

@@ -3,11 +3,12 @@ import { exitAt } from "../worldgraph";
 import { CROUCH_H, PLAYER_R, lowOverhead, pushOut } from "../body";
 import { clamp, dist2D, leapHeight, noiseRadius, wrapAngle, yawTo } from "../logic";
 import { KICK, landDip, landTrauma } from "../feel";
+import { stepPhase, stepSurface, stepVolume } from "../gameplayAudio";
 import { shadowOnScreen } from "../wayang";
 import { TIDE } from "../tide";
 import { hudMsg } from "../hudMsg";
 import { TENAGA, stepStamina } from "../stamina";
-import { SWIM, ROLL, groundHeight } from "./shared";
+import { SWIM, ROLL, groundHeight, terrainAt } from "./shared";
 import type { Game } from "./index";
 
 export const loop = {
@@ -81,6 +82,7 @@ export const loop = {
     let sprinting = stepStamina(this.tenaga, TENAGA.kaki, held && !this.boat && !this.horse, p.running && afoot, dt);
     for (const h of this.horses) if (h !== this.horse && h.tenaga) stepStamina(h.tenaga, TENAGA.kuda, false, false, dt);
 
+    let walked = 0;
     if (this.boat) {
       p.running = false;
       this.paddle(dt, fwd, str, len, held);
@@ -179,6 +181,7 @@ export const loop = {
 
       // holding Space against a wall climbs it (not once in the water: out of it only at a press, tryJumpOrClimb)
       if (this.keys.has("Space") && p.moving && !this.swim) this.tryClimb();
+      if (this.playCue && afoot && p.grounded && p.moving && !this.swim && !this.climb) walked = dist2D(from, p);
     }
 
     this.lowCeiling = this.phase === "playing" && !this.horse && !this.swim && lowOverhead(p, this.solid);
@@ -192,6 +195,13 @@ export const loop = {
 
     // ---- noise
     const stance = { crouched, running: p.running, sprinting };
+    if (this.playCue) {
+      this.stepPhase = stepPhase(this.stepPhase, walked, stance);
+      if (this.stepPhase >= 1) {
+        this.stepPhase %= 1;
+        this.playCue(stepSurface(p.y, terrainAt(p.x, p.z)), stepVolume(stance));
+      }
+    }
     const nr = this.hidden ? 0 : noiseRadius(stance, p.moving && p.grounded) * this.mods.noise * (this.mudUnderfoot ? TIDE.mudNoise : 1) * this.hearMul;
     if (nr > 0) for (const g of this.guards) if (!g.dead && dist2D(g, p) < nr * (Math.abs(g.y - p.y) > 2 ? 0.5 : 1)) this.hear(g, p);
 

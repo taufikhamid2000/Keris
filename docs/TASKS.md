@@ -38,6 +38,8 @@ Empty.
 | ENG-15 | Autosave recovery | Codex | - | Done |
 | ENG-16 | Model loading and animation memory | Codex | - | Done |
 | ENG-17 | Vitest transform cache and gate test runtime | Codex | - | Done |
+| AUDIO-01 | [Sound shortlist and Malay audition candidates](AUDIO.md) | Claude | - | Done, scouting only |
+| AUDIO-02 | Dirt and timber steps, water entry and a successful parry cue | Codex | - | Done |
 
 ## Before editing
 

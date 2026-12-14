@@ -4,15 +4,19 @@ import type { Game } from "./engine";
 import { ACTION_SECONDS } from "./actionSounds";
 import { CUE_SECONDS } from "./gameplayAudio";
 import { MOVE_SECONDS } from "./moveSounds";
+import { MURMUR } from "./murmur";
 
 /** the noise, and one for each cue */
 const BUFFERS = 1 + Object.keys({ ...CUE_SECONDS, ...ACTION_SECONDS, ...MOVE_SECONDS }).length;
+
+/** wind, water and rain */
+const LOOPS = 3;
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
 it("uses one gesture, one context and cached sounds, and stops on hide or mute", () => {
   const page = Object.assign(new EventTarget(), { hidden: false });
-  const win = Object.assign(new EventTarget(), { setInterval: vi.fn(() => 0) });
+  const win = Object.assign(new EventTarget(), { setInterval: vi.fn<(tick: () => void) => number>(() => 0) });
   vi.stubGlobal("window", win);
   vi.stubGlobal("document", page);
   const close = vi.fn(async () => {});
@@ -36,12 +40,12 @@ it("uses one gesture, one context and cached sounds, and stops on hide or mute",
   win.dispatchEvent(new Event("keydown"));
   expect(createBuffer).toHaveBeenCalledTimes(BUFFERS);
   expect(createDynamicsCompressor).toHaveBeenCalledOnce();
-  expect(createBufferSource).toHaveBeenCalledTimes(3);
+  expect(createBufferSource).toHaveBeenCalledTimes(LOOPS);
   const play = game.playCue!;
   play("dirt");
   play("parry");
   play("dirt");
-  const [, , , first, ring, second] = createBufferSource.mock.results.map(r => r.value);
+  const [first, ring, second] = createBufferSource.mock.results.slice(LOOPS).map(r => r.value);
   expect(first.stop).toHaveBeenCalledOnce();
   expect(second.buffer).toBe(first.buffer);
   expect(ring.buffer).not.toBe(first.buffer);
@@ -57,7 +61,7 @@ it("uses one gesture, one context and cached sounds, and stops on hide or mute",
   game.phase = "playing";
   ctx.state = "suspended";
   play("timber");
-  expect(createBufferSource).toHaveBeenCalledTimes(6);
+  expect(createBufferSource).toHaveBeenCalledTimes(LOOPS + 3);
   ctx.state = "running";
   play("notice", 0);
   play("alarm");
@@ -67,11 +71,16 @@ it("uses one gesture, one context and cached sounds, and stops on hide or mute",
   play("parry");
   play("hurt");
   play("dirt");
-  expect(createBufferSource).toHaveBeenCalledTimes(10);
+  expect(createBufferSource).toHaveBeenCalledTimes(LOOPS + 7);
   expect(createBuffer).toHaveBeenCalledTimes(BUFFERS);
   ctx.currentTime = 1;
   play("alarm");
-  expect(createBufferSource).toHaveBeenCalledTimes(11);
+  expect(createBufferSource).toHaveBeenCalledTimes(LOOPS + 8);
+  // the murmur is made a little at each tick, and then starts once, at two speeds
+  const tick = win.setInterval.mock.calls[0][0] as () => void;
+  for (let i = 0; i < MURMUR.voices + 5; i++) tick();
+  expect(createBuffer).toHaveBeenCalledTimes(BUFFERS + 1);
+  expect(createBufferSource).toHaveBeenCalledTimes(LOOPS + 10);
   dispose?.();
   expect(game.playCue).toBeUndefined();
   expect(close).toHaveBeenCalledOnce();

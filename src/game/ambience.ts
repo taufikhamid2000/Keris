@@ -4,6 +4,7 @@ import { CUE_RATE, CUE_SECONDS, FIRST_STEP, renderCue } from "./gameplayAudio";
 import { ACTION_SECONDS, renderAction } from "./actionSounds";
 import { MOVE_SECONDS, renderMove } from "./moveSounds";
 import { chooseVoice, isStep, VOICES, type GameCue } from "./cueMix";
+import { crowdSound, MURMUR, renderMurmur } from "./murmur";
 import { waterSound } from "./soundscape";
 
 function start(ctx: AudioContext, game: Game) {
@@ -38,6 +39,28 @@ function start(ctx: AudioContext, game: Game) {
   cache(CUE_SECONDS, renderCue);
   cache(ACTION_SECONDS, renderAction);
   cache(MOVE_SECONDS, renderMove);
+  // The town's talk, made a voice at a time as the mix ticks (with noise of its own to keep). Then one loop is heard
+  // twice at two speeds, so it is never the same six seconds.
+  const talk = new Float32Array(MURMUR.seconds * MURMUR.rate);
+  let voicing: Generator<void, void> | null = renderMurmur(talk, samples.slice(0, 40000));
+  const murmur = ctx.createGain();
+  murmur.gain.value = 0;
+  const murmurPan = ctx.createStereoPanner();
+  murmur.connect(murmurPan).connect(ctx.destination);
+  function voiceTown() {
+    if (!voicing?.next().done) return;
+    voicing = null;
+    const buffer = ctx.createBuffer(1, talk.length, MURMUR.rate);
+    buffer.getChannelData(0).set(talk);
+    for (const [rate, offset] of [[1, 0], [0.87, 2.7]]) {
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.playbackRate.value = rate;
+      source.connect(murmur);
+      source.start(0, offset);
+    }
+  }
   const wind = layer("lowpass", 280, 0);
   const water = layer("bandpass", 680, 1);
   const rain = layer("highpass", 1600, 2);
@@ -91,9 +114,10 @@ function start(ctx: AudioContext, game: Game) {
     const t = ctx.currentTime;
     if (game.phase !== "playing" || document.hidden) {
       silence();
-      for (const channel of [wind, water, rain]) channel.gain.setTargetAtTime(0, t, 0.04);
+      for (const gain of [wind.gain, water.gain, rain.gain, murmur.gain]) gain.setTargetAtTime(0, t, 0.04);
       return;
     }
+    voiceTown();
     const shore = waterSound(game.p, game.camYaw, wet);
     const dive = game.swim?.under;
     wind.gain.setTargetAtTime(dive ? 0.16 : 0.055 + 0.018 * Math.sin(t * 0.63), t, 0.4);
@@ -101,6 +125,9 @@ function start(ctx: AudioContext, game: Game) {
     const swell = 0.14 + 0.05 * Math.sin(t * 1.7);
     water.gain.setTargetAtTime(dive ? 0.035 : shore.volume * swell, t, 0.25);
     water.pan.setTargetAtTime(shore.pan, t, 0.25);
+    const crowd = crowdSound(game.p, game.camYaw, [...(game.crowd?.people ?? []), ...(game.homes?.people ?? [])], game.skyLook?.dark ?? 0);
+    murmur.gain.setTargetAtTime(dive ? 0 : crowd.volume * 0.16, t, 0.6);
+    murmurPan.pan.setTargetAtTime(crowd.pan, t, 0.6);
   }
   mix();
   document.addEventListener("visibilitychange", mix);

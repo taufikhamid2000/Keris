@@ -9,6 +9,7 @@ covers the generators and their output.
 | Sound | Source | License |
 | --- | --- | --- |
 | Wind, shore, rain | [ambience.ts](../src/game/ambience.ts) filtered noise | MIT |
+| Town murmur | [murmur.ts](../src/game/murmur.ts) seven made-up voices: a buzz through two vowel resonances, no words | MIT |
 | Dirt footstep | [gameplayAudio.ts](../src/game/gameplayAudio.ts) low thump and noise scuff | MIT |
 | Timber footstep | [gameplayAudio.ts](../src/game/gameplayAudio.ts) short tap and two plank resonances | MIT |
 | Water entry | [gameplayAudio.ts](../src/game/gameplayAudio.ts) filtered spray and rising bubbles | MIT |
@@ -32,6 +33,9 @@ The existing saved ambience switch controls all of these. The first gesture prep
 effects at 22,050 Hz using under 470 KiB of sample data. Up to four play together through a shared
 compressor. Guard warnings fade with distance. An alarm replaces a notice, and nearby guards
 share the same warning while it plays. The knocks are invented for gameplay.
+The murmur is one six-second loop (under 270 KiB) played at two speeds. Its volume and side follow the
+townsfolk within 28 m, on the roads and at home: pairs who have stopped to talk count for more, the frightened,
+the sleeping and those walking to prayer for nothing, and people are quieter at night. One person alone is silent.
 Hooves follow the ground covered, four to a walking stride and three to a gallop, for the horse ridden
 or coming when called; elephants are silent. A thrown thing sounds where it comes down: a hit on a man,
 a splash, or its own sound, fainter with distance. Darts stay silent.

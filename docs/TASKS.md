@@ -10,7 +10,8 @@ Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 
 ## Codex queue (in order)
 
-Empty.
+1. PLAY-23: find and fix anything that matters a sprinting jump (about 6 m) can skip.
+2. WORLD-10: move leftover English text into src/game/strings as Malay and English pairs.
 
 ## Task register
 
@@ -45,6 +46,9 @@ Empty.
 | AUDIO-03A | Seven original combat and guard sounds | Claude | - | Done in 644b14b |
 | AUDIO-03 | Combat and guard audio, distance, priority and mixing on phones | Codex | - | Done |
 | AUDIO-04 | Hooves, thrown things, torches, climbing, landing and out of stamina | Claude | - | Done |
+| AUDIO-05 | Town murmur that follows the people nearby | Claude | - | Done |
+| PLAY-23 | Sprint jump skips in missions and on the open map | Codex | Claude | Assigned |
+| WORLD-10 | Leftover English text in the code | Codex | Claude | Assigned |
 
 ## Before editing
 

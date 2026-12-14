@@ -187,11 +187,13 @@ export const stealth = {
   },
 
   nearestBody(this: Game): Guard | null {
+    const p = this.p;
     let best: Guard | null = null;
     for (const g of this.guards) {
       if (!g.dead || g.carried) continue;
-      const d = dist2D(g, this.p);
-      if (d < 2.0 && Math.abs(this.p.y - g.y) < 1.8 && (!best || d < dist2D(best, this.p))) best = g;
+      const d = dist2D(g, p);
+      if (d >= 2.0 || Math.abs(p.y - g.y) >= 1.8 || (best && d >= dist2D(best, p))) continue;
+      if (clearContact(p, g, this.solid)) best = g;
     }
     return best;
   },

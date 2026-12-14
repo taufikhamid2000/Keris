@@ -1,8 +1,8 @@
 // Jobs of the open map (jobs.ts), as [Malay, English]. The people and their errands are invented.
 // job.toast.found.<id>: a thing found; job.<id>.ask, .yes, .wait, .goal.<step> (the HUD's line), .give.<step> (what is said when that step is done)
 const JOB_TEXT: Record<string, [string, string]> = {
-  "chat.opt.job": ["Tanya tentang kerja", "Ask about work"],
-  "chat.opt.jobGive": ["Serahkan", "Hand it over"],
+  "chat.opt.job": ["Kerja apa yang perlu dibuat?", "What work needs doing?"],
+  "chat.opt.jobGive": ["Ini barangnya.", "Here it is."],
   "chat.opt.jobYes": ["Baik, saya buat", "I'll do it"],
   "chat.opt.jobNo": ["Bukan sekarang", "Not now"],
   "chat.job.no": ["Tidak mengapa, tuan. Kalau berubah hati, saya di sini.", "No matter. If you change your mind, I'm here."],

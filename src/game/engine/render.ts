@@ -4,7 +4,8 @@ import { cullFoliage } from "../level";
 import { wind } from "../plants";
 import { night, dayAt } from "../motion";
 import { dayFraction } from "../daycycle";
-import { clamp, raycastBoxes, wrapAngle } from "../logic";
+import { STATIONED } from "../workProps";
+import { clamp, dist2D, raycastBoxes, wrapAngle } from "../logic";
 import { QUALITY } from "../touch";
 import { FEEL, charmPop, markerPopScale } from "../feel";
 import { floodShare } from "../tide";
@@ -13,9 +14,69 @@ import { acesInverse } from "../tone";
 import { GLOW } from "../glow";
 import { FX } from "../postfx";
 import { TOOL, MANGROVE, FOG_DUSK, FOG_EAGLE, FOG_MIST, MIST, FOG_GLOOM, WORLD_FOG, SWIM, AUTO_CAM, AUTO_CAM_MOUNTED, LIGHT, GUARD_ATK, HORSE, STATE_COLOR, terrainAt, CAM_LOOK, CAM_OFF, CAM_WANT } from "./shared";
+import { CAM_FOV, TALK_CAM, aimDrop, ease, pastPeople, pickPlace, talkPlaces } from "../talkCam";
+import type { Person } from "../folk";
 import type { Game } from "./index";
 
+const HEAD = new THREE.Vector3();
+const AIM = new THREE.Vector3();
+
 export const render = {
+  /** where the face of the one spoken to is: their figure's own head, else about a grown person's height */
+  faceOf(this: Game, q: Person, out: THREE.Vector3): void {
+    if ([this.streetView, this.companyView, this.boatView, this.homeView, this.crowdView].some((v) => v?.head(q, out))) out.y += 0.08;
+    else out.set(q.x, q.y + 1.55 * (q.size ?? 1), q.z);
+  },
+
+  /** While the player talks to someone the camera comes in over their shoulder onto that one's face, and goes back after. */
+  faceCam(this: Game, dt: number, look: THREE.Vector3): void {
+    const who = this.chat?.who ?? null;
+    let v = this.talkView;
+    if (v && v.who !== who) v.who.saying = undefined;
+    if (who && v?.who !== who) {
+      const face = new THREE.Vector3();
+      this.faceOf(who, face);
+      const p = this.p;
+      const others = [...(this.crowd?.people ?? []), ...(this.homes?.people ?? []), ...(this.company?.people ?? []), ...(this.street?.people ?? []), ...this.guards].filter((q) => !!q && q !== who) as { x: number; z: number }[];
+      const at = pickPlace(talkPlaces({ x: p.x, y: p.y + 1.55, z: p.z }, face, this.camPos, who.pose && STATIONED.has(who.pose) ? who.yaw : undefined), face, (to, len) => {
+        const way = { x: (to.x - face.x) / len, y: (to.y - face.y) / len, z: (to.z - face.z) / len };
+        const wall = raycastBoxes(face, way, this.solid, len + TALK_CAM.wall);
+        return Math.min(wall === null ? len : wall, pastPeople(face, to, len, others));
+      });
+      if (at) at.y = Math.max(at.y, terrainAt(at.x, at.z) + 0.4);
+      v = this.talkView = { who, k: v?.k ?? 0, at: at && new THREE.Vector3(at.x, at.y, at.z), face };
+    }
+    if (!v) return;
+    // gone somewhere else from the talk (a mission): nothing to come back from
+    if (!who && v.at && dist2D(v.at, this.p) > 8) return this.dropFaceCam();
+    const step = this.feel.reduce ? 1 : dt / TALK_CAM.ease;
+    v.k = clamp(v.k + (who ? step : -step), 0, 1);
+    if (!who && v.k <= 0) return this.dropFaceCam();
+    if (!v.at) return;
+    const cam = this.camera;
+    if (who) {
+      this.faceOf(who, HEAD);
+      v.face.lerp(HEAD, 1 - Math.pow(0.05, dt));
+    }
+    const s = ease(v.k);
+    const fov = cam.aspect < 1 ? TALK_CAM.fovTall : TALK_CAM.fov;
+    AIM.copy(v.face);
+    AIM.y -= aimDrop(v.at.distanceTo(v.face), fov);
+    cam.position.lerp(v.at, s);
+    cam.fov = CAM_FOV + (fov - CAM_FOV) * s;
+    cam.updateProjectionMatrix();
+    cam.lookAt(AIM.lerpVectors(look, AIM, s));
+    // too near to see anything but the back of the player's own head
+    if (Math.hypot(cam.position.x - this.p.x, cam.position.z - this.p.z) < 0.45) this.player.group.visible = false;
+  },
+
+  dropFaceCam(this: Game): void {
+    if (this.talkView) this.talkView.who.saying = undefined;
+    this.talkView = null;
+    this.camera.fov = CAM_FOV;
+    this.camera.updateProjectionMatrix();
+  },
+
   render(this: Game, dt: number): void {
     const p = this.p;
     this.stepSky(dt);
@@ -30,9 +91,11 @@ export const render = {
     const crouch = this.phase !== "title" && this.crouched;
     const bob = p.moving && p.grounded ? Math.sin(this.time * (p.running ? 13 : 8)) * 0.04 : 0;
     this.animateRigs(dt);
-    if (this.crowd && this.crowdView) this.crowdView.sync(this.crowd.people, dt, p);
-    if (this.homes && this.homeView) this.homeView.sync(this.homes.people, dt, p);
-    if (this.court && this.courtView) this.courtView.sync(this.court.people, dt, p);
+    this.voice();
+    const still = !!this.chat;
+    if (this.crowd && this.crowdView) this.crowdView.sync(this.crowd.people, dt, p, still);
+    if (this.homes && this.homeView) this.homeView.sync(this.homes.people, dt, p, still);
+    if (this.court && this.courtView) this.courtView.sync(this.court.people, dt, p, still);
     this.syncStreet(dt);
     this.syncKenalan(dt);
     this.boatView?.sync(this.boatPeople, dt, p);
@@ -129,6 +192,7 @@ export const render = {
       this.camPos.lerp(want, 1 - Math.pow(0.0005, dt));
       this.camera.position.copy(this.camPos);
       this.camera.lookAt(look);
+      this.faceCam(dt, look);
       // shake, roll and landing dip ride on top of the camera, never on the player (feel.ts)
       if (this.phase === "playing") {
         const f = this.feel.offset();
@@ -139,6 +203,7 @@ export const render = {
         }
       }
     }
+    else if (this.talkView) this.dropFaceCam();
     this.sky.position.copy(this.camera.position);
     this.world?.stepMapArt();
     this.world?.update(this.camera.position, (this.scene.fog as THREE.Fog).far, (this.scene.fog as THREE.Fog).color, {

@@ -4,7 +4,7 @@ const TEXT: Record<string, [string, string]> = {
   "street.who.trader": ["Penjaja", "Trader"],
   "street.who.child": ["Budak kecil", "Small boy"],
   "street.who.mother": ["Ibu", "Mother"],
-  "chat.opt.goods": ["Pulangkan barang", "Give back the goods"],
+  "chat.opt.goods": ["Ini barangnya. Ambillah kembali.", "Here are the goods. Take them back."],
   "chat.opt.walk": ["Mari, saya hantar pulang", "Come, I'll take you home"],
   "street.toast.pay": ["+{n} pitis", "+{n} pitis"],
 

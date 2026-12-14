@@ -18,18 +18,19 @@ export function ChatPanel({ view, game, lang }: { view: ChatHud; game: Game | nu
   const p = view.panel;
   const stop = (e: React.PointerEvent) => e.stopPropagation();
   return (
-    <div className="pantun-choice chat-panel" role="dialog" aria-label={t("chat.aria")} onPointerDown={stop}>
+    <div className={`pantun-choice chat-panel${view.face ? " face" : ""}${p ? " goods" : ""}`} role="dialog" aria-label={t("chat.aria")} onPointerDown={stop}>
       <p className="pantun-where">{trMsg(lang, view.who)}</p>
       {say && <blockquote className="chat-say">&ldquo;{say}&rdquo;</blockquote>}
 
       {!p && (
         <>
-          <ol className="pantun-opts">
+          <ol className="pantun-opts" style={{ "--rows": Math.ceil(view.opts.length / 2) } as React.CSSProperties}>
             {view.opts.map((o, i) => (
               <li key={o}>
                 <button className={`pantun-opt${view.sel === i ? " on" : ""}`} onClick={() => game?.chatPick(i)}>
                   <kbd>{i + 1}</kbd>
                   <span>{t(`chat.opt.${o}`)}</span>
+                  {o === "taunt" && <em className="dim small">{t("chat.tag.taunt")}</em>}
                 </button>
               </li>
             ))}

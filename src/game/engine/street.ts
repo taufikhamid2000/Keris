@@ -91,6 +91,7 @@ export const street = {
     if (!st || !role) return false;
     const r = st.speak(q);
     const p = this.p;
+    this.standStill();
     q.yaw = Math.atan2(p.x - q.x, p.z - q.z);
     p.yaw = Math.atan2(q.x - p.x, q.z - p.z);
     this.chat = { who: q, as: `street.who.${role}`, kind: "folk", shop: null, house: -1, opts: r.opt ? [r.opt, "bye"] : ["bye"], sel: 0, line: [hudMsg(`street.${r.line}`)], panel: null };

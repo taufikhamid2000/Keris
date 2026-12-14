@@ -29,6 +29,8 @@ export interface ChatHud {
   line: string[];
   opts: ChatOpt[];
   sel: number;
+  /** there is someone there: the camera is on their face, and the words keep below it */
+  face: boolean;
   panel:
     | null
     | { kind: "trade"; shop: string; hawk?: boolean; greeted: boolean; pitis: number; sells: { id: ItemId; price: number; ok: boolean }[]; buys: { id: ItemId; price: number; n: number }[] }

@@ -15,6 +15,7 @@ import { type LoadView } from "../loadProgress";
 import { loadProp, loadRigs, Rig, type Anim, type RigTemplate, type Role } from "../models";
 import { World } from "../world";
 import { Crowd, CrowdView } from "../folk";
+import { CAM_FOV } from "../talkCam";
 import { DoorView, Homes, type HouseAt, type LiveDoor } from "../homes";
 import { type Jemaah } from "../jemaah";
 import { type Gelanggang } from "../gelanggang";
@@ -158,11 +159,15 @@ export class Game {
   /** money, the bag and the peti at home (from the save) */
   wallet: Wallet = defaultWallet();
   /** the conversation (or the trade, or the peti) open now */
-  chat: { who: Person | null; as?: string; kind: "folk" | "shop" | "ulama" | "peti"; shop: string | null; house: number; opts: ChatOpt[]; sel: number; line: string[]; panel: "trade" | "forge" | "store" | null; store?: Store; hawk?: boolean; hawked?: number } | null = null;
+  chat: { who: Person | null; as?: string; kind: "folk" | "shop" | "ulama" | "peti"; shop: string | null; house: number; opts: ChatOpt[]; sel: number; line: string[]; said?: string[]; panel: "trade" | "forge" | "store" | null; store?: Store; hawk?: boolean; hawked?: number } | null = null;
   /** shops greeted (a little off) and taunted (will not trade), by house, for this visit */
   greetedShops = new Set<number>();
   tauntedShops = new Set<number>();
   chatN = 0;
+  /** seconds left of the player's own salam */
+  greetT = 0;
+  /** the camera on the face of the one spoken to: how far in it is (0..1), where it stands (null: no room, it stays), what it looks at */
+  talkView: { who: Person; k: number; at: THREE.Vector3 | null; face: THREE.Vector3 } | null = null;
   /** jobs taken from the townsfolk (from the save), the one the HUD speaks of, and the thing one of them has the player find */
   jobLog: JobLog = {};
   jobTrack: JobId | null = null;
@@ -465,7 +470,7 @@ export class Game {
     container.appendChild(this.renderer.domElement);
     this.renderer.domElement.style.display = "block";
 
-    this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 400);
+    this.camera = new THREE.PerspectiveCamera(CAM_FOV, 1, 0.1, 400);
     this.scene.fog = new THREE.Fog(FOG_DUSK, Q.fogNear, Q.fogFar);
 
     // sky dome

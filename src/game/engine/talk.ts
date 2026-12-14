@@ -10,11 +10,15 @@ import { clearContact } from "../engagement";
 import { dist2D, hasLineOfSight, yawTo, type Vec2 } from "../logic";
 import { BARK_PRIORITY, BARK_RANGE, barkLines, type BarkKind } from "../barks";
 import { DARTS_MAX, WEAPON_IDS, type WeaponId } from "../weapons";
-import { hudMsg } from "../hudMsg";
+import { hudMsg, trMsg } from "../hudMsg";
 import { STATIONED } from "../workProps";
+import { keepsAt, sayTime } from "../talkCam";
 import { type ChatOpt, type ChatHud } from "./types";
 import { PEPPER_MAX, TORCH, FOLK_HEAR, type Guard } from "./shared";
 import type { Game } from "./index";
+
+/** seconds of a salam */
+const GREET = 3.2;
 
 export const talk = {
   /** A guard says a line of this kind, if the player is near enough to hear and nothing louder is being said. */
@@ -138,7 +142,7 @@ export const talk = {
     const shopOpen = !!q.asset && q.asset in SHOPS && dayPart(f) === "day";
     const kind: "folk" | "shop" | "ulama" = shopOpen ? "shop" : q.asset === "rumah_ulama" ? "ulama" : "folk";
     const house = q.house ?? -1;
-    const opts: ChatOpt[] = ["greet", "taunt", "way", "news"];
+    const opts: ChatOpt[] = ["greet", "way", "news"];
     if (kind === "shop" && !this.tauntedShops.has(house)) {
       opts.push("trade");
       // a smith also takes the blades you carry to his anvil
@@ -150,15 +154,17 @@ export const talk = {
     if (tale) opts.push("story");
     const job = this.jobTalk(q);
     if (job) opts.push(job.act === "give" ? "jobGive" : "job");
-    opts.push("bye");
+    // (last but one, well away from where the hand rests)
+    opts.push("taunt", "bye");
     const p = this.p;
+    this.standStill();
     if (q.house === undefined) q.idle = Math.max(q.idle, 8); // a passer-by stops to listen
     // a smith at his anvil or his helper at the bellows keeps at it, and answers over his work
     const busy = !!q.pose && STATIONED.has(q.pose);
     if (!busy) q.yaw = Math.atan2(p.x - q.x, p.z - q.z);
     p.yaw = yawTo(p, q);
     // a greeting is returned
-    if (!q.lie && !q.cower && !busy) q.greet = 3.2;
+    if (!q.lie && !q.cower && !keepsAt(q.pose)) q.greet = GREET;
     const known = this.knownAs(q);
     const hello = this.taleHello(q) ?? (known ? this.helloOf(known) : shopOpen && SHOPS[q.asset!].forge ? "chat.hello.forge" : shopOpen && q.asset! in KEEPERS ? `chat.hello.${q.asset}.${this.chatN % 2}` : `chat.hello.${kind}`);
     this.chat = { who: q, as: known ? `kenalan.${known}.name` : undefined, kind, shop: shopOpen ? q.asset! : null, house, opts, sel: opts.includes("jobGive") ? opts.indexOf("jobGive") : tale ? opts.indexOf("story") : kind === "shop" && opts.includes("trade") ? opts.indexOf("trade") : 0, line: [hudMsg(hello)], panel: null };
@@ -193,6 +199,20 @@ export const talk = {
     else this.toast(hudMsg("play.toast.loot", { pitis: loot.pitis }));
   },
 
+  /** Stopped to talk: the world holds still from here, so the legs must too. */
+  standStill(this: Game): void {
+    this.p.moving = this.p.running = false;
+  },
+
+  /** What was last said in the talk is spoken: the hands go with it for as long as it takes (render.ts, every frame). */
+  voice(this: Game): void {
+    const c = this.chat;
+    if (!c?.who || c.said === c.line) return;
+    c.said = c.line;
+    c.who.saying = sayTime(c.line.map((m) => trMsg(this.lang, m)).join(" "));
+    c.who.sayN = (c.who.sayN ?? 0) + 1;
+  },
+
   closeChat(this: Game): void {
     this.chat = null;
     this.hudTimer = 0;
@@ -211,6 +231,9 @@ export const talk = {
     if (/^Digit[1-9]$/.test(code) && Number(code.slice(5)) <= n) this.pickChat(Number(code.slice(5)) - 1);
     else if (["KeyW", "ArrowUp", "ToolPrev"].includes(code)) c.sel = (c.sel + n - 1) % n;
     else if (["KeyS", "ArrowDown", "PadDown", "ToolNext"].includes(code)) c.sel = (c.sel + 1) % n;
+    // the choices stand in two columns
+    else if (["KeyA", "ArrowLeft"].includes(code)) c.sel = Math.max(0, c.sel - Math.ceil(n / 2));
+    else if (["KeyD", "ArrowRight"].includes(code)) c.sel = Math.min(n - 1, c.sel + Math.ceil(n / 2));
     else if (["KeyE", "Space", "Enter", "Mouse0"].includes(code)) this.pickChat(c.sel);
     else if (["KeyX", "Backspace", "KeyT"].includes(code)) this.closeChat();
   },
@@ -242,7 +265,11 @@ export const talk = {
     else if (o === "greet") {
       if (c.kind === "shop") this.greetedShops.add(c.house);
       c.line = [hudMsg(`chat.greet.${c.kind}.${n % 3}`)];
-      if (c.who && !c.who.lie && !c.who.cower && !(c.who.pose && STATIONED.has(c.who.pose))) c.who.greet = 3.2;
+      if (c.who && !c.who.lie && !c.who.cower && !keepsAt(c.who.pose)) c.who.greet = GREET;
+      // both hands together, and once is enough
+      this.greetT = GREET;
+      c.opts = c.opts.filter((x) => x !== "greet");
+      c.sel = Math.min(c.sel, c.opts.length - 1);
     } else if (o === "taunt") {
       for (const g of this.guards) if (!g.dead && dist2D(g, p) < 20) this.hear(g, p);
       const q = c.who;
@@ -456,7 +483,7 @@ export const talk = {
       panel = { kind: "store", store: st, pitis: w.pitis, petiPitis: w.petiPitis, bag: w.bag, held: w[st], bagLoad: load(w.bag), heldLoad: load(w[st]), heldCap: STORE_CAP[st] };
     }
     const who = c.kind === "peti" ? `chat.who.${c.store ?? "peti"}` : c.kind === "shop" && c.shop ? `chat.who.${c.shop}` : `chat.who.${c.kind}`;
-    return { who: hudMsg(c.as ?? who), line: c.line, opts: c.opts, sel: c.sel, panel };
+    return { who: hudMsg(c.as ?? who), line: c.line, opts: c.opts, sel: c.sel, panel, face: !!c.who };
   },
 };
 

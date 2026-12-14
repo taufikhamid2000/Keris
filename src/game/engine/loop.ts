@@ -16,6 +16,8 @@ export const loop = {
   update(this: Game, dt: number): void {
     // answering a penjaga pintu, or talking or trading: the world holds still until the player is done
     if (this.pantun.choosing || this.chat) {
+      // (a notice is not left hanging over the face for the whole talk)
+      this.toastT = Math.max(0, this.toastT - dt);
       this.hudTimer -= dt;
       if (this.hudTimer <= 0) {
         this.hudTimer = 0.05;

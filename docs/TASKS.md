@@ -50,6 +50,7 @@ Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 | WORLD-10 | Leftover English text in the code | Codex, Claude | - | Done |
 | WORLD-11 | Foreign merchants greet in their own tongue, and the language facts | Claude | - | Done |
 | PLAY-24 | One real bug in riding, boats or swimming | Codex | Claude | Assigned |
+| TALK-01 | Face-to-face talking: camera, gestures, smaller panel | Claude | - | Done, awaiting the owner's feedback |
 
 ## Before editing
 

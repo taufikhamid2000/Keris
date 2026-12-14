@@ -89,9 +89,11 @@ export const animation = {
     if (pr) {
       this.stabT = Math.max(0, this.stabT - dt);
       this.hurtAnimT = Math.max(0, this.hurtAnimT - dt);
+      this.greetT = this.chat ? Math.max(0, this.greetT - dt) : 0;
       let a: Anim;
       if (this.boat || this.horse || this.rest) a = "sit";
       else if (this.swim) a = p.moving || this.swim.under ? "swim" : "swimIdle";
+      else if (this.greetT > 0) a = "salam";
       else if (this.kuncian) a = "kunci";
       else if (this.roll) a = "roll";
       else if (this.hurtAnimT > 0 && pr.has("hit")) a = "hit";

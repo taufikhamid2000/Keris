@@ -595,6 +595,31 @@ kbd { white-space: nowrap; background: #3a2a40; border: 1px solid #6a5470; borde
 
 /* talking, trading and the peti at home (ChatPanel): the pantun dialogue's frame */
 .chat-say { margin: 4px 0 10px; font-style: italic; color: #f2e6d0; }
+/* face to face: the words along the bottom, below the face; their goods to one side of it. The rest of the screen is put by */
+.root.talking .hud > :not(.toast), .root.talking .touch { opacity: 0; transition: opacity .25s; }
+.root.talking .touch * { pointer-events: none; }
+.chat-panel.face { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(760px, calc(100vw - 24px)); max-height: 46dvh; padding: 10px 16px; background: linear-gradient(rgba(20,10,24,.55), rgba(20,10,24,.88)); border-color: rgba(255,207,138,.25); }
+.chat-panel.face .pantun-where { margin: 0; }
+.chat-panel.face .chat-say { margin: 2px 0 10px; font-size: 1.15rem; font-style: normal; line-height: 1.35; }
+.chat-panel.face .pantun-opts { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(var(--rows), auto); grid-auto-flow: column; gap: 4px 8px; }
+.chat-panel.face .pantun-opt { padding: 4px 10px; min-height: 38px; background: transparent; border-color: rgba(255,255,255,.12); }
+.chat-panel.face .pantun-opt.on { border-color: #ffcf8a; background: rgba(120,70,20,.6); }
+.chat-panel.face .pantun-help { margin-top: 4px; }
+.chat-panel.face.goods { max-height: 60dvh; }
+@media (min-width: 900px) {
+  .chat-panel.face.goods { left: auto; right: 4vw; bottom: auto; top: 50%; transform: translateY(-50%); width: min(420px, 38vw); max-height: calc(100dvh - 48px); background: rgba(20,10,24,.9); }
+}
+@media (orientation: portrait) and (max-width: 640px) {
+  .chat-panel.face { max-height: 52dvh; }
+  .chat-panel.face .pantun-opt { min-height: 44px; }
+  .chat-panel.face .pantun-opts { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; }
+}
+@media (max-height: 480px) {
+  .chat-panel.face { bottom: max(6px, env(safe-area-inset-bottom)); max-height: 60dvh; padding: 6px 12px; }
+  .chat-panel.face .chat-say { margin-bottom: 6px; font-size: .95rem; }
+  .chat-panel.face .pantun-opt { padding: 2px 8px; }
+  .chat-panel.face.goods { max-height: calc(100dvh - 12px); }
+}
 .chat-trade h4 { margin: 10px 0 4px; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
 .chat-purse { margin: 0 0 4px; }
 .chat-rows { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }

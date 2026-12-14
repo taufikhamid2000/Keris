@@ -6,6 +6,7 @@
 // (scare) and then crouch where they stopped; the engine has the guards near them hear the scream. At the prayer hours
 // some go off to the masjid or the surau and others join them from the houses round (jemaah.ts): the crowd keeps
 // their places while they are `busy` and takes them back after.
+import { listenPose } from "./talkCam";
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { Vec2 } from "./logic";
@@ -108,6 +109,9 @@ export interface Person {
   speaking?: boolean;
   /** seconds left of returning a greeting (the engine sets it when spoken to) */
   greet?: number;
+  /** the player is talking to them: seconds left of what they are saying (0: listening), and which line it is */
+  saying?: number;
+  sayN?: number;
   /** away at prayer (jemaah.ts walks them there and home again): the crowd neither walks them nor lets them go */
   busy?: boolean;
   /** the figure worn, where it is not the slot's own (the Istana's people, court.ts) */
@@ -517,6 +521,7 @@ export class CrowdView {
   private props = new WorkProps(this.root);
   /** seconds this crowd has been drawn, for the turns of talk */
   private t = 0;
+  private shown: readonly (Person | null)[] = [];
 
   constructor(
     private template: RigTemplate | null,
@@ -542,7 +547,18 @@ export class CrowdView {
     this.figs = [];
   }
 
-  sync(people: (Person | null)[], dt: number, eye: Vec2) {
+  /** where the head of one of them is now, if they are of this crowd and their figure has one */
+  head(q: Person, out: THREE.Vector3): boolean {
+    const i = this.shown.indexOf(q);
+    const bone = this.figs[i]?.rig?.object.getObjectByName("Head");
+    if (!bone) return false;
+    bone.getWorldPosition(out);
+    return true;
+  }
+
+  /** `still`: the world is held (the player is talking to someone), so no one walks on the spot */
+  sync(people: (Person | null)[], dt: number, eye: Vec2, still = false) {
+    this.shown = people;
     while (this.figs.length < people.length) this.figs.push(this.make(this.figs.length + this.salt, this.kind(this.figs.length, people[this.figs.length])));
     this.tick++;
     this.t += dt;
@@ -564,12 +580,14 @@ export class CrowdView {
       }
       f.group.position.set(q.x, q.y, q.z);
       if (q.size) f.group.scale.setScalar(q.size);
-      f.group.rotation.set(q.lie ? -Math.PI / 2 : 0, q.yaw + (q.speaking ? Math.sin(this.tick * 0.09 + i) * 0.12 : 0), q.speaking ? Math.sin(this.tick * 0.13 + i) * 0.03 : 0);
+      const talks = q.speaking || (!q.greet && (q.saying ?? 0) > 0);
+      f.group.rotation.set(q.lie ? -Math.PI / 2 : 0, q.yaw + (talks ? Math.sin(this.tick * 0.09 + i) * 0.12 : 0), talks ? Math.sin(this.tick * 0.13 + i) * 0.03 : 0);
       if (!f.rig) return;
-      const v = dt > 0 ? q.pace / dt : 0;
+      const v = dt > 0 && !still ? q.pace / dt : 0;
       if (q.greet) q.greet = Math.max(0, q.greet - dt);
+      else if (q.saying) q.saying = Math.max(0, q.saying - dt);
       const greeting = q.greet && !q.lie && !q.cower && q.fear <= 0 && v < 0.2;
-      const a: Anim = greeting ? "salam" : q.pose ?? (q.cower ? "crouchIdle" : v > 2.5 ? "run" : v > 0.2 ? "walk" : q.with && q.fear <= 0 ? talkPose(q, this.t) : "idle");
+      const a: Anim = greeting ? "salam" : q.saying !== undefined && !q.lie ? listenPose(q.pose, q.saying, q.sayN ?? 0) : q.pose ?? (q.cower ? "crouchIdle" : v > 2.5 ? "run" : v > 0.2 ? "walk" : q.with && q.fear <= 0 ? talkPose(q, this.t) : "idle");
       // from one posture of prayer to the next takes its time
       f.rig.play(a, PRAYING.has(a) || PRAYING.has(f.rig.playing) ? 0.8 : 0.25);
       // the near ones every frame, the rest every third (with three frames' time)

@@ -741,7 +741,7 @@ export default function GameClient() {
 
   return (
     <InputContext.Provider value={hands}>
-    <div className={`root${fingers ? " touch-ui" : ""}`} onContextMenu={(e) => touch && e.preventDefault()}>
+    <div className={`root${fingers ? " touch-ui" : ""}${phase === "playing" && hud.chat?.face ? " talking" : ""}`} onContextMenu={(e) => touch && e.preventDefault()}>
       <div ref={mount} className="stage" />
       {/* the title shows the town from above: until there is ground to show, a plain night sky stands in */}
       {phase === "title" && !classic && !failed && <div className={`title-veil${load?.playable || (load && load.stage !== "ground" && load.stage !== "shape") ? " gone" : ""}`} aria-hidden="true" />}

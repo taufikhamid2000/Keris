@@ -4,8 +4,8 @@
 // .after: what they say once it is done
 const TEXT: Record<string, [string, string]> = {
   "chat.opt.story": ["Ada berita penting?", "Is there grave news?"],
-  "chat.opt.storyGo": ["Pergi sekarang", "Go now"],
-  "chat.opt.storyNo": ["Belum lagi", "Not yet"],
+  "chat.opt.storyGo": ["Saya pergi sekarang.", "I'll go now."],
+  "chat.opt.storyNo": ["Belum lagi.", "Not yet."],
   "cerita.no": ["Baiklah. Bersiap dahulu. Saya tunggu di sini.", "Very well. Make ready first. I'll be here."],
   "cerita.back": ["Jebat! Syukurlah kamu selamat. Tetapi perkara itu belum selesai.", "Jebat! Thank goodness you're safe. But that matter isn't settled."],
   "cerita.return": ["Kembali ke bandar", "Back to the town"],

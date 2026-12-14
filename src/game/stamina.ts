@@ -54,7 +54,8 @@ export const newStamina = (): Stamina => ({ left: 1, wait: 0, blown: false, spri
 export function stepStamina(s: Stamina, spec: StaminaSpec, held: boolean, going: boolean, dt: number): boolean {
   if (held && !s.held) s.twice = s.since >= TWICE.min && s.since <= TWICE.max;
   else if (!held) {
-    s.since = s.held ? 0 : s.since + dt;
+    // the frame it is first seen let go counts for its own length: on a slow phone there may be no other
+    s.since = (s.held ? 0 : s.since) + dt;
     s.twice = false;
   }
   s.held = held;

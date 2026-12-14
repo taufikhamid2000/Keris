@@ -47,6 +47,29 @@ describe("stamina", () => {
     expect(step(0.5, true)).toBe(false);
   });
 
+  /** held, let go for this many frames, and held again, at this many frames a second: does it sprint */
+  const tap = (fps: number, released: number) => {
+    const s = newStamina();
+    for (let i = 0; i < fps; i++) stepStamina(s, K, true, true, 1 / fps);
+    for (let i = 0; i < released; i++) stepStamina(s, K, false, false, 1 / fps);
+    return stepStamina(s, K, true, true, 1 / fps);
+  };
+
+  it("a double tap counts on a slow phone, where letting go is seen for one frame only", () => {
+    expect(tap(20, 1)).toBe(true);
+    expect(tap(20, 4)).toBe(true);
+  });
+
+  it("the same time let go asks for the same thing at any frame rate", () => {
+    for (const fps of [20, 30, 60, 120]) {
+      expect(tap(fps, fps * 0.1), `${fps} fps, 0.1 s`).toBe(true);
+      expect(tap(fps, fps * 0.3), `${fps} fps, 0.3 s`).toBe(true);
+      expect(tap(fps, fps * 0.4), `${fps} fps, 0.4 s`).toBe(false);
+    }
+    // too short to be meant
+    expect([tap(30, 1), tap(60, 1), tap(60, 2), tap(120, 4)]).toEqual([false, false, false, false]);
+  });
+
   it("lasts its time, then he is blown until some is back, and must ask again", () => {
     const { s, step, twice } = run();
     twice();

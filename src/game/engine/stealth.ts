@@ -6,10 +6,19 @@ import { PLAYER_R, STEP_H, pushOut } from "../body";
 import { canAirAssassinate, hasLineOfSight, isBodyHidden, clamp, dist2D, isBehind, leapDuration, yawTo } from "../logic";
 import { KICK } from "../feel";
 import { hudMsg } from "../hudMsg";
+import { DUSK, noticeMul } from "../outfit";
 import { type Guard, groundHeight } from "./shared";
 import type { Game } from "./index";
 
 export const stealth = {
+  /** How much sooner or later the clothes worn give him away, in the light he stands in (byTorch: the guard's own torch is on him). */
+  clothesMul(this: Game, byTorch: boolean): number {
+    // a shadow on the wayang's screen has no colour
+    if (this.def.wayang) return 1;
+    const dark = this.world ? (byTorch || this.inLight ? 0 : (this.skyLook?.dark ?? 0)) : DUSK + (1 - DUSK) * (this.def.gloom ?? 0);
+    return noticeMul(this.wallet.wear, dark);
+  },
+
   // ------------------------------------------------------------------ actions
 
   /** Who E would kill: a guard within reach from behind, or failing that one below the player to leap onto. */

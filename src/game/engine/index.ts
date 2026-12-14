@@ -293,6 +293,8 @@ export class Game {
   /** the guards' sight and hearing this frame, as shares of a clear day's (dark and rain cut them) */
   sightMul = 1;
   hearMul = 1;
+  /** the player stands in lamp or torch light on the open map (his clothes show as by day) */
+  inLight = false;
   nightSaid: boolean | null = null;
   rainSaid = false;
   sunDisc!: THREE.Mesh;

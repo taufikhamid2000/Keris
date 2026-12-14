@@ -37,6 +37,7 @@ export const sky = {
     // near a lit house at night the guards see as well as by day
     const p = this.p;
     const lit = this.worldLamps.some((l) => l.intensity > 1 && Math.hypot(l.position.x - p.x, l.position.z - p.z) < 7) || this.inTorchLight();
+    this.inLight = lit;
     this.sightMul = lit ? Math.max(L.sight, 0.95 - 0.25 * wx.rain) : L.sight;
     this.hearMul = L.hearing;
     if (this.phase !== "playing") return;

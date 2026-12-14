@@ -99,7 +99,7 @@ export const guards = {
     if (seen) {
       g.lastKnown = { x: p.x, z: p.z };
       g.lastKnownY = p.y;
-      g.meter = alertNow ? 1 : stepMeter(g.meter, true, detectionRate(dist2D(g, p), vis.range, stance) * vis.rate * this.mods.detect * this.pantun.detectMul(g) * this.kapitanLight(), dt);
+      g.meter = alertNow ? 1 : stepMeter(g.meter, true, detectionRate(dist2D(g, p), vis.range, stance) * vis.rate * this.mods.detect * this.clothesMul(byTorch) * this.pantun.detectMul(g) * this.kapitanLight(), dt);
     } else {
       g.meter = stepMeter(g.meter, false, 0, dt, alertNow || g.brain.state === "search" ? 0.1 : 0.25);
     }

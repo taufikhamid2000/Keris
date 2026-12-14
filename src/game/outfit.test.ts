@@ -2,9 +2,11 @@ import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 import { wear } from "./cloth";
 import type { Game } from "./engine";
+import { guards } from "./engine/guards";
+import { stealth } from "./engine/stealth";
 import { weapons } from "./engine/weapons";
 import { t } from "./i18n";
-import { OUTFITS, OUTFIT_IDS } from "./outfit";
+import { DUSK, OUTFITS, OUTFIT_IDS, noticeMul, type OutfitId } from "./outfit";
 import { ITEMS, ITEM_IDS, SHOPS, buy, cleanWallet, defaultWallet } from "./trade";
 
 const cast = () => {
@@ -82,5 +84,45 @@ describe("clothes", () => {
     game.wearOutfit("pendekar");
     for (const r of rigs) expect(look(r.object)).toBe(m);
     expect(onWallet).toHaveBeenCalledWith(expect.objectContaining({ wear: "pendekar", clothes: ["nila"] }));
+  });
+});
+
+describe("clothes and the guards' eyes", () => {
+  it("dark cloth hides by night, plain cotton by day, and scarlet never", () => {
+    expect(noticeMul("pendekar", 1)).toBeLessThan(1);
+    expect(noticeMul("pendekar", 0)).toBeGreaterThan(1);
+    expect(noticeMul("kapas", 0)).toBeLessThan(noticeMul("pendekar", 0));
+    expect(noticeMul("kapas", 1)).toBeGreaterThan(noticeMul("pendekar", 1));
+    for (const dark of [0, 0.5, 1]) for (const o of OUTFIT_IDS) if (o !== "sakhlat") expect(noticeMul("sakhlat", dark)).toBeGreaterThan(Math.min(noticeMul(o, dark), 1));
+  });
+
+  it("the missions at dusk play as they did in his own clothes", () => {
+    expect(noticeMul("pendekar", DUSK)).toBeCloseTo(1);
+  });
+
+  /** how far one guard 8 m off, looking at the player, fills his meter in a moment */
+  const noticed = (wear: OutfitId, over: object = {}, torch: object | null = null) => {
+    const g = { id: 1, x: 0, y: 0, z: 8, vy: 0, yaw: Math.PI, dead: false, climb: null, stun: 0, stagger: 0, flinch: 0, atkCd: 0, meter: 0, seesPlayer: false, brain: { state: "patrol", timer: 0 }, lastKnown: null, wait: 1, waypoints: [{ x: 0, z: 8 }], wp: 0, torch };
+    const game = Object.assign(Object.create({ ...guards, ...stealth }), {
+      p: { x: 0, y: 0, z: 0 }, wallet: { ...defaultWallet(), wear }, def: {}, world: null, skyLook: null, inLight: false,
+      guardBoxes: [], occluding: [], hidden: false, shade: 0, sightMul: 1, time: 0, mods: { detect: 1 }, pantun: { detectMul: () => 1 }, kapitanLight: () => 1, noticeBodies: () => false,
+      ...over,
+    }) as Game;
+    game.updateGuard(g as never, 0.05, { crouched: false, running: false });
+    return g.meter;
+  };
+
+  it("a guard's meter fills by them, by day, by night, and at night by a flame", () => {
+    const day = { world: {}, skyLook: { dark: 0 } };
+    const night = { world: {}, skyLook: { dark: 1 } };
+    expect(noticed("pendekar")).toBeGreaterThan(0);
+    expect(noticed("kapas", day)).toBeLessThan(noticed("pendekar", day));
+    expect(noticed("kapas", night)).toBeGreaterThan(noticed("pendekar", night));
+    expect(noticed("sakhlat", day) / noticed("pendekar", day)).toBeCloseTo(1.35 / 1.1);
+    for (const lit of [noticed("pendekar", { ...night, inLight: true }), noticed("pendekar", night, { visible: true })]) expect(lit).toBeCloseTo(noticed("pendekar", day));
+  });
+
+  it("a shadow on the wayang's screen has no colour", () => {
+    expect(noticed("sakhlat", { def: { wayang: {} } })).toBe(noticed("kapas", { def: { wayang: {} } }));
   });
 });

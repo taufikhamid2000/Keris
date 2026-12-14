@@ -92,3 +92,50 @@ describe("climbing onto a ledge", () => {
     expect(g.climb!.dur).toBeCloseTo(0.35 + 1.5 * 0.13);
   });
 });
+
+describe("Space during a roll", () => {
+  const wall = box(-3, 3, 0.6, 4, 0, 1.5);
+  const player = (boxes: Box[], over: object = {}) =>
+    Object.assign(Object.create(climbing), { climb: null, leap: null, swim: null, mounted: false, roll: { t: 0.2, dx: 0, dz: 1 }, p: { x: 0, y: 0, z: 0, yaw: 0, vy: 0, grounded: true }, solid: new BoxIndex(boxes), ...over }) as Game;
+
+  it("pressed, starts neither a climb nor a jump", () => {
+    for (const boxes of [[wall], []]) {
+      const g = player(boxes);
+      climbing.tryJumpOrClimb.call(g);
+      expect(g.climb).toBeNull();
+      expect(g.p.vy).toBe(0);
+      expect(g.p.grounded).toBe(true);
+      expect(g.roll).not.toBeNull();
+    }
+  });
+
+  it("held, waits for the roll to end and then climbs", () => {
+    const g = player([wall]);
+    // what loop.ts asks each frame it is held
+    expect(climbing.tryClimb.call(g)).toBe(false);
+    expect(g.climb).toBeNull();
+    g.roll = null;
+    expect(climbing.tryClimb.call(g)).toBe(true);
+    expect(g.climb).not.toBeNull();
+  });
+
+  it("jumps, climbs and catches a ledge from the air as before once it is over", () => {
+    const jump = player([], { roll: null });
+    climbing.tryJumpOrClimb.call(jump);
+    expect(jump.p.vy).toBe(7.2);
+    expect(jump.p.grounded).toBe(false);
+    const up = player([wall], { roll: null });
+    climbing.tryJumpOrClimb.call(up);
+    expect(up.climb?.to.y).toBe(1.5);
+    const air = player([wall], { roll: null, p: { x: 0, y: 0.5, z: 0, yaw: 0, vy: -3, grounded: false } });
+    climbing.tryJumpOrClimb.call(air);
+    expect(air.climb?.to.y).toBe(1.5);
+  });
+
+  it("still climbs out of the water", () => {
+    const g = player([box(-2, 2, 0.5, 4, -4, 0.6)], { roll: null, swim: { under: false, breath: 8, gasp: 0 }, mounted: true, swimReach: SWIM.climbRise, p: { x: 0, y: -1, z: 0, yaw: 0, vy: 0, grounded: true } });
+    climbing.tryJumpOrClimb.call(g);
+    expect(g.climb?.to.y).toBe(0.6);
+    expect(g.swim).toBeNull();
+  });
+});

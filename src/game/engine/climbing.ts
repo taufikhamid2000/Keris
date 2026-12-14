@@ -30,7 +30,7 @@ export const climbing = {
       if (!this.climb && !this.swim.under && this.tryClimb(this.swimReach)) this.swim = null;
       return;
     }
-    if (this.climb || this.leap || this.mounted) return;
+    if (this.climb || this.leap || this.roll || this.mounted) return;
     if (this.tryClimb()) return;
     if (this.p.grounded) {
       this.p.vy = 7.2;
@@ -40,6 +40,8 @@ export const climbing = {
 
   /** Vault / climb onto a ledge in front of the player (up to ~3.7 m). */
   tryClimb(this: Game, maxRise = 3.7): boolean {
+    // a roll runs its course first (loop.ts asks every frame Space is held)
+    if (this.roll) return false;
     const t = this.findClimb(maxRise);
     if (!t) return false;
     const p = this.p;

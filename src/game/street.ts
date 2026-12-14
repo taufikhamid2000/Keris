@@ -5,9 +5,11 @@
 // Any of them may be passed by: it ends by itself and costs nothing. The people in them are a small cast of their own,
 // neither of the crowd nor of the guards, so nothing the player does can hurt them, and nothing is kept in the save.
 // The happenings are invented (rekaan). Rules only (no three.js); engine/street.ts plays them.
+import { pushOut } from "./body";
+import type { Boxes } from "./boxIndex";
 import type { Person } from "./folk";
 import type { DayPart } from "./homes";
-import type { Vec2 } from "./logic";
+import type { Vec2, Vec3 } from "./logic";
 
 export type StreetKind = "pencuri" | "peras" | "anak";
 export const STREET_KINDS: readonly StreetKind[] = ["pencuri", "peras", "anak"];
@@ -28,8 +30,8 @@ export const STREET = {
   goods: 150,
   /** the patrol: how long they lean on the trader, how far he then runs and at what pace, how long he waits to say thanks */
   toll: { time: 55, run: 30, pace: 4.2, thanks: 120 },
-  /** the child: his paces, how far back he gives up and waits, how near his mother he is home, and how far off home is */
-  child: { walk: 1.7, hurry: 3.3, run: 4.4, gap: 35, home: 7, from: 60, to: 130, size: 0.66 },
+  /** the child: his paces, how far back he gives up and waits, how long with no way on before he calls (s), how near his mother he is home, and how far off home is */
+  child: { walk: 1.7, hurry: 3.3, run: 4.4, gap: 35, call: 2, home: 7, from: 60, to: 130, size: 0.66 },
 };
 
 /** the streets, as engine/street.ts finds them on the open map */
@@ -41,6 +43,10 @@ export interface StreetWorld {
   side(road: number): number;
   spot(road: number, s: number, side: number): Vec2;
   ground(x: number, z: number): number;
+  /** one can lay a hand on the other: no wall between them */
+  clear(a: Vec3, b: Vec3): boolean;
+  /** room for a child to walk straight from one to the other, near the player */
+  walk(a: Vec2, b: Vec2): boolean;
   dry(x: number, z: number): boolean;
   /** houses with a family within r */
   homes(x: number, z: number, r: number): readonly Vec2[];
@@ -58,6 +64,8 @@ export interface StreetCtx {
   p: { x: number; y: number; z: number; moving: boolean };
   /** walking on the ground: not riding, swimming, climbing or carrying anyone */
   onFoot: boolean;
+  /** in the air off a jump or a drop, and otherwise on foot */
+  hop?: boolean;
   /** nothing else going on: no one hunting the player, who is not at rest or fishing */
   calm: boolean;
   /** a fight close by */
@@ -76,6 +84,28 @@ const THIEF = 0;
 const TRADER = 1;
 const CHILD = 2;
 const MOTHER = 3;
+
+/** half a child's width at the least, and how tall he is (m) */
+const CHILD_R = 0.15;
+const CHILD_H = 1.25;
+
+/**
+ * Room for a child straight from one place to another over the ground: nothing on the way he could not step over or go
+ * under. Standing up against something already (a post by the road), he may step away from it.
+ */
+export function clearWay(a: Vec2, b: Vec2, solid: Boxes, ground: (x: number, z: number) => number): boolean {
+  const n = Math.max(1, Math.ceil(gap(a, b) / CHILD_R));
+  const at = { x: 0, z: 0 };
+  let free = false;
+  for (let i = 0; i <= n; i++) {
+    const x = (at.x = a.x + ((b.x - a.x) * i) / n);
+    const z = (at.z = a.z + ((b.z - a.z) * i) / n);
+    pushOut(at, CHILD_R, solid, ground(x, z), CHILD_H);
+    if (Math.abs(at.x - x) + Math.abs(at.z - z) <= 1e-6) free = true;
+    else if (free || i * CHILD_R > 0.5) return false;
+  }
+  return free;
+}
 
 const gap = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.z - b.z);
 const face = (q: Person, at: Vec2) => {
@@ -96,6 +126,10 @@ export class Street {
   private home: Vec2 | null = null;
   /** where the player has walked since the child (who follows in their steps, so never through a wall) */
   private trail: Vec2[] = [];
+  /** the last place of the player's the child could have walked straight to from the end of that: where a corner is turned */
+  private turn: Vec2 | null = null;
+  /** seconds the child has been left with no way on */
+  private stuck = 0;
   private called = false;
   /** metres the trader still runs */
   private runLeft = 0;
@@ -148,6 +182,8 @@ export class Street {
     this.t = 0;
     this.called = false;
     this.trail = [];
+    this.turn = null;
+    this.stuck = 0;
     return true;
   }
 
@@ -256,7 +292,7 @@ export class Street {
       return;
     }
     const d = gap(q, c.p);
-    if (c.onFoot && c.p.moving && d < STREET.thief.reach && Math.abs(q.y - c.p.y) < 1.6) {
+    if (c.onFoot && c.p.moving && d < STREET.thief.reach && Math.abs(q.y - c.p.y) < 1.6 && this.w.clear(c.p, q)) {
       this.phase = "goods";
       this.t = 0;
       q.pose = "crouchIdle";
@@ -381,9 +417,7 @@ export class Street {
       }
       return;
     }
-    // in the player's own steps, on the ground and unbroken (a leap, a roof or a swim breaks them: come back for him)
-    const step = gap(this.trail[this.trail.length - 1] ?? q, c.p);
-    if (c.onFoot && step > 0.7 && step < 6 && Math.abs(c.p.y - this.w.ground(c.p.x, c.p.z)) < 0.9) this.trail.push({ x: c.p.x, z: c.p.z });
+    this.tread(q, c);
     q.pose = undefined;
     const mother = this.people[MOTHER];
     if (mother) face(mother, q);
@@ -403,11 +437,25 @@ export class Street {
       this.called = true;
       return;
     }
-    if (d < STREET.child.gap / 2) this.called = false;
     if (d < 1.9) {
       face(q, c.p);
+      this.called = false;
+      this.stuck = 0;
       return;
     }
+    if (!this.trail.length) {
+      // the player went where he cannot: he looks after them, and calls if they do not come back
+      this.stuck += dt;
+      if (this.stuck > STREET.child.call) {
+        face(q, c.p);
+        q.pose = "wonder";
+        if (!this.called) news.push("anak.wait");
+        this.called = true;
+      }
+      return;
+    }
+    this.stuck = 0;
+    if (d < STREET.child.gap / 2) this.called = false;
     let left = (d > 7 ? STREET.child.run : d > 3.5 ? STREET.child.hurry : STREET.child.walk) * dt;
     while (left > 1e-6 && this.trail.length) {
       const k = gap(q, this.trail[0]);
@@ -418,9 +466,37 @@ export class Street {
     }
   }
 
+  /**
+   * The player's own steps, for the child to follow: unbroken, and each with room for him to walk straight to it over the
+   * ground (under a jump too, unless it was over something). A climb, a leap, a roof or a swim breaks them, and the
+   * player has to come back for him.
+   */
+  private tread(q: Person, c: StreetCtx) {
+    if (!(c.onFoot || c.hop) || Math.abs(c.p.y - this.w.ground(c.p.x, c.p.z)) >= (c.hop ? 2 : 0.9)) {
+      this.turn = null;
+      return;
+    }
+    const at = { x: c.p.x, z: c.p.z };
+    const end = this.trail[this.trail.length - 1] ?? q;
+    const step = gap(end, at);
+    if (step < 6 && this.open(end, at)) {
+      if (step > 0.7) this.trail.push(at);
+      this.turn = step > 0.7 ? null : at;
+    } else if (this.turn && gap(this.turn, at) < 1 && this.open(this.turn, at)) {
+      // round a corner: by way of where the player stood before it came between
+      this.trail.push(this.turn);
+      this.turn = at;
+    } else this.turn = null;
+  }
+
+  /** a child can walk straight there, dry-shod */
+  private open(a: Vec2, b: Vec2): boolean {
+    return this.sameBank(a, b, 0.5) && this.w.walk(a, b);
+  }
+
   /** nothing but dry ground straight between them: no river to cross with a child */
-  private sameBank(a: Vec2, b: Vec2): boolean {
-    const n = Math.ceil(gap(a, b) / 5);
+  private sameBank(a: Vec2, b: Vec2, every = 5): boolean {
+    const n = Math.max(1, Math.ceil(gap(a, b) / every));
     for (let i = 0; i <= n; i++) if (!this.w.dry(a.x + ((b.x - a.x) * i) / n, a.z + ((b.z - a.z) * i) / n)) return false;
     return true;
   }
@@ -433,7 +509,7 @@ export class Street {
     this.people.forEach((q, i) => {
       if (!q) return;
       if (gap(q, p) > STREET.out) this.people[i] = null;
-      else if (i === CHILD && mother && gap(q, mother) > 1 && gap(q, mother) < STREET.child.home + 1) this.toward(q, mother, STREET.child.walk * dt);
+      else if (i === CHILD && mother && gap(q, mother) > 1 && gap(q, mother) < STREET.child.home + 1 && this.open(q, mother)) this.toward(q, mother, STREET.child.walk * dt);
       else if (i === CHILD || i === MOTHER) {
         if (gap(q, p) < 8) face(q, p);
       } else this.slink(q, dt, p);

@@ -2,11 +2,11 @@
 import * as THREE from "three";
 import { clearContact } from "../engagement";
 import { KUNCI, lockSpot } from "../kunci";
-import { PLAYER_R, pushOut } from "../body";
-import { canAirAssassinate, isBodyHidden, clamp, dist2D, isBehind, leapDuration, yawTo } from "../logic";
+import { PLAYER_R, STEP_H, pushOut } from "../body";
+import { canAirAssassinate, hasLineOfSight, isBodyHidden, clamp, dist2D, isBehind, leapDuration, yawTo } from "../logic";
 import { KICK } from "../feel";
 import { hudMsg } from "../hudMsg";
-import { type Guard } from "./shared";
+import { type Guard, groundHeight } from "./shared";
 import type { Game } from "./index";
 
 export const stealth = {
@@ -165,15 +165,12 @@ export const stealth = {
 
   /** F: pick up the nearest body, or drop the one being carried (hidden if dropped inside cover). */
   tryCarry(this: Game): void {
-    if (this.climb || this.leap || this.mounted) return;
-    const p = this.p;
+    if (this.roll || this.climb || this.leap || this.mounted) return;
     if (this.carrying) {
       const b = this.carrying;
       this.carrying = null;
       b.carried = false;
-      b.x = p.x + Math.sin(p.yaw) * 0.6;
-      b.z = p.z + Math.cos(p.yaw) * 0.6;
-      b.y = p.y;
+      Object.assign(b, this.layDown());
       if (isBodyHidden(b, this.level.hides)) this.chron.add({ k: "hideBody" });
       this.feel.kick(KICK.drop);
       this.toast(hudMsg(isBodyHidden(b, this.level.hides) ? "play.toast.bodyHidden" : "play.toast.bodyDropped"));
@@ -185,6 +182,17 @@ export const stealth = {
     b.carried = true;
     this.feel.kick(KICK.carry); // the weight of the body settles on the shoulders
     this.toast(hudMsg("play.toast.carrying"));
+  },
+
+  /** Where a body comes down off the shoulder: on what is a step ahead, or at the player's feet if a wall or water is there. */
+  layDown(this: Game): { x: number; y: number; z: number } {
+    const p = this.p;
+    const ahead = { x: p.x + Math.sin(p.yaw) * 0.6, y: p.y, z: p.z + Math.cos(p.yaw) * 0.6 };
+    // nothing between at the chest, nor just over what can be stepped onto
+    const low = p.y + STEP_H + 0.05;
+    const open = clearContact(p, ahead, this.solid) && hasLineOfSight({ ...p, y: low }, { ...ahead, y: low }, this.solid) && !this.wet(ahead.x, ahead.z);
+    const { x, z } = open ? ahead : p;
+    return { x, y: groundHeight(x, z, p.y, this.solid), z };
   },
 
   nearestBody(this: Game): Guard | null {

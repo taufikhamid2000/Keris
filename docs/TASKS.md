@@ -48,6 +48,7 @@ Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 | AUDIO-05 | Town murmur that follows the people nearby | Claude | - | Done |
 | PLAY-23 | Sprint jump skips in missions and on the open map | Codex | Claude | Done: prison and cave walls raised |
 | WORLD-10 | Leftover English text in the code | Codex, Claude | - | Done |
+| WORLD-11 | Foreign merchants greet in their own tongue, and the language facts | Claude | - | Done |
 | PLAY-24 | One real bug in riding, boats or swimming | Codex | Claude | Assigned |
 
 ## Before editing

@@ -469,7 +469,7 @@ const BASE: Record<Kind, Base> = { man: "man", woman: "woman", cina: "cina", guj
 const STAND_IN: Partial<Record<Kind, Kind>> = { pandai: "man" };
 
 /** whose shops and stalls are whose */
-const KEEPERS: Record<string, "cina" | "gujerat"> = { kedai_cina: "cina", kedai_deret: "gujerat", gerai_rempah: "gujerat" };
+export const KEEPERS: Record<string, "cina" | "gujerat"> = { kedai_cina: "cina", kedai_deret: "gujerat", gerai_rempah: "gujerat" };
 
 /** which figures of a crowd are women: two in five */
 export const isWoman = (i: number) => i % 5 === 1 || i % 5 === 3;

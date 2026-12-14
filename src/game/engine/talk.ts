@@ -3,7 +3,7 @@ import { variants } from "../tx";
 import { World } from "../world";
 import { dayPart } from "../homes";
 import { HAWK_MAX, ITEMS, ITEM_IDS, SHOPS, buy, buyPrice, compass, eat, forge, forgeCost, hawkPrice, hawkSell, hawkable, lootOf, sell, sellPrice, stash, takeLoot, load, STORE_CAP, type ItemId, type Store, type Wallet } from "../trade";
-import type { Person } from "../folk";
+import { KEEPERS, type Person } from "../folk";
 import { Jemaah } from "../jemaah";
 import { dayFraction } from "../daycycle";
 import { clearContact } from "../engagement";
@@ -160,7 +160,7 @@ export const talk = {
     // a greeting is returned
     if (!q.lie && !q.cower && !busy) q.greet = 3.2;
     const known = this.knownAs(q);
-    const hello = this.taleHello(q) ?? (known ? this.helloOf(known) : shopOpen && SHOPS[q.asset!].forge ? "chat.hello.forge" : `chat.hello.${kind}`);
+    const hello = this.taleHello(q) ?? (known ? this.helloOf(known) : shopOpen && SHOPS[q.asset!].forge ? "chat.hello.forge" : shopOpen && q.asset! in KEEPERS ? `chat.hello.${q.asset}.${this.chatN % 2}` : `chat.hello.${kind}`);
     this.chat = { who: q, as: known ? `kenalan.${known}.name` : undefined, kind, shop: shopOpen ? q.asset! : null, house, opts, sel: opts.includes("jobGive") ? opts.indexOf("jobGive") : tale ? opts.indexOf("story") : kind === "shop" && opts.includes("trade") ? opts.indexOf("trade") : 0, line: [hudMsg(hello)], panel: null };
     this.hudTimer = 0;
   },
@@ -259,7 +259,7 @@ export const talk = {
       c.line = [hudMsg(`chat.taunt.${n % 4}`)];
     } else if (o === "way") c.line = this.wayLine();
     else if (o === "news" && n % 2 === 0 && this.knownAs(c.who)) c.line = [hudMsg(`kenalan.${this.knownAs(c.who)}.about`)];
-    else if (o === "news") c.line = [hudMsg(c.kind === "ulama" ? `chat.ulama.${n % 4}` : `chat.news.${n % 11}`)];
+    else if (o === "news") c.line = [hudMsg(c.kind === "ulama" ? `chat.ulama.${n % 4}` : `chat.news.${n % 12}`)];
     else if (o === "job" || o === "jobGive" || o === "jobYes" || o === "jobNo") this.pickJob(o);
     else if (o === "story" || o === "storyGo" || o === "storyNo") this.pickStory(o);
     else if (o === "goods" || o === "walk") this.pickStreet(o);

@@ -99,6 +99,19 @@ Prepared 2026-11-06 for the Keris game (Malay default, English optional).
 | H39 | A relief at Candi Sukuh in Java (first half of the 15th century, Majapahit era) shows a smithy: two men forging a blade, one at the anvil and one working an upright piston bellows, with a dancing Ganesha between them. It is Javanese, not Melakan. | https://en.wikipedia.org/wiki/Sukuh ; Smithsonian NMAA Candi Sukuh page | MEDIUM (dates vary by source: c. 1437 to 1443); the smiths' dress in it not checked |
 | H40 | The clothes the player can buy (undyed cotton, indigo, scarlet broadcloth, each a short baju over a cloth) rest on the jackets of scarlet, silk and cotton in H38. The sets, their colours, names (baju sakhlat) and prices are invented. | H38; game design (src/game/outfit.ts) | LOW as sets; that broadcloth was sold at Melaka under the name sakhlat in 1511 not checked |
 
+### 1.8 Languages and the foreign merchants (added 2026-12-14)
+
+Read as page excerpts through a search tool, not as whole books, unless said otherwise.
+
+| # | Claim | Source | Conf. |
+|---|---|---|---|
+| H41 | Tome Pires: in the port of Melaka "very often eighty-four languages have been found spoken", each distinct, "as the inhabitants of Malacca affirm". He reports what people there told him; it is not a count. He gives another forty for the islands from Singapore and Karimun to the Moluccas. "Over 90" was not found in any source. | Pires, tr. Cortesao, Hakluyt Society 1944, vol. 2, p. 269 (wording read in the scan's text): https://public-content.library.mcgill.ca/digitization/136388.pdf | HIGH that he wrote it; the number itself is hearsay |
+| H42 | Malay was the common language of trade in the port and the language of court, law and letters. | Malaysia's UNESCO Memory of the World nomination for the Sejarah Melayu: https://media.unesco.org/sites/default/files/webform/mow001/malaysia_sejarah_melayu.pdf ; Dewan Bahasa 27 Feb 2025: https://dewanbahasa.jendeladbp.my/2025/02/27/17294 | HIGH (widely held) |
+| H43 | A Chinese word list of Melaka's Malay, of 482 entries, is thought to have been put together before 1511: outsiders were already learning Malay. | Claudine Salmon, in Chinese translation: https://crlhd.xmu.edu.cn/info/1037/4406.htm | MEDIUM |
+| H44 | The foreign communities of the Sultanate: Gujaratis (Muslims, close to the bendahara) and Kelings from south India (mostly Hindus) were the richest, the Javanese the most numerous; there were Chinese, Luzon people and others. | L. F. Thomaz, "Malacca: the town and its society": https://www.icm.gov.mo/rc/viewer/20013/946 | MEDIUM-HIGH |
+| H45 | The Chinese there are thought to have been mostly Hokkien speakers from Zhangzhou; Portuguese papers have "chincheus" beside "chins". Part of the evidence (Eredia) is from the early 1600s. | Yen Ching-hwang 2006: https://www.malaysian-chinese.net/publications/No.09%E2%80%93005.pdf ; Springer chapter on the Portuguese in Malacca: https://link.springer.com/chapter/10.1007/978-981-96-3608-2_16 | MEDIUM |
+| H46 | The shopkeepers' greetings in the game are today's Gujarati (aavo, padharo: come in, welcome) and Hokkien (lai che: come and sit), written without tone marks. No record of the words used in 1511 was found, and both languages have changed since. That such merchants opened in their own tongue and then went on in Malay is invented, resting on H41 and H42. | Gujarati: https://ccat.sas.upenn.edu/plc/gujarati/gujaratiwords.pdf ; Hokkien: Spoken Hokkien, lesson 6: https://pdfcoffee.com/spoken-hokkien-complete-pdf-free.html | Words: MEDIUM-HIGH as modern usage, LOW for 1511. Not checked by a speaker. |
+
 ---
 
 ## 2. LEGEND (must be marked "legenda" in-game)

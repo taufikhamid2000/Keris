@@ -1,4 +1,5 @@
 import { Object3D, Quaternion, Vector3 } from "three";
+import { MANTLE, mantlePose } from "./mantle";
 import { describe, expect, it } from "vitest";
 import { FLING, GESTURE, PICK, Poser, THROW, TORCH_HOLD, gestureWeight, held, keyAt, type Gesture } from "./gesture";
 
@@ -157,5 +158,54 @@ describe("the player's own gestures", () => {
     expect(poser.able).toBe(false);
     expect(() => poser.apply({ yaw: 0, torch: 1, gest: gest("pick", 0.4), feetY: 0 })).not.toThrow();
     expect(poser.grip("r", new Vector3())).toBeNull();
+  });
+});
+
+describe("climbing over a ledge", () => {
+  const lip = 0.45;
+  /** the figure k of the way over a ledge `rise` up, moved as the engine moves it */
+  const over = (b: ReturnType<typeof body>, k: number, rise: number) => {
+    const from = new Vector3();
+    const to = new Vector3(0, rise, 1.35);
+    b.poser.restore();
+    b.holder.position.set(0, rise * Math.min(1, k * 1.6), 1.35 * k * k * (3 - 2 * k));
+    b.poser.mantle({ from, to, lip }, b.holder.position, 0, mantlePose(k, k * (0.35 + rise * 0.13), rise, rise - b.holder.position.y));
+  };
+
+  it("has the hands on the edge on the way up and the feet on the ledge at the end", () => {
+    const b = body();
+    over(b, 0.36, 2);
+    for (const sd of ["l", "r"]) {
+      const hand = at(b.poser.bone(`hand_${sd}`)!);
+      expect(hand.y).toBeCloseTo(2.04, 2);
+      expect(hand.z).toBeCloseTo(lip + 0.04, 2);
+    }
+    over(b, 1, 2);
+    for (const sd of ["l", "r"]) {
+      const foot = at(b.poser.bone(`foot_${sd}`)!);
+      expect(foot.y).toBeCloseTo(2.03, 2);
+      expect(foot.z).toBeCloseTo(1.35, 2);
+    }
+    // the knees are as bent as the landing finds them
+    const hips = at(b.poser.bone("pelvis")!).y;
+    b.poser.restore();
+    b.poser.land(0, MANTLE.sink);
+    expect(at(b.poser.bone("pelvis")!).y).toBeCloseTo(hips, 3);
+  });
+
+  it("never puts a foot or the hips through the wall, and nothing jumps from one frame to the next", () => {
+    const names = ["pelvis", "Head", "hand_l", "hand_r", "foot_l", "foot_r"];
+    for (const rise of [0.8, 1.4, 2.4, 3.7]) {
+      const b = body();
+      const dur = 0.35 + rise * 0.13;
+      let was: Vector3[] | null = null;
+      for (let t = 0; t <= dur; t += 1 / 120) {
+        over(b, t / dur, rise);
+        const now = names.map((n) => at(b.poser.bone(n)!));
+        for (const i of [0, 4, 5]) if (t > 0.12 && now[i].z > lip + 0.02) expect(now[i].y, `${names[i]} at ${(t / dur).toFixed(2)} of ${rise}`).toBeGreaterThan(rise - 0.02);
+        if (was) now.forEach((v, i) => expect(v.distanceTo(was![i]), `${names[i]} at ${(t / dur).toFixed(2)} of ${rise}`).toBeLessThan(0.18));
+        was = now;
+      }
+    }
   });
 });

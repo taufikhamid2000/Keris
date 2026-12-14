@@ -44,11 +44,15 @@ export const climbing = {
     if (!t) return false;
     const p = this.p;
     const h = t.y - p.y;
+    // the ledge's edge, for the hands: the first thing met just under its top
+    const len = Math.hypot(t.x - p.x, t.z - p.z);
+    const lip = len > 0 ? raycastBoxes({ x: p.x, y: t.y - 0.15, z: p.z }, { x: (t.x - p.x) / len, y: 0, z: (t.z - p.z) / len }, this.solid, len) : null;
     this.climb = {
       t: 0,
       dur: 0.35 + h * 0.13,
       from: new THREE.Vector3(p.x, p.y, p.z),
       to: new THREE.Vector3(t.x, t.y, t.z),
+      lip: lip ?? len / 2,
     };
     p.vy = 0;
     return true;

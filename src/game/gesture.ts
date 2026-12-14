@@ -7,6 +7,7 @@
 // bone's axes need to be known. Bones are found by name (the pendekar's: upperarm_l, lowerarm_l, hand_l, middle_01_l,
 // spine_01..03, Head, pelvis, thigh_l, calf_l, foot_l); a figure without them is left as its clip has it.
 import * as THREE from "three";
+import { MANTLE, type MantlePose } from "./mantle";
 
 export type Side = "l" | "r";
 export type GestureKind = "throw" | "fling" | "blow" | "pick";
@@ -157,6 +158,11 @@ const _bLeft = new THREE.Vector3();
 const _knee = new THREE.Vector3();
 const _rear = new THREE.Vector3();
 const _front = new THREE.Vector3();
+const _way = new THREE.Vector3();
+const _across = new THREE.Vector3();
+const _edge = new THREE.Vector3();
+const _stand = new THREE.Vector3();
+const _tip = new THREE.Quaternion();
 const _feet = [
   { at: new THREE.Vector3(), q: new THREE.Quaternion() },
   { at: new THREE.Vector3(), q: new THREE.Quaternion() },
@@ -335,6 +341,75 @@ export class Poser {
       this.reach([`thigh_${sd}`, `calf_${sd}`, `foot_${sd}`], _feet[i].at, _knee, 1);
       this.setWorldQuat(foot, _feet[i].q);
     });
+  }
+
+  /**
+   * Over a ledge (mantle.ts): the hands on its edge, the hips kept outside it until they are over the top, then one
+   * foot up onto it and the other after, coming down where the standing clip will have them at `to`.
+   */
+  mantle(c: { from: THREE.Vector3; to: THREE.Vector3; lip: number }, feet: THREE.Vector3, yaw: number, m: MantlePose) {
+    const pelvis = this.bone("pelvis");
+    if (!pelvis) return;
+    this.figure.updateWorldMatrix(true, true);
+    _way.copy(c.to).sub(c.from).setY(0);
+    if (_way.lengthSq() < 1e-6) _way.set(Math.sin(yaw), 0, Math.cos(yaw));
+    _way.normalize();
+    _across.set(_way.z, 0, -_way.x);
+    _edge.copy(c.from).addScaledVector(_way, c.lip).setY(c.to.y);
+    const past = (v: THREE.Vector3) => (v.x - _edge.x) * _way.x + (v.z - _edge.z) * _way.z;
+    const sides: Side[] = ["l", "r"];
+    // where the clip has the feet under the body, before the hips move
+    sides.forEach((sd, i) => {
+      const foot = this.bone(`foot_${sd}`);
+      if (!foot) return;
+      foot.getWorldPosition(_feet[i].at);
+      foot.getWorldQuaternion(_feet[i].q);
+    });
+    const back = Math.min(0, -MANTLE.hang - past(pelvis.getWorldPosition(_mid))) * (1 - m.over);
+    this.shift(pelvis, _shift.copy(_way).multiplyScalar(back * m.w).setY(-m.drop * m.w));
+    this.turn(pelvis, _across, m.lean * 0.4 * m.w);
+    for (const [name, share] of SPINE) {
+      const b = this.bone(name);
+      if (b) this.turn(b, _across, m.lean * 0.6 * share * m.w);
+    }
+    sides.forEach((sd, i) => {
+      const foot = this.bone(`foot_${sd}`);
+      if (!foot) return;
+      const step = sd === "r" ? m.lead : m.trail;
+      const at = _feet[i].at;
+      // standing: the same place under the body once it has arrived
+      _stand.copy(at).sub(feet).add(c.to);
+      // hanging: under the hips and clear of the wall, toes down
+      at.addScaledVector(_way, back);
+      at.addScaledVector(_way, Math.min(0, -MANTLE.hang - past(at)));
+      const top = Math.max(at.y, _stand.y + 0.1 * Math.sin(Math.PI * step.ahead));
+      const y = at.y + (top - at.y) * step.up;
+      at.lerp(_stand, step.ahead).setY(y);
+      _knee.copy(_way).addScaledVector(_across, sd === "l" ? 0.2 : -0.2);
+      this.reach([`thigh_${sd}`, `calf_${sd}`, `foot_${sd}`], at, _knee, m.w);
+      _tip.setFromAxisAngle(_across, 0.6 * (1 - step.up) * m.w).multiply(_feet[i].q);
+      this.setWorldQuat(foot, _tip);
+    });
+    if (m.hands <= 0) return;
+    for (const sd of sides) {
+      _target.copy(_edge).addScaledVector(_across, sd === "l" ? 0.22 : -0.22).addScaledVector(_way, 0.04);
+      _target.y += 0.04;
+      worldOf([0.8, -0.6, -0.5], sd, _way, _across, _pole);
+      this.reach([`upperarm_${sd}`, `lowerarm_${sd}`, `hand_${sd}`], _target, _pole, m.hands);
+    }
+  }
+
+  /** The knees giving by `drop` (m) as the feet land, the back folding a little over them. */
+  land(yaw: number, drop: number) {
+    if (drop <= 0.001) return;
+    this.figure.updateWorldMatrix(true, true);
+    frameOf(yaw, _bAhead, _bLeft);
+    const lean = MANTLE.fold * drop;
+    this.crouch(drop, lean * 0.4, _bAhead, _bLeft);
+    for (const [name, share] of SPINE) {
+      const b = this.bone(name);
+      if (b) this.turn(b, _bLeft, lean * 0.6 * share);
+    }
   }
 
   /**

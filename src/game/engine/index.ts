@@ -66,6 +66,7 @@ import { map, type MapSystem } from "./map";
 import { coop, type CoopSystem } from "./coop";
 import { tools, type Flight, type ToolsSystem } from "./tools";
 import { type Gesture, type Poser } from "../gesture";
+import { newLanding } from "../mantle";
 import { forage, type ForageSystem } from "./forage";
 import { village, type VillageSystem } from "./village";
 import { debug, type DebugSystem } from "./debug";
@@ -223,7 +224,8 @@ export class Game {
   camYaw = (3 * Math.PI) / 4;
   camPitch = 0.35;
   camPos = new THREE.Vector3();
-  climb: { t: number; dur: number; from: THREE.Vector3; to: THREE.Vector3 } | null = null;
+  /** lip: how far along the way to the landing the ledge's edge is (m) */
+  climb: { t: number; dur: number; from: THREE.Vector3; to: THREE.Vector3; lip: number } | null = null;
   /** air assassination in flight: the player tracks the guard and kills him on landing */
   leap: { t: number; dur: number; from: THREE.Vector3; guard: Guard } | null = null;
   eagle = false;
@@ -374,6 +376,8 @@ export class Game {
   poser: Poser | null = null;
   gest: Gesture | null = null;
   torchW = 0;
+  /** the knees giving as the feet come down off a ledge or a fall (mantle.ts) */
+  landing = newLanding();
   /** where the sumpit rests on the back, while it is up at the mouth */
   sumpitRest: { p: THREE.Vector3; q: THREE.Quaternion } | null = null;
   /** knives, stones, obor and darts on their way (tools.ts), and what is being picked up, left lying till the hand is there */

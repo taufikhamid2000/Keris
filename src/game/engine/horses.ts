@@ -109,6 +109,7 @@ export const horses = {
         g.brain = forceAlert();
         g.meter = 1;
         this.run.alerts++;
+        this.playCue?.("alarm");
       }
       g.lastKnown = { x: this.p.x, z: this.p.z };
       this.feel.kick(KICK.strike);

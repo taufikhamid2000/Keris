@@ -38,6 +38,7 @@ export const combat = {
     this.parryT = 0;
     this.crouchToggle = false;
     this.playerKick = "roll";
+    this.playCue?.("roll");
   },
 
   /** R / right click: a short parry window. A strike that lands inside it staggers the guard. */
@@ -129,6 +130,7 @@ export const combat = {
     }
     const w = this.wpn;
     g.hp -= heavy ? w.heavyDamage : w.damage;
+    this.playCue?.(heavy ? "heavyHit" : "lightHit");
     this.feel.kick(heavy ? KICK.heavy : KICK.strike);
     if (g.hp <= 0) {
       this.killGuard(g, "cut");
@@ -139,6 +141,7 @@ export const combat = {
       g.brain = forceAlert();
       g.meter = 1;
       this.run.alerts++;
+      this.playCue?.("alarm");
       if (this.def.undetected) this.detected = true;
     }
     g.lastKnown = { x: this.p.x, z: this.p.z };
@@ -224,6 +227,7 @@ export const combat = {
       return;
     }
     this.hp = Math.max(0, this.hp - 1);
+    this.playCue?.("hurt");
     this.feel.kick(KICK.hurt);
     this.hurtT = 0;
     this.hurtAnimT = 0.4;
@@ -243,6 +247,7 @@ export const combat = {
   },
 
   killGuard(this: Game, guard: Guard, how: "air" | "counter" | "silent" | "cut", kick: Kick = KICK.takedown): void {
+    if (how !== "cut") this.playCue?.("takedown");
     this.stabT = 0.7;
     this.feel.kick(kick);
     guard.dead = true;

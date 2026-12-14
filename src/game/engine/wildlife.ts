@@ -72,6 +72,7 @@ export const wildlife = {
     if (this.roll || this.hurtT < 0.6) return;
     const p = this.p;
     this.hp = Math.max(0, this.hp - 1);
+    this.playCue?.("hurt");
     this.feel.kick(KICK.hurt);
     this.hurtT = 0;
     this.hurtAnimT = 0.4;

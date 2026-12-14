@@ -1,6 +1,8 @@
 // The town and the player's actions share one audio device and one noise buffer.
 import type { Game } from "./engine";
-import { CUE_RATE, CUE_SECONDS, FIRST_STEP, renderCue, type Cue } from "./gameplayAudio";
+import { CUE_RATE, CUE_SECONDS, FIRST_STEP, renderCue } from "./gameplayAudio";
+import { ACTION_SECONDS, renderAction } from "./actionSounds";
+import { chooseVoice, isStep, VOICES, type GameCue } from "./cueMix";
 import { waterSound } from "./soundscape";
 
 function start(ctx: AudioContext, game: Game) {
@@ -24,41 +26,59 @@ function start(ctx: AudioContext, game: Game) {
   }
 
   // Render before starting the loops, which can detach the noise buffer's sample view.
-  function sound(cue: Cue) {
-    const buffer = ctx.createBuffer(1, Math.round(CUE_SECONDS[cue] * CUE_RATE), CUE_RATE);
-    renderCue(cue, buffer.getChannelData(0), samples);
-    return buffer;
+  const sounds = {} as Record<GameCue, AudioBuffer>;
+  function cache<T extends GameCue>(seconds: Record<T, number>, render: (cue: T, out: Float32Array, noise: Float32Array) => void) {
+    for (const cue of Object.keys(seconds) as T[]) {
+      const buffer = ctx.createBuffer(1, Math.round(seconds[cue] * CUE_RATE), CUE_RATE);
+      render(cue, buffer.getChannelData(0), samples);
+      sounds[cue] = buffer;
+    }
   }
-  const sounds = { dirt: sound("dirt"), timber: sound("timber"), splash: sound("splash"), parry: sound("parry") };
+  cache(CUE_SECONDS, renderCue);
+  cache(ACTION_SECONDS, renderAction);
   const wind = layer("lowpass", 280, 0);
   const water = layer("bandpass", 680, 1);
   const rain = layer("highpass", 1600, 2);
 
-  function voice() {
+  // One shared compressor catches overlapping transients without ducking the town.
+  const bus = ctx.createDynamicsCompressor();
+  bus.threshold.value = -6;
+  bus.knee.value = 3;
+  bus.ratio.value = 16;
+  bus.attack.value = 0.001;
+  bus.release.value = 0.08;
+  bus.connect(ctx.destination);
+  const voices = Array.from({ length: VOICES }, () => {
     const gain = ctx.createGain();
-    gain.connect(ctx.destination);
-    return { gain, source: null as AudioBufferSourceNode | null };
-  }
-  const steps = voice(), splash = voice(), parry = voice();
+    gain.connect(bus);
+    return { gain, source: null as AudioBufferSourceNode | null, cue: null as GameCue | null, until: 0 };
+  });
   function silence() {
-    for (const channel of [steps, splash, parry]) {
+    for (const channel of voices) {
       channel.source?.stop();
       channel.source = null;
+      channel.cue = null;
     }
   }
   game.stepPhase = FIRST_STEP;
   game.playCue = (cue, volume = 1) => {
-    if (game.phase !== "playing" || document.hidden || ctx.state !== "running") return;
-    const channel = cue === "parry" ? parry : cue === "splash" ? splash : steps;
+    if (volume <= 0 || game.phase !== "playing" || document.hidden || ctx.state !== "running") return;
+    const now = ctx.currentTime;
+    const slot = chooseVoice(voices, cue, now);
+    if (slot < 0) return;
+    const channel = voices[slot];
     try {
       channel.source?.stop();
       const source = ctx.createBufferSource();
       source.buffer = sounds[cue];
-      if (channel === steps) source.playbackRate.value = 0.93 + Math.random() * 0.14;
+      const rate = isStep(cue) ? 0.93 + Math.random() * 0.14 : 1;
+      source.playbackRate.value = rate;
       channel.gain.gain.value = volume;
       source.connect(channel.gain);
       source.start();
       channel.source = source;
+      channel.cue = cue;
+      channel.until = now + sounds[cue].duration / rate;
     } catch {
       // A device that stops accepting sources must not interrupt the game.
       game.playCue = undefined;

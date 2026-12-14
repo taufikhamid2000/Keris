@@ -16,10 +16,11 @@ it("uses one gesture, one context and cached sounds, and stops on hide or mute",
     buffer: null, start: vi.fn(), stop: vi.fn(),
   });
   const createBufferSource = vi.fn(node);
-  const createBuffer = vi.fn((_channels: number, size: number) => ({ getChannelData: () => new Float32Array(size) }));
+  const createBuffer = vi.fn((_channels: number, size: number, rate: number) => ({ duration: size / rate, getChannelData: () => new Float32Array(size) }));
+  const createDynamicsCompressor = vi.fn(() => ({ ...node(), threshold: param, knee: param, ratio: param, attack: param, release: param }));
   const ctx = {
     state: "running", sampleRate: 44100, currentTime: 0, close, createBuffer, createBufferSource,
-    createGain: node, createBiquadFilter: node, createStereoPanner: node,
+    createGain: node, createBiquadFilter: node, createStereoPanner: node, createDynamicsCompressor,
   };
   vi.stubGlobal("AudioContext", class { constructor() { return ctx; } });
   const game = { p: { x: 0, z: 0 }, phase: "playing", waterAt: () => true } as unknown as Game;
@@ -27,7 +28,8 @@ it("uses one gesture, one context and cached sounds, and stops on hide or mute",
   expect(game.playCue).toBeUndefined();
   win.dispatchEvent(new Event("pointerdown"));
   win.dispatchEvent(new Event("keydown"));
-  expect(createBuffer).toHaveBeenCalledTimes(5);
+  expect(createBuffer).toHaveBeenCalledTimes(12);
+  expect(createDynamicsCompressor).toHaveBeenCalledOnce();
   expect(createBufferSource).toHaveBeenCalledTimes(3);
   const play = game.playCue!;
   play("dirt");
@@ -50,6 +52,20 @@ it("uses one gesture, one context and cached sounds, and stops on hide or mute",
   ctx.state = "suspended";
   play("timber");
   expect(createBufferSource).toHaveBeenCalledTimes(6);
+  ctx.state = "running";
+  play("notice", 0);
+  play("alarm");
+  play("alarm");
+  play("notice");
+  play("heavyHit");
+  play("parry");
+  play("hurt");
+  play("dirt");
+  expect(createBufferSource).toHaveBeenCalledTimes(10);
+  expect(createBuffer).toHaveBeenCalledTimes(12);
+  ctx.currentTime = 1;
+  play("alarm");
+  expect(createBufferSource).toHaveBeenCalledTimes(11);
   dispose?.();
   expect(game.playCue).toBeUndefined();
   expect(close).toHaveBeenCalledOnce();

@@ -13,10 +13,19 @@ covers the generators and their output.
 | Timber footstep | [gameplayAudio.ts](../src/game/gameplayAudio.ts) short tap and two plank resonances | MIT |
 | Water entry | [gameplayAudio.ts](../src/game/gameplayAudio.ts) filtered spray and rising bubbles | MIT |
 | Successful parry | [gameplayAudio.ts](../src/game/gameplayAudio.ts) impact and three ringing tones | MIT |
+| Light hit | [actionSounds.ts](../src/game/actionSounds.ts) brief flick and dry impact | MIT |
+| Heavy hit | [actionSounds.ts](../src/game/actionSounds.ts) crack and low thud | MIT |
+| Takedown | [actionSounds.ts](../src/game/actionSounds.ts) cloth and muffled impact | MIT |
+| Player hurt | [actionSounds.ts](../src/game/actionSounds.ts) impact with a falling note | MIT |
+| Roll | [actionSounds.ts](../src/game/actionSounds.ts) two brushes and soft bumps | MIT |
+| Guard notice | [actionSounds.ts](../src/game/actionSounds.ts) one soft wooden knock | MIT |
+| Alarm | [actionSounds.ts](../src/game/actionSounds.ts) three lower, louder knocks | MIT |
 
-The existing saved ambience switch controls all of these. The first gesture prepares four mono
-effects at 22,050 Hz using under 120 KiB of sample data. At most one step, splash and parry
-can play together. Footsteps use distance travelled. The maps have no material tags, so raised
+The existing saved ambience switch controls all of these. The first gesture prepares eleven mono
+effects at 22,050 Hz using under 300 KiB of sample data. Up to four play together through a shared
+compressor. Guard warnings fade with distance. An alarm replaces a notice, and nearby guards
+share the same warning while it plays. The knocks are invented for gameplay.
+Footsteps use distance travelled. The maps have no material tags, so raised
 collision surfaces count as timber and terrain or exposed mud counts as dirt.
 
 ## AUDIO-01 listening list

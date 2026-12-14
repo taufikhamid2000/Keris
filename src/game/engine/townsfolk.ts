@@ -14,6 +14,7 @@ import { dayFraction } from "../daycycle";
 import { Fauna, FaunaView } from "../fauna";
 import { clamp, dist2D, forceAlert, yawTo, type Vec2 } from "../logic";
 import { hudMsg } from "../hudMsg";
+import { guardVolume } from "../cueMix";
 import { FOLK_MANY, FOLK_FEW, FOLK_MARKET, FOLK_VILLAGE, FOLK_TOWN, HORSE, type Horse, terrainAt, makeTorch, makeRiderView, dropRiderView } from "./shared";
 import type { Game } from "./index";
 
@@ -196,6 +197,7 @@ export const townsfolk = {
         g.brain = forceAlert();
         g.meter = 1;
         this.run.alerts++;
+        this.playCue?.("alarm", guardVolume(d));
         g.lastKnown = { x: p.x, z: p.z };
       } else if (d < RIDERS.hear) this.hear(g, p);
     }

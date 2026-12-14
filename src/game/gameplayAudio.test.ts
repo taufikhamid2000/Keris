@@ -4,6 +4,7 @@ import { combat } from "./engine/combat";
 import type { Guard } from "./engine/shared";
 import { CUE_RATE, CUE_SECONDS, FIRST_STEP, renderCue, stepPhase, stepSurface, stepVolume, type Cue } from "./gameplayAudio";
 import type { Stance } from "./logic";
+import { newStamina } from "./stamina";
 
 it("keeps the cadence across frame rates and makes a crouch quieter than a walk", () => {
   const walk = { crouched: false, running: false };
@@ -54,6 +55,28 @@ it("rings on a successful parry only, never on the button press, a miss or a dod
   game.roll = null;
   combat.guardStrikes.call(game, guard);
   expect(playCue.mock.calls).toEqual([["parry"]]);
+  Object.assign(game, { hp: 2, wet: () => true });
+  combat.guardStrikes.call(game, guard);
+  expect(playCue.mock.calls).toEqual([["parry"], ["hurt"]]);
+});
+
+it("plays one contact even on a finishing blow and one roll only when it starts", () => {
+  const playCue = vi.fn();
+  const game = {
+    ...combat, playCue, p: { x: 0, y: 0, z: 0, grounded: true, yaw: 0 }, tenaga: newStamina(),
+    wpn: { damage: 1, heavyDamage: 2 }, guards: [], feel: { kick() {} }, ghaib: { onKill() {} },
+    chron: { kill() {} }, dalang: { cue() {} }, level: { hides: [] }, witness: () => false, toast() {},
+  } as unknown as Game;
+  function target(stagger = 0) {
+    return { hp: 1, x: 0, y: 0, z: 1, stagger, agent: { reset() {} } } as unknown as Guard;
+  }
+  game.strikeGuard(target(), false);
+  game.strikeGuard(target(), true);
+  game.strikeGuard(target(1));
+  game.killGuard(target(), "silent");
+  game.tryRoll();
+  game.tryRoll();
+  expect(playCue.mock.calls.map(([cue]) => cue)).toEqual(["lightHit", "heavyHit", "takedown", "takedown", "roll"]);
 });
 
 it("renders short audible cues with headroom and silent ends within 120 KiB", () => {

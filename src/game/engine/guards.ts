@@ -3,6 +3,7 @@ import { missionText } from "../levels";
 import { pushOut } from "../body";
 import { bodyReaction, canSee, canSeeBody, isBodyHidden, stepBodyMeter, clamp, detectionRate, dist2D, forceAlert, resumePatrol, stepBrain, stepMeter, wrapAngle, yawTo, type Stance, type Vec2 } from "../logic";
 import { KICK } from "../feel";
+import { guardVolume } from "../cueMix";
 import { shadowVision } from "../wayang";
 import { climbDuration } from "../nav";
 import { hudMsg } from "../hudMsg";
@@ -115,6 +116,7 @@ export const guards = {
     const now = g.brain.state;
     if (now !== "alert") g.atk = null;
     if (now !== prev) {
+      if (now === "alert" || now === "suspicious") this.playCue?.(now === "alert" ? "alarm" : "notice", guardVolume(dist2D(g, p)));
       // the marker pops when he notices (suspicious or alert) and shrinks away when he gives up
       if (now === "suspicious" || now === "alert" || now === "patrol") g.pop = { t: 0, gain: now !== "patrol" };
       if (now === "alert") this.feel.kick(KICK.spotted);

@@ -40,6 +40,8 @@ Empty.
 | ENG-17 | Vitest transform cache and gate test runtime | Codex | - | Done |
 | AUDIO-01 | [Sound shortlist and Malay audition candidates](AUDIO.md) | Claude | - | Done, scouting only |
 | AUDIO-02 | Dirt and timber steps, water entry and a successful parry cue | Codex | - | Done |
+| AUDIO-03A | Seven original combat and guard sounds | Claude | - | Done in 644b14b |
+| AUDIO-03 | Combat and guard audio, distance, priority and mixing on phones | Codex | - | Done |
 
 ## Before editing
 

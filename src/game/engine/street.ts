@@ -4,6 +4,7 @@ import { HOUSE_NAMES, dayPart, household } from "../homes";
 import { dayFraction } from "../daycycle";
 import { DICTS, t as tr } from "../i18n";
 import { PITIS_MAX } from "../trade";
+import { clearContact } from "../engagement";
 import { dist2D, type Vec2 } from "../logic";
 import { hudMsg } from "../hudMsg";
 import { STREET, Street, type StreetCtx, type StreetKind, type StreetOpt, type StreetWorld } from "../street";
@@ -41,6 +42,7 @@ export const street = {
       side: (i) => c.roadAt(i).side ?? FOLK.side,
       spot: (i, s, side) => c.spotOn(i, s, side),
       ground: terrainAt,
+      clear: (a, b) => clearContact(a, b, this.solid),
       dry: (x, z) => w.waterLevel(x, z) === null,
       homes: (x, z, r) => w.housesNear(x, z, r, DWELLINGS).filter((h) => h.i !== this.homes?.own && household(h) > 0),
     };

@@ -7,7 +7,7 @@
 // The happenings are invented (rekaan). Rules only (no three.js); engine/street.ts plays them.
 import type { Person } from "./folk";
 import type { DayPart } from "./homes";
-import type { Vec2 } from "./logic";
+import type { Vec2, Vec3 } from "./logic";
 
 export type StreetKind = "pencuri" | "peras" | "anak";
 export const STREET_KINDS: readonly StreetKind[] = ["pencuri", "peras", "anak"];
@@ -41,6 +41,8 @@ export interface StreetWorld {
   side(road: number): number;
   spot(road: number, s: number, side: number): Vec2;
   ground(x: number, z: number): number;
+  /** one can lay a hand on the other: no wall between them */
+  clear(a: Vec3, b: Vec3): boolean;
   dry(x: number, z: number): boolean;
   /** houses with a family within r */
   homes(x: number, z: number, r: number): readonly Vec2[];
@@ -256,7 +258,7 @@ export class Street {
       return;
     }
     const d = gap(q, c.p);
-    if (c.onFoot && c.p.moving && d < STREET.thief.reach && Math.abs(q.y - c.p.y) < 1.6) {
+    if (c.onFoot && c.p.moving && d < STREET.thief.reach && Math.abs(q.y - c.p.y) < 1.6 && this.w.clear(c.p, q)) {
       this.phase = "goods";
       this.t = 0;
       q.pose = "crouchIdle";

@@ -1,5 +1,7 @@
 import fs from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+import { BoxIndex } from "./boxIndex";
+import { clearContact } from "./engagement";
 import { Game } from "./engine";
 import { Crowd, seeded, type Person } from "./folk";
 import { household } from "./homes";
@@ -21,6 +23,7 @@ function town(over: Partial<StreetWorld> = {}): StreetWorld {
     side: () => 2,
     spot: (i, s, side) => c.spotOn(i, s, side),
     ground: () => 0,
+    clear: () => true,
     dry: () => true,
     homes: (x, z, r) => houses.filter((h) => Math.hypot(h.x - x, h.z - z) < r),
     ...over,
@@ -131,6 +134,53 @@ describe("the thief", () => {
     run(st, c, 60, toward(c, () => ({ x: thief(st).x + 20, z: 3 }), 6.2), () => !!thief(st).pose);
     expect([st.phase, thief(st).pose]).toEqual(["run", "crouchIdle"]);
     expect(run(st, c, 30, toward(c, () => thief(st), 3.4), () => st.phase !== "run")).toEqual(["pencuri.caught"]);
+  });
+  it("is not caught through a wall, though within reach, but is over a low one or from the open side", () => {
+    const beside = (maxY: number) => {
+      let solid = new BoxIndex([]);
+      const st = new Street(town({ clear: (a, b) => clearContact(a, b, solid) }), seeded(7));
+      const c = ctx();
+      expect(st.begin("pencuri", c)).toBe(true);
+      run(st, c, 60, toward(c, () => ({ x: thief(st).x + 20, z: 3 }), 6.2), () => !!thief(st).pose);
+      // cornered, a wall along the road beside him and the player on the other side of it
+      const q = thief(st);
+      solid = new BoxIndex([{ minX: q.x - 4, maxX: q.x + 4, minY: 0, maxY, minZ: q.z + 0.5, maxZ: q.z + 0.6 }]);
+      Object.assign(c.p, { x: q.x, z: q.z + 1, moving: true });
+      return { st, c, q };
+    };
+    const { st, c, q } = beside(3);
+    expect(run(st, c, 2)).toEqual([]);
+    expect(st.phase).toBe("run");
+    c.p.z = q.z - 1;
+    expect(st.update(DT, c)).toEqual(["pencuri.caught"]);
+    const low = beside(0.6);
+    expect(low.st.update(DT, low.c)).toEqual(["pencuri.caught"]);
+  });
+  it("gets away in his own time from someone who keeps beside him behind a wall", () => {
+    const st = new Street(town({ clear: () => false }), seeded(7));
+    const c = ctx();
+    expect(st.begin("pencuri", c)).toBe(true);
+    let near = 0;
+    let cornered = 0;
+    const news = run(st, c, 200, () => {
+      const q = thief(st);
+      Object.assign(c.p, { x: q.x, z: q.z + 1, moving: true });
+      near++;
+      if (q.pose) cornered += DT;
+    }, () => !st.kind);
+    expect(near).toBeGreaterThan(100);
+    expect(news).toEqual(["pencuri.away"]);
+    expect(cornered).toBeCloseTo(STREET.thief.cornered, 0);
+  });
+  it("is held off by what stands round the player now, not when the street was made", () => {
+    const g = Object.create(Game.prototype) as Game;
+    Object.defineProperty(g, "solid", { writable: true, value: new BoxIndex([]) });
+    Object.assign(g, { world: {}, crowd: {} });
+    const w = g.streetWorld();
+    const [a, b] = [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1.2 }];
+    expect(w.clear(a, b)).toBe(true);
+    Object.assign(g, { solid: new BoxIndex([{ minX: -2, maxX: 2, minY: 0, maxY: 3, minZ: 0.5, maxZ: 0.6 }]) });
+    expect(w.clear(a, b)).toBe(false);
   });
   it("leaves the goods to be given back, once, for a reward", () => {
     const { st, c } = start();
@@ -360,6 +410,7 @@ describe.skipIf(!have)("on the real map", () => {
     const rs = roads(dry);
     const c = new Crowd(rs);
     const w = town({
+      clear: () => true,
       near: (x, z, r) => c.pointsNear(x, z, r),
       length: (i) => c.roadAt(i).length,
       spot: (i, s, side) => c.spotOn(i, s, side),

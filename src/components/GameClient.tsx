@@ -48,7 +48,7 @@ import { tellHikayat } from "@/game/hikayat";
 import { setTale } from "@/game/save";
 import WayangOverlay from "./WayangOverlay";
 import { PantunChoice, PantunLine } from "./PantunChoice";
-import { Bekal, ChatPanel } from "./ChatPanel";
+import { Bekal, ChatPanel, Pakaian } from "./ChatPanel";
 import { addPantun } from "@/game/pantun";
 import { TideBadge } from "./Tide";
 import { DuaPemainButton, KapitanHostPanel } from "./KapitanHost";
@@ -1094,6 +1094,8 @@ export default function GameClient() {
           known={knownMaps}
           places={save.kitab}
           charms={{ found: save.amulets, worn: save.amulet, wear: (id) => store.update((d) => wearAmulet(d, id)) }}
+          wear={save.wallet.wear}
+          clothes={<Pakaian clothes={save.wallet.clothes} wear={save.wallet.wear} game={game} lang={lang} />}
           bekal={level.world ? <Bekal pitis={save.wallet.pitis} bag={save.wallet.bag} arms={save.wallet.arms} wield={save.wallet.wield} forged={save.wallet.forged} game={game} lang={lang} /> : null}
           lastTale={save.tales[level.missionId] ? <HikayatScroll text={save.tales[level.missionId]} title={t("menu.hikayat.last")} lang={save.settings.lang} /> : null}
           onResume={resume}

@@ -42,6 +42,7 @@ export const animation = {
       this.saddle = saddled(this.saddleRig, this.player.group, HORSE.saddleY);
       this.saddleRig.object.visible = false;
     }
+    this.showClothes();
     for (const g of this.guards) this.attachGuardRig(g);
     this.crowdView?.setTemplate(this.rigs.pendekar ?? null, { woman: this.rigs.perempuan, ulama: this.rigs.ulama });
     this.homeView?.setTemplate(this.rigs.pendekar ?? null, { woman: this.rigs.perempuan, cina: this.rigs.cina, gujerat: this.rigs.gujerat, ulama: this.rigs.ulama, penghulu: this.rigs.penghulu, pandai: this.rigs.pandai });

@@ -161,3 +161,16 @@ export function dressed(m: THREE.Material, d: Dress): THREE.Material {
   c.customProgramCacheKey = () => "cast-dress";
   return c;
 }
+
+/** Dress one figure in d, or in its own clothes again (null). The figure's own material is kept, and never changed: others share it. */
+export function wear(figure: THREE.Object3D, d: Dress | null): void {
+  figure.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+    const own = (mesh.userData.own as THREE.Material | undefined) ?? mesh.material;
+    if (!isCast(own)) return;
+    if (mesh.material !== own) mesh.material.dispose();
+    mesh.userData.own = own;
+    mesh.material = d ? dressed(own, d) : own;
+  });
+}

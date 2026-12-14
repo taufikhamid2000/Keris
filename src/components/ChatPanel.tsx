@@ -5,6 +5,7 @@ import type { Lang } from "@/game/i18n";
 import { trMsg } from "@/game/hudMsg";
 import { BAG_CAP, ITEMS, ITEM_IDS, type ItemId } from "@/game/trade";
 import { WEAPON_IDS, type ArmId, type WeaponId } from "@/game/weapons";
+import { OUTFIT_IDS, type OutfitId } from "@/game/outfit";
 import { FORGE_MAX } from "@/game/forge";
 import { useT } from "./useT";
 import { useButtons } from "./useInput";
@@ -166,6 +167,28 @@ export function ChatPanel({ view, game, lang }: { view: ChatHud; game: Game | nu
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** The clothes in the pause menu's gear tab: his own and those bought, to change into. */
+export function Pakaian({ clothes, wear, game, lang }: { clothes: OutfitId[]; wear: OutfitId; game: Game | null; lang: Lang }) {
+  const t = useT(lang);
+  return (
+    <div className="charms bekal">
+      <h3>{t("menu.slot.clothing")}</h3>
+      <ul>
+        {OUTFIT_IDS.filter((o) => o === "pendekar" || clothes.includes(o)).map((o) => (
+          <li key={o} className={`charm${o === wear ? " on" : ""}`}>
+            <b>{t(`outfit.${o}`)}</b>
+            <span className="small dim">{t(`outfit.${o}.desc`)}</span>
+            <button className="btn ghost sm" disabled={o === wear} onClick={() => game?.wearOutfit(o)}>
+              {o === wear ? t("outfit.worn") : t("menu.charms.wear")}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {!clothes.length && <p className="small dim">{t("outfit.where")}</p>}
     </div>
   );
 }

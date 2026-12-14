@@ -3,17 +3,18 @@
 // Pure data and rules (no DOM, no three.js), so trade.test.ts covers them.
 import { isArm, isWeapon, type ArmId, type WeaponId } from "./weapons";
 import { cleanForged, forgePrice } from "./forge";
+import { isOutfit, type OutfitId } from "./outfit";
 //
 // Money is the pitis, the small tin coin of Melaka's market. Food is eaten from the bag for health; knives and lada
 // go straight to the tool belt; goods (cloth, porcelain, gold, pepper by the sack) are found in houses and sold to the
 // shops that deal in them. The peti in the player's own rumah keeps whatever is put in it.
 
-export type ItemId = "nasi" | "buah" | "ikan_kering" | "pisau" | "lada" | "kain" | "tembikar" | "emas" | "lada_karung" | "beras" | "sirih" | "rempah" | "tombak" | "parang" | "sumpit" | "damak" | "obor" | "kail" | "ikan_segar" | "ikan_besar" | "kancil" | "ayam";
-export const ITEM_IDS: readonly ItemId[] = ["nasi", "buah", "ikan_kering", "pisau", "lada", "kain", "tembikar", "emas", "lada_karung", "beras", "sirih", "rempah", "tombak", "parang", "sumpit", "damak", "obor", "kail", "ikan_segar", "ikan_besar", "kancil", "ayam"];
+export type ItemId = "nasi" | "buah" | "ikan_kering" | "pisau" | "lada" | "kain" | "tembikar" | "emas" | "lada_karung" | "beras" | "sirih" | "rempah" | "tombak" | "parang" | "sumpit" | "damak" | "obor" | "kail" | "ikan_segar" | "ikan_besar" | "kancil" | "ayam" | "baju_kapas" | "baju_nila" | "baju_sakhlat";
+export const ITEM_IDS: readonly ItemId[] = ["nasi", "buah", "ikan_kering", "pisau", "lada", "kain", "tembikar", "emas", "lada_karung", "beras", "sirih", "rempah", "tombak", "parang", "sumpit", "damak", "obor", "kail", "ikan_segar", "ikan_besar", "kancil", "ayam", "baju_kapas", "baju_nila", "baju_sakhlat"];
 
 export interface ItemDef {
-  /** what it is for: eaten for health, a tool for the belt, goods to sell, or arms kept for good (weapons.ts) */
-  kind: "food" | "tool" | "goods" | "arm";
+  /** what it is for: eaten for health, a tool for the belt, goods to sell, or arms (weapons.ts) and clothes (outfit.ts) kept for good */
+  kind: "food" | "tool" | "goods" | "arm" | "clothes";
   /** price in pitis at a shop that sells it */
   price: number;
   /** health a mouthful gives back (food) */
@@ -22,6 +23,8 @@ export interface ItemDef {
   tool?: "knife" | "pepper" | "dart" | "torch";
   /** the arm it is (arm) */
   arm?: ArmId;
+  /** the set it is (clothes) */
+  outfit?: OutfitId;
 }
 
 export const ITEMS: Record<ItemId, ItemDef> = {
@@ -48,6 +51,9 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   ikan_besar: { kind: "goods", price: 14 },
   kancil: { kind: "goods", price: 12 },
   ayam: { kind: "food", price: 6, heal: 2 },
+  baju_kapas: { kind: "clothes", price: 25, outfit: "kapas" },
+  baju_nila: { kind: "clothes", price: 40, outfit: "nila" },
+  baju_sakhlat: { kind: "clothes", price: 90, outfit: "sakhlat" },
 };
 
 /** what each kind of shop sells, and the goods it will buy; a smith also forges the blades you own (forge.ts) */
@@ -61,13 +67,13 @@ export const SHOPS: Record<string, { sells: ItemId[]; buys: ItemId[]; forge?: tr
   gerai_rempah: { sells: ["rempah", "lada", "sumpit", "damak"], buys: ["lada_karung", "rempah"] },
   kedai_kecil: { sells: ["nasi", "lada", "obor", "parang"], buys: ["lada_karung", "beras", "sirih", "ikan_segar", "kancil", "ayam"] },
   kedai_cina: { sells: ["pisau", "tembikar"], buys: ["tembikar", "emas", "rempah"] },
-  kedai_deret: { sells: ["nasi", "kain", "tombak"], buys: ["kain", "lada_karung", "emas", "rempah", "ikan_besar", "kancil"] },
+  kedai_deret: { sells: ["nasi", "kain", "tombak", "baju_kapas", "baju_nila"], buys: ["kain", "lada_karung", "emas", "rempah", "ikan_besar", "kancil"] },
   // the pandai besi at his forge (pandai.ts): the knives and blades he makes, and the blades you bring him
   pandai_besi: { sells: ["pisau", "parang", "tombak"], buys: [], forge: true },
   // the boatmen of the open map (boatmen.ts): a fisherman's catch, a ferryman's river trade, a merchant's prahu
   sampan_nelayan: { sells: ["ikan_segar", "ikan_kering", "kail"], buys: ["beras", "kain", "sirih"] },
   sampan_tambang: { sells: ["nasi", "buah", "sirih"], buys: ["lada_karung", "tembikar", "kain", "ikan_besar"] },
-  prahu_saudagar: { sells: ["kain", "tembikar", "rempah", "beras"], buys: ["emas", "lada_karung", "ikan_besar", "kancil"] },
+  prahu_saudagar: { sells: ["kain", "tembikar", "rempah", "beras", "baju_sakhlat"], buys: ["emas", "lada_karung", "ikan_besar", "kancil"] },
 };
 
 /** which boatman's shop each kind of boat carries (boatmen.ts) */
@@ -99,6 +105,9 @@ export interface Wallet {
   /** arms owned besides the keris (kept for good), and the blade in hand */
   arms: ArmId[];
   wield: WeaponId;
+  /** clothes owned besides his own (kept for good), and the set worn (outfit.ts) */
+  clothes: OutfitId[];
+  wear: OutfitId;
   /** how many times each blade has been to the smith (forge.ts) */
   forged: Partial<Record<WeaponId, number>>;
   bag: Partial<Record<ItemId, number>>;
@@ -111,7 +120,7 @@ export interface Wallet {
 }
 
 export function defaultWallet(): Wallet {
-  return { pitis: 10, arms: [], wield: "keris", forged: {}, bag: {}, peti: {}, pelana: {}, petak: {}, petiPitis: 0 };
+  return { pitis: 10, arms: [], wield: "keris", clothes: [], wear: "pendekar", forged: {}, bag: {}, peti: {}, pelana: {}, petak: {}, petiPitis: 0 };
 }
 
 const isItem = (k: string): k is ItemId => (ITEM_IDS as readonly string[]).includes(k);
@@ -132,7 +141,9 @@ export function cleanWallet(v: unknown): Wallet {
   const o = v as Record<string, unknown>;
   const arms = Array.isArray(o.arms) ? [...new Set(o.arms.filter((a): a is ArmId => isArm(a) && a !== "keris"))] : [];
   const wield = isWeapon(o.wield) && (o.wield === "keris" || arms.includes(o.wield)) ? o.wield : "keris";
-  return { pitis: count(o.pitis, PITIS_MAX), arms, wield, forged: cleanForged(o.forged, arms), bag: cleanItems(o.bag, BAG_MAX), peti: cleanItems(o.peti, PETI_MAX), pelana: cleanItems(o.pelana, PETI_MAX), petak: cleanItems(o.petak, PETI_MAX), petiPitis: count(o.petiPitis, PITIS_MAX) };
+  const clothes = Array.isArray(o.clothes) ? [...new Set(o.clothes.filter((c): c is OutfitId => isOutfit(c) && c !== "pendekar"))] : [];
+  const wear = isOutfit(o.wear) && clothes.includes(o.wear) ? o.wear : "pendekar";
+  return { pitis: count(o.pitis, PITIS_MAX), arms, wield, clothes, wear, forged: cleanForged(o.forged, arms), bag: cleanItems(o.bag, BAG_MAX), peti: cleanItems(o.peti, PETI_MAX), pelana: cleanItems(o.pelana, PETI_MAX), petak: cleanItems(o.petak, PETI_MAX), petiPitis: count(o.petiPitis, PITIS_MAX) };
 }
 
 export const have = (w: Wallet, id: ItemId) => w.bag[id] ?? 0;
@@ -168,9 +179,11 @@ export function buy(w: Wallet, shop: string, id: ItemId, greeted = false, room =
   if (!s?.sells.includes(id)) return { ok: false, why: "notSold" };
   const price = buyPrice(id, greeted);
   const arm = ITEMS[id].arm;
-  if (arm && w.arms.includes(arm)) return { ok: false, why: "full" };
+  const outfit = ITEMS[id].outfit;
+  if ((arm && w.arms.includes(arm)) || (outfit && w.clothes.includes(outfit))) return { ok: false, why: "full" };
   if (w.pitis < price) return { ok: false, why: "poor" };
   if (arm) return { ok: true, w: { ...w, pitis: w.pitis - price, arms: [...w.arms, arm], wield: isWeapon(arm) ? arm : w.wield } };
+  if (outfit) return { ok: true, w: { ...w, pitis: w.pitis - price, clothes: [...w.clothes, outfit], wear: outfit } };
   if (ITEMS[id].kind === "tool") {
     if (room <= 0) return { ok: false, why: "full" };
     return { ok: true, w: { ...w, pitis: w.pitis - price } };

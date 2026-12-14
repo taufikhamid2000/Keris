@@ -7,6 +7,7 @@ import { missionText, type LevelDef, type Rect } from "@/game/levels";
 import { toolName } from "@/game/tools";
 import { formatTime } from "@/game/save";
 import { DEFAULT_LANG, type Lang } from "@/game/i18n";
+import type { OutfitId } from "@/game/outfit";
 import { useT } from "./useT";
 import { useButtons } from "./useInput";
 import { TideNote } from "./Tide";
@@ -279,6 +280,8 @@ export default function PauseMenu({
   places = [],
   charms,
   bekal,
+  clothes,
+  wear,
   lastTale,
   visited = [],
   known = {},
@@ -308,6 +311,9 @@ export default function PauseMenu({
   controls: ReactNode;
   /** the open map's bag (coins, food to eat, goods to sell) in the gear tab */
   bekal?: ReactNode;
+  /** the clothes to change into (ChatPanel.tsx), and the set worn */
+  clothes?: ReactNode;
+  wear: OutfitId;
   best: ReactNode;
   onResume: () => void;
   onRestart: () => void;
@@ -513,11 +519,12 @@ export default function PauseMenu({
                   <Slot sub={t("menu.slot.tool1")} name={toolName(lang, "knife")} value={s ? t("menu.gear.knives", { n: s.knives, max: s.maxKnives }) : "-"} />
                   <Slot sub={t("menu.slot.tool2")} name={toolName(lang, "stone")} value={s ? t("menu.gear.stones", { n: s.stones }) : "-"} />
                   <Slot sub={t("menu.slot.tool3")} name={toolName(lang, "pepper")} value={s ? t("menu.gear.pepper", { n: s.pepper }) : "-"} />
-                  <Slot sub={t("menu.slot.clothing")} name={t("menu.gear.clothingName")} value={t("menu.gear.clothing")} />
+                  <Slot sub={t("menu.slot.clothing")} name={t(`outfit.${wear}`)} value={t(`outfit.${wear}.desc`)} />
                   {worn ? <Slot sub={t("menu.slot.charm")} name={worn.name} value={amuletDesc(lang, worn.id)} /> : <Slot sub={t("menu.slot.charm")} name={t("menu.gear.empty")} value={charms.found.length ? t("menu.gear.noneWorn") : t("menu.gear.noneFound")} empty />}
                   <Slot sub={t("menu.slot.health")} name={t("menu.gear.healthName")} value={s ? t("menu.gear.healthValue", { n: Math.ceil(s.hp), max: s.maxHp }) : "-"} />
                 </div>
                 {bekal}
+                {clothes}
                 <div className="charms">
                   <h3>
                     Tangkal <span className="dim small">{t("menu.charms.count", { n: charms.found.length, total: AMULETS.length })}</span>

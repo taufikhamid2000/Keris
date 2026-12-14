@@ -1,5 +1,7 @@
-// The wallet and the weapon in hand.
+// The wallet, the weapon in hand and the clothes worn.
 import * as THREE from "three";
+import { wear } from "../cloth";
+import { OUTFITS, type OutfitId } from "../outfit";
 import { cleanWallet, type Wallet } from "../trade";
 import { DARTS, nextWeapon, type WeaponId } from "../weapons";
 import { hudMsg } from "../hudMsg";
@@ -13,6 +15,7 @@ export const weapons = {
     this.wallet = cleanWallet(w);
     this.fillDarts();
     this.showArms();
+    this.showClothes();
     this.hudTimer = 0;
   },
 
@@ -21,6 +24,7 @@ export const weapons = {
     this.cb.onWallet?.(w);
     this.fillDarts();
     this.showArms();
+    this.showClothes();
     this.hudTimer = 0;
   },
 
@@ -103,6 +107,22 @@ export const weapons = {
     const yaw = this.p.yaw;
     H.group.position.set(at.x + Math.sin(yaw) * push, at.y, at.z + Math.cos(yaw) * push);
     H.group.rotation.set(pitch, yaw, roll, "YXZ");
+  },
+
+  /** The clothes worn, on the player's figure and the one in the saddle (once each is loaded). */
+  showClothes(this: Game): void {
+    const id = this.wallet.wear;
+    for (const rig of [this.playerRig, this.saddleRig]) {
+      if (!rig || (rig.object.userData.wears ?? "pendekar") === id) continue;
+      rig.object.userData.wears = id;
+      wear(rig.object, OUTFITS[id]);
+    }
+  },
+
+  /** Change into this set (the pause menu's gear tab). */
+  wearOutfit(this: Game, id: OutfitId): void {
+    if (id === this.wallet.wear || (id !== "pendekar" && !this.wallet.clothes.includes(id))) return;
+    this.setW({ ...this.wallet, wear: id });
   },
 
   /** B / right stick click: the next blade owned. Not mid-strike. */

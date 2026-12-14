@@ -3,7 +3,7 @@
 Run these from either checkout. Substitute the sender, recipient, task, message and returned note ID.
 
 ```powershell
-node scripts/coordinate.mjs note Codex Claude TASK-ID "Review commit HASH. Check the listed risks."
+node scripts/coordinate.mjs note Claude Codex TASK-ID "Review commit HASH. Check the listed risks."
 node scripts/coordinate.mjs inbox Claude
 node scripts/coordinate.mjs ack Claude NOTE-ID
 ```

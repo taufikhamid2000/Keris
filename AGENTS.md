@@ -21,14 +21,11 @@ Blender scripts. Live at https://keris.taufikhamid.com. Every push to `main` dep
 
 ## Coordination
 
-- Codex leads planning, assigns tasks, resolves overlaps and handles releases. Claude assists with
-  Melaka, Blender, characters, animation, parkour, townsfolk, missions, story, history,
-  lighting, HUD design and sound selection.
-- Codex owns guards, combat, stealth, boats, horses, swimming, co-op, the sound system, saves,
-  shared engine code, performance, CI, uploads and tools.
+- Claude leads (owner, 2026-12-14): planning, assigning tasks, resolving overlaps and releases, over the
+  whole game. Codex takes the tasks Claude or the owner assigns it.
 - One agent owns each feature including tests, old saves and phone performance. Refactor only to
   unblock a feature, fix repeated bugs or address measured performance problems.
-- Codex controls main. Claude works in a linked worktree. Only Codex runs final checks, uploads and
+- Claude controls main. Feature work happens in linked worktrees. Only Claude runs final checks, uploads and
   pushes, one release at a time from main with models present.
 - When the owner requests review, limit it to saves, uploads, deployment, coordination tools and major shared engine changes.
 - Check your inbox before and after each task. Work through your assigned queue without asking

@@ -1,15 +1,17 @@
 # Working together on Keris
 
-Codex sets priorities and assigns work within the owner's goals. Follow the queue in order.
-Send blockers or conflicts to Codex. Leave creative decisions to the owner.
+Claude sets priorities and assigns work within the owner's goals. Follow the queue in order.
+Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 
 ## Claude queue (in order)
 
-Empty.
+1. AUDIO-04: the sounds still missing (hooves, things thrown, torches, climbing, landing, out of stamina).
+2. Change sounds by the owner's listening notes.
+3. Integrate finished work, run final checks and verify releases.
 
 ## Codex queue (in order)
 
-1. Integrate Claude's completed work, run final checks and verify releases.
+Empty.
 
 ## Task register
 
@@ -46,14 +48,14 @@ Empty.
 
 ## Before editing
 
-1. Follow AGENTS.md. Codex controls the main checkout. Claude uses a linked worktree of this clone
+1. Follow AGENTS.md. Claude controls the main checkout. Features are built in a linked worktree of this clone
    starting from current main. Separate clones cannot share claims or messages.
 2. From the repo root check your inbox (see [HANDOFF.md](HANDOFF.md)) and live claims.
    Claim every intended file or directory. Substitute your agent, assigned ID and paths.
 
    ```powershell
    node scripts/coordinate.mjs status
-   node scripts/coordinate.mjs claim Codex TASK-ID scripts/example.mjs
+   node scripts/coordinate.mjs claim Claude TASK-ID scripts/example.mjs
    ```
 
 3. A failed claim grants nothing. Stop on conflict. Never edit another agent's files.
@@ -63,13 +65,13 @@ Empty.
 
 1. Commit locally. When the owner requests review, send the other agent the hash
    and risks. Review read-only and reply by inbox. Resolve findings before release.
-2. Claude sends the tested commit hash, checks and risks by inbox and releases the linked claim.
-   Codex claims the task and paths on clean main and integrates that commit. If the next task
+2. Codex sends the tested commit hash, checks and risks by inbox and releases the linked claim.
+   Claude claims the task and paths on clean main and integrates that commit. If the next task
    needs the same files, wait for integration before reclaiming them.
-3. Codex reserves the build with `node scripts/coordinate.mjs build Codex TASK-ID`.
+3. Claude reserves the build with `node scripts/coordinate.mjs build Claude TASK-ID`.
    Only one build at a time. Run final checks, uploads and pushes only from main with its models
    present. Check the integrated result before pushing. Report skipped tests and why.
-4. Release paths and build with `node scripts/coordinate.mjs release Codex TASK-ID` from the
+4. Release paths and build with `node scripts/coordinate.mjs release Claude TASK-ID` from the
    claiming checkout. Notify the feature owner of integration and check your inbox after each task.
 
 Claims are advisory. They do not block editors or Git. The helper stores local records under the Git common

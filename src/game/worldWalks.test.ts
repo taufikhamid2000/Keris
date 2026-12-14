@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { map } from "./engine/map";
 import type { Game } from "./engine";
 import { DICTS } from "./i18n";
-import { BRIDGE } from "./melaka";
+import { BRIDGE, bridgeHeads, WELL } from "./melaka";
 import type { Vec2 } from "./logic";
 import { waymarkers } from "./waymarkers";
 import { advanceWalk, placeWalks, type WalkProgress, type WorldWalk } from "./worldWalks";
@@ -27,6 +27,10 @@ describe("Melaka walking routes", () => {
     const [, south, north] = walks[0].stops;
     expect(south.z).toBeLessThan(BRIDGE.z);
     expect(north.z).toBeGreaterThan(BRIDGE.z);
+    const posts = bridgeHeads(BRIDGE, dry)!;
+    for (const sign of [south, north]) {
+      expect(Math.min(...posts.map((p) => Math.hypot(p.x - sign.x, p.z - sign.z)))).toBeGreaterThanOrEqual(30);
+    }
     for (const lang of ["ms", "en"] as const) {
       for (const walk of walks) {
         expect(DICTS[lang][`map.walk.${walk.id}`]).toBeTruthy();
@@ -36,7 +40,7 @@ describe("Melaka walking routes", () => {
   });
 
   it("leaves out a walk whose bridge or a stop cannot be placed", () => {
-    const walks = placeWalks(() => false, (at) => at.z === 533 ? null : raised(at));
+    const walks = placeWalks(() => false, (at) => at.z === WELL.z - 28 ? null : raised(at));
     expect(walks.map((walk) => walk.id)).toEqual(["royal"]);
   });
 

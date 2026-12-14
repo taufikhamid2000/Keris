@@ -36,7 +36,8 @@ export function placeWalks(dry: (x: number, z: number) => boolean, clear: (at: V
     walks.push({ id, color, stops: placed });
   };
 
-  const banks = bridgeHeads(BRIDGE, dry, 12);
+  // The guard posts are right at the deck. Put the markers back on the approaches.
+  const banks = bridgeHeads(BRIDGE, dry, 35);
   if (banks) {
     const [south, north] = banks.sort((a, b) => a.z - b.z);
     add("river", "#6ed6d2", [
@@ -54,7 +55,7 @@ export function placeWalks(dry: (x: number, z: number) => boolean, clear: (at: V
   ]);
   add("well", "#c5d48a", [
     ["hulu", planToGame(790, 590)],
-    ["well", WELL],
+    ["well", { x: WELL.x + 38, z: WELL.z - 28 }],
     ["bukitCina", planToGame(912, 540)],
   ]);
   return walks;

@@ -6,7 +6,8 @@ import { HAWK_MAX, ITEMS, ITEM_IDS, SHOPS, buy, buyPrice, compass, eat, forge, f
 import type { Person } from "../folk";
 import { Jemaah } from "../jemaah";
 import { dayFraction } from "../daycycle";
-import { dist2D, yawTo, type Vec2 } from "../logic";
+import { clearContact } from "../engagement";
+import { dist2D, hasLineOfSight, yawTo, type Vec2 } from "../logic";
 import { BARK_PRIORITY, BARK_RANGE, barkLines, type BarkKind } from "../barks";
 import { DARTS_MAX, WEAPON_IDS, type WeaponId } from "../weapons";
 import { hudMsg } from "../hudMsg";
@@ -92,16 +93,18 @@ export const talk = {
     this.homesAt = null;
   },
 
-  /** whoever is near enough to talk to (townsfolk, or someone at home who is not asleep or afraid) */
+  /** whoever is near enough to talk to, and not behind a wall (townsfolk, or someone at home who is not asleep or afraid) */
   talkTarget(this: Game): Person | null {
     const p = this.p;
     let best: Person | null = null;
     let bd = 2.6;
+    // past a counter at the chest or under an awning at the head will do: a wall stops both
+    const open = (q: Person) => clearContact(p, q, this.solid) || hasLineOfSight({ x: p.x, y: p.y + 1.5, z: p.z }, { x: q.x, y: q.y + 1.5, z: q.z }, this.solid);
     const look = (q: Person | null) => {
       // (not one sitting or at prayer in a hall)
       if (!q || q.lie || q.cower || q.fear > 0 || Jemaah.still(q)) return;
       const d = Math.hypot(q.x - p.x, q.z - p.z);
-      if (d < bd && Math.abs(q.y - p.y) < 1.6) {
+      if (d < bd && Math.abs(q.y - p.y) < 1.6 && open(q)) {
         bd = d;
         best = q;
       }

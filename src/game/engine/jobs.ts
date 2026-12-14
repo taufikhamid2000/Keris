@@ -75,14 +75,21 @@ export const jobs = {
 
   /** A thing to be found lies there while its step is on, and is picked up by walking to it. */
   stepJobs(this: Game): void {
-    const j = this.def.world !== "melaka" ? null : active(this.jobLog).find((q) => stepOf(this.jobLog, q)!.kind === "find");
     const prop = this.jobProp;
-    if (!j) {
+    // two may be lying about at once: the box is the nearer one
+    let j: Job | null = null;
+    let at: Vec2 | null = null;
+    let d = Infinity;
+    for (const q of this.def.world === "melaka" ? active(this.jobLog) : []) {
+      const s = stepOf(this.jobLog, q)!;
+      if (s.kind !== "find") continue;
+      const away = dist2D(this.p, s.at);
+      if (away < d) [j, at, d] = [q, s.at, away];
+    }
+    if (!j || !at) {
       if (prop) prop.visible = false;
       return;
     }
-    const at = this.jobSpot(stepOf(this.jobLog, j)!);
-    const d = dist2D(this.p, at);
     if (d > 80) {
       if (prop) prop.visible = false;
       return;

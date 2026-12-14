@@ -1,0 +1,70 @@
+// Tenaga: the stamina a sprint runs on, for the player on foot and for a horse. Walking, running and galloping are free;
+// the run button tapped twice and held sprints while it lasts. Run dry, he (or the horse) is blown: back to a run until
+// some of it has come back. One state each, kept by the engine; rules and numbers here.
+
+export interface Stamina {
+  /** what is left, 0..1 */
+  left: number;
+  /** seconds until it starts to come back */
+  wait: number;
+  /** run dry, and not yet back to `again` */
+  blown: boolean;
+  /** sprinting now */
+  sprint: boolean;
+  /** the run button is held, and since when it was let go (s) */
+  held: boolean;
+  since: number;
+  /** this hold of the button came of a double tap */
+  twice: boolean;
+}
+
+export interface StaminaSpec {
+  /** top speed (m/s) */
+  speed: number;
+  /** seconds a full one lasts, and to fill it from empty at rest (or a walk) and at a run */
+  last: number;
+  rest: number;
+  run: number;
+  /** seconds after a sprint before it starts to fill, and how much a blown one needs to sprint again */
+  wait: number;
+  again: number;
+}
+
+/** on foot (a run is 6.2 m/s), and a horse (a gallop is 9) */
+export const TENAGA: Record<"kaki" | "kuda", StaminaSpec> = {
+  kaki: { speed: 8.2, last: 6, rest: 5, run: 14, wait: 0.8, again: 0.35 },
+  kuda: { speed: 11.5, last: 12, rest: 9, run: 24, wait: 1, again: 0.35 },
+};
+
+/** the second press comes this soon after the first is let go (s); sooner than `min` is a thumb trembling at the stick's edge */
+export const TWICE = { min: 0.04, max: 0.35 };
+
+export const newStamina = (): Stamina => ({ left: 1, wait: 0, blown: false, sprint: false, held: false, since: Infinity, twice: false });
+
+/**
+ * One step. `held`: the run button (or the stick at its edge); `going`: running or galloping, so able to sprint. Returns
+ * whether it sprints now.
+ */
+export function stepStamina(s: Stamina, spec: StaminaSpec, held: boolean, going: boolean, dt: number): boolean {
+  if (held && !s.held) s.twice = s.since >= TWICE.min && s.since <= TWICE.max;
+  else if (!held) {
+    s.since = s.held ? 0 : s.since + dt;
+    s.twice = false;
+  }
+  s.held = held;
+  s.sprint = s.twice && going && !s.blown && s.left > 0;
+  if (s.sprint) {
+    s.left = Math.max(0, s.left - dt / spec.last);
+    s.wait = spec.wait;
+    if (s.left === 0) {
+      s.blown = true;
+      // it takes a new double tap to go again
+      s.twice = false;
+    }
+    return true;
+  }
+  s.wait = Math.max(0, s.wait - dt);
+  if (s.wait === 0) s.left = Math.min(1, s.left + dt / (going ? spec.run : spec.rest));
+  if (s.left >= spec.again) s.blown = false;
+  return false;
+}

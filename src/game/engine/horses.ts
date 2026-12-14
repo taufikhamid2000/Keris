@@ -8,6 +8,7 @@ import { gajahRig } from "../fauna";
 import { clamp, dist2D, forceAlert, wrapAngle, type Vec2 } from "../logic";
 import { KICK } from "../feel";
 import { hudMsg } from "../hudMsg";
+import { TENAGA, newStamina, stepStamina } from "../stamina";
 import { HORSE, TRAMPLE, CALL, type Horse, terrainAt, groundHeight } from "./shared";
 import type { Game } from "./index";
 
@@ -30,7 +31,7 @@ export const horses = {
     h.group.add(h.rig.object);
   },
 
-  /** Like walking, the stick or WASD points where to go; the horse turns toward it, walks, or gallops with Shift. */
+  /** Like walking, the stick or WASD points where to go; the horse turns toward it, walks, gallops with Shift, or sprints on its stamina. */
   ride(this: Game, dt: number, fwd: number, str: number, len: number, sprint: boolean): void {
     const h = this.horse!;
     const M = h.spec;
@@ -39,6 +40,8 @@ export const horses = {
     const B = this.level.bounds;
     if (len > 0 && this.autoRide) this.autoRide = null;
     const auto = this.autoRide ? this.autoSteer(h, dt) : null;
+    // the rider's own hand only: a horse finding its own way keeps its wind
+    const burst = h.kind === "kuda" && stepStamina((h.tenaga ??= newStamina()), TENAGA.kuda, sprint, sprint && len > 0 && !auto, dt);
     if (auto) {
       const diff = wrapAngle(auto.yaw - h.yaw);
       h.yaw += clamp(diff, -M.turn * dt, M.turn * dt);
@@ -46,7 +49,7 @@ export const horses = {
       h.speed += clamp(want - h.speed, -M.drag * dt, M.accel * dt);
     } else if (h.kind === "kuda") {
       const aim = len > 0 ? this.camYaw - Math.atan2(str, fwd) : null;
-      Object.assign(h, steerHorse(h.yaw, h.speed, aim, sprint, M, dt));
+      Object.assign(h, steerHorse(h.yaw, h.speed, aim, sprint, burst ? { ...M, gallop: TENAGA.kuda.speed } : M, dt));
     } else if (len > 0) {
       const mx = Math.sin(this.camYaw) * fwd - Math.cos(this.camYaw) * str;
       const mz = Math.cos(this.camYaw) * fwd + Math.sin(this.camYaw) * str;

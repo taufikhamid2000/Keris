@@ -5,6 +5,7 @@ import { climbing } from "./engine/climbing";
 import { combat } from "./engine/combat";
 import { input } from "./engine/input";
 import { loop } from "./engine/loop";
+import { newStamina } from "./stamina";
 import { sky } from "./engine/sky";
 import { Held } from "./context";
 
@@ -46,7 +47,8 @@ function indoors(sleep: boolean | null) {
     deadzone: 0.15,
     camYaw: 0,
     camPitch: 0.3,
-    p: { x: 0, y: 0, z: 0, yaw: 0, vy: 0, grounded: true, moving: false, running: false },
+    p: { x: 0, y: 0, z: 0, yaw: 0, vy: 0, grounded: true, moving: false, running: false }, tenaga: newStamina(),
+    horses: [],
     moveDir: { x: 0, z: 1 },
     pantun: { choosing: null, update() {} },
     ghaib: { step: (_dt: number, on: boolean) => ({ open: on, say: "" }), speedMul: () => 1 },

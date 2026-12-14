@@ -2,6 +2,7 @@
 // the system files beside this one, whose methods are added to Game at the bottom. See docs/CODEMAP.md.
 import * as THREE from "three";
 import { Riders } from "../riders";
+import { newStamina } from "../stamina";
 import { Boatmen } from "../boatmen";
 import { buildLevel, disposeLevel, type Level } from "../level";
 import { HARBOUR, type LevelDef } from "../levels";
@@ -215,6 +216,8 @@ export class Game {
 
   // player state
   p = { x: 0, y: 0, z: 0, vy: 0, grounded: true, yaw: 0, moving: false, running: false };
+  /** his own stamina (stamina.ts); a horse has its own */
+  tenaga = newStamina();
   crouchToggle = false;
   /** in the water: diving or at the surface, breath left, and a short gasp after running out (no diving) */
   swim: { under: boolean; breath: number; gasp: number } | null = null;

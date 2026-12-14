@@ -8,6 +8,7 @@ import { saddled, type Saddled } from "../riding";
 import { dressed, dressHeadman, isCast } from "../cloth";
 import { floorUnder } from "../body";
 import type { Boxes } from "../boxIndex";
+import type { Stamina } from "../stamina";
 import { Rig, type Anim, type RigTemplate } from "../models";
 import { World } from "../world";
 import { type Brain, type GuardState, type Vec2 } from "../logic";
@@ -208,6 +209,8 @@ export interface Horse {
   /** a horse, or a tame elephant */
   kind: "kuda" | "gajah";
   spec: MountSpec;
+  /** a horse's stamina, from the first time it is ridden (an elephant only hurries) */
+  tenaga?: Stamina;
 }
 
 export interface Boat {

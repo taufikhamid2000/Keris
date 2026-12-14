@@ -799,6 +799,11 @@ export default function GameClient() {
               <div style={{ width: `${Math.round(hud.breath * 100)}%` }} />
             </div>
           )}
+          {hud.stamina != null && hud.stamina < 0.999 && (
+            <div className={`breath tenaga${hud.blown ? " blown" : ""}`} aria-label={t("hud.stamina.aria", { pct: Math.round(hud.stamina * 100) })}>
+              <div style={{ width: `${Math.round(hud.stamina * 100)}%` }} />
+            </div>
+          )}
           {hud.prompt && <div className="prompt">{name(trMsg(lang, hud.prompt))}</div>}
           {hud.toast && <div className="toast">{name(trMsg(lang, hud.toast))}</div>}
           {hud.talk && <div className="talk">&ldquo;{hud.talk}&rdquo;</div>}

@@ -6,6 +6,7 @@ import { KICK, landDip, landTrauma } from "../feel";
 import { shadowOnScreen } from "../wayang";
 import { TIDE } from "../tide";
 import { hudMsg } from "../hudMsg";
+import { TENAGA, stepStamina } from "../stamina";
 import { SWIM, ROLL, groundHeight } from "./shared";
 import type { Game } from "./index";
 
@@ -72,17 +73,22 @@ export const loop = {
       str /= len;
     }
     const crouched = this.crouched;
-    p.running = (this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") || (touchActive && tm.run)) && !crouched && !this.carrying && !this.swing && this.charge === null && len > 0;
+    const held = !asleep && (this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") || (touchActive && tm.run));
+    p.running = held && !crouched && !this.carrying && !this.swing && this.charge === null && len > 0;
+
+    // stamina: spent by a sprint on foot, or by the horse's; what is not at it gets its breath back
+    const afoot = !this.boat && !this.horse && !this.swim && !this.kuncian && !this.leap && !this.climb && !this.roll;
+    let sprinting = stepStamina(this.tenaga, TENAGA.kaki, held && !this.boat && !this.horse, p.running && afoot, dt);
+    for (const h of this.horses) if (h !== this.horse && h.tenaga) stepStamina(h.tenaga, TENAGA.kuda, false, false, dt);
 
     if (this.boat) {
-      const sprint = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") || (touchActive && tm.run);
       p.running = false;
-      this.paddle(dt, fwd, str, len, sprint);
+      this.paddle(dt, fwd, str, len, held);
     } else if (this.horse) {
-      const sprint = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") || (touchActive && tm.run);
-      this.ride(dt, fwd, str, len, sprint);
-      // a gallop is as loud as a sprint
+      this.ride(dt, fwd, str, len, held);
+      // a gallop is as loud as a run, and a horse at full stretch as a sprint
       p.running = this.horse.speed > this.horse.spec.walk + 1;
+      sprinting = this.horse.speed > this.horse.spec.gallop + 0.5;
     } else if (this.swim) {
       this.swimMove(dt, fwd, str, len);
     } else if (this.kuncian) {
@@ -127,7 +133,7 @@ export const loop = {
       p.moving = false;
     } else {
       const from = { x: p.x, z: p.z };
-      const speed = (this.swing || this.charge !== null ? 1.0 : this.carrying ? 2.2 : crouched ? 1.7 : p.running ? 6.2 : 3.4) * (this.mudUnderfoot ? TIDE.mudSpeed : 1) * this.ghaib.speedMul(this.eagle);
+      const speed = (this.swing || this.charge !== null ? 1.0 : this.carrying ? 2.2 : crouched ? 1.7 : sprinting ? TENAGA.kaki.speed : p.running ? 6.2 : 3.4) * (this.mudUnderfoot ? TIDE.mudSpeed : 1) * this.ghaib.speedMul(this.eagle);
       const fx = Math.sin(this.camYaw);
       const fz = Math.cos(this.camYaw);
       const rx = -Math.cos(this.camYaw);
@@ -185,7 +191,7 @@ export const loop = {
     this.dalang.tick(dt, this.shade);
 
     // ---- noise
-    const stance = { crouched, running: p.running };
+    const stance = { crouched, running: p.running, sprinting };
     const nr = this.hidden ? 0 : noiseRadius(stance, p.moving && p.grounded) * this.mods.noise * (this.mudUnderfoot ? TIDE.mudNoise : 1) * this.hearMul;
     if (nr > 0) for (const g of this.guards) if (!g.dead && dist2D(g, p) < nr * (Math.abs(g.y - p.y) > 2 ? 0.5 : 1)) this.hear(g, p);
 

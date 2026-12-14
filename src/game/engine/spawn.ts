@@ -4,6 +4,7 @@ import { type GuardDef } from "../levels";
 import { newBrain, yawTo } from "../logic";
 import { PathAgent } from "../nav";
 import { newLanding } from "../mantle";
+import { newStamina } from "../stamina";
 import { TORCH, TOOL, VIS, GUARD_HP, type Guard, groundHeight, makeGuardFigure, makeConeGeo } from "./shared";
 import type { Game } from "./index";
 
@@ -109,6 +110,7 @@ export const spawn = {
     this.p = { x: s.x, y: spawn ? groundHeight(s.x, s.z, 1.0, this.level.colliders) : 0, z: s.z, vy: 0, grounded: true, yaw, moving: false, running: false };
     this.camYaw = yaw;
     this.camPitch = 0.35;
+    this.tenaga = newStamina();
     this.climb = null;
     this.leap = null;
     this.landing = newLanding();

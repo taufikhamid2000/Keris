@@ -73,7 +73,8 @@ export const animation = {
     const night = this.torchNight;
     for (const h of this.horses) {
       const disturbed = h === this.called?.h || dist2D(h, this.p) < HORSE_WARY;
-      h.rig?.update(dt, h.speed, h.spec.walk, h.spec.gallop, { ridden: h === this.horse, disturbed, night });
+      // past a gallop the legs go faster with the ground
+      h.rig?.update(dt * Math.max(1, h.speed / h.spec.gallop), h.speed, h.spec.walk, h.spec.gallop, { ridden: h === this.horse, disturbed, night });
     }
     const p = this.p;
     // a throw or a pickup runs its time out with or without a model to show it
@@ -106,7 +107,8 @@ export const animation = {
       this.playerKick = null;
       // what the hands did over the clip last frame comes off before the mixer runs (gesture.ts)
       this.poser?.restore();
-      pr.update(dt);
+      // there is no clip for a sprint: the run, quicker
+      pr.update(a === "run" && this.tenaga.sprint ? dt * 1.3 : dt);
       const astrideNow = !!this.saddleRig && this.horse?.kind === "kuda";
       pr.object.visible = !astrideNow;
       if (this.saddleRig) this.saddleRig.object.visible = astrideNow;

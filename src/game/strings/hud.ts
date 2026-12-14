@@ -17,6 +17,7 @@ const D: Record<string, readonly [string, string]> = {
   "hud.semangat.aria": ["Semangat {pct}%", "Semangat {pct}%"],
   "hud.hp.aria": ["Nyawa {hp} daripada {max}", "Health {hp} of {max}"],
   "hud.breath.aria": ["Nafas {pct}%", "Breath {pct}%"],
+  "hud.stamina.aria": ["Tenaga {pct}%", "Stamina {pct}%"],
   "hud.wheel.aria": ["Roda alat", "Tool wheel"],
   "hud.compass.aria": ["Kompas", "Compass"],
   "hud.compass.n": ["U", "N"],
@@ -178,7 +179,7 @@ const D: Record<string, readonly [string, string]> = {
   "hud.ctl.k.sampan": ["E berhampiran sampan", "E by a sampan"],
   "hud.ctl.k.swim": ["Masuk ke air (sungai, kolam, laut)", "Walk into water (river, pool, sea)"],
   "hud.ctl.move": ["Bergerak", "Move"],
-  "hud.ctl.run": ["Lari (lebih bising)", "Run (louder)"],
+  "hud.ctl.run": ["Lari (lebih bising). Tekan dua kali dan tahan untuk pecut: paling laju dan paling bising, selagi ada tenaga", "Run (louder). Press twice and hold to sprint: fastest and loudest, while stamina lasts"],
   "hud.ctl.crouch": ["Menunduk (lebih senyap)", "Crouch (quieter)"],
   "hud.ctl.jump": ["Lompat / panjat tebing", "Jump / climb ledge"],
   "hud.ctl.look": ["Melihat sekeliling", "Look"],
@@ -204,8 +205,8 @@ const D: Record<string, readonly [string, string]> = {
     "Carry / drop a body (hide it in hay or bush)",
   ],
   "hud.ctl.horse": [
-    "Tunggang; [KeyW][KeyA][KeyS][KeyD] memandu, [ShiftLeft] memecut (bising), [KeyE] untuk turun",
-    "Mount it; [KeyW][KeyA][KeyS][KeyD] rides, [ShiftLeft] gallops (loud), [KeyE] gets down",
+    "Tunggang; [KeyW][KeyA][KeyS][KeyD] memandu, [ShiftLeft] memecut (bising), dua kali dan tahan untuk paling laju selagi kuda bertenaga, [KeyE] untuk turun",
+    "Mount it; [KeyW][KeyA][KeyS][KeyD] rides, [ShiftLeft] gallops (loud), twice and hold for full speed while the horse has stamina, [KeyE] gets down",
   ],
   "hud.ctl.sampan": [
     "Naik sampan; [KeyW][KeyA][KeyS][KeyD] mendayung, [ShiftLeft] lebih laju, [KeyG] dayung ke tanda pada peta, [KeyE] berhampiran tebing untuk naik ke darat",
@@ -228,8 +229,8 @@ const D: Record<string, readonly [string, string]> = {
   "hud.tctl.k.tool": ["Alat", "Alat"],
   "hud.tctl.k.eagle": ["Mata Helang", "Mata Helang"],
   "hud.tctl.move": [
-    "Bergerak (tolak ke tepi untuk berlari, lebih bising)",
-    "Move (push to the edge to run, louder)",
+    "Bergerak (tolak ke tepi untuk berlari, lebih bising; tarik balik dan tolak semula dengan cepat untuk pecut selagi ada tenaga)",
+    "Move (push to the edge to run, louder; pull back and push again quickly to sprint while stamina lasts)",
   ],
   "hud.tctl.look": ["Melihat sekeliling", "Look"],
   "hud.tctl.jump": ["Lompat / panjat tebing (tahan di dinding)", "Jump / climb a ledge (hold at a wall)"],
@@ -247,7 +248,7 @@ const D: Record<string, readonly [string, string]> = {
     "Tap to use the tool in hand (knife, stone, pepper, sumpit or obor); hold and slide towards another to pick it on the wheel, or just hold for the next one",
   ],
   "hud.tctl.eagle": ["Penglihatan Mata Helang (butang kecil di sebelah Berhenti)", "Mata Helang vision (small button beside Pause)"],
-  "hud.tctl.horse": ["Tunggang; kayu bedik memandu, [KeyE] untuk turun", "Mount it; the stick rides, [KeyE] gets down"],
+  "hud.tctl.horse": ["Tunggang; kayu bedik memandu (ke tepi untuk memecut, dua kali untuk paling laju), [KeyE] untuk turun", "Mount it; the stick rides (to its edge to gallop, twice for full speed), [KeyE] gets down"],
   "hud.tctl.sampan": [
     "Naik sampan; kayu bedik mendayung, [KeyE] berhampiran tebing untuk naik ke darat",
     "Board it; the stick paddles, [KeyE] by a bank goes ashore",
@@ -500,8 +501,8 @@ const D: Record<string, readonly [string, string]> = {
   "play.toast.gajahOn": ["Di atas gajah. [ShiftLeft] untuk bergegas: pengawal di hadapan akan tumbang.", "On the elephant. [ShiftLeft] to hurry: guards in its way go down."],
   "play.toast.trample": ["Gajah merempuh pengawal!", "The elephant bowls a guard over!"],
   "play.toast.horseOn": [
-    "Menunggang kuda. [ShiftLeft] untuk memecut, tetapi pengawal akan mendengarnya. [KeyE] untuk turun.",
-    "On horseback. [ShiftLeft] gallops, but guards hear it. [KeyE] to dismount.",
+    "Menunggang kuda. [ShiftLeft] untuk memecut (dua kali dan tahan: paling laju), tetapi pengawal akan mendengarnya. [KeyE] untuk turun.",
+    "On horseback. [ShiftLeft] gallops (twice and hold: full speed), but guards hear it. [KeyE] to dismount.",
   ],
   "play.toast.arrived": ["Anda sudah sampai. Tanda dibuang.", "You have arrived. The marker is cleared."],
   "play.toast.horseCall": ["Anda bersiul memanggil kuda anda.", "You whistle for your horse."],

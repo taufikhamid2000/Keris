@@ -52,6 +52,7 @@ type (without one the types can turn circular). A new field goes in `index.ts`.
 | Path | What is in it |
 | --- | --- |
 | `src/game/*.ts` | Rules and data, mostly free of the engine and tested beside themselves (`name.test.ts`) |
+| `src/game/stamina.ts` | Stamina: the sprint (run pressed twice and held) on foot and on a horse, how long it lasts and comes back |
 | `src/game/mantle.ts` | The player's body over a ledge and on landing: when the hands leave the edge, when each foot steps up, how far the knees give (`Poser.mantle`, `Poser.land` in `gesture.ts` put it on the bones) |
 | `src/game/gesture.ts` | The player's hands over whatever clip plays, for what the library has no clip for: the obor held up, a throw, pepper flung, the sumpit raised, a pickup. Hands are sent to points and the arms bend to reach them (`Poser.reach`), the back bends and turns; bones by name, axes never needed |
 | `src/game/motion.ts` | Moving parts of buildings (flags, sails, hung lamps and cloth): a model part named `panji`, `layar`... moves by the table `MOTIONS`; add a line there and every model with that part moves |

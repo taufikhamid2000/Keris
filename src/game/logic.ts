@@ -140,6 +140,8 @@ export function canSee(
 export interface Stance {
   crouched: boolean;
   running: boolean;
+  /** faster than a run (stamina.ts): seen sooner and heard further still */
+  sprinting?: boolean;
 }
 
 /** Detection meter gain per second while seen. Closer = faster; crouching slower; running faster. */
@@ -147,7 +149,7 @@ export function detectionRate(distance: number, range: number, stance: Stance): 
   const closeness = clamp(1 - distance / range, 0, 1);
   let rate = 0.3 + 1.9 * closeness;
   if (stance.crouched) rate *= 0.6;
-  if (stance.running) rate *= 1.4;
+  if (stance.running) rate *= stance.sprinting ? 1.7 : 1.4;
   return rate;
 }
 
@@ -160,7 +162,7 @@ export function stepMeter(meter: number, seen: boolean, rate: number, dt: number
 export function noiseRadius(stance: Stance, moving: boolean): number {
   if (!moving) return 0;
   if (stance.crouched) return 1.8;
-  return stance.running ? 8 : 4;
+  return stance.running ? (stance.sprinting ? 12 : 8) : 4;
 }
 
 /** True if `player` is in the rear arc of a guard facing `guardYaw`. */

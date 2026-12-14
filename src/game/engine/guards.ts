@@ -1,7 +1,7 @@
 // Guards: hearing, thinking, patrolling and chasing.
 import { missionText } from "../levels";
 import { pushOut } from "../body";
-import { bodyReaction, canSee, canSeeBody, isBodyHidden, stepBodyMeter, clamp, detectionRate, dist2D, forceAlert, resumePatrol, stepBrain, stepMeter, wrapAngle, yawTo, type Vec2 } from "../logic";
+import { bodyReaction, canSee, canSeeBody, isBodyHidden, stepBodyMeter, clamp, detectionRate, dist2D, forceAlert, resumePatrol, stepBrain, stepMeter, wrapAngle, yawTo, type Stance, type Vec2 } from "../logic";
 import { KICK } from "../feel";
 import { shadowVision } from "../wayang";
 import { climbDuration } from "../nav";
@@ -34,7 +34,7 @@ export const guards = {
     g.investigateY = src.y ?? 0;
   },
 
-  updateGuard(this: Game, g: Guard, dt: number, stance: { crouched: boolean; running: boolean }): void {
+  updateGuard(this: Game, g: Guard, dt: number, stance: Stance): void {
     if (g.dead) {
       g.fall = Math.min(1, g.fall + dt * 3);
       if (g.carried) {

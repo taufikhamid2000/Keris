@@ -52,6 +52,9 @@ export interface HudState {
   weapon: WeaponId;
   /** swimming: breath left, 0..1 (null on land) */
   breath: number | null;
+  /** stamina left, 0..1: the horse's in the saddle, else the player's own (null in the water or a boat); blown: none to sprint on yet */
+  stamina?: number | null;
+  blown?: boolean;
   alert: GuardState | "calm";
   objective: string;
   northDeg: number;

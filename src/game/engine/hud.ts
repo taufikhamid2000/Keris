@@ -131,6 +131,7 @@ export const hud = {
     const obj: Vec2 = tgt ?? this.level.exit;
     const rel = wrapAngle(yawTo(p, obj) - this.camYaw);
     const free = o.kind === "free";
+    const wind = this.swim || this.boat ? null : this.horse ? this.horse.tenaga : this.tenaga;
     return {
       meter,
       chat: this.chatHud(),
@@ -140,6 +141,8 @@ export const hud = {
       use,
       worldLoad: this.world && !this.worldPlaced ? (this.worldFailed ? "failed" : "loading") : null,
       breath: this.swim ? this.swim.breath / (SWIM.breath * this.mods.breath) : null,
+      stamina: wind?.left ?? null,
+      blown: !!wind?.blown,
       alert,
       objective: free ? this.jobGoal() || this.storyGoal() : ((this.objective === "main" ? missionText(this.lang, this.def, "objective") : missionText(this.lang, this.def, "escape")) ?? ""),
       northDeg: (this.camYaw * 180) / Math.PI,

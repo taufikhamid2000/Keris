@@ -3,6 +3,7 @@ import { BoxIndex } from "./boxIndex";
 import type { Game } from "./engine";
 import { climbing } from "./engine/climbing";
 import { loop } from "./engine/loop";
+import { newStamina } from "./stamina";
 import { ROLL, SWIM } from "./engine/shared";
 import { water } from "./engine/water";
 import type { Box } from "./logic";
@@ -38,7 +39,8 @@ function play(over: { z?: number; shore?: number; solid?: Box[]; keys?: string[]
     touchMove: { x: 0, y: 0 },
     padMove: { x: 0, y: 0 },
     camYaw: 0,
-    p: { x: 0, y: 0, z: over.z ?? -0.02, yaw: 0, vy: 0, grounded: true, moving: false, running: false },
+    p: { x: 0, y: 0, z: over.z ?? -0.02, yaw: 0, vy: 0, grounded: true, moving: false, running: false }, tenaga: newStamina(),
+    horses: [],
     pantun: { choosing: null, update() {} },
     ghaib: { step: () => ({ open: false, say: "" }), speedMul: () => 1 },
     chron: { tick() {} },

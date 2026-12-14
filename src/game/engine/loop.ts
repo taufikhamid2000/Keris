@@ -169,8 +169,8 @@ export const loop = {
         p.grounded = true;
       } else if (p.y > g + 0.05) p.grounded = false;
 
-      // holding Space against a wall climbs it
-      if (this.keys.has("Space") && p.moving) this.tryClimb();
+      // holding Space against a wall climbs it (not once in the water: out of it only at a press, tryJumpOrClimb)
+      if (this.keys.has("Space") && p.moving && !this.swim) this.tryClimb();
     }
 
     this.lowCeiling = this.phase === "playing" && !this.horse && !this.swim && lowOverhead(p, this.solid);

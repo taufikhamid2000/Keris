@@ -104,8 +104,9 @@ describe("Melaka walking routes", () => {
     const W = heights(terrainFiles[1]);
     const placements = JSON.parse(readFileSync(terrainFiles[2], "utf8"));
     levelGround({ H, W, n: 1025, step: 8000 / 1024, half: 4000 }, placements, -9000);
-    const world = Object.assign(new World(""), { H, W, ready: true, loaded: true });
-    const game = { world } as Game;
+    const world = new World("");
+    Object.assign(world, { H, W, ready: true, loaded: true });
+    const game = { world } as unknown as Game;
     setTerrain(world);
     try {
       const walks = placeWalks((x, z) => world.waterLevel(x, z) === null, (at) => {

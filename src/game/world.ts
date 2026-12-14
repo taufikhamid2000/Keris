@@ -756,19 +756,20 @@ export class World {
     this.W = new Float32Array(w);
     levelGround({ H: this.H, W: this.W, n: N, step: STEP, half: HALF }, [...placements, ...this.extra], DRY);
     this.water = makeWater(waterData(this.H!, this.W, DRY), N, HALF);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
+    let terrainTexture: THREE.Texture = tex;
     const dry = (x: number, z: number) => this.waterLevel(x, z) === null;
     if (splat) paintRoadLinks(splat, SIZE, dry);
     else {
       const drawn = roadAlbedo(tex.image, SIZE, dry);
       if (drawn) {
-        tex.image = drawn;
-        tex.needsUpdate = true;
+        terrainTexture = new THREE.CanvasTexture(drawn);
+        tex.dispose();
       }
     }
+    terrainTexture.colorSpace = THREE.SRGBColorSpace;
+    terrainTexture.anisotropy = 4;
     this.splat = splat;
-    this.buildTerrain(tex);
+    this.buildTerrain(terrainTexture);
     this.buildRivers();
     this.ready = true;
     this.growCover();

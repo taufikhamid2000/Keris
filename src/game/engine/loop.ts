@@ -59,12 +59,14 @@ export const loop = {
     let len = Math.hypot(fwd, str);
     // keyboard wins, then the touch joystick, then the gamepad stick
     const tm = this.touchMove.x !== 0 || this.touchMove.y !== 0 ? this.touchMove : this.padMove;
-    const touchActive = len === 0 && (tm.x !== 0 || tm.y !== 0);
+    const asleep = !!this.rest?.sleep;
+    const touchActive = !asleep && len === 0 && (tm.x !== 0 || tm.y !== 0);
     if (touchActive) {
       fwd = tm.y;
       str = tm.x;
       len = Math.hypot(fwd, str); // normalised below: direction only, gait is walk or run like the keyboard
     }
+    if (asleep) fwd = str = len = 0;
     if (len > 0) {
       fwd /= len;
       str /= len;

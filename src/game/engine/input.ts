@@ -122,9 +122,11 @@ export const input = {
       return;
     }
     this.keys.add(code);
+    // asleep: nothing is done, but what is still held on waking counts (as a direction does)
+    if (this.rest?.sleep) return;
     if (code === "KeyT") this.tryTalk();
-    // any other key stands a resting player up (a sleeper sleeps on)
-    if (this.rest && !this.rest.sleep && code !== "KeyZ") this.rest = null;
+    // any other key stands a resting player up
+    if (this.rest && code !== "KeyZ") this.rest = null;
     if (code === "KeyZ") this.tryRest();
     // both hands are full while a lock is on
     if (this.kuncian && ["KeyE", "Mouse0", "KeyR", "Mouse2", "KeyX", "KeyF", "KeyG", "KeyH", "KeyQ", "Space"].includes(code)) return;

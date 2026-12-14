@@ -122,7 +122,7 @@ export function KapitanHostPanel({ game, phase }: { game: Game | null; phase: Ph
       <i className={`${css.dot} ${css[v.status]}`} />
       <span>
         {t("kapitan.host.chip", { code: v.code, status: t(STATUS_KEY[v.status]) })}
-        {phase === "playing" && v.last ? ` · ${v.last}` : ""}
+        {phase === "playing" && v.last ? ` · ${t(v.last)}` : ""}
       </span>
       {menu && (
         <button className="btn danger sm" onClick={endSession}>

@@ -27,13 +27,15 @@ const PHASES = ["title", "intro", "paused", "won", "lost"];
 type Mode = "look" | "lantern" | "send";
 
 export default function KapitanClient({ room }: { room: string | null }) {
-  const t = useT(useLang());
+  const lang = useLang();
+  const t = useT(lang);
   const [code, setCode] = useState<string | null>(cleanRoomCode(room));
   const [typed, setTyped] = useState(room ?? "");
   const [status, setStatus] = useState<LinkStatus>("connecting");
   const [snap, setSnap] = useState<KapitanSnap | null>(null);
   const [ended, setEnded] = useState(false);
-  const [note, setNote] = useState("");
+  const [message, setNote] = useState<string | { ms: string; en: string }>("");
+  const note = typeof message === "string" ? message : message[lang];
   const [mode, setMode] = useState<Mode>("look");
   const [picked, setPicked] = useState<number | null>(null);
   const [armed, setArmed] = useState(false);
@@ -55,7 +57,8 @@ export default function KapitanClient({ room }: { room: string | null }) {
             link.markPeer();
           }
         } else if (e === "note" && p.to === me && typeof p.text === "string") {
-          setNote(p.text.slice(0, 160));
+          const en = p.text.slice(0, 160);
+          setNote({ en, ms: typeof p.ms === "string" ? p.ms.slice(0, 160) : en });
           link.markPeer();
         } else if (e === "end") {
           setEnded(true);

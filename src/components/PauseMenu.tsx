@@ -527,7 +527,7 @@ export default function PauseMenu({
                 {clothes}
                 <div className="charms">
                   <h3>
-                    Tangkal <span className="dim small">{t("menu.charms.count", { n: charms.found.length, total: AMULETS.length })}</span>
+                    {t("menu.slot.charm")} <span className="dim small">{t("menu.charms.count", { n: charms.found.length, total: AMULETS.length })}</span>
                   </h3>
                   <ul>
                     {AMULETS.map((a) => {

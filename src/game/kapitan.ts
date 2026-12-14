@@ -5,6 +5,8 @@
  * only asks, and the host checks every request here before the engine acts on it.
  */
 
+import { hudMsg } from "./hudMsg";
+
 /** Limits that keep the Kapitan fair. Times are seconds of play (pauses excluded) unless noted. */
 export const KAPITAN = {
   /** pelita (lanterns) per mission attempt, their reach in metres, and how much faster a guard spots the pendekar inside one */
@@ -125,14 +127,14 @@ export class KapitanRules {
 
   /** Why the command is refused at play time t, or null if it may go ahead. */
   check(c: KapitanCmd, t: number, phase: KapitanPhase): string | null {
-    if (phase !== "playing") return "The pendekar is not on the move right now.";
+    if (phase !== "playing") return hudMsg("kapitan.note.idle");
     const p = this.powers(t);
     if (c.k === "lantern") {
-      if (p.lanternsLeft <= 0) return "No pelita left this attempt.";
-      if (p.lanternCd > 0) return `Next pelita in ${Math.ceil(p.lanternCd)} s.`;
+      if (p.lanternsLeft <= 0) return hudMsg("kapitan.note.noLantern");
+      if (p.lanternCd > 0) return hudMsg("kapitan.note.nextLantern", { s: Math.ceil(p.lanternCd) });
     } else if (c.k === "send") {
-      if (p.sendCd > 0) return `Next order in ${Math.ceil(p.sendCd)} s.`;
-    } else if (!p.alarm) return "The kentung has already sounded this attempt.";
+      if (p.sendCd > 0) return hudMsg("kapitan.note.nextOrder", { s: Math.ceil(p.sendCd) });
+    } else if (!p.alarm) return hudMsg("kapitan.note.used");
     return null;
   }
 

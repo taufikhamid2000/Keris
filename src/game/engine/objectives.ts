@@ -95,7 +95,7 @@ export const objectives = {
     for (const pl of placesAt(this.p.x, this.p.y, this.p.z, this.def.id)) {
       if (this.kitab.has(pl.id)) continue;
       this.kitab.add(pl.id);
-      this.toast(hudMsg("play.toast.kitab", { title: pl.title }));
+      this.toast(hudMsg("play.toast.kitab", { title: hudMsg(`kitab.place.${pl.id}.title`) }));
       this.cb.onKitab?.(pl.id);
     }
   },

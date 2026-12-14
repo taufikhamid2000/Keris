@@ -10,7 +10,7 @@ Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 
 ## Codex queue (in order)
 
-1. WORLD-10: move leftover English text into src/game/strings as Malay and English pairs.
+1. PLAY-24: find one real bug in riding, boats or swimming, reproduce it with a failing test, then fix it.
 
 ## Task register
 
@@ -47,7 +47,8 @@ Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 | AUDIO-04 | Hooves, thrown things, torches, climbing, landing and out of stamina | Claude | - | Done |
 | AUDIO-05 | Town murmur that follows the people nearby | Claude | - | Done |
 | PLAY-23 | Sprint jump skips in missions and on the open map | Codex | Claude | Done: prison and cave walls raised |
-| WORLD-10 | Leftover English text in the code | Codex | Claude | Assigned |
+| WORLD-10 | Leftover English text in the code | Codex, Claude | - | Done |
+| PLAY-24 | One real bug in riding, boats or swimming | Codex | Claude | Assigned |
 
 ## Before editing
 

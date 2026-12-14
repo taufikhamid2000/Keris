@@ -4,6 +4,7 @@
 // paths' colliders and the puteri's tally of the attempt. The engine calls step() in update and render() in render.
 
 import * as THREE from "three";
+import { hudMsg } from "./hudMsg";
 import type { Box } from "./logic";
 import { BUNIAN_PATHS, SEMANGAT, blessingFor, spiritBoxes, stepSemangat, type Blessing, type SpiritPiece, type Tally } from "./ghaib";
 
@@ -200,7 +201,7 @@ export class GhaibLayer {
     this.wasOpen = r.open;
     if (r.open || held) this.attach(colliders);
     else this.detach();
-    const say = r.why === "low" ? "Too little semangat for Mata Helang. Let it gather." : r.why === "empty" ? "Semangat spent. Mata Helang closes." : null;
+    const say = r.why ? hudMsg(`play.toast.semangat.${r.why}`) : null;
     return { open: r.open, say };
   }
 

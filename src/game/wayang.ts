@@ -1,5 +1,6 @@
 // Wayang kulit: one mission told again by the dalang as a shadow play. Plain data and helpers, no three.js, so the
 // UI can import it too. The look itself (ink silhouettes on a lit kelir) is in wayangLook.ts, used by the engine only.
+import { DICTS, t as tr, type Lang } from "./i18n";
 import type { Vec2 } from "./logic";
 
 /** A mission played as a shadow play: the blencong (oil lamps behind the kelir) and how far each one throws light. */
@@ -34,63 +35,17 @@ export function nearestLamp(w: WayangDef | undefined, p: Vec2): Vec2 | null {
 
 export type DalangCue = "begin" | "resume" | "checkpoint" | "spotted" | "body" | "kill" | "shadow" | "escape";
 
-/** What the dalang says, by cue. Each list is said in turn, so a line does not come back until the others have. */
-const LINES: Record<DalangCue, string[]> = {
-  begin: [
-    "The blencong is lit, the gamelan wakes. Listen: this is the Hikayat of the night the battery fell silent.",
-    "Hear me, children of the kampung. Behind this kelir walks a Pendekar with a keris and no name.",
-  ],
-  resume: ["The dalang lifts the puppet again where he left it. The Kapitan already lies still; now the Pendekar must get away."],
-  checkpoint: [
-    "The gong sounds once. The Kapitan is cut from the tale, and his shadow leaves the screen.",
-    "So falls the Kapitan, as a puppet falls when the dalang lets go of the rods.",
-  ],
-  spotted: [
-    "Ah! A shadow too large for the kelir. The guards have seen him.",
-    "The kendang beats faster. Someone has seen what moves behind the screen.",
-    "Too close to the lamp, Pendekar. Your shadow told them where you stood.",
-  ],
-  body: ["A body on the screen, and a guard who will not stay silent about it."],
-  kill: [
-    "Another puppet laid down on the banana trunk. The tale grows darker.",
-    "The dalang sighs. That one had a mother in Goa, they say.",
-    "Blood on the kelir is hard to wash off, little ones.",
-    "The audience goes quiet. This Pendekar does not spare many.",
-  ],
-  shadow: [
-    "Careful. Near the blencong, a small man throws a giant's shadow.",
-    "The lamp is close. The whole kampung can see your shape on the screen.",
-  ],
-  escape: ["Now to the jetty, quick as the kancil, before the lamp burns low."],
-};
+/** How many lines the dalang has for each cue (strings/hud.ts, wayang.line.*). They are said in turn, so one does not come back until the others have. */
+const LINES: Record<DalangCue, number> = { begin: 2, resume: 1, checkpoint: 2, spotted: 3, body: 1, kill: 4, shadow: 2, escape: 1 };
 
-/** The tale's three endings, chosen by how it was played. */
-export const ENDINGS = {
-  ghost: {
-    title: "The tale of the shadow no one saw",
-    body:
-      "\"And not one guard saw him,\" says the dalang, \"not on the screen, not in the lanes.\" He lays the Pendekar down beside the " +
-      "Kapitan and blows out the blencong. The children argue all the way home whether he was ever there at all.",
-  },
-  merciful: {
-    title: "The tale of the Pendekar who was seen",
-    body:
-      "\"They saw him, and still he spared them,\" says the dalang. The gamelan slows; the Kapitan alone is laid down. The old men " +
-      "nod: a keris that knows when to stay in its sheath is the sharper blade.",
-  },
-  bloody: {
-    title: "The tale the dalang would rather not tell",
-    body:
-      "The screen is crowded with fallen puppets when the gong sounds. \"The battery was silenced,\" the dalang says at last, " +
-      "\"and so was half the harbour.\" No one asks for this Hikayat again.",
-  },
-} as const;
+/** The tale's three endings (strings/hud.ts, wayang.end.*), chosen by how it was played. */
+export type Ending = "ghost" | "merciful" | "bloody";
 
 /** More kills than this (the target aside) make the bloody tale. */
 export const BLOODY_KILLS = 3;
 
 /** Which ending a finished run earns: unseen and sparing is the ghost tale, many kills the bloody one, else merciful. */
-export function endingFor(kills: number, alerts: number): keyof typeof ENDINGS {
+export function endingFor(kills: number, alerts: number): Ending {
   if (kills >= BLOODY_KILLS) return "bloody";
   return alerts === 0 ? "ghost" : "merciful";
 }
@@ -127,14 +82,14 @@ export class Dalang {
     if (!this.on) return;
     if (kind === "kill") this.kills++;
     if (kind === "checkpoint") this.next = "escape";
-    const list = LINES[kind];
     const i = this.turn[kind] ?? 0;
     this.turn[kind] = i + 1;
-    const line = list[i % list.length];
+    const line = `wayang.line.${kind}.${i % LINES[kind]}`;
     // a kill line waits for a louder line (spotted, checkpoint) that is still being said
     if (kind === "kill" && this.t > 1.5) return;
     this.text = line;
-    this.t = 3 + line.length * 0.045;
+    // long enough to read in either language
+    this.t = 3 + Math.max(DICTS.ms[line].length, DICTS.en[line].length) * 0.045;
   }
 
   /** Once a frame: time the line out, and warn the first time a while that the player's shadow is on the screen. */
@@ -155,13 +110,15 @@ export class Dalang {
     this.wasLit = lit;
   }
 
-  /** The line being said now ("" when he is quiet). */
+  /** The key of the line being said now ("" when he is quiet). */
   get line(): string {
     return this.on && this.t > 0 ? this.text : "";
   }
 
   /** The win screen's title and body for this run, or null when this is not a shadow play. */
-  ending(alerts: number): { title: string; body: string } | null {
-    return this.on ? ENDINGS[endingFor(this.kills, alerts)] : null;
+  ending(alerts: number, lang: Lang): { title: string; body: string } | null {
+    if (!this.on) return null;
+    const key = `wayang.end.${endingFor(this.kills, alerts)}`;
+    return { title: tr(lang, `${key}.title`), body: tr(lang, `${key}.body`) };
   }
 }

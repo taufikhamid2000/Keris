@@ -551,6 +551,95 @@ const D: Record<string, readonly [string, string]> = {
   "wayang.dalang": ["Dalang", "Dalang"],
   "wayang.shadow": ["Bayang anda jatuh pada kelir", "Your shadow is on the kelir"],
   "wayang.shadowSeen": ["Bayang anda jatuh pada kelir: pengawal boleh melihatnya", "Your shadow is on the kelir: the guards can see it"],
+  // what the dalang says, by cue (wayang.ts), and his three endings
+  "wayang.line.begin.0": [
+    "Blencong sudah menyala, gamelan pun berbunyi. Dengarlah: inilah Hikayat malam bateri itu menjadi bisu.",
+    "The blencong is lit, the gamelan wakes. Listen: this is the Hikayat of the night the battery fell silent.",
+  ],
+  "wayang.line.begin.1": [
+    "Dengar sini, anak-anak kampung. Di belakang kelir ini berjalan seorang Pendekar, berkeris tetapi tidak bernama.",
+    "Hear me, children of the kampung. Behind this kelir walks a Pendekar with a keris and no name.",
+  ],
+  "wayang.line.resume.0": [
+    "Tok dalang mengangkat semula patung itu di tempat dia meletakkannya tadi. Kapitan sudah terbujur kaku; kini Pendekar mesti melepaskan diri.",
+    "The dalang lifts the puppet again where he left it. The Kapitan already lies still; now the Pendekar must get away.",
+  ],
+  "wayang.line.checkpoint.0": [
+    "Gong berbunyi sekali. Kapitan dikeluarkan daripada cerita, dan bayangnya hilang dari kelir.",
+    "The gong sounds once. The Kapitan is cut from the tale, and his shadow leaves the screen.",
+  ],
+  "wayang.line.checkpoint.1": [
+    "Maka rebahlah Kapitan, seperti rebahnya patung apabila dalang melepaskan tangkainya.",
+    "So falls the Kapitan, as a puppet falls when the dalang lets go of the rods.",
+  ],
+  "wayang.line.spotted.0": [
+    "Ah! Bayang itu terlalu besar untuk kelir. Para pengawal sudah nampak dia.",
+    "Ah! A shadow too large for the kelir. The guards have seen him.",
+  ],
+  "wayang.line.spotted.1": [
+    "Kendang dipalu makin rancak. Ada yang ternampak apa yang bergerak di belakang kelir.",
+    "The kendang beats faster. Someone has seen what moves behind the screen.",
+  ],
+  "wayang.line.spotted.2": [
+    "Terlalu dekat dengan pelita, Pendekar. Bayangmu sendiri memberitahu mereka di mana kamu berdiri.",
+    "Too close to the lamp, Pendekar. Your shadow told them where you stood.",
+  ],
+  "wayang.line.body.0": [
+    "Ada mayat pada kelir, dan ada pengawal yang tidak akan mendiamkannya.",
+    "A body on the screen, and a guard who will not stay silent about it.",
+  ],
+  "wayang.line.kill.0": [
+    "Satu lagi patung dibaringkan pada batang pisang. Cerita ini semakin kelam.",
+    "Another puppet laid down on the banana trunk. The tale grows darker.",
+  ],
+  "wayang.line.kill.1": [
+    "Tok dalang mengeluh. Kata orang, yang itu ada ibu di Goa.",
+    "The dalang sighs. That one had a mother in Goa, they say.",
+  ],
+  "wayang.line.kill.2": [
+    "Darah pada kelir susah dibasuh, anak-anak.",
+    "Blood on the kelir is hard to wash off, little ones.",
+  ],
+  "wayang.line.kill.3": [
+    "Penonton terdiam. Tidak ramai yang dilepaskan oleh Pendekar ini.",
+    "The audience goes quiet. This Pendekar does not spare many.",
+  ],
+  "wayang.line.shadow.0": [
+    "Hati-hati. Dekat dengan blencong, orang kecil pun berbayang gergasi.",
+    "Careful. Near the blencong, a small man throws a giant's shadow.",
+  ],
+  "wayang.line.shadow.1": [
+    "Pelita sudah dekat. Seluruh kampung boleh nampak susuk tubuhmu pada kelir.",
+    "The lamp is close. The whole kampung can see your shape on the screen.",
+  ],
+  "wayang.line.escape.0": [
+    "Sekarang ke jeti, sepantas sang kancil, sebelum pelita malap.",
+    "Now to the jetty, quick as the kancil, before the lamp burns low.",
+  ],
+  "wayang.end.ghost.title": [
+    "Kisah bayang yang tidak dilihat sesiapa",
+    "The tale of the shadow no one saw",
+  ],
+  "wayang.end.ghost.body": [
+    "\"Dan tiada seorang pengawal pun nampak dia,\" kata tok dalang, \"tidak pada kelir, tidak juga di lorong-lorong.\" Dia membaringkan Pendekar di sisi Kapitan lalu meniup padam blencong. Sepanjang jalan pulang, anak-anak bertengkar sama ada Pendekar itu pernah ada di situ.",
+    "\"And not one guard saw him,\" says the dalang, \"not on the screen, not in the lanes.\" He lays the Pendekar down beside the Kapitan and blows out the blencong. The children argue all the way home whether he was ever there at all.",
+  ],
+  "wayang.end.merciful.title": [
+    "Kisah Pendekar yang dilihat orang",
+    "The tale of the Pendekar who was seen",
+  ],
+  "wayang.end.merciful.body": [
+    "\"Mereka nampak dia, namun dia tetap melepaskan mereka,\" kata tok dalang. Gamelan semakin perlahan; hanya Kapitan yang dibaringkan. Orang tua-tua mengangguk: keris yang tahu bila harus kekal di dalam sarungnya ialah bilah yang lebih tajam.",
+    "\"They saw him, and still he spared them,\" says the dalang. The gamelan slows; the Kapitan alone is laid down. The old men nod: a keris that knows when to stay in its sheath is the sharper blade.",
+  ],
+  "wayang.end.bloody.title": [
+    "Kisah yang berat untuk dituturkan tok dalang",
+    "The tale the dalang would rather not tell",
+  ],
+  "wayang.end.bloody.body": [
+    "Kelir penuh dengan patung yang rebah ketika gong berbunyi. \"Bateri itu sudah bisu,\" kata tok dalang akhirnya, \"dan begitu juga separuh pelabuhan.\" Tiada siapa lagi meminta Hikayat ini.",
+    "The screen is crowded with fallen puppets when the gong sounds. \"The battery was silenced,\" the dalang says at last, \"and so was half the harbour.\" No one asks for this Hikayat again.",
+  ],
 
   // ---- dua pemain: the pendekar's side
   "kapitan.title": ["Dua pemain", "Dua pemain"],

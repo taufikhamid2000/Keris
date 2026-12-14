@@ -166,7 +166,7 @@ export const hud = {
       maxHp: this.maxHp,
       combat: this.hp < this.maxHp || !!this.hostileNear(8),
       incoming,
-      narration: this.dalang.line,
+      narration: this.dalang.line && tr(this.lang, this.dalang.line),
       shadow: this.shade,
       pantun: this.pantun.hud(),
       tide: this.tide,

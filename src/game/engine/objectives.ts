@@ -103,7 +103,7 @@ export const objectives = {
   /** The win screen's wording: the mission's own, or on a wayang mission the dalang's ending for how it was played. */
   winText(this: Game): { title: string; body: string } {
     return (
-      this.dalang.ending(this.run.alerts) ?? {
+      this.dalang.ending(this.run.alerts, this.lang) ?? {
         title: missionText(this.lang, this.def, "winTitle") ?? this.def.win.title,
         body: missionText(this.lang, this.def, "winBody") ?? this.def.win.body,
       }

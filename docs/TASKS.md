@@ -6,10 +6,11 @@ Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 ## Claude queue (in order)
 
 1. LOOK-01: low-poly facet palette and distance haze, after styles #601 and #570 of petergpt/cpp-3d-styles (MIT).
-2. LIFE-01: fill the streets near the player: denser crowds where the player is, more stalls, carts, animals and cooking smoke, within the phone budget.
-3. WATER-01: clear refracting shallows, our own code (depth colour, refraction, caustics, foam), simple on Low.
-4. Change sounds by the owner's listening notes. Notes so far: the town chatter sounds alien, and hooves sound like concrete instead of dirt.
-5. Integrate finished work, run final checks and verify releases.
+2. LIFE-01: fill the streets near the player: denser crowds where the player is, more stalls, porters with shoulder poles, animals and cooking smoke, within the phone budget (no carts until a source shows them in Melaka).
+3. HOUSE-01: some houses gain a rumah dapur (kitchen house) joined by a covered selang, so homes vary in size.
+4. WATER-01: clear refracting shallows, our own code (depth colour, refraction, caustics, foam), simple on Low.
+5. Change sounds by the owner's listening notes. Notes so far: the town chatter sounds alien, and hooves sound like concrete instead of dirt.
+6. Integrate finished work, run final checks and verify releases.
 
 ## Codex queue (in order)
 
@@ -56,6 +57,7 @@ Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 | TALK-01 | Face-to-face talking: camera, gestures, smaller panel | Claude | - | Done, awaiting the owner's feedback |
 | LOOK-01 | Facet palette by hour and distance haze (styles #601, #570) | Claude | - | Queued |
 | LIFE-01 | Busier streets near the player | Claude | - | Queued |
+| HOUSE-01 | Kitchen houses joined by a selang | Claude | - | Queued |
 | WATER-01 | Clear refracting shallows with caustics and foam | Claude | - | Queued |
 
 ## Before editing

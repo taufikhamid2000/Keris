@@ -43,7 +43,7 @@ interface KindDef {
   solid?: number;
 }
 
-const HOUSES = new Set(["rumah_bujang", "rumah_serambi", "teratak", "rumah_nelayan", "rumah_ulama"]);
+const HOUSES = new Set(["rumah_bujang", "rumah_serambi", "rumah_dapur", "rumah_besar", "teratak", "rumah_nelayan", "rumah_ulama"]);
 export const KINDS: Record<Kind, KindDef> = {
   ayam: { near: HOUSES, chance: 0.35, herd: [3, 6], roam: 6, out: [2, 7], walk: 0.5, run: 3.2, shy: [2.5, 7], max: 7 },
   kambing: { near: HOUSES, chance: 0.12, herd: [1, 3], roam: 8, out: [6, 11], walk: 0.6, run: 2.6, shy: [2, 5], max: 3 },

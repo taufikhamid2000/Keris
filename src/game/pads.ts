@@ -16,6 +16,9 @@ export const PADS: Record<string, [number, number, number, number]> = {
   kedai_kecil: [-2.9, 2.9, -5.5, 4],
   rumah_bujang: [-3.2, 3.8, -4.6, 2.5],
   rumah_serambi: [-4.2, 5, -7.1, 9.7],
+  // the houses that have grown (tumbuh.ts): the same rumah ibu, the dapur and its stair, the side serambi
+  rumah_dapur: [-3.2, 9.8, -4.6, 3.4],
+  rumah_besar: [-6.6, 5.9, -7.1, 11],
   rumah_nelayan: [-5.6, 6.4, -6.2, 2.7],
   teratak: [-2.6, 2, -2.5, 1.7],
   // the river godowns: the timber one's stilts and loading platform, the laterite one's plinth and steps

@@ -95,7 +95,7 @@ export const WORLD_LAMPS = { high: 8, low: 3, reach: 70, glow: 9, range: 14 };
 export const MANGROVE = new Set(["bakau", "nipah"]);
 
 /** a house with a lamp lit in it: near one at night the guards see as well as by day */
-export const LIT = new Set(["rumah_bujang", "rumah_serambi", "teratak", "rumah_nelayan", "rumah_ulama", "kedai_cina", "kedai_kecil", "kedai_deret", "gerai", "gerai_ikan", "gerai_beras", "gerai_sirih", "gerai_rempah", "surau_serambi", "surau_kecil", "surau_sungai", "masjid", "rumah_bendahara"]);
+export const LIT = new Set(["rumah_bujang", "rumah_serambi", "rumah_dapur", "rumah_besar", "teratak", "rumah_nelayan", "rumah_ulama", "kedai_cina", "kedai_kecil", "kedai_deret", "gerai", "gerai_ikan", "gerai_beras", "gerai_sirih", "gerai_rempah", "surau_serambi", "surau_kecil", "surau_sungai", "masjid", "rumah_bendahara"]);
 
 export const FOG_DUSK = 0xc98259;
 

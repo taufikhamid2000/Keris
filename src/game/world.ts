@@ -24,6 +24,7 @@ import type { Box } from "./logic";
 import { placedBoxes, solidSpans } from "./solid";
 import { HOUSES, STAIRS, withStairs } from "./homes";
 import { levelGround } from "./pads";
+import { FELLED, growHouses } from "./tumbuh";
 import { makeSolver } from "./solver";
 import { unshuffle } from "./packed";
 import { stallTrade } from "./pasar";
@@ -51,8 +52,8 @@ const BUCKET = 32;
 /** water deeper than this is swum, shallower is waded */
 export const SWIM_DEPTH = 1.0;
 
-/** never loaded: the rice tiles are thousands of big flat meshes */
-const SKIP = new Set(["sawah"]);
+/** never loaded: the rice tiles are thousands of big flat meshes; the yard plants cleared for a new dapur (tumbuh.ts) */
+const SKIP = new Set(["sawah", FELLED]);
 /**
  * Interiors that share a shell's origin (scripts/blender/balairung.py inside istana.py: the throne hall, its side rooms
  * and the four rooms of the outer wings). Drawn only while the camera
@@ -734,7 +735,7 @@ export class World {
         }
       return counted(await get(f), N * N * 4, add);
     };
-    const [h, w, tex, placements, splat] = await Promise.all([
+    const [h, w, tex, laid, splat] = await Promise.all([
       big("terrain_h.f32"),
       big("terrain_w.f32"),
       got(new THREE.TextureLoader().loadAsync(`${this.url}/terrain_albedo.png`), 1),
@@ -754,6 +755,8 @@ export class World {
     if (this.disposed) return;
     this.H = new Float32Array(h);
     this.W = new Float32Array(w);
+    // some plain houses have grown a dapur where their plot has room (tumbuh.ts): dry ground near their own level
+    const placements = growHouses(laid, this.extra, undefined, (x, z, base) => this.waterLevel(x, z) === null && Math.abs(this.ground(x, z) - base) < 1);
     levelGround({ H: this.H, W: this.W, n: N, step: STEP, half: HALF }, [...placements, ...this.extra], DRY);
     this.water = makeWater(waterData(this.H!, this.W, DRY), N, HALF);
     let terrainTexture: THREE.Texture = tex;

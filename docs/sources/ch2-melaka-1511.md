@@ -112,6 +112,18 @@ Read as page excerpts through a search tool, not as whole books, unless said oth
 | H45 | The Chinese there are thought to have been mostly Hokkien speakers from Zhangzhou; Portuguese papers have "chincheus" beside "chins". Part of the evidence (Eredia) is from the early 1600s. | Yen Ching-hwang 2006: https://www.malaysian-chinese.net/publications/No.09%E2%80%93005.pdf ; Springer chapter on the Portuguese in Malacca: https://link.springer.com/chapter/10.1007/978-981-96-3608-2_16 | MEDIUM |
 | H46 | The shopkeepers' greetings in the game are today's Gujarati (aavo, padharo: come in, welcome) and Hokkien (lai che: come and sit), written without tone marks. No record of the words used in 1511 was found, and both languages have changed since. That such merchants opened in their own tongue and then went on in Malay is invented, resting on H41 and H42. | Gujarati: https://ccat.sas.upenn.edu/plc/gujarati/gujaratiwords.pdf ; Hokkien: Spoken Hokkien, lesson 6: https://pdfcoffee.com/spoken-hokkien-complete-pdf-free.html | Words: MEDIUM-HIGH as modern usage, LOW for 1511. Not checked by a speaker. |
 
+### 1.9 How a house grew: rumah ibu, rumah dapur, selang (added 2026-12-16)
+
+Read as search-result summaries, not the books. All of it describes the traditional Malay house as recorded in the
+19th and 20th centuries; nothing here is a 1511 source.
+
+| # | Claim | Source | Conf. |
+|---|---|---|---|
+| H47 | A Malay house is in two parts: the rumah ibu (main house), the largest space with the highest floor, and the simpler rumah dapur (kitchen house), kept apart from the main house against fire. | Wikipedia, "Malay house" (citing Lim Jee Yuan, *The Malay House*, Institut Masyarakat, Penang 1987): https://en.wikipedia.org/wiki/Malay_house ; Lim's text not opened | MEDIUM for the form; not checked for 1511 |
+| H48 | The rumah ibu links to the rumah dapur through the selang, a passage with no wall or partition, counted as part of the kitchen (described for Johor houses). | Paper on Johor-style houses, UKM Jurnal Design + Built: https://spaj.ukm.my/jsb/index.php/jdb/article/download/228/139 | MEDIUM |
+| H49 | Extensions were added to the main structure, often as a porch for receiving guests or as the household kitchen. | Roots.sg (National Heritage Board, Singapore), "A Malay kampong house": https://roots.gov.sg/Collection-Landing/listing/1148541 | MEDIUM |
+| H50 | In the game, about two in five ordinary houses have grown a dapur (a lower floor, its own roof turned across the main one, a selang between) and most orang besar's houses a side serambi, a dapur behind and a pelantar with water jars. The serambi samanalebih and pelantar are named from general background knowledge (unverified this session). The share of houses, the sizes and the roof turned across are invented, as is projecting this 19th to 20th century form back to 1511. | H47 to H49; game design (scripts/blender/rumah_dapur.py, src/game/tumbuh.ts) | LOW: invented on a sourced pattern |
+
 ---
 
 ## 2. LEGEND (must be marked "legenda" in-game)

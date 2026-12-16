@@ -153,6 +153,44 @@ export const HOUSES: Record<string, HouseKind> = {
     sit: [[-1.5, 0, 1.8, "sit", 1, 0], [0.6, 0.6, 1.8, "sit", -1, 0], [1.6, 6.4, 1.5, "sit", 0, -1]],
     day: [[-1.8, -4.3, 1.45, "sit"], [-2.7, -4.7, 1.45, "sit", 1, 0], [1.2, 6.4, 1.5, "sit", 1, 0], [1.7, -7.3, 0, "pound"]],
   },
+  // the houses that have grown (scripts/blender/rumah_dapur.py, tumbuh.ts): the rumah ibu is the plain house's, the
+  // dapur and its back door new; the doorways between them along the selang are open
+  rumah_dapur: {
+    stairs: [{ bx: 0, foot: -4.5, head: -3.1, top: 1.6, w: 0.9 }, { bx: 7, foot: 3.22, head: 2.1, top: 1.3, w: 0.9 }],
+    doors: [
+      { bx: 0, by: -2.3, z: 1.6, w: 0.95, h: 2.0, side: "S" },
+      { bx: 7, by: 2, z: 1.3, w: 0.95, h: 2.0, side: "N" },
+    ],
+    rooms: [
+      [-3, 3, -2.3, 2.3, 1.6],
+      [5, 9, -2, 2, 1.3],
+    ],
+    max: 3,
+    sleep: [[-1.6, 0.4, 1.6, "lie"], [0.1, 0.5, 1.6, "lie"], [1.5, 0.3, 1.6, "lie"]],
+    sit: [[-1.0, 0.2, 1.6, "sit", 1, 0], [0.9, -0.2, 1.6, "sit", -1, 0], [7.1, -0.4, 1.3, "sit", 1, 0]],
+    day: [[0.2, -2.75, 1.6, "sit"], [7.2, 0.4, 1.3, "sit", 1, 0], [1.2, 0.5, 0, "weave", 0, -1], [1.7, -4.6, 0, "sweep"]],
+  },
+  rumah_besar: {
+    stairs: [{ bx: 0, foot: -7.0, head: -5.6, top: 1.45, w: 0.9 }, { bx: 2.5, foot: 10.5, head: 9.1, top: 1.5, w: 0.9 }],
+    doors: [
+      { bx: 0, by: -3, z: 1.8, w: 0.95, h: 2.0, side: "S" },
+      { bx: 2.5, by: 9, z: 1.5, w: 0.95, h: 2.0, side: "N" },
+    ],
+    rooms: [
+      [-4, 4, -3, 3, 1.8],
+      [0, 5, 5, 9, 1.5],
+    ],
+    max: 4,
+    sleep: [[-2.4, 0.6, 1.8, "lie"], [-1.0, 0.2, 1.8, "lie"], [1.6, 0.2, 1.8, "lie"], [2.8, 0.9, 1.8, "lie"]],
+    sit: [[-1.5, -0.6, 1.8, "sit", 1, 0], [0.6, -0.4, 1.8, "sit", -1, 0], [2.6, 7.0, 1.5, "sit", -1, 0], [-5.2, 0.6, 1.45, "sit", 1, 0]],
+    day: [
+      [-1.8, -4.3, 1.45, "sit"],
+      [-5.2, 0.6, 1.45, "sit", 1, 0],
+      [-0.9, 3.5, 1.3, "sit", 0, 1],
+      [1.8, 7.0, 1.5, "sit", -1, 0],
+      [1.7, -7.3, 0, "pound"],
+    ],
+  },
   rumah_nelayan: {
     stairs: [{ bx: -1.8, foot: -6.14, head: -3.9, top: 2.4, w: 0.9 }],
     doors: [{ bx: 0, by: -2.5, z: 2.4, w: 0.95, h: 2.0, side: "S" }],
@@ -328,8 +366,8 @@ export const lampLighting = (f: number, x: number, z: number) => {
   return f >= on - LAMP.lead && f < on;
 };
 
-/** one verandah house in eight is an orang besar's: the first of its household is him */
-export const isHeadman = (h: HouseAt) => h.asset === "rumah_serambi" && hash01(h.x, h.z, 23) < 0.125;
+/** one verandah house in eight is an orang besar's: the first of its household is him (most have grown, tumbuh.ts) */
+export const isHeadman = (h: HouseAt) => (h.asset === "rumah_serambi" || h.asset === "rumah_besar") && hash01(h.x, h.z, 23) < 0.125;
 
 /** how many live in the house (0: empty) */
 export function household(h: HouseAt): number {

@@ -13,6 +13,7 @@
 import * as THREE from "three";
 import { ACES_GLSL } from "./tone";
 import { HAZE_CURVE_GLSL } from "./haze";
+import { shareWaterDepth } from "./water";
 
 export const FX = {
   /** how many times its colour a light-giving thing is drawn under bloom (glow.ts) */
@@ -29,7 +30,7 @@ export const FX = {
   bigPicture: 3.6e6,
 };
 
-/** What ?fx= turns off: "off" (or 0) everything (to compare before and after), or a list such as -ao,-ink,-bloom,-grade,-clouds. */
+/** What ?fx= turns off: "off" (or 0) everything (to compare before and after), or a list such as -ao,-ink,-bloom,-grade,-clouds,-foam (the water's contact foam). */
 export function fxOff(search: string): Set<string> {
   const v = new URLSearchParams(search).get("fx");
   const out = new Set<string>();
@@ -309,6 +310,8 @@ export class PostFX {
   readonly ao: boolean;
   readonly bloom: boolean;
   readonly ink: boolean;
+  /** the water may read this look's depth next frame (not where the GPU draws samples straight into it: it would read what it writes) */
+  private shareDepth: boolean;
   /** the last frame's draws for the world itself (shadows included), without the look's own passes */
   sceneCalls = 0;
 
@@ -326,6 +329,7 @@ export class PostFX {
     this.ao = !off.has("ao");
     this.bloom = !off.has("bloom");
     this.ink = !off.has("ink");
+    this.shareDepth = !off.has("foam") && !renderer.extensions.has("WEBGL_multisampled_render_to_texture");
     // one frame is many draws now: count them all, not just the last (debug.ts reports the calls)
     renderer.info.autoReset = false;
     this.world = this.worldTarget(1, 1, 4);
@@ -448,6 +452,8 @@ export class PostFX {
     r.render(scene, camera);
     this.sceneCalls = r.info.render.calls;
     const depth = this.world.depthTexture;
+    // the water lays foam where it touches things from this depth, next frame (water.ts)
+    shareWaterDepth(flat || !this.shareDepth ? null : depth, camera);
     const color = this.world.texture;
     const near = camera.near;
     const far = camera.far;
@@ -516,6 +522,7 @@ export class PostFX {
   }
 
   dispose() {
+    shareWaterDepth(null, new THREE.PerspectiveCamera());
     this.renderer.info.autoReset = true;
     this.world.depthTexture?.dispose();
     this.world.dispose();

@@ -4,6 +4,7 @@
 // The district maps' flat floors use the same surfaces, with weights made from their layout (groundFloor.ts).
 import * as THREE from "three";
 import { LAYERS, TILE, paintGround, type Painted } from "./groundPaint";
+import type { Seabed } from "./water";
 
 export interface Splat {
   /** pixels a side */
@@ -159,6 +160,8 @@ export interface GroundOptions {
   ragged?: number;
   /** the sea's level is y = 0, so ground near it is wet (not on a flat floor, which lies there) */
   shore?: boolean;
+  /** the open map's water over this ground (water.ts, High only): the seabed is tinted, bent and lit by it */
+  seabed?: Seabed | null;
 }
 
 export interface Ground {
@@ -178,7 +181,7 @@ const weightTexture = (data: Uint8Array, n: number) => {
  * A material for a ground mesh. Surfaces are laid by the mesh's world position, so any mesh shape will do, and the
  * weight map is read by the same, so it does not matter how a chunk is cut.
  */
-export function makeGround({ size, splat, ragged = 1, shore = true }: GroundOptions): Ground {
+export function makeGround({ size, splat, ragged = 1, shore = true, seabed = null }: GroundOptions): Ground {
   const s = surfaces(size);
   const uniforms: GroundUniforms = { uWet: { value: 0 }, uSky: { value: new THREE.Color(0x9fb4c2) }, uTime: { value: 0 } };
   const maps = [weightTexture(splat.map.a, splat.map.n), weightTexture(splat.map.b, splat.map.n)];
@@ -192,7 +195,7 @@ export function makeGround({ size, splat, ragged = 1, shore = true }: GroundOpti
   q = (q * ${(n - 1).toFixed(1)} + 0.5) / ${n.toFixed(1)};
   vec4 A = texture(uSplatA, q), B = texture(uSplatB, q);`;
   material.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, uniforms, { uColour: { value: s.colour }, uNormals: { value: s.normal }, uNoise: { value: s.noise }, uSplatA: { value: maps[0] }, uSplatB: { value: maps[1] } });
+    Object.assign(sh.uniforms, uniforms, { uColour: { value: s.colour }, uNormals: { value: s.normal }, uNoise: { value: s.noise }, uSplatA: { value: maps[0] }, uSplatB: { value: maps[1] } }, seabed?.uniforms ?? {});
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vGround;\nvarying vec3 vSlope;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvGround = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvSlope = normalize(mat3(modelMatrix) * objectNormal);");
@@ -210,13 +213,20 @@ uniform float uWet;
 uniform vec3 uSky;
 uniform float uTime;
 varying vec3 vGround;
-varying vec3 vSlope;`,
+varying vec3 vSlope;
+${seabed?.head ?? ""}`,
       )
       .replace(
         "#include <map_fragment>",
         `
-vec2 p = vGround.xz;
 float away = length(vViewPosition);
+${
+  seabed
+    ? `// under the water the seabed is seen through the waves, which bend it this way and that
+float sbDepth = seabedDepth(vGround);
+vec2 p = vGround.xz + seabedBend(vGround.xz, sbDepth, away);`
+    : "vec2 p = vGround.xz;"
+}
 // ragged borders: the weights are read a few metres off true, one way and another
 vec2 warp = ((texture(uNoise, p * 0.019).rg - 0.5) * 5.5 + (texture(uNoise, p * 0.093).ba - 0.5) * 1.7) * ${ragged.toFixed(3)};
 ${weights}
@@ -323,12 +333,16 @@ diffuseColor.rgb *= colour;
   vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
   float graze = pow(1.0 - clamp(dot(normalize(vViewPosition), up), 0.0, 1.0), 3.0);
   outgoingLight = mix(outgoingLight, uSky, puddle * (0.12 + 0.58 * graze) + soak * graze * 0.035);
-}
+}${seabed ? "\n// the water over the seabed takes the red first: sand under the shallows turns turquoise\noutgoingLight = seabedTint(outgoingLight, vGround, sbDepth);" : ""}
 #include <opaque_fragment>`,
+      )
+      .replace(
+        "#include <lights_fragment_end>",
+        `#include <lights_fragment_end>${seabed ? "\n// the light the waves focus onto the seabed: only where the sun reaches (its shadow is in the direct light)\nreflectedLight.directDiffuse *= 1.0 + seabedCaustic(p, sbDepth, away, uNoise);" : ""}`,
       );
   };
   // the weights are this material's own; the painted surfaces are shared and kept
   material.addEventListener("dispose", () => maps.forEach((t) => t.dispose()));
-  material.customProgramCacheKey = () => `ground ${n} ${span} ${ragged} ${shore}`;
+  material.customProgramCacheKey = () => `ground ${n} ${span} ${ragged} ${shore} ${seabed ? "seabed" : ""}`;
   return { material, uniforms, dispose: () => material.dispose() };
 }

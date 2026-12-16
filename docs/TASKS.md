@@ -6,12 +6,11 @@ Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 ## Claude queue (in order)
 
 1. LIFE-01: fill the streets near the player: denser crowds where the player is, more stalls, porters with shoulder poles, animals, townsfolk working the sawah (flooded paddies, young shoots, harvest), and cooking smoke, within the phone budget (no carts until a source shows them in Melaka).
-2. HOUSE-01: some houses gain a rumah dapur (kitchen house) joined by a covered selang, so homes vary in size.
-3. WATER-01: clear refracting shallows, our own code (depth colour, refraction, caustics, foam), simple on Low.
-4. SHIP-01: a jong anchored in the roads that the player can board and climb (deck, masts, rigging). Check its size and the offshore anchorage in sources first.
-5. TRAVEL-02: assigned to Codex.
-6. Change sounds by the owner's listening notes. Notes so far: the town chatter sounds alien, and hooves sound like concrete instead of dirt.
-7. Integrate finished work, run final checks and verify releases.
+2. WATER-01: clear refracting shallows, our own code (depth colour, refraction, caustics, foam), simple on Low.
+3. SHIP-01: a jong anchored in the roads that the player can board and climb (deck, masts, rigging). Check its size and the offshore anchorage in sources first.
+4. TRAVEL-02: assigned to Codex.
+5. Change sounds by the owner's listening notes. Notes so far: the town chatter sounds alien, and hooves sound like concrete instead of dirt.
+6. Integrate finished work, run final checks and verify releases.
 
 ## Codex queue (in order)
 
@@ -58,7 +57,7 @@ Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 | TALK-01 | Face-to-face talking: camera, gestures, smaller panel | Claude | - | Done, awaiting the owner's feedback |
 | LOOK-01 | Facet palette by hour and distance haze (styles #601, #570) | Claude | - | Done in 6a42a34, awaiting the owner's look |
 | LIFE-01 | Busier streets near the player | Claude | - | Queued |
-| HOUSE-01 | Kitchen houses joined by a selang | Claude | - | Queued |
+| HOUSE-01 | Kitchen houses joined by a selang | Claude | - | Done in 00e6c19, models uploaded, awaiting the owner's look |
 | WATER-01 | Clear refracting shallows with caustics and foam | Claude | - | Queued |
 | SHIP-01 | A jong to board and climb | Claude | - | Queued |
 | TRAVEL-02 | Fast travel as a visible ferry ride | Codex | Claude | Assigned |

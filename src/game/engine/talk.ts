@@ -90,7 +90,7 @@ export const talk = {
   findOwnHome(this: Game, w: World): void {
     if (this.def.world !== "melaka" || !this.homes) return;
     const s = this.level.start;
-    const h = w.housesNear(s.x, s.z, 400, new Set(["rumah_bujang", "rumah_serambi"]))[0];
+    const h = w.housesNear(s.x, s.z, 400, new Set(["rumah_bujang", "rumah_serambi", "rumah_dapur", "rumah_besar"]))[0];
     if (!h) return;
     this.homes.own = h.i;
     this.ownHome = { x: h.x, z: h.z };

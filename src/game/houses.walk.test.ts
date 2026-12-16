@@ -120,6 +120,34 @@ describe.skipIf(!have)("walking into the houses", () => {
   });
 });
 
+describe.skipIf(!["rumah_dapur", "rumah_besar"].every((n) => fs.existsSync(`${dir}/${n}.glb`)))("the houses that have grown (tumbuh.ts)", () => {
+  const boxesAt = async (name: string, yaw: number) => {
+    const at: HouseAt = { i: 0, asset: name, x: 0, y: 0, z: 0, yaw };
+    return { at, boxes: withStairs(placedBoxes(await spans(name), at), at, HOUSES[name].stairs ?? []) };
+  };
+  const ways: [string, string, number, number[][]][] = [
+    // out of the rumah ibu's side door, down onto the selang, into the dapur past the hearth to its back door; and back
+    ["rumah_dapur", "ibu to dapur", 1.6, [[0, -1.0], [1.5, -1.3], [2.6, -1.3], [4.0, -1.3], [5.6, -1.3], [6.5, -1.0], [6.6, 1.3], [7.0, 1.5]]],
+    ["rumah_dapur", "dapur to ibu", 1.3, [[7.0, 1.5], [6.6, 1.3], [6.5, -1.0], [5.6, -1.3], [4.0, -1.3], [2.6, -1.3], [1.5, -1.3], [0, -1.0]]],
+    // out of the back door along the selang into the dapur; out onto the pelantar by the jars; onto the side serambi
+    ["rumah_besar", "ibu to dapur", 1.8, [[0, 0], [1.75, 0], [1.75, 2.4], [1.75, 3.6], [1.75, 5.6], [2.5, 8.4]]],
+    ["rumah_besar", "dapur to ibu", 1.5, [[2.5, 8.4], [1.75, 5.6], [1.75, 3.6], [1.75, 2.4], [1.75, 0], [0, 0]]],
+    ["rumah_besar", "to the pelantar", 1.8, [[1.75, 0], [1.75, 2.4], [1.75, 3.4], [0.2, 3.4], [-0.9, 3.5]]],
+    ["rumah_besar", "to the side serambi", 1.8, [[-2.5, -1.8], [-3.5, -1.8], [-4.6, -1.8], [-5.4, 0.5]]],
+  ];
+  const ends: Record<string, number> = { "rumah_dapur ibu to dapur": 1.3, "rumah_dapur dapur to ibu": 1.6, "rumah_besar ibu to dapur": 1.5, "rumah_besar dapur to ibu": 1.8, "rumah_besar to the pelantar": 1.3, "rumah_besar to the side serambi": 1.45 };
+  for (const [name, what, from, way] of ways)
+    it(`${name}: ${what}`, async () => {
+      for (const yaw of [0, 2.4]) {
+        const { at, boxes } = await boxesAt(name, yaw);
+        const r = walk(at, boxes, way, from + 0.1);
+        expect(r.stuck, `yaw ${yaw}`).toBeUndefined();
+        // on that floor and not the next (they are a step of 0.2 to 0.35 apart; the slats come out of the cells a little high)
+        expect(Math.abs(r.y - ends[`${name} ${what}`]), `yaw ${yaw}`).toBeLessThan(0.12);
+      }
+    }, 60000);
+});
+
 describe.skipIf(!["istana", "balairung"].every((n) => fs.existsSync(`${dir}/${n}.glb`)))("the Istana's rooms", () => {
   const at: HouseAt = { i: 0, asset: "istana", x: 0, y: 0, z: 0, yaw: 0.9 };
   const FLOOR = 2.4;

@@ -264,8 +264,12 @@ export function lootOf(asset: string, r: () => number): { pitis: number; items: 
       return { pitis: span(2, 9), items: pick(["nasi", "kain", "lada_karung"], 0.6) };
     case "rumah_nelayan":
       return { pitis: span(3, 10), items: pick(["nasi", "lada_karung"], 0.6) };
+    case "rumah_dapur":
+      return { pitis: span(3, 12), items: [...pick(["nasi", "kain", "lada_karung"], 0.7), ...pick(["tembikar"], 0.2)] };
     case "rumah_serambi":
       return { pitis: span(6, 18), items: [...pick(["kain", "tembikar"], 0.8), ...pick(["emas"], 0.15)] };
+    case "rumah_besar":
+      return { pitis: span(10, 26), items: [...pick(["kain", "tembikar"], 0.9), ...pick(["emas"], 0.25)] };
     case "kedai_kecil":
       return { pitis: span(10, 25), items: pick(["lada_karung", "nasi"], 0.8) };
     case "kedai_deret":

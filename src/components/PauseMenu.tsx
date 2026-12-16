@@ -382,9 +382,10 @@ export default function PauseMenu({
             <span>KERIS</span>
           </div>
           <p className="kicker">{name}</p>
-          <button className="ph-item" onClick={onResume} autoFocus>
+          <button className="ph-item primary" onClick={onResume} autoFocus>
             {t("pause.resume")}
           </button>
+          <span className="ph-gap" aria-hidden />
           <button className="ph-item" onClick={() => open(0)}>
             {t("pause.tab.peta")}
           </button>
@@ -396,9 +397,11 @@ export default function PauseMenu({
               {t("chapters.title")}
             </button>
           )}
+          <span className="ph-gap" aria-hidden />
           <button className="ph-item" onClick={onSettings}>
             {t("pause.settings")}
           </button>
+          <span className="ph-gap" aria-hidden />
           <button className="ph-item" onClick={onRestart}>
             {t("pause.restart")}
           </button>
@@ -417,6 +420,11 @@ export default function PauseMenu({
           </section>
         )}
         <footer className="pause-keys">
+          {!touch && (
+            <span className="pause-hint">
+              {t("menu.hint.pick")} <kbd>{pad ? buttons.button(0) : "Enter"}</kbd>
+            </span>
+          )}
           {panel ? (
             <button type="button" onClick={() => setPanel(null)}>
               {t("common.back")} {!touch && <kbd>{back}</kbd>}

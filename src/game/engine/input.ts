@@ -235,8 +235,8 @@ export const input = {
       if (pressed(PAD_CIRCLE)) this.cb.onPadBack?.();
       if (pressed(PAD_UP)) this.cb.onPadNav?.(-1);
       if (pressed(PAD_DOWN)) this.cb.onPadNav?.(1);
-      if (PAD_TAB_PREV.some(pressed)) this.cb.onPadTab?.(-1);
-      if (PAD_TAB_NEXT.some(pressed)) this.cb.onPadTab?.(1);
+      if (PAD_TAB_PREV.some(pressed)) this.cb.onPadTab?.(-1, pressed(PAD_TAB_PREV[0]));
+      if (PAD_TAB_NEXT.some(pressed)) this.cb.onPadTab?.(1, pressed(PAD_TAB_NEXT[0]));
       if (pressed(PAD_CONFIRM) || pressed(PAD_START)) this.cb.onPadConfirm?.();
       return;
     }

@@ -35,7 +35,7 @@ import MapLoader, { Bar } from "./MapLoader";
 import type { LoadView } from "@/game/loadProgress";
 import KerisEmblem from "./KerisEmblem";
 import PauseMenu, { PAUSE_TABS } from "./PauseMenu";
-import SettingsPanel from "./SettingsPanel";
+import SettingsPanel, { SETTINGS_SECTION_EVENT } from "./SettingsPanel";
 import Minimap from "./Minimap";
 import { useT } from "./useT";
 import { trMsg } from "@/game/hudMsg";
@@ -293,7 +293,12 @@ function padConfirm() {
   if (!window.dispatchEvent(new Event(PAD_CONFIRM_EVENT, { cancelable: true }))) return;
   const top = topOverlay();
   const active = document.activeElement;
-  if (top && active instanceof HTMLElement && active !== document.body && top.contains(active) && !active.matches(":disabled")) active.click();
+  // a list in Settings: Cross steps to its next choice, round to the first (a click would not open it)
+  if (active instanceof HTMLSelectElement && top?.contains(active) && !active.disabled) {
+    const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "selectedIndex")!.set!;
+    set.call(active, (active.selectedIndex + 1) % active.options.length);
+    active.dispatchEvent(new Event("change", { bubbles: true }));
+  } else if (top && active instanceof HTMLElement && active !== document.body && top.contains(active) && !active.matches(":disabled")) active.click();
   else top?.querySelector<HTMLButtonElement>(".btn:not(.ghost):not(:disabled), .st-item:not(:disabled), .ph-item:not(:disabled)")?.click();
 }
 
@@ -314,6 +319,11 @@ function padAdjust(dir: -1 | 1) {
     const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "selectedIndex")!.set!;
     set.call(el, Math.max(0, Math.min(el.options.length - 1, el.selectedIndex + dir)));
     el.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
+  }
+  // a switch: right turns it on, left off
+  if (el instanceof HTMLInputElement && el.type === "checkbox") {
+    if (!el.disabled && el.checked !== dir > 0) el.click();
     return true;
   }
   return false;
@@ -463,8 +473,14 @@ export default function GameClient() {
             },
             onPadConfirm: padConfirm,
             onPadNav: moveFocus,
-            onPadTab: (d) => {
-              if (!padAdjust(d)) setPauseTab((t) => (t + d + PAUSE_TABS.length) % PAUSE_TABS.length);
+            onPadTab: (d, shoulder) => {
+              if (!shoulder && padAdjust(d)) return;
+              // over Settings the shoulders go between its sections, and the pause tabs behind stay put
+              if (document.querySelector(".overlay.settings")) {
+                if (shoulder) window.dispatchEvent(new CustomEvent(SETTINGS_SECTION_EVENT, { detail: d }));
+                return;
+              }
+              setPauseTab((t) => (t + d + PAUSE_TABS.length) % PAUSE_TABS.length);
             },
             onPadUse: usedPad,
             onPadBack: padBack,
@@ -749,7 +765,7 @@ export default function GameClient() {
 
   return (
     <InputContext.Provider value={hands}>
-    <div className={`root${fingers ? " touch-ui" : ""}${phase === "playing" && hud.chat?.face ? " talking" : ""}`} onContextMenu={(e) => touch && e.preventDefault()}>
+    <div className={`root${fingers ? " touch-ui" : ""}${device === "pad" ? " pad-ui" : ""}${game?.quality === "low" ? " q-low" : ""}${phase === "playing" && hud.chat?.face ? " talking" : ""}`} onContextMenu={(e) => touch && e.preventDefault()}>
       <div ref={mount} className="stage" />
       {/* the title shows the town from above: until there is ground to show, a plain night sky stands in */}
       {phase === "title" && !classic && !failed && <div className={`title-veil${load?.playable || (load && load.stage !== "ground" && load.stage !== "shape") ? " gone" : ""}`} aria-hidden="true" />}

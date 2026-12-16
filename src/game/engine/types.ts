@@ -132,8 +132,8 @@ export interface GameCallbacks {
   onPadAny?: () => boolean;
   /** d-pad up (-1) or down (+1) on a menu screen */
   onPadNav?: (dir: -1 | 1) => void;
-  /** LB / RB or d-pad left / right on a menu screen: previous (-1) or next (+1) tab */
-  onPadTab?: (dir: -1 | 1) => void;
+  /** LB / RB (shoulder: true) or d-pad left / right on a menu screen: previous (-1) or next (+1) tab */
+  onPadTab?: (dir: -1 | 1, shoulder: boolean) => void;
   /** the player picked up this mission's tangkal (amulet id) */
   onAmulet?: (id: string) => void;
   /** the explored map changed (sent when play stops: pause, win, loss), packed for the save */

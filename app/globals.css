@@ -20,6 +20,14 @@
   --r-pill: 999px;
   --shadow-panel: 0 10px 40px rgba(0, 0, 0, .5);
   --shadow-paper: 0 4px 16px rgba(0, 0, 0, .45);
+  /* menus (MENU-01): a dark lacquered board, lamp-amber rules, Melaka red where the focus is */
+  --lacquer: rgba(24, 13, 22, .93);
+  --cream: #fff6e0;
+  --focus-ring: 0 0 0 2px var(--gold), 0 0 0 5px rgba(184, 54, 42, .6);
+  /* pucuk rebung, the songket bamboo-shoot triangle: a row of them pointing up, and one pointing down */
+  --pucuk-up: conic-gradient(from 135deg at 50% 0, var(--gold) 90deg, transparent 0);
+  --pucuk-down: conic-gradient(from -45deg at 50% 100%, var(--gold) 90deg, transparent 0);
+  --pucuk-faint: conic-gradient(from 135deg at 50% 0, rgba(255, 207, 138, .4) 90deg, transparent 0);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overscroll-behavior: none; background: var(--night); color: var(--ink); font-family: var(--font-ui); overflow: hidden; }
@@ -206,7 +214,7 @@ kbd { white-space: nowrap; background: #3a2a40; border: 1px solid #6a5470; borde
 .panel h3 { margin: 14px 0 4px; font-size: .95rem; text-align: left; }
 .panel .row.bind { margin: 4px 0; font-size: .85rem; }
 .panel .row.bind .btn { width: auto; min-width: 90px; margin: 0; }
-.padnav:focus-visible, .padnav:focus { outline: 2px solid #e2b45a; outline-offset: 2px; }
+.padnav:focus-visible, .pad-ui .padnav:focus { outline: 2px solid var(--gold); outline-offset: 2px; }
 .panel .codebox textarea { width: 100%; margin-top: 6px; background: #2a1a30; color: #f4e6d4; border: 1px solid rgba(255,255,255,.3); border-radius: 4px; font-family: ui-monospace, monospace; font-size: .7rem; }
 .btn.sm { padding: 6px 14px; margin: 8px 8px 0 0; font-size: .8rem; }
 .btn.danger { background: #8e1b12; }
@@ -268,11 +276,12 @@ kbd { white-space: nowrap; background: #3a2a40; border: 1px solid #6a5470; borde
 .chapter-meta { color: var(--teal-hi); }
 .chapter-card.soon .chapter-meta { color: var(--gold); }
 .chapter-back { margin: 0 0 8px; padding: 4px 12px; font-size: .85rem; }
-.songket { position: relative; padding: 32px 28px; background: rgba(20,10,24,.78); border: 1px solid #ffcf8a; outline: 1px solid rgba(255,207,138,.35); outline-offset: 4px; }
-.songket::before, .songket::after { content: ""; position: absolute; left: 10px; right: 10px; height: 8px; opacity: .8;
-  background: repeating-linear-gradient(45deg, #ffcf8a 0 2px, transparent 2px 7px), repeating-linear-gradient(-45deg, #2f8f8a 0 2px, transparent 2px 7px); }
-.songket::before { top: 8px; }
-.songket::after { bottom: 8px; }
+/* the frame every menu panel shares: a lacquered board, an amber double rule, and a songket band top and bottom
+   (a row of pucuk rebung over a Melaka-red thread). Gradients only, no images, so Low and phones pay nothing */
+.songket { position: relative; padding: 34px 28px; background: var(--lacquer); border: 1px solid rgba(255, 207, 138, .75); border-radius: 2px; outline: 1px solid rgba(255, 207, 138, .3); outline-offset: 4px; box-shadow: var(--shadow-panel); color: var(--ink); }
+.songket::before, .songket::after { content: ""; position: absolute; left: 12px; right: 12px; height: 10px; opacity: .85; pointer-events: none; }
+.songket::before { top: 9px; background: var(--pucuk-down) 0 0 / 12px 6px repeat-x, linear-gradient(var(--merah-hi), var(--merah-hi)) 0 8px / 100% 2px no-repeat; }
+.songket::after { bottom: 9px; background: linear-gradient(var(--merah-hi), var(--merah-hi)) 0 0 / 100% 2px no-repeat, var(--pucuk-up) 0 4px / 12px 6px repeat-x; }
 .back { margin: 12px 0 0; }
 
 /* pause menu: actions on the left, tabbed songket pane (map, gear, skills, mission) on the right */
@@ -522,8 +531,13 @@ kbd { white-space: nowrap; background: #3a2a40; border: 1px solid #6a5470; borde
 .ph-mark .ph-emblem { width: 54px; height: auto; }
 .ph-mark span { font-family: var(--font-display); font-size: 3.2rem; letter-spacing: .3em; color: transparent; -webkit-text-stroke: 1.4px var(--gold); }
 .ph-list .kicker { margin: 0 0 34px; }
-.ph-item { text-align: left; padding: 9px 14px; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); font-family: var(--font-display); font-size: 1.6rem; letter-spacing: .04em; cursor: pointer; }
-.ph-item:hover, .ph-item:focus-visible { background: rgba(244, 230, 212, .92); color: #1a1220; outline: none; }
+.ph-item { position: relative; text-align: left; padding: 8px 14px 8px 26px; border: 0; border-radius: 2px; background: none; color: var(--ink); font-family: var(--font-display); font-size: 1.5rem; letter-spacing: .04em; cursor: pointer; transition: background .12s, color .12s; }
+.ph-item.primary { font-size: 1.9rem; color: var(--gold); }
+/* a pucuk rebung points at the line in focus, on a Melaka-red ground: seen from the sofa, never only a colour change */
+.ph-item::before { content: ""; position: absolute; left: 8px; top: 50%; width: 9px; height: 14px; margin-top: -7px; background: var(--gold); clip-path: polygon(0 0, 100% 50%, 0 100%); opacity: 0; transform: translateX(-6px); transition: opacity .12s, transform .12s; }
+.ph-item:hover, .ph-item:focus-visible, .pad-ui .ph-item:focus { background: linear-gradient(90deg, var(--merah) 0, rgba(184, 54, 42, .85) 65%, rgba(184, 54, 42, .1)); color: var(--cream); outline: none; box-shadow: inset 2px 0 0 var(--gold); }
+.ph-item:hover::before, .ph-item:focus-visible::before, .pad-ui .ph-item:focus::before { opacity: 1; transform: none; }
+.ph-gap { display: block; height: 1px; margin: 9px 14px 9px 26px; width: 56px; background: var(--rule); }
 @media (max-width: 760px), (max-height: 480px) {
   .pause-top { grid-template-columns: 1fr auto; padding: 8px 10px 24px; gap: 6px; }
   .pt-tabs { grid-column: 1 / -1; grid-row: 2; overflow-x: auto; justify-content: flex-start; }
@@ -546,7 +560,7 @@ kbd { white-space: nowrap; background: #3a2a40; border: 1px solid #6a5470; borde
 }
 /* a panel beside the pause list (Bab, Penghargaan) */
 .ph-panel { position: absolute; left: calc(min(420px, 38vw) + 24px); right: 24px; top: 40px; bottom: 80px; max-height: none; overflow-y: auto; }
-.ph-item.on { color: var(--gold); }
+.ph-item.on { color: var(--gold); box-shadow: inset 2px 0 0 var(--merah-hi); }
 .bab-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 .bab-actions .btn { width: auto; margin: 0; }
 @media (max-width: 760px), (max-height: 480px) {
@@ -563,7 +577,7 @@ kbd { white-space: nowrap; background: #3a2a40; border: 1px solid #6a5470; borde
 .st-item::before, .st-item::after { content: ""; position: absolute; top: 50%; width: 8px; height: 8px; border: 1px solid rgba(255, 207, 138, .7); background: #1a1220; transform: translateY(-50%) rotate(45deg); }
 .st-item::before { left: -5px; }
 .st-item::after { right: -5px; }
-.st-item:hover:not(:disabled), .st-item:focus-visible, .st-item.on { background: rgba(244, 230, 212, .92); color: #1a1220; outline: none; }
+.st-item:hover:not(:disabled), .st-item:focus-visible, .pad-ui .st-item:focus, .st-item.on { background: var(--merah); color: var(--cream); border-color: var(--gold); outline: none; }
 .st-item:disabled { opacity: .5; cursor: default; }
 .st-gap { height: 18px; }
 .st-cards { display: flex; flex-direction: column; gap: 14px; width: min(320px, 28vw); }
@@ -699,3 +713,115 @@ kbd { white-space: nowrap; background: #3a2a40; border: 1px solid #6a5470; borde
 @media (prefers-reduced-motion: reduce) { .load-bar u { animation: none; opacity: 0; } .load-bar i { transition: none; } }
 .title-veil { position: absolute; inset: 0; z-index: 9; pointer-events: none; background: radial-gradient(ellipse at 50% 62%, #3a2436, #140a18 70%); transition: opacity .9s ease; }
 .title-veil.gone { opacity: 0; }
+
+/* ---- MENU-01: one menu system over the pause screen, Settings and their panels ----
+   Direction: an ukiran board at night. Lacquered plum-brown panels, lamp-amber rules and serif titles, the songket
+   pucuk rebung as the one motif, and Melaka red (never yellow, the Sultan's colour) wherever the focus is. */
+
+/* focus that a controller can see: programmatic focus does not always count as focus-visible, so .pad-ui
+   (GameClient: the controller is in hand) shows it for any focus */
+.btn:focus-visible, .pad-ui .btn:focus { outline: 2px solid var(--gold); outline-offset: 2px; box-shadow: 0 0 0 5px rgba(184, 54, 42, .55); }
+.pad-ui .overlay summary:focus, .overlay summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.chapter-card:focus-visible, .pad-ui .chapter-card:focus { border-color: var(--gold); background: rgba(184, 54, 42, .3); outline: 2px solid var(--gold); outline-offset: 2px; }
+kbd { background: #2c1b28; border-color: rgba(255, 207, 138, .45); color: var(--cream); }
+
+/* the pause tabs: the open one in amber over a red thread with a pucuk row */
+.pt-tab.on { border-bottom-color: transparent; background: linear-gradient(var(--merah-hi), var(--merah-hi)) bottom / 100% 2px no-repeat, var(--pucuk-up) 0 calc(100% - 2px) / 10px 5px repeat-x; }
+.pt-tabs kbd, .set-tabs kbd { min-width: 30px; text-align: center; cursor: pointer; }
+.pause-body { background: var(--lacquer); }
+.pause-hint { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 1.05rem; letter-spacing: .1em; text-transform: uppercase; text-shadow: 0 1px 3px #000; opacity: .8; }
+.pause-hint kbd { min-width: 30px; text-align: center; font-family: var(--font-ui); font-size: .75rem; letter-spacing: 0; text-transform: none; }
+
+/* section headings inside every panel: small amber capitals over a faint pucuk row */
+.set-sec h3, .charms h3, .kitab-sec h3, .branch h3, .misi h3 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 10px; margin: 18px 0 8px; padding: 0 0 9px; border: 0; color: var(--gold); background: var(--pucuk-faint) 0 100% / 10px 5px repeat-x; }
+.set-sec h3, .charms h3, .kitab-sec h3, .branch h3 { font-family: var(--font-ui); font-size: .78rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; }
+.set-sec h3:first-child, .branch h3, .misi h3:first-child { margin-top: 4px; }
+
+/* the cards in the bag, charms, clothes, skills, Kitab and gear: one shape, a teal thread down the left;
+   amber and a red ground when worn, learned or in focus */
+.slot, .charm, .page, .branch li { padding: 8px 12px; background: rgba(255, 246, 224, .04); border-left: 2px solid var(--teal); border-radius: 0 2px 2px 0; }
+.slot b, .charm b, .page b { color: var(--cream); }
+.charm.on, .skill.learned { border-left-color: var(--gold); background: rgba(184, 54, 42, .2); }
+.charm.on b, .skill.learned b, .slot b { color: var(--gold); }
+.charm:focus-within, .page:focus-within, .branch li:focus-within { background: rgba(184, 54, 42, .28); border-left-color: var(--gold); }
+.chapter-card { border-radius: 2px; background: rgba(255, 246, 224, .04); }
+.menu-pane h2 { font-family: var(--font-display); letter-spacing: .1em; }
+
+/* ---- Settings: a framed board in three sections, the sections across the top (L1 / R1, Q / E), keys along the foot ---- */
+.overlay.settings { background: rgba(16, 9, 18, .66); }
+.overlay.settings .panel.set-panel { width: min(640px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); display: flex; flex-direction: column; padding: 30px 0 30px; overflow: hidden; text-align: left; }
+.set-head { flex: none; padding: 0 28px; }
+.set-head h2 { margin: 8px 0 10px; text-align: center; font-size: 1.7rem; letter-spacing: .14em; }
+.set-tabs { display: flex; align-items: center; justify-content: center; gap: 4px; border-bottom: 1px solid var(--rule); }
+.set-tab { padding: 6px 14px 9px; border: 0; background: none; color: var(--ink); opacity: .72; font-family: var(--font-display); font-size: 1rem; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
+.set-tab:hover { opacity: 1; }
+.set-tab.on { opacity: 1; color: var(--gold); background: linear-gradient(var(--merah-hi), var(--merah-hi)) bottom / 100% 2px no-repeat, var(--pucuk-up) 0 calc(100% - 2px) / 10px 5px repeat-x; }
+.set-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 28px 14px; scroll-padding-top: 6px; overscroll-behavior: contain; }
+.set-sec { padding-top: 8px; }
+.panel .set-row { min-height: 46px; margin: 0; padding: 6px 10px; gap: 14px; font-size: .95rem; border-radius: 2px; }
+.set-row + .set-row { border-top: 1px solid rgba(255, 207, 138, .08); }
+.set-label { flex: 1; min-width: 0; line-height: 1.3; }
+.set-val { min-width: 3.4em; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--gold); }
+/* the line in focus: red ground and a red thread, as in the pause list */
+.set-row:has(:focus-visible), .pad-ui .set-row:focus-within { background: rgba(184, 54, 42, .3); box-shadow: inset 3px 0 0 var(--merah-hi); }
+.panel .set-row select, .panel .set-row input[type="range"] { width: min(230px, 40vw); max-width: none; flex: none; }
+.panel .set-row select { padding: 6px 8px; background: #2a1824; border: 1px solid rgba(255, 207, 138, .4); border-radius: 2px; color: var(--cream); font-size: .9rem; }
+.panel .set-row select:disabled { opacity: .55; }
+.set-panel input[type="range"] { accent-color: var(--merah-hi); height: 24px; }
+/* on / off as a switch: right is on (d-pad right, as in the hints) */
+.switch { position: relative; flex: none; width: 46px; height: 26px; margin: 0; appearance: none; -webkit-appearance: none; border: 1px solid rgba(255, 207, 138, .45); border-radius: 13px; background: #34222e; cursor: pointer; transition: background .15s, border-color .15s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #bfae99; transition: transform .15s, background .15s; }
+.switch:checked { background: var(--merah); border-color: var(--gold); }
+.switch:checked::after { transform: translateX(20px); background: var(--cream); }
+.set-note { margin: 0 10px 8px; font-size: .8rem; line-height: 1.4; opacity: .75; }
+.set-sec .codebox { margin: 4px 0; }
+.set-sec summary { padding: 10px; border-radius: 2px; font-size: .95rem; cursor: pointer; list-style: none; }
+.set-sec summary::-webkit-details-marker { display: none; }
+.set-sec summary::before { content: "\25B8"; display: inline-block; width: 1.2em; color: var(--gold); transition: transform .12s; }
+.set-sec details[open] > summary::before { transform: rotate(90deg); }
+.set-sec summary:hover { background: rgba(255, 207, 138, .07); }
+.set-sec .row.bind { padding: 2px 10px 2px 28px; }
+.set-sec > .btn { display: block; margin: 8px 0 0; }
+.set-sec .confirm .btn { margin: 8px 8px 0 0; }
+.set-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 28px; padding: 12px 0 2px; border-top: 1px solid var(--rule); }
+.set-foot .btn { margin: 0 0 0 auto; min-width: 120px; }
+.menu-hints { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: .8rem; }
+.menu-hints span { white-space: nowrap; opacity: .9; }
+.menu-hints kbd { margin-right: 2px; }
+
+/* small motion on open, none when asked for none */
+@keyframes menu-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.set-panel, .ph-panel { animation: menu-in .16s ease-out; }
+/* the tab panel is centred with a transform, so it only fades */
+@keyframes menu-fade { from { opacity: 0; } to { opacity: 1; } }
+.pause-body.songket { animation: menu-fade .16s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .set-panel, .ph-panel, .pause-body.songket { animation: none; }
+  .ph-item, .ph-item::before, .switch, .switch::after, .set-sec summary::before { transition: none; }
+}
+
+/* phones and the Low tier: no backdrop blur (it costs every frame on a weak GPU); a denser veil reads as well */
+.touch-ui .overlay, .q-low .overlay { backdrop-filter: none; }
+.touch-ui .overlay.pause-full:not(.on-map), .q-low .overlay.pause-full:not(.on-map) { background: rgba(14, 9, 18, .9); }
+.touch-ui .overlay.pause-home, .q-low .overlay.pause-home { background: linear-gradient(90deg, rgba(22, 14, 30, .97) 0, rgba(22, 14, 30, .95) min(420px, 38vw), rgba(22, 14, 30, .7) min(420px, 38vw)); }
+.touch-ui .overlay.settings, .q-low .overlay.settings { background: rgba(16, 9, 18, .86); }
+.q-low .songket, .touch-ui .songket { box-shadow: none; }
+
+@media (max-width: 760px), (max-height: 480px) {
+  .ph-item { font-size: 1.15rem; padding: 6px 10px 6px 22px; }
+  .ph-item.primary { font-size: 1.35rem; }
+  .ph-gap { margin: 4px 10px 4px 22px; }
+  .pause-hint { display: none; }
+  .overlay.settings .panel.set-panel { padding: 22px 0 22px; max-height: calc(100dvh - 12px); }
+  .set-head, .set-body { padding-left: 14px; padding-right: 14px; }
+  .set-foot { margin: 0 14px; }
+  .set-head h2 { margin: 2px 0 4px; font-size: 1.25rem; }
+  .set-tab { padding: 4px 8px 7px; font-size: .85rem; letter-spacing: .08em; }
+  .panel .set-row { min-height: 44px; padding: 4px 6px; font-size: .88rem; }
+  .panel .set-row select, .panel .set-row input[type="range"] { width: min(170px, 38vw); }
+  .menu-hints { display: none; }
+}
+@media (orientation: portrait) and (max-width: 520px) {
+  .panel .set-row { flex-wrap: wrap; }
+  .panel .set-row select, .panel .set-row input[type="range"] { width: 100%; }
+}

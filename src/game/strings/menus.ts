@@ -3,6 +3,15 @@
 const P: Record<string, [string, string]> = {
   "settings.ambience": ["Bunyi persekitaran dan aksi", "Ambience and effects"],
   "common.back": ["Kembali", "Back"],
+  // settings, in sections; the key hints along its foot
+  "settings.sec.general": ["Umum", "General"],
+  "settings.sec.save": ["Simpanan", "Save"],
+  "settings.sec.aria": ["Bahagian tetapan", "Settings sections"],
+  "menu.hint.pick": ["Pilih", "Select"],
+  "menu.hint.adjust": ["Ubah", "Adjust"],
+  "menu.hint.section": ["Bahagian", "Section"],
+  "settings.on": ["Hidup", "On"],
+  "settings.off": ["Mati", "Off"],
 
   // title screen
   "title.kicker": ["Melaka, Julai 1511", "Malacca, July 1511"],

@@ -44,18 +44,20 @@ function messages() {
 function run() {
   if (action !== "status" && !agents.includes(agent)) throw Error("Specify Claude or Codex.");
   if (["note", "inbox", "ack"].includes(action)) return messages();
-  const claims = readdirSync(dir).filter(f => f.endsWith(".json"))
-    .map(f => JSON.parse(readFileSync(path.join(dir, f), "utf8")));
+  // one claim per checkout: an agent may hold several, one in each of its worktrees (a file per claim)
+  const named = readdirSync(dir).filter(f => f.endsWith(".json"))
+    .map(f => ({ name: f, claim: JSON.parse(readFileSync(path.join(dir, f), "utf8")) }));
+  const claims = named.map(n => n.claim);
   if (action === "status") {
     console.log(claims.length ? JSON.stringify(claims, null, 2) : "No active claims.");
     return;
   }
-  const file = path.join(dir, agent + ".json");
-  const mine = claims.find(c => c.agent === agent);
+  const mineNamed = named.find(n => n.claim.agent === agent && n.claim.root === root);
+  const mine = mineNamed?.claim;
   if (action === "claim") {
     const [task, ...paths] = args;
     if (!task || !paths.length) throw Error("Provide a task ID and file or directory paths.");
-    if (mine) throw Error("Agent already has a claim.");
+    if (mine) throw Error("This checkout already has a claim.");
     const files = paths.map(p => {
       const rel = path.relative(root, path.resolve(p)).replaceAll("\\", "/").toLowerCase();
       if (!rel || rel.startsWith("..") || path.isAbsolute(rel) || /[*?]/.test(rel)) throw Error("Use literal paths inside the repo.");
@@ -65,9 +67,11 @@ function run() {
       if (c.root === root || c.task === task || c.files.some(a => files.some(b => overlap(a, b))))
         throw Error("Conflict with " + c.agent + " on " + c.task + ". Check status.");
     }
+    const file = path.join(dir, agent + "-" + task.replace(/[^A-Za-z0-9_-]/g, "_") + ".json");
     writeFileSync(file, JSON.stringify({ agent, root, task, files, since: new Date() }), { flag: "wx" });
   } else {
-    if (!mine || mine.root !== root || args[0] !== mine.task) throw Error("Check agent, checkout and task ID.");
+    if (!mine || args[0] !== mine.task) throw Error("Check agent, checkout and task ID.");
+    const file = path.join(dir, mineNamed.name);
     if (action === "release") unlinkSync(file);
     else if (action === "build") {
       if (claims.some(c => c.build && c !== mine)) throw Error("Build already reserved.");

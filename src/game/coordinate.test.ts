@@ -45,6 +45,23 @@ it("shares pending notes across linked worktrees and only lets the recipient ack
   expect(() => run(main, "ack", "Claude", id)).toThrow("No pending note");
 }, 30000);
 
+it("lets one agent hold a claim in each of its worktrees, one build at a time", () => {
+  git("-C", main, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "--allow-empty", "-m", "init");
+  const linked = path.join(temp, "linked");
+  git("-C", main, "worktree", "add", "--detach", linked);
+  run(linked, "claim", "Claude", "LOOK", "src/look");
+  run(main, "claim", "Claude", "MENU", "src/menu");
+  expect(() => run(main, "claim", "Claude", "OTHER", "docs")).toThrow("already has a claim");
+  expect(() => run(main, "claim", "Codex", "X", "src/look/sky.ts")).toThrow("Conflict");
+  run(main, "build", "Claude", "MENU");
+  expect(() => run(linked, "build", "Claude", "LOOK")).toThrow("Build already reserved");
+  expect(() => run(linked, "release", "Claude", "MENU")).toThrow("Check agent");
+  run(main, "release", "Claude", "MENU");
+  run(linked, "build", "Claude", "LOOK");
+  run(linked, "release", "Claude", "LOOK");
+  expect(run(main, "status")).toBe("No active claims.");
+}, 30000);
+
 it("keeps notes separate from claims and rejects invalid input", () => {
   run(main, "claim", "Claude", "A", "docs");
   run(main, "build", "Claude", "A");

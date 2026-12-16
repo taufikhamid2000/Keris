@@ -1297,6 +1297,7 @@ export default function PetaMap({
             </>
           )}
           {s && <p className="small dim">{t("map.card.away", { d: metres(away) })}{picked.stop && <> · {t("map.travel.cost", { n: picked.stop.fare, h: Math.max(1, Math.round(picked.stop.hours)) })}</>}</p>}
+          {picked.stop && onTravel && !stopWhy(picked.stop) && <p className="small dim">{t("map.travel.hint")}</p>}
           <div className="pc-acts">
             {picked.stop && onTravel && (
               <button type="button" className="btn sm" disabled={!!stopWhy(picked.stop)} title={stopWhy(picked.stop) ?? undefined} onClick={() => onTravel(picked.stop!.id)}>

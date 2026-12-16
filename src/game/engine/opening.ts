@@ -18,6 +18,7 @@ export const opening = {
 
   /** Skip (or finish) the intro now. Safe to call at any time and more than once. */
   skipIntro(this: Game): void {
+    if (this.phase === "intro" && this.boat) return this.finishFerry();
     if (this.phase !== "intro" || !this.intro) return;
     this.intro = skipIntro(this.intro);
     this.finishIntro();
@@ -43,6 +44,7 @@ export const opening = {
   },
 
   stepIntro(this: Game, dt: number): void {
+    if (this.boat) return this.stepFerry(dt);
     if (!this.intro) return;
     this.intro = advanceIntro(this.intro, dt);
     const { t, reduced } = this.intro;

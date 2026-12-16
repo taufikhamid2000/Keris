@@ -7,8 +7,10 @@ import { ROUTE, RouteGrid } from "../route";
 import { DAY, clock, dayFraction } from "../daycycle";
 import { clamp, dist2D, wrapAngle, type Vec2 } from "../logic";
 import { unpackFog } from "../fog";
-import { STOPS, TRAVEL, fare, hoursFor, reached, stopById } from "../travel";
+import { STOPS, TRAVEL, FERRY_SECONDS, fare, hoursFor, reached, stopById } from "../travel";
+import { FerryRide } from "./boats";
 import { hudMsg } from "../hudMsg";
+import { t as tr } from "../i18n";
 import { FORGES } from "../pandai";
 import { stepOf } from "../jobs";
 import { advanceWalk, type WalkId } from "../worldWalks";
@@ -173,18 +175,18 @@ export const map = {
     if (this.swim) return "map.travel.swim";
     if (this.carrying) return "map.travel.carrying";
     if (this.boat) return "map.travel.boat";
-    if (this.chat || this.climb || this.leap) return "map.travel.busy";
+    if (this.swing || this.charge !== null || this.kuncian || this.parryT > 0 || this.stabT > 0 || this.hurtAnimT > 0 || this.guards.some((g) => !g.dead && g.atk !== null)) return "map.travel.fighting";
+    if (this.chat || this.climb || this.leap || this.roll || this.forcing || this.rest || this.pantun.choosing || !this.p.grounded) return "map.travel.busy";
     return null;
   },
 
   /**
-   * From the pause map: hire a perahu tambang or a cart to a stop reached before. The fare is paid, the hours pass,
-   * and the player is set down on clear ground by it, their horse (ridden or near) brought along.
+   * Book from the pause map. Find a safe landing and price the whole trip before moving to the jetty.
    */
   fastTravel(this: Game, id: string): boolean {
     const st = stopById(id);
     const w = this.world;
-    if (!st || !w || !this.stops.includes(id) || this.travelBlock()) return false;
+    if (this.phase !== "paused" || !st || !w || !this.stops.includes(id) || this.travelBlock() || dist2D(this.p, st.at) <= TRAVEL.near) return false;
     const fr = fare(this.p, st.at);
     if (this.wallet.pitis < fr) return false;
     const at = this.clearSpot(w, st.at, 40);
@@ -192,17 +194,54 @@ export const map = {
     const hours = hoursFor(this.p, st.at);
     const rode = this.horse;
     const h = rode ?? (this.myHorse && dist2D(this.myHorse, this.p) < 30 ? this.myHorse : null);
+    const ride = new FerryRide(st, at, h, fr, hours);
+    this.stopFishing();
     if (rode) {
       rode.speed = 0;
       this.horse = null;
       this.autoRide = null;
     }
     this.called = null;
+    this.boatCalled = null;
+    this.eagle = false;
+    this.boat = ride;
+    this.boatPeople.push(ride.man);
+    this.scene.add(ride.group);
+    this.introKey = "";
+    this.setPhase("intro");
+    this.stepFerry(0);
+    return true;
+  },
+
+  /** Reuse the cutscene controls and bars. The story intro and its completion callback stay untouched. */
+  stepFerry(this: Game, dt: number): void {
+    const ride = this.boat;
+    if (!(ride instanceof FerryRide)) return;
+    ride.t += dt;
+    if (ride.t >= FERRY_SECONDS) return this.finishFerry();
+    const fade = ride.pose(this);
+    const key = fade.toFixed(2);
+    if (this.introKey === key) return;
+    this.introKey = key;
+    const text = tr(this.lang, "map.travel.sailing", { name: ride.stop.name[this.lang === "en" ? 1 : 0] });
+    this.cb.onIntro?.({ text, opacity: 1 - fade, fade });
+  },
+
+  /** Skip and natural arrival settle the very same booking once. */
+  finishFerry(this: Game): void {
+    const ride = this.boat;
+    const w = this.world;
+    if (!(ride instanceof FerryRide) || !w) return;
+    this.boat = null;
+    this.boatPeople = this.boatPeople.filter((q) => q !== ride.man);
+    ride.dispose();
+    const { stop: st, landing: at, horse: h, fare: fr, hours } = ride;
     this.setW({ ...this.wallet, pitis: this.wallet.pitis - fr });
     const y = terrainAt(at.x, at.z);
     Object.assign(this.p, { x: at.x, y, z: at.z, vy: 0, grounded: true, moving: false, running: false });
     this.p.yaw = Math.atan2(st.at.x - at.x, st.at.z - at.z) || this.p.yaw;
     this.camYaw = this.p.yaw;
+    this.camPos.set(0, 0, 0);
     if (h) {
       const hs = this.clearSpot(w, { x: at.x + Math.cos(this.p.yaw) * 3, z: at.z - Math.sin(this.p.yaw) * 3 }, 10);
       if (hs) Object.assign(h, { x: hs.x, z: hs.z, y: terrainAt(hs.x, hs.z), speed: 0, yaw: this.p.yaw });
@@ -212,7 +251,9 @@ export const map = {
     else if (this.dest) this.route = this.planRoute(this.p, this.dest);
     this.stopT = 0;
     this.toast(hudMsg("play.toast.travelled", { name: st.name[this.lang === "en" ? 1 : 0], h: Math.max(1, Math.round(hours)), n: fr }));
-    return true;
+    this.hudTimer = 0;
+    this.setPhase("playing");
+    this.lock();
   },
 
   /** The open map: drop a pin at (x, z), or lift the one within `r` metres of it. At most PINS of them. */

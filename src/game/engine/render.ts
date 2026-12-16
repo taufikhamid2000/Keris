@@ -80,7 +80,8 @@ export const render = {
 
   render(this: Game, dt: number): void {
     const p = this.p;
-    this.stepSky(dt);
+    const ferry = this.phase === "intro" && !!this.boat;
+    this.stepSky(ferry ? 0 : dt);
     this.followLights(dt);
     wind.value = this.time % 3600;
     night.value = this.skyLook?.dark ?? 0;
@@ -111,7 +112,7 @@ export const render = {
     this.player.group.scale.y = crouch && !rigged ? 0.72 : 1;
     this.player.body.rotation.z = p.running ? 0.12 : 0;
     this.player.group.position.y = p.y + (rigged ? 0 : bob);
-    this.player.group.visible = this.phase !== "title" && this.phase !== "intro";
+    this.player.group.visible = ferry || (this.phase !== "title" && this.phase !== "intro");
     this.stepHand(dt);
     // a ring on the water marks the swimmer (faint while diving, so you can still see where you are)
     if (this.swim && !this.ripple) {

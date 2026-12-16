@@ -332,6 +332,11 @@ export const map = {
 
   /** G on a horse or in a sampan: ride (or paddle) the route to the marker, or stop. */
   toggleAutoRide(this: Game): void {
+    // The sampan shares G with fishing. A marked route keeps priority until a line is out.
+    if (this.boat && (this.fishing || (!this.dest && !this.autoRide && this.castSpot()))) {
+      this.fishKey();
+      return;
+    }
     if (!this.horse && !this.boat) {
       if (this.dest) this.toast(hudMsg("play.toast.autoNeedHorse"));
       return;

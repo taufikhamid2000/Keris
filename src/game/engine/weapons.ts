@@ -2,7 +2,8 @@
 import * as THREE from "three";
 import { wear } from "../cloth";
 import { OUTFITS, type OutfitId } from "../outfit";
-import { cleanWallet, type Wallet } from "../trade";
+import type { Wallet } from "../trade";
+import { cleanFishingWallet } from "../food";
 import { DARTS, nextWeapon, type WeaponId } from "../weapons";
 import { hudMsg } from "../hudMsg";
 import type { Game } from "./index";
@@ -12,7 +13,7 @@ export const weapons = {
 
   /** The wallet from the save (and after it is reset). */
   setWallet(this: Game, w: Wallet): void {
-    this.wallet = cleanWallet(w);
+    this.wallet = cleanFishingWallet(w);
     this.fillDarts();
     this.showArms();
     this.showClothes();

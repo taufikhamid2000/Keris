@@ -4,6 +4,8 @@
 // comes out light and a climb goes slowly (never refused, so he is not left in the water or at the foot of a wall). One state each, kept by the engine; rules and numbers here.
 
 export interface Stamina {
+  /** seconds of double recovery from a cooked meal, in active play */
+  fed?: number;
   /** what is left, 0..1 */
   left: number;
   /** seconds until it starts to come back */
@@ -52,6 +54,8 @@ export const newStamina = (): Stamina => ({ left: 1, wait: 0, blown: false, spri
  * whether it sprints now.
  */
 export function stepStamina(s: Stamina, spec: StaminaSpec, held: boolean, going: boolean, dt: number): boolean {
+  const fed = Math.min(dt, s.fed ?? 0);
+  if (s.fed) s.fed -= fed;
   if (held && !s.held) s.twice = s.since >= TWICE.min && s.since <= TWICE.max;
   else if (!held) {
     // the frame it is first seen let go counts for its own length: on a slow phone there may be no other
@@ -70,8 +74,9 @@ export function stepStamina(s: Stamina, spec: StaminaSpec, held: boolean, going:
     }
     return true;
   }
+  const extra = Math.max(0, fed - s.wait);
   s.wait = Math.max(0, s.wait - dt);
-  if (s.wait === 0) s.left = Math.min(1, s.left + dt / (going ? spec.run : spec.rest));
+  if (s.wait === 0) s.left = Math.min(1, s.left + (dt + extra) / (going ? spec.run : spec.rest));
   if (s.left >= spec.again) s.blown = false;
   return false;
 }

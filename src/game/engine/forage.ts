@@ -2,10 +2,13 @@
 import * as THREE from "three";
 import { t as tr } from "../i18n";
 import { bagRoom, takeLoot } from "../trade";
+import { DAY } from "../daycycle";
+import { catchFish, eatGrill, GRILL, type Fish, type FishingWallet } from "../food";
+import { campfire, disposeRig, lightFire, putOutFire } from "../campfire";
 import { PREY, type Animal } from "../fauna";
 import { dist2D, wrapAngle, yawTo } from "../logic";
 import { hudMsg } from "../hudMsg";
-import { FISH, CARCASS, makeFishingLine, makeCarcass, type Carcass } from "./shared";
+import { FISH, CARCASS, makeFishingLine, makeCarcass, terrainAt, type Carcass } from "./shared";
 import type { Game } from "./index";
 
 export const forage = {
@@ -72,12 +75,25 @@ export const forage = {
 
   // ---------------------------------------------------------------- fishing
 
+  fishingDays(this: Game): number {
+    return DAY.start + this.dayT / DAY.length;
+  },
+
+  catchBook(this: Game): FishingWallet["catches"] {
+    return (this.wallet as FishingWallet).catches;
+  },
+
+  grillLeft(this: Game): number {
+    const fire = campfire(this.scene);
+    return fire ? Math.ceil(GRILL.seconds - fire.rest.t) : 0;
+  },
+
   /** where a line would land from here: water cast metres ahead (or beside the sampan), or null */
   castSpot(this: Game): THREE.Vector3 | null {
     const w = this.world;
     if (!w || !this.wallet.arms.includes("kail")) return null;
     const p = this.p;
-    if (this.mounted && !this.boat) return null;
+    if ((this.mounted && !this.boat) || this.autoRide || this.rest) return null;
     if (this.boat ? Math.abs(this.boat.speed) > 0.6 : !p.grounded || this.swim || this.carrying || this.climb || p.moving) return null;
     if (this.hostileNear(10) || this.chat) return null;
     const fx = Math.sin(this.camYaw);
@@ -109,6 +125,13 @@ export const forage = {
     const at = this.castSpot();
     if (!at) return;
     const rig = makeFishingLine();
+    const line = rig.getObjectByName("tali") as THREE.Line;
+    line.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(9 * 3), 3));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.89, 1, 24), new THREE.MeshBasicMaterial({ color: 0xfff2c5, transparent: true, depthWrite: false }));
+    ring.name = "riak";
+    ring.rotation.x = -Math.PI / 2;
+    ring.visible = false;
+    rig.add(ring);
     this.scene.add(rig);
     this.p.yaw = this.camYaw;
     this.fishing = { at, t: 0, next: FISH.wait + Math.random() * FISH.waitRand, bite: 0, rig };
@@ -124,19 +147,20 @@ export const forage = {
   },
 
   landFish(this: Game): void {
+    if (!this.fishing || this.fishing.bite <= 0) return;
     const big = Math.random() < (this.boat ? FISH.bigBoat : FISH.big);
-    const item = big ? "ikan_besar" : "ikan_segar";
+    const result = catchFish(this.wallet, this.fishingDays(), big, Math.random());
     this.stopFishing();
-    if (bagRoom(this.wallet) <= 0) {
+    if (!result) {
       this.toast(hudMsg("play.toast.bagFull"));
       return;
     }
-    this.setW(takeLoot(this.wallet, { pitis: 0, items: [item] }));
-    this.toast(hudMsg(big ? "play.toast.fish.big" : "play.toast.fish.caught"));
+    this.setW(result.w);
+    this.toast(hudMsg("play.toast.fish.landed", { fish: hudMsg(`food.species.${result.id}`), cm: result.cm }));
   },
 
   stopFishing(this: Game): void {
-    this.fishing?.rig.removeFromParent();
+    if (this.fishing) disposeRig(this.fishing.rig);
     this.fishing = null;
   },
 
@@ -146,38 +170,100 @@ export const forage = {
     if (!f) return;
     const p = this.p;
     const moved = this.boat ? Math.abs(this.boat.speed) > 0.6 : p.moving || !p.grounded || this.swim || this.carrying;
-    if (moved || this.hostileNear(10) || this.mounted !== !!this.boat || dist2D(p, f.at) > FISH.cast[1] + 2) {
+    if (moved || this.rest || this.hostileNear(10) || this.mounted !== !!this.boat || dist2D(p, f.at) > FISH.cast[1] + 2) {
       this.stopFishing();
       return;
     }
     f.t += dt;
     if (f.bite > 0) {
-      f.bite -= dt;
+      f.bite = Math.max(0, f.bite - dt);
       if (f.bite <= 0) {
         this.toast(hudMsg("play.toast.fish.away"));
         f.next = f.t + FISH.again + Math.random() * FISH.waitRand;
       }
     } else if (f.t >= f.next) {
       f.bite = FISH.bite;
+      this.playCue?.("splash", 0.38);
+      this.hudTimer = 0;
       this.toast(hudMsg("play.toast.fish.bite"));
     }
     // the float bobs, and dips on a bite; the line runs from the rod's tip to it
     const fl = f.rig.getObjectByName("pelampung")!;
-    const dip = f.bite > 0 ? -0.08 - 0.05 * Math.sin(f.t * 30) : 0.02 * Math.sin(f.t * 2.2);
+    const ring = f.rig.getObjectByName("riak") as THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
+    const pull = 1 - f.bite / FISH.bite;
+    ring.visible = f.bite > 0;
+    if (ring.visible) {
+      ring.position.set(f.at.x, f.at.y + 0.035, f.at.z);
+      ring.scale.setScalar(0.15 + 0.65 * pull);
+      ring.material.opacity = 1 - pull * 0.85;
+    }
+    const dip = f.bite > 0 ? -0.04 - 0.13 * Math.exp(-pull * 7) : 0.025 * Math.sin(f.t * 2.2);
     fl.position.set(f.at.x, f.at.y + dip, f.at.z);
-    const tip = new THREE.Vector3(p.x + Math.sin(p.yaw) * 1.1 - Math.cos(p.yaw) * 0.25, p.y + 2.0, p.z + Math.cos(p.yaw) * 1.1 + Math.sin(p.yaw) * 0.25);
+    const tip = _tip.set(p.x + Math.sin(p.yaw) * 1.1 - Math.cos(p.yaw) * 0.25, p.y + 2.0, p.z + Math.cos(p.yaw) * 1.1 + Math.sin(p.yaw) * 0.25);
     const line = f.rig.getObjectByName("tali") as THREE.Line;
     const pos = line.geometry.getAttribute("position") as THREE.BufferAttribute;
-    pos.setXYZ(0, tip.x, tip.y, tip.z);
-    pos.setXYZ(1, f.at.x, f.at.y + dip + 0.05, f.at.z);
-    pos.needsUpdate = true;
-    line.geometry.computeBoundingSphere();
     const rod = f.rig.getObjectByName("joran")!;
-    const hand = new THREE.Vector3(p.x - Math.cos(p.yaw) * 0.3 + Math.sin(p.yaw) * 0.3, p.y + 1.05, p.z + Math.sin(p.yaw) * 0.3 + Math.cos(p.yaw) * 0.3);
+    const hand = _hand.set(p.x - Math.cos(p.yaw) * 0.3 + Math.sin(p.yaw) * 0.3, p.y + 1.05, p.z + Math.sin(p.yaw) * 0.3 + Math.cos(p.yaw) * 0.3);
     rod.position.copy(hand).lerp(tip, 0.5);
+    rod.scale.y = hand.distanceTo(tip) / 1.6;
     rod.lookAt(tip);
     rod.rotateX(Math.PI / 2);
+    // A shallow bow while the bait drifts. Reuse the same vertices for a straight, taut line.
+    const sag = f.bite > 0 ? 0 : 0.32 + 0.04 * Math.sin(f.t * 2.2);
+    for (let i = 0; i < pos.count; i++) {
+      const u = i / (pos.count - 1);
+      pos.setXYZ(i, tip.x + (fl.position.x - tip.x) * u, tip.y + (fl.position.y + 0.05 - tip.y) * u - 4 * sag * u * (1 - u), tip.z + (fl.position.z - tip.z) * u);
+    }
+    pos.needsUpdate = true;
+  },
+
+  /** A fire needs dry, clear ground in front of the seated player. */
+  fireSpot(this: Game): THREE.Vector3 | null {
+    if (!this.world || this.restBar() || this.underRoof() || this.lowCeiling || this.chat || this.fishing || this.rest?.sleep) return null;
+    const p = this.p;
+    const x = p.x + Math.sin(p.yaw) * 1.1;
+    const z = p.z + Math.cos(p.yaw) * 1.1;
+    const y = terrainAt(x, z);
+    if (Math.abs(y - p.y) > 0.28 || this.world.waterLevel(x, z) !== null || !this.world.clear(x, z, 0.55)) return null;
+    return new THREE.Vector3(x, y, z);
+  },
+
+  grill(this: Game, fish: Fish, rice: boolean): void {
+    if (this.phase !== "paused" || this.tenaga.fed || campfire(this.scene) || !this.wallet.bag[fish] || (rice && !this.wallet.bag.nasi)) return;
+    const at = this.fireSpot();
+    if (!at) return;
+    if (!this.rest) this.tryRest();
+    if (!this.rest || this.rest.sleep) return;
+    this.rest.t = 0;
+    lightFire(this.scene, this.rest, fish, rice, this.p, at, this.p.yaw);
+    this.hudTimer = 0;
+    this.resume();
+  },
+
+  stepGrill(this: Game): void {
+    const fire = campfire(this.scene);
+    if (!fire) return;
+    if (fire.rest !== this.rest || dist2D(this.p, fire) > 0.5) {
+      putOutFire(this.scene);
+      this.toast(hudMsg("food.cancel"));
+      return;
+    }
+    fire.step(fire.rest.t);
+    if (fire.rest.t < GRILL.seconds) return;
+    putOutFire(this.scene);
+    this.rest = null;
+    const meal = eatGrill(this.wallet, fire.fish, fire.rice);
+    if (!meal) {
+      this.toast(hudMsg("food.cancel"));
+      return;
+    }
+    this.tenaga.fed = meal.seconds;
+    this.setW(meal.w);
+    this.toast(hudMsg("food.ate", { n: meal.seconds }));
   },
 };
 
 export type ForageSystem = typeof forage;
+
+const _tip = new THREE.Vector3();
+const _hand = new THREE.Vector3();

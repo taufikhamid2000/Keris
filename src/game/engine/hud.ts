@@ -38,7 +38,10 @@ export const hud = {
     const talkTo = this.canTalk() && !!this.talkTarget();
     const incoming = this.guards.some((g) => g.atk !== null && g.atk < GUARD_ATK.windup && !g.dead && dist2D(g, p) < GUARD_ATK.reach + 0.5);
     const foe = sanc ? null : this.hostileNear(this.wpn.reach + 0.6);
+    const grilling = this.grillLeft();
+    const cast = !this.fishing && !(this.boat && this.dest) && !!this.castSpot();
     if (this.climb || this.leap) prompt = "";
+    else if (grilling) prompt = hudMsg("food.grilling", { n: grilling });
     else if (this.rest) prompt = this.rest.sleep ? "" : hudMsg("play.prompt.resting", { time: clock(dayFraction(this.dayT)) });
     else if (this.gateNow) prompt = hudMsg("play.prompt.gate", { label: gateLabel(this.lang, this.gateNow) });
     else if (this.swim)
@@ -48,6 +51,8 @@ export const hud = {
           ? hudMsg("play.prompt.climbUp")
           : this.swim.under ? hudMsg("play.prompt.diving") : this.swim.gasp > 0 ? hudMsg("play.prompt.gasp") : hudMsg("play.prompt.dive");
     else if (incoming && !this.roll) prompt = hudMsg("play.prompt.parryRoll");
+    else if (this.fishing) prompt = hudMsg(this.fishing.bite > 0 ? "play.prompt.fishStrike" : "play.prompt.fishWait");
+    else if (this.boat && cast) prompt = hudMsg("food.cast");
     else if (this.boat && talkTo) prompt = hudMsg("play.prompt.talk");
     else if (this.boat && this.autoRide) prompt = hudMsg("play.prompt.autoPaddling");
     else if (this.boat && this.dest) prompt = hudMsg("play.prompt.autoPaddle");
@@ -68,7 +73,6 @@ export const hud = {
     else if (barredDoor) prompt = hudMsg("play.prompt.barred");
     else if (ownIn) prompt = hudMsg("play.prompt.peti");
     else if (lootIn) prompt = hudMsg("play.prompt.rummage");
-    else if (this.fishing) prompt = hudMsg(this.fishing.bite > 0 ? "play.prompt.fishStrike" : "play.prompt.fishWait");
     else if (this.nearCarcass()) prompt = hudMsg("play.prompt.takeCarcass", { what: tr(this.lang, `item.${this.nearCarcass()!.item}`) });
     else if (this.nearTorch()) prompt = hudMsg("play.prompt.takeTorch");
     else if (this.nearRider()) prompt = hudMsg("play.prompt.pullRider");
@@ -76,6 +80,7 @@ export const hud = {
     else if (this.nearHorse()) prompt = hudMsg(this.nearHorse()!.kind === "gajah" ? "play.prompt.mountGajah" : "play.prompt.mount");
     else if (this.nearestBody()) prompt = hudMsg("play.prompt.carryBody");
     else if (talkTo) prompt = hudMsg("play.prompt.talk");
+    else if (cast) prompt = hudMsg("food.cast");
     else if (this.packHere()) prompt = hudMsg(`play.prompt.${this.packHere()}`);
     else if (this.hidden) prompt = hudMsg("play.prompt.hidden");
     else if (this.world && !p.moving && this.underRoof()) prompt = hudMsg("play.prompt.sleep");
@@ -91,7 +96,7 @@ export const hud = {
         else if (!this.swim.under && this.findClimb(this.swimReach)) use.push("climbUp");
       } else if (this.boat) {
         if (this.autoRide) use.push("stopRide");
-        else if (this.dest) use.push("ride");
+        else if (this.dest && !this.fishing) use.push("ride");
         if (this.shoreSpot()) use.push("ashore");
       } else if (this.horse) {
         if (this.autoRide) use.push("stopRide");
@@ -114,7 +119,7 @@ export const hud = {
       const pk = this.packHere();
       if (pk) use.push(pk);
     }
-    if (this.fishing || this.castSpot()) use.push(this.fishing?.bite ? "strike" : "fish");
+    if (this.fishing || cast) use.push((this.fishing?.bite ?? 0) > 0 ? "strike" : "fish");
     if (onFoot && !foe) {
       const boat = this.canCallBoat();
       if (boat && (!this.canCall() || this.lastMount === "boat")) use.push("callBoat");

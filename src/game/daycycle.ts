@@ -23,6 +23,8 @@ interface Key {
   mid: Rgb;
   top: Rgb;
   fog: Rgb;
+  /** the far haze away from the sun, which the sky dome's horizon shares (haze.ts) */
+  far: Rgb;
   sun: Rgb;
   sunI: number;
   hemiSky: Rgb;
@@ -36,16 +38,17 @@ interface Key {
 }
 
 const NIGHT: Omit<Key, "f"> = {
-  hor: 0x1c2438,
-  mid: 0x111a32,
+  hor: 0x1e2840,
+  mid: 0x121c38,
   top: 0x050914,
-  fog: 0x161e2e,
+  fog: 0x18223a,
+  far: 0x1e2a4c,
   sun: 0x8ea4d4,
   sunI: 0.55,
-  hemiSky: 0x44547a,
-  hemiGround: 0x16121c,
+  hemiSky: 0x46588a,
+  hemiGround: 0x1e1e36,
   hemiI: 0.65,
-  amb: 0x343e5e,
+  amb: 0x384470,
   ambI: 0.38,
   exposure: 1.05,
   dark: 1,
@@ -55,12 +58,18 @@ const NIGHT: Omit<Key, "f"> = {
 export const KEYS: Key[] = [
   { f: 0, ...NIGHT },
   { f: 0.215, ...NIGHT },
-  { f: 0.255, hor: 0xf0a070, mid: 0x8a6a90, top: 0x2a3460, fog: 0xb08070, sun: 0xffa060, sunI: 1.3, hemiSky: 0xffc8a0, hemiGround: 0x5a5070, hemiI: 1.25, amb: 0x8a80a0, ambI: 0.45, exposure: 1.15, dark: 0.3 },
-  { f: 0.31, hor: 0xd8e4ea, mid: 0x9cc0dc, top: 0x4a80c0, fog: 0xc6d2d6, sun: 0xfff0d8, sunI: 2.6, hemiSky: 0xdfeeff, hemiGround: 0x6a6a50, hemiI: 1.55, amb: 0xa0a8b8, ambI: 0.5, exposure: 1.0, dark: 0 },
-  { f: 0.5, hor: 0xdbe6ee, mid: 0x9ec4e4, top: 0x3c78c4, fog: 0xcbd7dc, sun: 0xfffaf0, sunI: 3.0, hemiSky: 0xe8f2ff, hemiGround: 0x707050, hemiI: 1.65, amb: 0xa8b0c0, ambI: 0.55, exposure: 0.95, dark: 0 },
-  { f: 0.68, hor: 0xe8dcc8, mid: 0xa8c0d8, top: 0x4c7cbc, fog: 0xd6c9b6, sun: 0xffe0b0, sunI: 2.7, hemiSky: 0xfff0dc, hemiGround: 0x6e6450, hemiI: 1.6, amb: 0xa8a0a8, ambI: 0.55, exposure: 1.0, dark: 0 },
-  { f: 0.745, hor: 0xfa8f52, mid: 0x9e5266, top: 0x1f1f4d, fog: 0xc98259, sun: 0xffa860, sunI: 2.4, hemiSky: 0xffd2a6, hemiGround: 0x6a5878, hemiI: 1.7, amb: 0x9a86a8, ambI: 0.55, exposure: 1.2, dark: 0.15 },
-  { f: 0.79, hor: 0x6a4a6a, mid: 0x3a3460, top: 0x10142e, fog: 0x4a3a50, sun: 0x9070a0, sunI: 0.8, hemiSky: 0x7a6a90, hemiGround: 0x2a2030, hemiI: 0.9, amb: 0x50507a, ambI: 0.4, exposure: 1.1, dark: 0.65 },
+  // sunrise: coral and gold low down, lavender away from the sun, peach haze in the valleys
+  { f: 0.255, hor: 0xffa878, mid: 0x9a7aa8, top: 0x2a3466, fog: 0xd09a88, far: 0x8c92bc, sun: 0xffac68, sunI: 1.3, hemiSky: 0xffc8a0, hemiGround: 0x5a5288, hemiI: 1.25, amb: 0x8a80aa, ambI: 0.45, exposure: 1.15, dark: 0.3 },
+  // morning: clean and cool, honey in the sun
+  { f: 0.31, hor: 0xd6e6f0, mid: 0x98c0e0, top: 0x4680c4, fog: 0xc4d6e2, far: 0xa8c6e2, sun: 0xffe8c4, sunI: 2.6, hemiSky: 0xdcecff, hemiGround: 0x6a6678, hemiI: 1.55, amb: 0x9ca8c4, ambI: 0.5, exposure: 1.0, dark: 0 },
+  // midday: high blue sky, bright faces, blue shade
+  { f: 0.5, hor: 0xd4e6f4, mid: 0x96c2e8, top: 0x3674c6, fog: 0xbcd4e8, far: 0xa4c6e8, sun: 0xfff6e2, sunI: 3.0, hemiSky: 0xe2f0ff, hemiGround: 0x74684e, hemiI: 1.65, amb: 0x9aaccc, ambI: 0.55, exposure: 0.95, dark: 0 },
+  // afternoon: the light turns gold, the haze warm
+  { f: 0.68, hor: 0xeedcbc, mid: 0xa4bedc, top: 0x4878bc, fog: 0xdac4a4, far: 0xa8bcd8, sun: 0xffd698, sunI: 2.7, hemiSky: 0xfff0d8, hemiGround: 0x6e6058, hemiI: 1.6, amb: 0xa49eb4, ambI: 0.55, exposure: 1.0, dark: 0 },
+  // dusk: indigo overhead to coral and gold at the horizon, violet shade
+  { f: 0.745, hor: 0xffa05a, mid: 0xb0566e, top: 0x1c1c56, fog: 0xc98259, far: 0x6c6aa0, sun: 0xffa050, sunI: 2.4, hemiSky: 0xffd2a6, hemiGround: 0x5e5490, hemiI: 1.7, amb: 0x9a86b0, ambI: 0.55, exposure: 1.2, dark: 0.15 },
+  // blue hour: a last coral glow, violet haze
+  { f: 0.79, hor: 0x8a5070, mid: 0x3a3464, top: 0x10142e, fog: 0x3e3a62, far: 0x343a6c, sun: 0x9070a0, sunI: 0.8, hemiSky: 0x7a6a98, hemiGround: 0x2a2440, hemiI: 0.9, amb: 0x50507e, ambI: 0.4, exposure: 1.1, dark: 0.65 },
   { f: 0.835, ...NIGHT },
   { f: 1, ...NIGHT },
 ];
@@ -73,6 +82,8 @@ export interface SkyLook {
   mid: THREE.Color;
   top: THREE.Color;
   fog: THREE.Color;
+  /** the far haze away from the sun (haze.ts), shared with the sky dome's horizon */
+  far: THREE.Color;
   sun: THREE.Color;
   sunI: number;
   hemiSky: THREE.Color;
@@ -138,6 +149,7 @@ export function skyAt(f: number, cloud = 0, rain = 0): SkyLook {
     mid: col(a.mid, b.mid, t),
     top: col(a.top, b.top, t),
     fog: col(a.fog, b.fog, t),
+    far: col(a.far, b.far, t),
     sun: col(a.sun, b.sun, t),
     sunI: n(a.sunI, b.sunI),
     hemiSky: col(a.hemiSky, b.hemiSky, t),
@@ -164,6 +176,7 @@ export function skyAt(f: number, cloud = 0, rain = 0): SkyLook {
     look.mid.lerp(grey, k);
     look.top.lerp(grey, k * 0.9);
     look.fog.lerp(fogGrey, k);
+    look.far.lerp(fogGrey, k);
     look.sunI *= 1 - 0.72 * cloud;
     look.hemiI *= 1 - 0.2 * cloud;
     look.fogMul = 1 - 0.35 * cloud - 0.25 * rain;

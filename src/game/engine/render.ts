@@ -3,7 +3,8 @@ import * as THREE from "three";
 import { cullFoliage } from "../level";
 import { wind } from "../plants";
 import { night, dayAt } from "../motion";
-import { dayFraction } from "../daycycle";
+import { dayFraction, skyAt } from "../daycycle";
+import { HAZE, hazeAt, writeHaze } from "../haze";
 import { STATIONED } from "../workProps";
 import { clamp, dist2D, raycastBoxes, wrapAngle } from "../logic";
 import { QUALITY } from "../touch";
@@ -259,6 +260,11 @@ export const render = {
       fog.far *= 1 - 0.45 * gloom;
       if (!e) fog.color.lerp(FOG_GLOOM, gloom);
     }
+    // the haze (haze.ts): the open map's hour, or the district maps' fixed dusk. Mata Helang and the shadow play keep
+    // three's plain fog in their own colour; the mountain mist and a gloomy level thin the haze toward the fog's colour.
+    const haze = hazeAt(L ?? DISTRICT_DUSK, L ? dayFraction(this.dayT) : DISTRICT_DUSK_F, { skyBlend: !!L, graded: !!this.post });
+    const plain = !!e || !!this.wayangLook?.active;
+    const hazeAmount = plain ? 0 : (1 - 0.8 * mist) * (1 - gloom);
     // wayang kulit: the lit kelir's colour and depth, and the player's shadow thrown from the nearest blencong
     this.wayangLook?.frame(dt, fog, p, this.def.wayang, this.shade, this.player.group.visible && !this.swim);
     this.ghaib.render(dt, this.time, e, p, fog);
@@ -308,6 +314,8 @@ export const render = {
     const ex = this.renderer.toneMappingExposure;
     skyU.uTime.value = this.time % 20000;
     skyU.uExposure.value = ex;
+    skyU.uGlow.value = haze.glow;
+    writeHaze(plain ? null : haze, hazeAmount, this.post ? ex : null, plain ? 0 : this.quality === "high" ? HAZE.facet : HAZE.facetLow);
     if (!this.post) {
       this.renderer.render(this.scene, this.camera);
       return;
@@ -322,10 +330,14 @@ export const render = {
       const [r, g, b] = acesInverse([fog.color.r, fog.color.g, fog.color.b]);
       fog.color.setRGB(r / ex, g / ex, b / ex);
     }
-    this.post.render(this.scene, this.camera, { exposure: ex, eagle: !!this.eagle, flat, fog: flat ? null : fog });
+    this.post.render(this.scene, this.camera, { exposure: ex, eagle: !!this.eagle, flat, fog: flat ? null : { near: fog.near, far: fog.far, amount: hazeAmount } });
     fog.color.copy(FOG_RAW);
   },
 };
+
+/** the district maps' fixed dusk, for their haze */
+const DISTRICT_DUSK_F = 0.745;
+const DISTRICT_DUSK = skyAt(DISTRICT_DUSK_F);
 
 /** the frame's fog colour, kept while the High look draws with its stand-in */
 const FOG_RAW = new THREE.Color();

@@ -12,6 +12,7 @@
 // Low quality (phones) never builds any of this and draws straight to the screen as before.
 import * as THREE from "three";
 import { ACES_GLSL } from "./tone";
+import { HAZE_CURVE_GLSL } from "./haze";
 
 export const FX = {
   /** how many times its colour a light-giving thing is drawn under bloom (glow.ts) */
@@ -175,15 +176,16 @@ uniform float uExposure;
 uniform float uThreshold;
 uniform float uSky;
 uniform float uKnee;
-uniform vec2 uFog;
+uniform vec3 uFog;
+${HAZE_CURVE_GLSL}
 void main() {
   vec2 o = uTexel;
   vec3 c = texture(tColor, vUv + vec2(-o.x, -o.y)).rgb + texture(tColor, vUv + vec2(o.x, -o.y)).rgb
     + texture(tColor, vUv + vec2(-o.x, o.y)).rgb + texture(tColor, vUv + vec2(o.x, o.y)).rgb;
   c = min(c * 0.25 * uExposure, vec3(60.0));
-  // what the fog has taken (three's linear fog, the same smoothstep) glows no more than the sky it fades into
+  // what the haze has taken (the same curve as the scene's, haze.ts) glows no more than the sky it fades into
   float d = texture(tDepth, vUv).x;
-  float t = d >= 1.0 ? uSky : mix(uThreshold, uSky, smoothstep(uFog.x, uFog.y, distAt(d)));
+  float t = d >= 1.0 ? uSky : mix(uThreshold, uSky, hazeCurve(distAt(d), uFog.x, uFog.y, uFog.z, 1.0));
   float br = max(c.r, max(c.g, c.b));
   float rq = clamp(br - t + uKnee, 0.0, 2.0 * uKnee);
   rq = rq * rq / (4.0 * uKnee + 1e-5);
@@ -360,7 +362,7 @@ export class PostFX {
       uThreshold: { value: B.threshold },
       uSky: { value: B.sky },
       uKnee: { value: B.knee },
-      uFog: { value: new THREE.Vector2(NO_FOG, NO_FOG * 2) },
+      uFog: { value: new THREE.Vector3(NO_FOG, NO_FOG * 2, 0) },
     });
     this.downMat = pass(DOWN_FRAG, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() } });
     this.upMat = pass(UP_FRAG, { tLow: { value: null }, tHere: { value: null }, uTexel: { value: new THREE.Vector2() } });
@@ -435,10 +437,10 @@ export class PostFX {
 
   /**
    * Draw the world with the High look. `exposure` is the tone map's (the renderer's toneMappingExposure); `eagle`:
-   * Mata Helang is on; `flat`: the shadow play, drawn as it is; `fog`: the scene's linear fog, whose far reaches bloom
+   * Mata Helang is on; `flat`: the shadow play, drawn as it is; `fog`: the scene's fog and its haze amount (haze.ts), whose far reaches bloom
    * like the sky.
    */
-  render(scene: THREE.Scene, camera: THREE.PerspectiveCamera, o: { exposure: number; eagle?: boolean; flat?: boolean; fog?: { near: number; far: number } | null }) {
+  render(scene: THREE.Scene, camera: THREE.PerspectiveCamera, o: { exposure: number; eagle?: boolean; flat?: boolean; fog?: { near: number; far: number; amount: number } | null }) {
     const { exposure, eagle = false, flat = false, fog = null } = o;
     const r = this.renderer;
     r.info.reset();
@@ -478,8 +480,8 @@ export class PostFX {
       texel(this.world, u.uTexel.value);
       u.uNearFar.value.set(near, far);
       u.uExposure.value = exposure;
-      if (fog) u.uFog.value.set(fog.near, Math.max(fog.far, fog.near + 1e-3));
-      else u.uFog.value.set(NO_FOG, NO_FOG * 2);
+      if (fog) u.uFog.value.set(fog.near, Math.max(fog.far, fog.near + 1e-3), fog.amount);
+      else u.uFog.value.set(NO_FOG, NO_FOG * 2, 0);
       this.draw(this.brightMat, this.down[0]);
       const d = this.downMat.uniforms;
       for (let i = 1; i < n; i++) {

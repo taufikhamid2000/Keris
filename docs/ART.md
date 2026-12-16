@@ -47,6 +47,13 @@ The old screenshots are mostly one orange-brown. The fix is **contrast between w
 6. **Materials:** flat-shaded low-poly stays, but each mesh gets subtle colour variation (vertex colour or palette texture). No large flat single-colour areas.
 7. **Motion:** palms and sails sway, smoke and flags drift, birds over the harbour, ripples.
 
+## Built so far (LOOK-01)
+All in `src/game/haze.ts`, one patch to three's shader pieces that every lit or fogged material takes, on every quality tier:
+- **Haze:** exponential by distance and thicker near sea level, warm in the middle distance and toward a low sun, cool far off. Far off and away from the sun it takes each hour's `far` colour (`daycycle.ts`), and the sky dome's horizon blends the same two colours, so distant hills dissolve into the sky. It is thickest in the valleys at sunrise. Mata Helang and the shadow play keep the plain fog.
+- **Facets:** each flat face of a lit mesh is a little lighter and warmer, or darker and cooler, than its neighbours, with a slow mottle over large areas. The variation comes from the mesh's own shape, so it is the same every frame.
+- **Warm light, cool shade:** the sun's share of a lit face is warmed and the sky's share cooled, without post-processing, so Low keeps it. Under the High grade the split is halved.
+- **Palette:** the hourly keys follow the table above: coral sunrise, honey morning, blue midday shade, gold afternoon, indigo-to-coral dusk, violet blue hour, and night shade that is never black.
+
 ## Scenes to judge against
 Each is a before and after screenshot from a fixed camera. You approve all four before Phase 2.
 1. **Harbour at dusk:** jetty foreground, ships mid-ground, hills and sky behind (poster 1).

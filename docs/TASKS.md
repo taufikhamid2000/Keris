@@ -18,7 +18,7 @@ Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 
 ## Codex queue (in order)
 
-1. PLAY-24: find one real bug in riding, boats or swimming, reproduce it with a failing test, then fix it.
+Empty. Wait for the next assignment from Claude.
 
 ## Task register
 
@@ -57,7 +57,7 @@ Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 | PLAY-23 | Sprint jump skips in missions and on the open map | Codex | Claude | Done: prison and cave walls raised |
 | WORLD-10 | Leftover English text in the code | Codex, Claude | - | Done |
 | WORLD-11 | Foreign merchants greet in their own tongue, and the language facts | Claude | - | Done |
-| PLAY-24 | One real bug in riding, boats or swimming | Codex | Claude | Assigned |
+| PLAY-24 | One real bug in riding, boats or swimming | Codex | Claude | Done in b2854a8: a stuck called horse says it cannot reach you |
 | TALK-01 | Face-to-face talking: camera, gestures, smaller panel | Claude | - | Done, awaiting the owner's feedback |
 | LOOK-01 | Facet palette by hour and distance haze (styles #601, #570) | Claude | - | Queued |
 | LIFE-01 | Busier streets near the player | Claude | - | Queued |

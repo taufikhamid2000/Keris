@@ -26,6 +26,7 @@ export const sky = {
       v.set(o.r, o.g, o.b);
     };
     srgb(L.hor, u.uHor.value);
+    srgb(L.far, u.uFar.value);
     srgb(L.mid, u.uMid.value);
     srgb(L.top, u.uTop.value);
     srgb(L.sun, u.uSun.value);

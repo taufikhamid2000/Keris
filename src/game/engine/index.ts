@@ -53,6 +53,7 @@ import { refile, type BoxIndex, type Boxes, type Filed } from "../boxIndex";
 import { PantunGates } from "../pantunGates";
 import { TIDE, floodShare, tideAt, type TideReading, type TideState } from "../tide";
 import { type Phase, type LoseReason, type ChatOpt, type RunStats, type GameCallbacks } from "./types";
+import { installHaze } from "../haze";
 import { TORCH, TOOL, FOG_DUSK, ROCK, SWIM, LIGHT, MAX_HP, BOAT, JUNGLE_TREE_H, TORCH_AT, type Burning, type Horse, type Boat, START_KNIVES, type Guard, makePendekar, makeHandBlades, makeTorch, makeRiderView, dropRiderView, makeArmsView, type Carcass } from "./shared";
 import { spawn, type SpawnSystem } from "./spawn";
 import { input, type InputSystem } from "./input";
@@ -472,6 +473,8 @@ export class Game {
 
     this.camera = new THREE.PerspectiveCamera(CAM_FOV, 1, 0.1, 400);
     this.scene.fog = new THREE.Fog(FOG_DUSK, Q.fogNear, Q.fogFar);
+    // the fog becomes layered haze, and lit faces take their facets and warm/cool light (haze.ts)
+    installHaze();
 
     // sky dome
     this.sky = new THREE.Mesh(
@@ -486,6 +489,9 @@ export class Game {
         defines: { ...(this.post ? { POST: 1 } : {}), ...(look && !off.has("clouds") ? { CLOUDS: 1 } : {}) },
         uniforms: {
           uHor: { value: new THREE.Vector3(0.98, 0.56, 0.32) },
+          // the horizon away from the sun, and how far toward uHor it turns facing the sun (the haze blends the same: haze.ts)
+          uFar: { value: new THREE.Vector3(0.98, 0.56, 0.32) },
+          uGlow: { value: 0 },
           uMid: { value: new THREE.Vector3(0.62, 0.32, 0.4) },
           uTop: { value: new THREE.Vector3(0.12, 0.12, 0.3) },
           uSunDir: { value: new THREE.Vector3(0, -1, 0) },
@@ -498,7 +504,7 @@ export class Game {
         },
         vertexShader: "varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
         fragmentShader: `
-uniform vec3 uHor; uniform vec3 uMid; uniform vec3 uTop; uniform vec3 uSunDir; uniform vec3 uSun; uniform vec3 uMoonDir;
+uniform vec3 uHor; uniform vec3 uFar; uniform float uGlow; uniform vec3 uMid; uniform vec3 uTop; uniform vec3 uSunDir; uniform vec3 uSun; uniform vec3 uMoonDir;
 uniform float uNight; uniform float uCloud; uniform float uTime; uniform float uExposure;
 varying vec3 vP;
 float h31(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
@@ -528,7 +534,8 @@ vec3 skyLin(vec3 c) { return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92,
 void main() {
   vec3 d = normalize(vP);
   float h = d.y;
-  vec3 c = mix(uHor, uMid, smoothstep(0.0, 0.22, h));
+  vec3 hor = mix(uFar, uHor, pow(max(dot(d, uSunDir), 0.0), 2.0) * uGlow);
+  vec3 c = mix(hor, uMid, smoothstep(0.0, 0.22, h));
   c = mix(c, uTop, smoothstep(0.18, 0.75, h));
   float s = max(dot(d, uSunDir), 0.0);
   float sunUp = smoothstep(-0.1, 0.02, uSunDir.y);

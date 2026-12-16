@@ -769,7 +769,7 @@ export class World {
     // some plain houses have grown a dapur where their plot has room (tumbuh.ts): dry ground near their own level
     const placements = growHouses(laid, this.extra, undefined, (x, z, base) => this.waterLevel(x, z) === null && Math.abs(this.ground(x, z) - base) < 1);
     levelGround({ H: this.H, W: this.W, n: N, step: STEP, half: HALF }, [...placements, ...this.extra], DRY);
-    this.water = makeWater(waterData(this.H!, this.W, DRY), N, HALF);
+    this.water = makeWater(waterData(this.H!, this.W, DRY), N, HALF, this.quality);
     let terrainTexture: THREE.Texture = tex;
     const dry = (x: number, z: number) => this.waterLevel(x, z) === null;
     if (splat) paintRoadLinks(splat, SIZE, dry);
@@ -923,7 +923,7 @@ export class World {
 
   private buildTerrain(tex: THREE.Texture) {
     const H = this.H!;
-    if (this.splat) this.groundLook = makeGround({ size: this.quality === "low" ? 256 : 512, splat: { map: this.splat, span: SIZE } });
+    if (this.splat) this.groundLook = makeGround({ size: this.quality === "low" ? 256 : 512, splat: { map: this.splat, span: SIZE }, seabed: this.water?.seabed });
     const mat = this.groundLook?.material ?? new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
     if (this.splat) tex.dispose();
     this.terrainMat = mat;

@@ -75,17 +75,7 @@ export const NAV_SPAN = 96;
 
 export const NAV_MOVE = 20;
 
-/** townsfolk kept round the player in town, thinning to FOLK_FEW out in the country (FOLK_TOWN metres from the middle) */
-export const FOLK_MANY = 26;
-
-export const FOLK_FEW = 6;
-
-/** the Pasar by day */
-export const FOLK_MARKET = 40;
-
-/** out in the country, a village brings it up to this many (0.8 a house within 120 m) */
-export const FOLK_VILLAGE = 18;
-
+/** the town's middle: the crowd thins from its edge (r) out into the country over `fade` metres (how many by tier: crowdLife.ts) */
 export const FOLK_TOWN = { x: -270, z: -140, r: 1800, fade: 1700 };
 
 /** the open map's lamps at night: this many point lights, moved to the houses nearest the player */

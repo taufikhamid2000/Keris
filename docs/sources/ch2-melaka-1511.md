@@ -124,6 +124,16 @@ Read as search-result summaries, not the books. All of it describes the traditio
 | H49 | Extensions were added to the main structure, often as a porch for receiving guests or as the household kitchen. | Roots.sg (National Heritage Board, Singapore), "A Malay kampong house": https://roots.gov.sg/Collection-Landing/listing/1148541 | MEDIUM |
 | H50 | In the game, about two in five ordinary houses have grown a dapur (a lower floor, its own roof turned across the main one, a selang between) and most orang besar's houses a side serambi, a dapur behind and a pelantar with water jars. The serambi samanalebih and pelantar are named from general background knowledge (unverified this session). The share of houses, the sizes and the roof turned across are invented, as is projecting this 19th to 20th century form back to 1511. | H47 to H49; game design (scripts/blender/rumah_dapur.py, src/game/tumbuh.ts) | LOW: invented on a sourced pattern |
 
+### 1.10 Street life: porters, the market, the rice fields (added 2026-12-16)
+
+No source was opened for this section. It records what the game shows and how far it rests on H17.
+
+| # | Claim | Source | Conf. |
+|---|---|---|---|
+| H51 | Goods landed at the harbour were carried to the market and godowns by porters with a pole across one shoulder and a load hung at each end (kandar, pikul). The shoulder pole is general background knowledge of Malay and Southeast Asian ports; no 1511 Melaka account of it was found. No carts are shown, for want of a source for them in Melaka. | General background knowledge (unverified); H17 for the goods | LOW: not checked |
+| H52 | In the game the Pasar is fullest in the morning, thinner in the afternoon heat and empty after dark, with sellers on mats under cloth awnings and food cooked on three-stone hearths. Morning markets are general background knowledge for the region; the hours, the awnings and the hearths are invented. | Game design (src/game/crowdLife.ts, src/game/pasarLife.ts) | LOW: invented |
+| H53 | Melaka imported much of its rice (H17), yet the game's hinterland has wet rice fields worked by hand: seedlings planted out in the wet season and the grain cut in the dry. That the countryside round Melaka grew wet rice in 1511, and the seasons given, are not checked; the seasons follow the game's own fishing seasons. | H17; game design (src/game/sawah.ts) | LOW: not checked |
+
 ---
 
 ## 2. LEGEND (must be marked "legenda" in-game)

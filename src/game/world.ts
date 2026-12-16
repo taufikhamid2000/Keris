@@ -29,12 +29,15 @@ import { makeSolver } from "./solver";
 import { unshuffle } from "./packed";
 import { stallTrade } from "./pasar";
 import { paintRoadLinks, roadAlbedo } from "./roadSurface";
+import { LAYERS } from "./groundPaint";
 
 const SIZE = 8000;
 const N = 1025;
 const STEP = SIZE / (N - 1);
 const HALF = SIZE / 2;
 const DRY = -9000;
+/** the rice fields' place among the ground's weights */
+const PADI = LAYERS.indexOf("padi");
 /** terrain chunk: 64 cells (500 m) a side, drawn every 1, 2, 4 or 8 samples by distance */
 const CH = 64;
 const NCH = (N - 1) / CH;
@@ -574,6 +577,14 @@ export class World {
       }
     return true;
   }
+
+  /** How much of the ground at game (x, z) is rice field (the splat's padi), 0..1; 0 before the ground is in. */
+  padiAt(x: number, z: number): number {
+    const s = this.splat;
+    if (!s) return 0;
+    return weightsAt(s, (HALF - x) / SIZE, (HALF - z) / SIZE, this.padiScratch)[PADI];
+  }
+  private padiScratch: number[] = [];
 
   /** Solid columns of every placed asset within r metres of game (x, z), appended to out. */
   collidersNear(x: number, z: number, r: number, out: Box[]) {

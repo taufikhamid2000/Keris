@@ -15,6 +15,8 @@ import { type LoadView } from "../loadProgress";
 import { loadProp, loadRigs, Rig, type Anim, type RigTemplate, type Role } from "../models";
 import { World } from "../world";
 import { Crowd, CrowdView } from "../folk";
+import type { Sawah } from "../sawah";
+import type { PasarLifeView } from "../pasarLife";
 import { CAM_FOV } from "../talkCam";
 import { DoorView, Homes, type HouseAt, type LiveDoor } from "../homes";
 import { type Jemaah } from "../jemaah";
@@ -135,6 +137,10 @@ export class Game {
   riders: Riders | null = null;
   riderViews = new Map<number, ReturnType<typeof makeRiderView>>();
   crowdView: CrowdView | null = null;
+  /** the people at work in the rice fields round the player (sawah.ts), and the Pasar's mats, awnings and smoke (pasarLife.ts) */
+  sawah: Sawah | null = null;
+  sawahView: CrowdView | null = null;
+  pasarLife: PasarLifeView | null = null;
   scareT = 0;
   /** the families in the kampung houses round the player and their doors (homes.ts) */
   homes: Homes | null = null;

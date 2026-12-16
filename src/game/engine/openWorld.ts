@@ -94,6 +94,11 @@ export const openWorld = {
     this.courtView?.dispose();
     this.courtView = null;
     this.court = null;
+    this.sawahView?.dispose();
+    this.sawahView = null;
+    this.sawah = null;
+    this.pasarLife?.dispose();
+    this.pasarLife = null;
     this.streetView?.dispose();
     this.streetView = null;
     this.street = null;

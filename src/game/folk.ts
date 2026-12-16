@@ -14,6 +14,8 @@ import { type Dress, dressCourtier, dressDayang, dressFor, dressGujarati, dressH
 import { Rig, type Anim, type RigTemplate } from "./models";
 import { WorkProps } from "./workProps";
 import { along, road, type Road } from "./roads";
+import { PORTERS, behindView } from "./crowdLife";
+import { Kandars } from "./kandar";
 
 export const FOLK = {
   /** people are kept within this many metres of the player */
@@ -118,6 +120,28 @@ export interface Person {
   kind?: Kind;
   /** their figure's scale, where it is not a grown person's (a child, street.ts) */
   size?: number;
+  /** a porter, carrying two loads on a shoulder pole (crowdLife.ts): he does not stop to talk */
+  kandar?: boolean;
+}
+
+/** how the bubble is kept (crowdLife.ts sets it by quality tier): its radius, and how near newcomers may come */
+export interface CrowdShape {
+  radius: number;
+  spawnMin: number;
+  /** newcomers out of the camera's sight may come this near */
+  behind: number;
+  /** a newcomer set down here is a porter (r: 0..1) */
+  porter?: (x: number, z: number, r: number) => boolean;
+  /** the chance a spot d metres off is taken (1: every spot) */
+  weight?: (d: number, inner: number, radius: number) => number;
+}
+
+/** the camera: where it is and the way it looks */
+export interface CrowdEye {
+  x: number;
+  z: number;
+  fx: number;
+  fz: number;
 }
 
 /** A small seeded random source (mulberry32), so tests are repeatable. */
@@ -140,6 +164,9 @@ export class Crowd {
   private nearAt: Vec2 | null = null;
   /** the count asked for at the last update */
   private want = 0;
+  /** the bubble (FOLK's until the engine tunes it) and the camera at the last update */
+  private shape: CrowdShape = { radius: FOLK.radius, spawnMin: FOLK.spawnMin, behind: FOLK.spawnMin };
+  private eye: CrowdEye | null = null;
 
   constructor(
     private roads: Road[],
@@ -147,13 +174,26 @@ export class Crowd {
     private step = 4,
   ) {}
 
+  /** Keep the bubble this size from now on (the quality tier's, crowdLife.ts). */
+  tune(shape: CrowdShape) {
+    if (shape.radius !== this.shape.radius) this.nearAt = null;
+    this.shape = shape;
+  }
+
+  /** the bubble's radius now */
+  get radius(): number {
+    return this.shape.radius;
+  }
+
   /**
    * Advance everyone by dt; keep `want` people in the bubble round `p`. `ground` gives the height to stand them on.
+   * `eye`, the camera, lets newcomers come nearer where it does not look.
    */
-  update(dt: number, p: Vec2, want: number, ground: (x: number, z: number) => number) {
+  update(dt: number, p: Vec2, want: number, ground: (x: number, z: number) => number, eye?: CrowdEye) {
+    this.eye = eye ?? null;
     this.refreshNear(p);
     this.want = want;
-    const R = FOLK.radius;
+    const R = this.shape.radius;
     // whoever left the bubble is replaced in the same slot, out of the player's way
     while (this.people.length < want) this.people.push(null);
     const first = this.people.every((q) => !q);
@@ -163,7 +203,7 @@ export class Crowd {
       // over the count: they go as they walk off past the bubble's edge, not in front of the player
       if (i >= want) {
         if (q && Math.hypot(q.x - p.x, q.z - p.z) > R) this.people[i] = null;
-      } else if (!q || Math.hypot(q.x - p.x, q.z - p.z) > R + 20) this.people[i] = this.spawn(p, first ? FOLK.nearMin : FOLK.spawnMin);
+      } else if (!q || Math.hypot(q.x - p.x, q.z - p.z) > R + 20) this.people[i] = this.spawn(p, first ? FOLK.nearMin : this.shape.spawnMin);
     }
     for (const q of this.people) {
       if (!q || q.busy) continue;
@@ -244,7 +284,7 @@ export class Crowd {
       q.chatCd = Math.max(0, (q.chatCd ?? 0) - dt);
       if (q.with && (q.busy || !here.has(q.with) || q.with.with !== q || q.fear > 0 || q.with.fear > 0 || q.cower)) this.part(q);
     }
-    const free = (q: Person) => !q.busy && !q.with && q.fear <= 0 && !q.cower && q.idle <= 0 && (q.chatCd ?? 0) <= 0;
+    const free = (q: Person) => !q.busy && !q.kandar && !q.with && q.fear <= 0 && !q.cower && q.idle <= 0 && (q.chatCd ?? 0) <= 0;
     for (let i = 0; i < live.length; i++) {
       const a = live[i];
       if (!free(a)) continue;
@@ -312,7 +352,7 @@ export class Crowd {
   private refreshNear(p: Vec2) {
     if (this.nearAt && Math.hypot(p.x - this.nearAt.x, p.z - this.nearAt.z) < 10) return;
     this.nearAt = { x: p.x, z: p.z };
-    const R2 = FOLK.radius * FOLK.radius;
+    const R2 = this.shape.radius * this.shape.radius;
     const out: number[] = [];
     this.roads.forEach((r, ri) => {
       for (let s = 0; s <= r.length; s += this.step) {
@@ -328,13 +368,18 @@ export class Crowd {
   private spawn(p: Vec2, min: number): Person | null {
     const n = this.near.length / 4;
     if (!n) return null;
-    for (let tries = 0; tries < 12; tries++) {
+    const { radius, behind, porter, weight } = this.shape;
+    const eye = this.eye;
+    for (let tries = 0; tries < 16; tries++) {
       const i = Math.floor(this.rand() * n) * 4;
       const x = this.near[i + 2];
       const z = this.near[i + 3];
-      if (Math.hypot(x - p.x, z - p.z) < min) continue;
-      const lo = FOLK.walk[0];
-      const hi = FOLK.walk[1];
+      const d = Math.hypot(x - p.x, z - p.z);
+      // nearer than `min` only behind the camera, and never nearer than `behind`
+      if (d < min && !(eye && min > behind && d >= behind && unseen(x, z, eye))) continue;
+      if (weight && this.rand() > weight(d, min, radius)) continue;
+      const carries = !!porter?.(x, z, this.rand());
+      const [lo, hi] = carries ? PORTERS.walk : FOLK.walk;
       const q: Person = {
         road: this.near[i],
         s: this.near[i + 1],
@@ -351,6 +396,11 @@ export class Crowd {
         cower: false,
         pace: 0,
       };
+      // (a porter is a man: the kandar was men's work)
+      if (carries) {
+        q.kandar = true;
+        q.kind = "man";
+      }
       this.place(q);
       return q;
     }
@@ -424,6 +474,11 @@ export class Crowd {
   }
 }
 
+/** a spot well outside the camera's view (crowdLife.ts) */
+function unseen(x: number, z: number, eye: CrowdEye): boolean {
+  return behindView(x, z, eye, { x: eye.fx, z: eye.fz });
+}
+
 function turnToward(a: number, b: number, rate: number) {
   let d = b - a;
   while (d > Math.PI) d -= 2 * Math.PI;
@@ -441,6 +496,8 @@ interface Figure {
   group: THREE.Group;
   rig: Rig | null;
   kind: Kind;
+  /** a porter's pole and loads, once this slot has carried one */
+  kandar?: THREE.Mesh;
 }
 
 /** the clothes of each kind but the townsfolk's own (dressFor) */
@@ -519,6 +576,8 @@ export class CrowdView {
   private tick = 0;
   /** the pestle, broom and cloth of those at their work */
   private props = new WorkProps(this.root);
+  /** the porters' shoulder poles */
+  private kandars = new Kandars();
   /** seconds this crowd has been drawn, for the turns of talk */
   private t = 0;
   private shown: readonly (Person | null)[] = [];
@@ -580,6 +639,13 @@ export class CrowdView {
       }
       f.group.position.set(q.x, q.y, q.z);
       if (q.size) f.group.scale.setScalar(q.size);
+      // a porter's pole on his shoulder (put down while he runs or cowers; not drawn far off, where it is a speck)
+      const pole = !!q.kandar && q.fear <= 0 && !q.cower && Math.abs(q.x - eye.x) + Math.abs(q.z - eye.z) < 90;
+      if (pole && !f.kandar) f.group.add((f.kandar = this.kandars.make(i)));
+      if (f.kandar) {
+        f.kandar.visible = pole;
+        if (pole) Kandars.pose(f.kandar, this.t + i, dt > 0 && !still && q.pace > 0 ? 1 : 0);
+      }
       const talks = q.speaking || (!q.greet && (q.saying ?? 0) > 0);
       f.group.rotation.set(q.lie ? -Math.PI / 2 : 0, q.yaw + (talks ? Math.sin(this.tick * 0.09 + i) * 0.12 : 0), talks ? Math.sin(this.tick * 0.13 + i) * 0.03 : 0);
       if (!f.rig) return;
@@ -668,6 +734,7 @@ export class CrowdView {
       if (m.isMesh && !(m as THREE.SkinnedMesh).isSkinnedMesh) m.geometry.dispose();
     });
     for (const m of this.mats.values()) m.dispose();
+    this.kandars.dispose();
     this.root.removeFromParent();
   }
 }

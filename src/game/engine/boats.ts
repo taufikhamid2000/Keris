@@ -11,9 +11,10 @@ import { hudMsg } from "../hudMsg";
 import { BRIDGE } from "../melaka";
 import { RouteGrid } from "../route";
 import { dayFraction } from "../daycycle";
+import { ferryAt, ferryDirection, FERRY_SECONDS, type Stop } from "../travel";
 import { dayPart } from "../homes";
 import type { World } from "../world";
-import { BOAT, BOAT_LAY, CALL_BOAT, type Boat, type BoatKind, groundHeight, makeBoatHull } from "./shared";
+import { BOAT, BOAT_LAY, CALL_BOAT, type Boat, type BoatKind, type Horse, groundHeight, makeBoatHull } from "./shared";
 import { BOAT_SHOP } from "../trade";
 import type { Game } from "./index";
 
@@ -474,3 +475,82 @@ export const boats = {
 };
 
 export type BoatsSystem = typeof boats;
+
+// The passenger ride uses the same hull, seating and boatman figures as the river traffic.
+export class FerryRide implements Boat {
+  readonly kind = "tambang";
+  readonly group = makeBoatHull(this.kind, 41);
+  readonly home: Boat["home"];
+  readonly man: Person = { road: 0, s: 0, dir: 1, side: 0, speed: 0, x: 0, y: 0, z: 0, yaw: 0, idle: 0, fear: 0, from: null, cower: false, pace: 0, pose: "sit" };
+  private readonly oar = new THREE.Group();
+  private readonly wake: THREE.Mesh;
+  x = 0;
+  z = 0;
+  yaw = 0;
+  speed = 0;
+  t = 0;
+
+  constructor(
+    readonly stop: Stop, readonly landing: Vec2, readonly horse: Horse | null,
+    readonly fare: number, readonly hours: number, readonly dir = ferryDirection(stop.at),
+  ) {
+    this.home = ferryAt(0, dir);
+    const wood = new THREE.MeshStandardMaterial({ color: 0x885630, roughness: 0.88 });
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.5, 5), wood);
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.48, 0.16), wood.clone());
+    shaft.position.y = -0.35;
+    blade.position.y = -1.18;
+    this.oar.add(shaft, blade);
+    this.oar.position.set(0.34, 0.91, -1.12);
+    this.oar.rotation.z = 0.46;
+    this.group.add(this.oar);
+
+    // Two narrow ribbons of foam trailing the sides. One draw, no particle pool.
+    const foam = new THREE.BufferGeometry();
+    const vertices = [];
+    for (const s of [-1, 1]) {
+      vertices.push(0.57 * s, 0, 0.9, 0.7 * s, 0, -0.6, 0.8 * s, 0, -0.6,
+        0.7 * s, 0, -0.6, 0.8 * s, 0, -0.6, 1.35 * s, 0, -3.6);
+    }
+    foam.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+    this.wake = new THREE.Mesh(foam, new THREE.MeshBasicMaterial({ color: 0xe3f4e9, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+    this.wake.position.y = 0.06;
+    this.group.add(this.wake);
+  }
+
+  pose(game: Game): number {
+    const a = ferryAt(this.t, this.dir);
+    this.x = a.x;
+    this.z = a.z;
+    this.yaw = a.yaw;
+    const y = game.waterY(a.x, a.z) + Math.sin(this.t * 2) * 0.025;
+    const stroke = this.t * 4.2;
+    this.group.position.set(a.x, y, a.z);
+    this.group.rotation.set(0, a.yaw, 0.018 * Math.sin(stroke));
+    this.oar.rotation.x = 0.6 * Math.sin(stroke);
+    this.oar.position.y = 1.03 - 0.18 * Math.cos(stroke);
+    this.wake.scale.z = 0.5 + 0.65 * this.t / FERRY_SECONDS;
+    const fx = Math.sin(a.yaw);
+    const fz = Math.cos(a.yaw);
+    const p = game.p;
+    p.x = a.x + 0.7 * fx;
+    p.z = a.z + 0.7 * fz;
+    p.y = this.man.y = y + BOAT.seatY;
+    p.yaw = this.man.yaw = a.yaw;
+    this.man.x = a.x - 1.35 * fx;
+    this.man.z = a.z - 1.35 * fz;
+    game.camera.position.set(a.eyeX, y + a.eyeY, a.eyeZ);
+    game.camera.lookAt(p.x, y + 0.7, p.z);
+    return a.fade;
+  }
+
+  dispose(): void {
+    this.group.removeFromParent();
+    this.group.traverse((o) => {
+      if (o instanceof THREE.Mesh) {
+        o.geometry.dispose();
+        o.material.dispose();
+      }
+    });
+  }
+}

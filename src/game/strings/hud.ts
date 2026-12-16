@@ -38,6 +38,7 @@ const D: Record<string, readonly [string, string]> = {
 
   // ---- intro, splash, title screen extras
   "hud.intro.aria": ["Pengenalan", "Intro cutscene"],
+  "hud.ferry.aria": ["Perjalanan dengan perahu tambang", "Ferry ride"],
   "hud.intro.skip": ["Langkau", "Skip"],
   "hud.intro.hint": ["Space, Enter atau Esc untuk langkau", "Space, Enter or Esc to skip"],
   // Kota Batu. Month and withdrawal follow the 1511 fact sheet (H3, H13). Jebat's tale is fiction.

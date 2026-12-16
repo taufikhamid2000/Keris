@@ -888,7 +888,7 @@ export default function GameClient() {
       )}
 
       {phase === "intro" && (
-        <div className="intro" onPointerDown={skipIntro} role="region" aria-label={t("hud.intro.aria")}>
+        <div className="intro" onPointerDown={skipIntro} role="region" aria-label={t(game?.boat ? "hud.ferry.aria" : "hud.intro.aria")}>
           <div className="intro-bar top" />
           <div className="intro-bar bottom" />
           <div className="intro-fade" style={{ opacity: introView?.fade ?? 1 }} />

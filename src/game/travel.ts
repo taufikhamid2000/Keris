@@ -1,5 +1,4 @@
-// Perjalanan: fast travel on the open map. In 1511 one hired a perahu tambang (a ferry) along the coast and the river,
-// or a bullock cart on the roads; so: from the pause map, to any stop the player has already reached, for a few pitis
+// Perjalanan: hire a perahu tambang from the pause map to a stop already reached, for a few pitis
 // and the hours the journey would take. Not with guards on the player's trail, nor swimming, carrying or in a fight.
 // Pure data and rules; engine/map.ts does the move.
 import type { Vec2 } from "./logic";
@@ -23,6 +22,39 @@ export const STOPS: Stop[] = [
 export const STOP_KNOWN = 70;
 /** pitis per km (at least TRAVEL.min); the journey's pace in m/s of the day's clock */
 export const TRAVEL = { perKm: 3, min: 2, pace: 1.6, near: 40 };
+
+// Show the departure, then cut to the booked stop, including the inland part of the trip.
+// The village pangkalan in placements.json faces into the Melaka river. Its ladder is 8 m out.
+export const JETTY = { x: 86.1, z: 330.75, yaw: -132.1 };
+export const FERRY_SECONDS = 7;
+const normal = { x: -Math.sin(JETTY.yaw * Math.PI / 180), z: -Math.cos(JETTY.yaw * Math.PI / 180) };
+const upstream = { x: -normal.z, z: normal.x };
+
+export function ferryDirection(to: Vec2): 1 | -1 {
+  return (to.x - JETTY.x) * upstream.x + (to.z - JETTY.z) * upstream.z > 0 ? 1 : -1;
+}
+
+/** Start beside the landing, pull away from the piles, then turn along the channel. */
+export function ferryAt(seconds: number, dir: 1 | -1) {
+  const t = Math.max(0, Math.min(1, seconds / FERRY_SECONDS));
+  const u = t * (0.45 + 0.55 * t);
+  const along = dir * 26 * u;
+  const out = 12 + 12 * u * (2 - u);
+  const x = JETTY.x + normal.x * out + upstream.x * along;
+  const z = JETTY.z + normal.z * out + upstream.z * along;
+  const dx = 24 * (1 - u) * normal.x + dir * 26 * upstream.x;
+  const dz = 24 * (1 - u) * normal.z + dir * 26 * upstream.z;
+  // The landing is behind the boat in the opening shot. Drift back to see the bend ahead.
+  const side = 6 - 2 * u;
+  const back = dir * (2 + 5 * u);
+  return {
+    x, z, yaw: Math.atan2(dx, dz),
+    eyeX: x + normal.x * side - upstream.x * back,
+    eyeZ: z + normal.z * side - upstream.z * back,
+    eyeY: 2.3 + 1.5 * u,
+    fade: Math.max(0, 1 - Math.min(t, 1 - t) * 10),
+  };
+}
 
 export const stopById = (id: string) => STOPS.find((s) => s.id === id) ?? null;
 

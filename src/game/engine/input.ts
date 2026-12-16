@@ -24,7 +24,7 @@ export const input = {
       if (this.phase === "intro") {
         if (isSkipKey(e.code)) {
           e.preventDefault();
-          this.skipIntro();
+          if (!e.repeat) this.skipIntro();
         }
         return;
       }

@@ -124,6 +124,8 @@ export interface GameCallbacks {
   onPadConfirm?: () => void;
   /** the controller was just used (a button, or a stick well off centre) */
   onPadUse?: (style: PadStyle) => void;
+  /** Options / Start pressed in play: the game has just paused, open the settings over it */
+  onPadOptions?: () => void;
   /** B / Circle on a menu screen */
   onPadBack?: () => void;
   /** any gamepad button pressed on a menu screen; return true to consume it (the "press any button" splash) */

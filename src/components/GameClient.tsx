@@ -174,7 +174,8 @@ const PAD_CONTROLS: [string, string][] = [
   ["[KeyZ]", "hud.ctl.rest"],
   ["[KeyE]", "hud.ctl.house"],
   ["[KeyV]", "hud.ctl.eagle"],
-  ["[Escape]", "hud.ctl.pause"],
+  ["[Escape]", "hud.pad.options"],
+  ["[Map]", "hud.pad.openMap"],
   ["hud.pad.k.menu", "hud.pad.menu"],
   ["hud.pad.k.map", "hud.pad.map"],
 ];
@@ -359,6 +360,8 @@ export default function GameClient() {
   const [startPanel, setStartPanel] = useState<"credits" | "kitab" | "ilmu" | null>(null);
   /** pause menu: open tab, and the map and run numbers read when the game paused */
   const [pauseTab, setPauseTab] = useState(0);
+  /** the pause screen opens on its list rather than the map (Options on a controller opens the settings over it) */
+  const [pauseHome, setPauseHome] = useState(false);
   const [mapState, setMapState] = useState<MapState | null>(null);
   const store = getSaveStore();
   useEffect(() => {
@@ -437,6 +440,7 @@ export default function GameClient() {
                 // the pause screen opens on the map, as the map screen
                 setMapState(inst.mapState());
                 setPauseTab(0);
+                setPauseHome(false);
               }
               setPhase(p);
               setReason(r);
@@ -464,6 +468,10 @@ export default function GameClient() {
             },
             onPadUse: usedPad,
             onPadBack: padBack,
+            onPadOptions: () => {
+              setPauseHome(true);
+              setShowSettings(true);
+            },
             onPadAny: () => {
               if (startedRef.current) return false;
               startedRef.current = true;
@@ -1094,6 +1102,7 @@ export default function GameClient() {
           keysOff={showSettings}
           detail={(sx0, sy0, sx1, sy1, w, h, done) => (game ? game.mapDetail(sx0, sy0, sx1, sy1, w, h, done) : done(null))}
           tab={pauseTab}
+          startHome={pauseHome}
           setTab={setPauseTab}
           touch={fingers}
           controls={<Controls lang={lang} />}

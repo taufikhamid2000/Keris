@@ -4,7 +4,7 @@ import { isSkipKey } from "../intro";
 import { TOOLS } from "../tools";
 import { ctxFromHud, padCircle, padCross, padExtra } from "../context";
 import { padCapture, padSlot, padStyle, translateKey, PAD_VIEW, type KeyBinds, type PadBinds } from "../controls";
-import { PAD_CIRCLE, PAD_CONFIRM, PAD_CROSS, PAD_DOWN, PAD_KEYS, PAD_TOOL, PAD_WHEEL_HOLD, PAD_LOOK_RATE, PAD_RUN, PAD_START, PAD_TAB_NEXT, PAD_TAB_PREV, PAD_UP, diffButtons, pickPad, readPad } from "../gamepad";
+import { PAD_CIRCLE, PAD_CONFIRM, PAD_CROSS, PAD_DOWN, PAD_KEYS, PAD_TOOL, PAD_WHEEL_HOLD, PAD_LOOK_RATE, PAD_RUN, PAD_START, PAD_TAB_NEXT, PAD_TOUCHPAD, PAD_TAB_PREV, PAD_UP, diffButtons, pickPad, readPad } from "../gamepad";
 import type { Game } from "./index";
 
 export const input = {
@@ -242,6 +242,11 @@ export const input = {
     }
     if (pressed(PAD_START)) {
       this.pause();
+      this.cb.onPadOptions?.();
+      return;
+    }
+    if (raw.down.includes(PAD_TOUCHPAD)) {
+      this.pause(); // the pause screen opens on the map
       return;
     }
     const choosing = this.pantun.choosing || !!this.chat;

@@ -75,6 +75,12 @@ describe("naming buttons in the game's text", () => {
     expect(PAD_VIEW).toBe(8);
   });
 
+  it("names the map button: Esc on keys, the touchpad on a DualSense", () => {
+    expect(nameButtons("Open the map ([Map])", hands(), touch)).toBe("Open the map (Esc)");
+    expect(nameButtons("Open the map ([Map])", hands({ device: "pad", style: "ps" }), touch)).toBe("Open the map (Touchpad)");
+    expect(buttonName(hands({ device: "pad", style: "ps" }), "Escape", touch)).toBe("Options");
+  });
+
   it("reads the four move keys as one stick", () => {
     expect(nameButtons("[KeyW][KeyA][KeyS][KeyD] rides", hands(), touch)).toBe("WASD rides");
     expect(nameButtons("[KeyW][KeyA][KeyS][KeyD] rides", hands({ device: "pad" }), touch)).toBe("L rides");

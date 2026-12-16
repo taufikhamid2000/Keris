@@ -132,6 +132,8 @@ const D: Record<string, readonly [string, string]> = {
   "hud.pad.switch": ["Tukar alat", "Switch tool"],
   "hud.pad.menu": ["Dalam menu: d-pad memilih (kiri / kanan melaras), [Pad0] sahkan, [Pad1] kembali, [Pad4] [Pad5] tukar tab", "In menus: d-pad picks (left / right adjusts), [Pad0] confirm, [Pad1] back, [Pad4] [Pad5] switch tabs"],
   "hud.pad.k.map": ["Peta jeda", "Pause map"],
+  "hud.pad.options": ["Berhenti dan tetapan", "Pause and settings"],
+  "hud.pad.openMap": ["Buka peta", "Open the map"],
   "hud.pad.map": [
     "Kayu bedik kiri menggerakkan kursor, kanan menggerakkan peta; [Pad6] [Pad7] zum; [Pad0] pilih atau tanda destinasi; [Pad2] penanda; [Pad3] pusat semula; [Pad8] petunjuk",
     "Left stick moves the cursor, right stick the map; [Pad6] [Pad7] zoom; [Pad0] picks or sets the destination; [Pad2] pin; [Pad3] recentre; [Pad8] legend",
@@ -459,7 +461,7 @@ const D: Record<string, readonly [string, string]> = {
   "play.toast.gajahAutoNear": ["Sedekat ini sahaja gajah boleh pergi; teruskan berjalan kaki.", "This is as close as the elephant can go; walk the rest."],
   "play.toast.gajahAutoStuck": ["Gajah tersekat. Pandu sendiri seketika.", "The elephant is stuck. Steer it yourself for a bit."],
   "play.toast.autoNoWay": ["Tiada jalan ke tanda itu dari sini.", "There's no way to that marker from here."],
-  "play.toast.autoNoMark": ["Buka peta ([Escape]) dan klik untuk menanda destinasi dahulu.", "Open the map ([Escape]) and click to set a destination first."],
+  "play.toast.autoNoMark": ["Buka peta ([Map]) dan klik untuk menanda destinasi dahulu.", "Open the map ([Map]) and click to set a destination first."],
   "play.toast.autoNeedHorse": ["Naik kuda atau sampan dan tekan [KeyG] untuk pergi ke tanda.", "Mount a horse or board a sampan and press [KeyG] to go to the marker."],
   "play.toast.buaya": ["Buaya! Keluar dari air!", "Buaya! Get out of the water!"],
   "play.toast.gajah": ["Gajah liar menyerbu! Jauhkan diri dari kawanannya.", "A wild elephant charges! Keep clear of the herd."],

@@ -94,8 +94,8 @@ export function padStyle(id: string): PadStyle {
 }
 
 const PAD_NAMES: Record<PadStyle, string[]> = {
-  xbox: ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", "View", "Menu", "LS", "RS", "D-pad ↑", "D-pad ↓", "D-pad ←", "D-pad →"],
-  ps: ["✕", "○", "□", "△", "L1", "R1", "L2", "R2", "Share", "Options", "L3", "R3", "D-pad ↑", "D-pad ↓", "D-pad ←", "D-pad →"],
+  xbox: ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", "View", "Menu", "LS", "RS", "D-pad ↑", "D-pad ↓", "D-pad ←", "D-pad →", "Guide"],
+  ps: ["✕", "○", "□", "△", "L1", "R1", "L2", "R2", "Share", "Options", "L3", "R3", "D-pad ↑", "D-pad ↓", "D-pad ←", "D-pad →", "PS", "Touchpad"],
 };
 
 export const padName = (style: PadStyle, button: number) => PAD_NAMES[style][button] ?? `B${button}`;
@@ -145,6 +145,8 @@ export interface Hands {
 
 /** what the button for a "[Code]" token is called on this device (touch buttons are named by `touchName`) */
 export function buttonName(h: Hands, code: string, touchName: (code: string) => string): string {
+  // the map: Esc on keys and touch, the touchpad click on a controller
+  if (code === "Map") code = h.device === "pad" ? "Pad17" : "Escape";
   if (h.device === "touch") return touchName(code);
   if (h.device === "keys") return keyName(boundKey(h.keys, code));
   const explicit = /^Pad(\d+)$/.exec(code);
@@ -153,9 +155,9 @@ export function buttonName(h: Hands, code: string, touchName: (code: string) => 
   return slot === undefined ? keyName(code) : padName(h.style, boundButton(h.pad, slot));
 }
 
-const TOKEN = /\[(Key[A-Z]|Space|ShiftLeft|Tab|Escape|Pad\d+)\]/g;
+const TOKEN = /\[(Key[A-Z]|Space|ShiftLeft|Tab|Escape|Map|Pad\d+)\]/g;
 /** a prompt's leading button, as in "[KeyE]  Take it" */
-const LEAD = /(^|·\s+)\[(?:Key[A-Z]|Space|ShiftLeft|Tab|Escape|Pad\d+)\]\s\s/g;
+const LEAD = /(^|·\s+)\[(?:Key[A-Z]|Space|ShiftLeft|Tab|Escape|Map|Pad\d+)\]\s\s/g;
 
 /** Fill the "[KeyE]" tokens of a line with what the player is holding. On touch a prompt's leading key is dropped. */
 export function nameButtons(text: string, h: Hands, touchName: (code: string) => string): string {

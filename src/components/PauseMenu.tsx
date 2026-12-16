@@ -264,6 +264,7 @@ export default function PauseMenu({
   def,
   s,
   tab,
+  startHome = false,
   setTab,
   touch,
   keysOff = false,
@@ -295,6 +296,8 @@ export default function PauseMenu({
   def: LevelDef;
   s: MapState | null;
   tab: number;
+  /** open on the list instead of the map */
+  startHome?: boolean;
   /** the open map's close-up picture for a zoomed-in box (Game.mapDetail) */
   detail?: (sx0: number, sy0: number, sx1: number, sy1: number, w: number, h: number, done: (url: string | null) => void) => void;
   setTab: (i: number) => void;
@@ -337,7 +340,7 @@ export default function PauseMenu({
   lang?: Lang;
 }) {
   const t = useT(lang);
-  const [home, setHome] = useState(false);
+  const [home, setHome] = useState(startHome);
   const buttons = useButtons(lang);
   const pad = buttons.device === "pad";
   const back = pad ? buttons.button(1) : "Esc";

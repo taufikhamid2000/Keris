@@ -216,7 +216,7 @@ export const horses = {
     h.z = q.z;
     h.y = groundHeight(h.x, h.z, terrainAt(h.x, h.z) + 0.5, this.solid);
     if (c.still > CALL.stuck || c.t > CALL.give) {
-      // a wall or the river in the way: it finds its own way round, out of sight, and is simply there
+      // A wall or the river in the way: look for room out of sight near the player.
       const at = this.clearSpot(w, { x: p.x - Math.sin(this.camYaw) * 5, z: p.z - Math.cos(this.camYaw) * 5 }, 10);
       if (at) {
         h.x = at.x;
@@ -226,7 +226,7 @@ export const horses = {
       }
       h.speed = 0;
       this.called = null;
-      this.toast(hudMsg("play.toast.horseCame"));
+      this.toast(hudMsg(at ? "play.toast.horseCame" : "play.toast.horseNoWay"));
     }
   },
 

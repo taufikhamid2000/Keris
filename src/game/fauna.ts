@@ -45,8 +45,8 @@ interface KindDef {
 
 const HOUSES = new Set(["rumah_bujang", "rumah_serambi", "rumah_dapur", "rumah_besar", "teratak", "rumah_nelayan", "rumah_ulama"]);
 export const KINDS: Record<Kind, KindDef> = {
-  ayam: { near: HOUSES, chance: 0.35, herd: [3, 6], roam: 6, out: [2, 7], walk: 0.5, run: 3.2, shy: [2.5, 7], max: 7 },
-  kambing: { near: HOUSES, chance: 0.12, herd: [1, 3], roam: 8, out: [6, 11], walk: 0.6, run: 2.6, shy: [2, 5], max: 3 },
+  ayam: { near: HOUSES, chance: 0.45, herd: [3, 6], roam: 6, out: [2, 7], walk: 0.5, run: 3.2, shy: [2.5, 7], max: 7 },
+  kambing: { near: HOUSES, chance: 0.16, herd: [1, 3], roam: 8, out: [6, 11], walk: 0.6, run: 2.6, shy: [2, 5], max: 3 },
   kerbau: { near: new Set(["dangau"]), chance: 0.6, herd: [1, 2], roam: 14, out: [6, 14], walk: 0.5, run: 0, shy: [0, 0], max: 3 },
   kera: { near: new Set(["pokok_hutan", "pokok_bukit", "pokok_tualang"]), chance: 0.04, herd: [2, 5], roam: 9, out: [3, 8], walk: 0.9, run: 4.5, shy: [9, 14], max: 2 },
   kancil: { near: new Set(["pokok_hutan", "pokok_bukit", "buluh"]), chance: 0.03, herd: [1, 2], roam: 8, out: [2, 6], walk: 0.6, run: 6.5, shy: [6, 12], max: 3 },
@@ -55,6 +55,16 @@ export const KINDS: Record<Kind, KindDef> = {
 };
 /** kerbau are solid too */
 KINDS.kerbau.solid = 0.9;
+
+/**
+ * On High quality the kampung yards round the player have more of their hens and goats out (each animal is a few
+ * small meshes, so Low keeps KINDS' most herds; LIFE-01 raised its share of yards from 0.35 hens and 0.12 goats, so
+ * the herds it has are by the nearest houses rather than spread out to the bubble's edge).
+ */
+export const YARD_MORE: Partial<Record<Kind, { chance: number; max: number }>> = {
+  ayam: { chance: 0.5, max: 9 },
+  kambing: { chance: 0.2, max: 4 },
+};
 
 export const BUAYA = { max: 3, radius: 80, sense: 15, swim: 2.9, lunge: 1.7, bank: 3, cooldown: 2.5, depth: 0.22 };
 export const GAJAH = { speed: 5.2, time: 4, hit: 2.6, rest: 8 };
@@ -135,7 +145,16 @@ export class Fauna {
   constructor(
     private w: FaunaWorld,
     private rand: () => number = Math.random,
+    /** `more`: the yards' hens and goats in more of the houses round the player (High quality; Low keeps the count) */
+    private opts: { more?: boolean } = {},
   ) {}
+
+  /** a kind's share of homes with a herd, and its most herds at once, on this quality */
+  private herding(kind: Kind): { chance: number; max: number } {
+    const d = KINDS[kind];
+    const more = this.opts.more ? YARD_MORE[kind] : undefined;
+    return more ?? { chance: d.chance, max: d.max };
+  }
 
   get animals(): Animal[] {
     return this.herds.flatMap((h) => h.animals);
@@ -317,11 +336,12 @@ export class Fauna {
     this.herds = this.herds.filter((h) => Math.hypot(h.home.x - p.x, h.home.z - p.z) < R + 30);
     (Object.keys(KINDS) as Kind[]).forEach((kind, ki) => {
       const d = KINDS[kind];
+      const { chance, max } = this.herding(kind);
       let n = this.herds.filter((h) => h.kind === kind).length;
-      if (n >= d.max) return;
+      if (n >= max) return;
       for (const s of this.w.places(p.x, p.z, R, d.near)) {
-        if (n >= d.max) break;
-        if (hash(s.x, s.z, ki) > d.chance) continue;
+        if (n >= max) break;
+        if (hash(s.x, s.z, ki) > chance) continue;
         const key = Math.round(s.x * 10) * 100003 + Math.round(s.z * 10) + ki;
         if (this.herds.some((h) => h.key === key)) continue;
         // home: a clear, dry spot a few metres out from the house or tree

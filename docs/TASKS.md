@@ -56,7 +56,7 @@ Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 | PLAY-24 | One real bug in riding, boats or swimming | Codex | Claude | Done in b2854a8: a stuck called horse says it cannot reach you |
 | TALK-01 | Face-to-face talking: camera, gestures, smaller panel | Claude | - | Done, awaiting the owner's feedback |
 | LOOK-01 | Facet palette by hour and distance haze (styles #601, #570) | Claude | - | Done in 6a42a34, awaiting the owner's look |
-| LIFE-01 | Busier streets near the player | Claude | - | Queued |
+| LIFE-01 | Busier streets near the player | Claude | - | Done on claude/life-01-busy-streets-99cb1c, awaiting merge and the owner's look |
 | HOUSE-01 | Kitchen houses joined by a selang | Claude | - | Done in 00e6c19, models uploaded, awaiting the owner's look |
 | WATER-01 | Clear refracting shallows with caustics and foam | Claude | - | Queued |
 | SHIP-01 | A jong to board and climb | Claude | - | Queued |

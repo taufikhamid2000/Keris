@@ -12,10 +12,13 @@ import { PASAR, PASAR_R } from "../pasar";
 import { melakaGuards } from "../melaka";
 import { dayFraction } from "../daycycle";
 import { Fauna, FaunaView } from "../fauna";
+import { CROWD, behindView, crowdWant, isPorter, marketShare, spawnWeight } from "../crowdLife";
+import { SAWAH, Sawah } from "../sawah";
+import { PASAR_LIFE, PasarLifeView, layStalls } from "../pasarLife";
 import { clamp, dist2D, forceAlert, yawTo, type Vec2 } from "../logic";
 import { hudMsg } from "../hudMsg";
 import { guardVolume } from "../cueMix";
-import { FOLK_MANY, FOLK_FEW, FOLK_MARKET, FOLK_VILLAGE, FOLK_TOWN, HORSE, type Horse, terrainAt, makeTorch, makeRiderView, dropRiderView } from "./shared";
+import { FOLK_TOWN, HORSE, type Horse, terrainAt, makeTorch, makeRiderView, dropRiderView } from "./shared";
 import type { Game } from "./index";
 
 /** what the folk who walk somewhere on purpose (to prayer, to silat) are told of the open map */
@@ -31,6 +34,8 @@ export function townOf(w: World): Town {
     },
   };
 }
+
+const LOOK = new THREE.Vector3();
 
 export const townsfolk = {
   /** Put the townsfolk on the roads and, on Jelajah Melaka, the Portuguese patrols on their beats. */
@@ -64,10 +69,18 @@ export const townsfolk = {
         water: (x, z) => w.waterLevel(x, z) ?? 0,
       },
       seeded(this.def.seed + 7),
+      { more: this.quality === "high" },
     );
     this.faunaView = new FaunaView();
     this.scene.add(this.faunaView.root);
     this.crowd = new Crowd(this.def.world === "melaka" ? [...rs, ...roadLinks(dry)] : rs, seeded(this.def.seed));
+    // a tight bubble, thinning away from the player, capped by the quality tier; porters between the harbour and the Pasar
+    const melaka = this.def.world === "melaka";
+    this.crowd.tune({ ...CROWD[this.quality], weight: spawnWeight, porter: melaka ? (x, z, r) => isPorter(x, z, PASAR, r) : undefined });
+    // people at work in the rice fields round the player
+    this.sawah = new Sawah({ padi: (x, z) => w.padiAt(x, z), ground: terrainAt }, seeded(this.def.seed + 17));
+    this.sawahView = new CrowdView(this.rigs.pendekar ?? null, 31, { woman: this.rigs.perempuan });
+    this.scene.add(this.sawahView.root);
     // at the prayer hours some of the crowd walk to the masjid or a surau, and others come out of the houses to join them
     this.jemaah = new Jemaah(this.crowd, townOf(w), seeded(this.def.seed + 13));
     // (the imam among them is the ulama)
@@ -114,12 +127,11 @@ export const townsfolk = {
       this.village.t = 1;
       this.village.n = w.placesNear(p.x, p.z, 120, HOUSE_NAMES).length;
     }
-    const town = Math.round(FOLK_MANY + (FOLK_FEW - FOLK_MANY) * k);
-    // the Pasar by day: a market crowd
-    const market = this.def.world === "melaka" && dayPart(dayFraction(this.dayT)) === "day" && Math.hypot(p.x - PASAR.x, p.z - PASAR.z) < PASAR_R ? FOLK_MARKET : 0;
-    const want = Math.max(town, market, Math.min(FOLK_VILLAGE, FOLK_FEW + Math.round(this.village.n * 0.8)));
+    // the Pasar: a market crowd, fullest in the morning, gone after dark
+    const market = this.def.world === "melaka" && Math.hypot(p.x - PASAR.x, p.z - PASAR.z) < PASAR_R ? marketShare(dayFraction(this.dayT)) : 0;
+    const want = crowdWant(this.quality, k, market, this.village.n);
     // (at prayer the streets thin of themselves: the folk walk off to the halls, jemaah.ts)
-    c.update(dt, p, want, terrainAt);
+    c.update(dt, p, want, terrainAt, this.crowdEye());
     this.scareT -= dt;
     if (this.scareT <= 0) {
       this.scareT = 0.5;
@@ -128,6 +140,50 @@ export const townsfolk = {
     this.stepRiders(dt);
     this.stepBoatmen(dt);
     this.stepStreet(dt);
+    this.stepSawah(dt);
+    this.stepPasarLife();
+  },
+
+  /** the camera, for setting newcomers down out of its sight */
+  crowdEye(this: Game): { x: number; z: number; fx: number; fz: number } {
+    this.camera.getWorldDirection(LOOK);
+    return { x: this.camera.position.x, z: this.camera.position.z, fx: LOOK.x, fz: LOOK.z };
+  },
+
+  /** People planting out or cutting the padi in the fields round the player, by day (sawah.ts). */
+  stepSawah(this: Game, dt: number): void {
+    const s = this.sawah;
+    if (!s || !this.world?.loaded) return;
+    const p = this.p;
+    const eye = this.crowdEye();
+    const fwd = { x: eye.fx, z: eye.fz };
+    s.update(dt, p, dayFraction(this.dayT), this.fishingDays(), SAWAH.count[this.quality], (x, z) => behindView(x, z, eye, fwd));
+    const v = this.sawahView;
+    if (!v) return;
+    // (their figures follow the models in as they load, as the other crowds' do)
+    v.setTemplate(this.rigs.pendekar ?? null, { woman: this.rigs.perempuan });
+    v.sync(s.people, dt, p, !!this.chat);
+  },
+
+  /** The Pasar's mats, awnings and cooking smoke: laid out the first time the player comes near (pasarLife.ts). */
+  stepPasarLife(this: Game): void {
+    const w = this.world;
+    const c = this.crowd;
+    if (this.def.world !== "melaka" || !w?.loaded || !c) return;
+    const p = this.p;
+    const d = Math.hypot(p.x - PASAR.x, p.z - PASAR.z);
+    if (!this.pasarLife) {
+      if (d > 150) return;
+      // keep off every walk round the market (the lanes round the player are in by now)
+      const walks = c.pointsNear(PASAR.x, PASAR.z, PASAR_LIFE.outer + 6);
+      const free = (x: number, z: number, r: number) => w.waterLevel(x, z) === null && w.clear(x, z, r) && !walks.some((q) => Math.hypot(q.x - x, q.z - z) < r + 1.6);
+      // a random stream of its own, so it is the same every visit
+      const rand = seeded(0x5a5a17);
+      const spots = layStalls(PASAR, PASAR_LIFE[this.quality], { free, ground: terrainAt }, rand);
+      this.pasarLife = new PasarLifeView(spots, terrainAt, rand);
+      this.scene.add(this.pasarLife.root);
+    }
+    this.pasarLife.update(this.time, marketShare(dayFraction(this.dayT)), d < 220);
   },
 
   /** The riders on the roads: kept round the player, giving way to whoever is on the road ahead. */

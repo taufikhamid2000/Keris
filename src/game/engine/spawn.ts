@@ -5,6 +5,7 @@ import { newBrain, yawTo } from "../logic";
 import { PathAgent } from "../nav";
 import { newLanding } from "../mantle";
 import { newStamina } from "../stamina";
+import { putOutFire } from "../campfire";
 import { TORCH, TOOL, VIS, GUARD_HP, type Guard, groundHeight, makeGuardFigure, makeConeGeo } from "./shared";
 import type { Game } from "./index";
 
@@ -127,6 +128,7 @@ export const spawn = {
     this.burning = [];
     this.clearFlights();
     this.stopFishing();
+    putOutFire(this.scene);
     for (const c of this.carcasses) c.mesh.removeFromParent();
     this.carcasses = [];
     this.fillDarts();

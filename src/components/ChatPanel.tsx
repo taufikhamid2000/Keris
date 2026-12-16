@@ -4,6 +4,7 @@ import type { ChatHud, Game } from "@/game/engine";
 import type { Lang } from "@/game/i18n";
 import { trMsg } from "@/game/hudMsg";
 import { BAG_CAP, ITEMS, ITEM_IDS, type ItemId } from "@/game/trade";
+import { fishIds, fishSeason, GRILL, isFish, SPECIES } from "@/game/food";
 import { WEAPON_IDS, type ArmId, type WeaponId } from "@/game/weapons";
 import { OUTFIT_IDS, type OutfitId } from "@/game/outfit";
 import { FORGE_MAX } from "@/game/forge";
@@ -198,6 +199,11 @@ export function Pakaian({ clothes, wear, game, lang }: { clothes: OutfitId[]; we
 export function Bekal({ pitis, bag, arms, wield, forged, game, lang }: { pitis: number; bag: Partial<Record<ItemId, number>>; arms: ArmId[]; wield: WeaponId; forged: Partial<Record<WeaponId, number>>; game: Game | null; lang: Lang }) {
   const t = useT(lang);
   const items = ITEM_IDS.filter((id) => (bag[id] ?? 0) > 0);
+  const fish = items.filter(isFish);
+  const book = game?.catchBook();
+  const season = fishSeason(game?.fishingDays() ?? 0);
+  const fed = Math.ceil(game?.tenaga.fed ?? 0);
+  const grilling = game?.grillLeft();
   const blades = WEAPON_IDS.filter((w) => w === "keris" || arms.includes(w));
   return (
     <div className="charms bekal">
@@ -241,6 +247,46 @@ export function Bekal({ pitis, bag, arms, wield, forged, game, lang }: { pitis: 
           </li>
         ))}
       </ul>
+      {fed > 0 && <p className="gold small">{t("food.fed", { n: fed })}</p>}
+      {game && fish.length > 0 && !fed && (
+        <section className="charms">
+          <h3>{t("food.fire")}</h3>
+          {grilling ? <p>{t("food.grilling", { n: grilling })}</p>
+          : !game.fireSpot() ? <p className="small dim">{t("food.needSpot")}</p>
+          : <>
+            <p className="small">{t("food.recipe", { n: GRILL.seconds })}</p>
+            <ul>
+              {fish.map((id) => (
+                <li key={id} className="charm">
+                  <b>{t(`item.${id}`)} ×{bag[id]}</b>
+                  <button className="btn ghost sm" onClick={() => game.grill(id, false)}>{t("food.plain", { n: GRILL.plain })}</button>
+                  <button className="btn ghost sm" disabled={!bag.nasi} onClick={() => game.grill(id, true)}>{t("food.rice", { n: GRILL.rice })}</button>
+                  {!bag.nasi && <span className="small dim">{t("food.needRice")}</span>}
+                </li>
+              ))}
+            </ul>
+          </>}
+        </section>
+      )}
+      {(arms.includes("kail") || book) && (
+        <section className="charms">
+          <h3>{t("food.journal")} · {t(`food.${season}`)}</h3>
+          <p className="small dim">{t("food.seasons")}</p>
+          <ul>
+            {fishIds.map((id) => {
+              const entry = book?.[id];
+              const when = SPECIES[id].season;
+              return (
+                <li key={id} className={when === season ? "charm on" : "charm"}>
+                  <b>{t(`food.species.${id}`)}</b>
+                  <span className="small dim">{t(`food.${when}`)} · {t(SPECIES[id].big ? "item.ikan_besar" : "item.ikan_segar")}</span>
+                  <span className="small">{entry ? t("food.record", { n: entry.count, cm: entry.best }) : t("food.none")}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

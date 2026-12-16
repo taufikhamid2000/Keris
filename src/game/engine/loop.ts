@@ -230,6 +230,7 @@ export const loop = {
     this.stepFishing(dt);
     this.stepDestination();
     this.stepRest(dt);
+    this.stepGrill();
 
     // ---- fighting
     this.stepCombat(dt);

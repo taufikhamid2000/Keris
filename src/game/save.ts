@@ -8,7 +8,8 @@ import { cleanKitab } from "./kitab";
 import { cleanTales } from "./hikayat";
 import { cleanPantun } from "./pantun";
 import { cleanPuteri, defaultPuteri, type PuteriSave } from "./ghaib";
-import { cleanWallet, defaultWallet, type Wallet } from "./trade";
+import { defaultWallet } from "./trade";
+import { cleanFishingWallet, type FishingWallet } from "./food";
 import { cleanStops } from "./travel";
 import { cleanJobs, type JobLog } from "./jobs";
 
@@ -81,7 +82,7 @@ export interface SaveData {
   /** the puteri of Gunung Ledang's cumulative restu (mercy less blood) and how many missions she has judged (ghaib.ts) */
   puteri: PuteriSave;
   /** pitis in the purse, the bag, and the peti at home (trade.ts) */
-  wallet: Wallet;
+  wallet: FishingWallet;
   /** the open map's travel stops reached (travel.ts) */
   stops: string[];
   /** the open map's jobs taken, and the steps done of each (jobs.ts) */
@@ -220,7 +221,7 @@ export function sanitize(v: unknown): SaveData {
     tales: cleanTales(v.tales),
     pantun: cleanPantun(v.pantun),
     puteri: cleanPuteri(v.puteri),
-    wallet: cleanWallet(v.wallet),
+    wallet: cleanFishingWallet(v.wallet),
     stops: cleanStops(v.stops),
     jobs: cleanJobs(v.jobs),
   };

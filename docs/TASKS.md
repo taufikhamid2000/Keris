@@ -5,8 +5,10 @@ Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 
 ## Claude queue (in order)
 
-1. Change sounds by the owner's listening notes.
-2. Integrate finished work, run final checks and verify releases.
+1. LOOK-01: low-poly facet palette and distance haze, after styles #601 and #570 of petergpt/cpp-3d-styles (MIT).
+2. WATER-01: clear refracting shallows, our own code (depth colour, refraction, caustics, foam), simple on Low.
+3. Change sounds by the owner's listening notes. Notes so far: the town chatter sounds alien, and hooves sound like concrete instead of dirt.
+4. Integrate finished work, run final checks and verify releases.
 
 ## Codex queue (in order)
 
@@ -51,6 +53,8 @@ Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 | WORLD-11 | Foreign merchants greet in their own tongue, and the language facts | Claude | - | Done |
 | PLAY-24 | One real bug in riding, boats or swimming | Codex | Claude | Assigned |
 | TALK-01 | Face-to-face talking: camera, gestures, smaller panel | Claude | - | Done, awaiting the owner's feedback |
+| LOOK-01 | Facet palette by hour and distance haze (styles #601, #570) | Claude | - | Queued |
+| WATER-01 | Clear refracting shallows with caustics and foam | Claude | - | Queued |
 
 ## Before editing
 

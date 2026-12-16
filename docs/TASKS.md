@@ -5,16 +5,13 @@ Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 
 ## Claude queue (in order)
 
-1. LIFE-01: fill the streets near the player: denser crowds where the player is, more stalls, porters with shoulder poles, animals, townsfolk working the sawah (flooded paddies, young shoots, harvest), and cooking smoke, within the phone budget (no carts until a source shows them in Melaka).
-2. WATER-01: clear refracting shallows, our own code (depth colour, refraction, caustics, foam), simple on Low.
-3. SHIP-01: a jong anchored in the roads that the player can board and climb (deck, masts, rigging). Check its size and the offshore anchorage in sources first.
-4. TRAVEL-02: assigned to Codex.
-5. Change sounds by the owner's listening notes. Notes so far: the town chatter sounds alien, and hooves sound like concrete instead of dirt.
-6. Integrate finished work, run final checks and verify releases.
+1. SHIP-01: a jong anchored in the roads that the player can board and climb (deck, masts, rigging). Check its size and the offshore anchorage in sources first.
+2. Change sounds by the owner's listening notes. Notes so far: the town chatter sounds alien, and hooves sound like concrete instead of dirt.
+3. Integrate finished work, run final checks and verify releases.
 
 ## Codex queue (in order)
 
-1. TRAVEL-02: fast travel becomes a ride you see. Hire a perahu tambang at a jetty and take a short, skippable trip along the river or coast. Keep the pause-map travel rules in travel.ts (fares, hours, not while hunted). Old saves load; Low stays light; text as [Malay, English].
+Empty. Wait for the next assignment from Claude.
 
 ## Task register
 
@@ -56,11 +53,11 @@ Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 | PLAY-24 | One real bug in riding, boats or swimming | Codex | Claude | Done in b2854a8: a stuck called horse says it cannot reach you |
 | TALK-01 | Face-to-face talking: camera, gestures, smaller panel | Claude | - | Done, awaiting the owner's feedback |
 | LOOK-01 | Facet palette by hour and distance haze (styles #601, #570) | Claude | - | Done in 6a42a34, awaiting the owner's look |
-| LIFE-01 | Busier streets near the player | Claude | - | Done on claude/life-01-busy-streets-99cb1c, awaiting merge and the owner's look |
+| LIFE-01 | Busier streets near the player | Claude | - | Done in 4da6e74, awaiting the owner's look |
 | HOUSE-01 | Kitchen houses joined by a selang | Claude | - | Done in 00e6c19, models uploaded, awaiting the owner's look |
-| WATER-01 | Clear refracting shallows with caustics and foam | Claude | - | Queued |
+| WATER-01 | Clear refracting shallows with caustics and foam | Claude | - | Done in 7af8eaa, awaiting the owner's look |
 | SHIP-01 | A jong to board and climb | Claude | - | Queued |
-| TRAVEL-02 | Fast travel as a visible ferry ride | Codex | Claude | Assigned |
+| TRAVEL-02 | Fast travel as a visible ferry ride | Codex | Claude | Done in 4463949, awaiting the owner's look |
 | MENU-01 | Settings, pause menu and submenus revamp | Claude | - | Done in 72e6952, awaiting the owner's look |
 | FOOD-01 | Better fishing and campfire cooking | Codex | Claude | Done in 1867d4e, awaiting the owner's look |
 

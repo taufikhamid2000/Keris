@@ -5,20 +5,17 @@ Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 
 ## Claude queue (in order)
 
-1. LOOK-01: low-poly facet palette and distance haze, after styles #601 and #570 of petergpt/cpp-3d-styles (MIT).
-2. LIFE-01: fill the streets near the player: denser crowds where the player is, more stalls, porters with shoulder poles, animals, townsfolk working the sawah (flooded paddies, young shoots, harvest), and cooking smoke, within the phone budget (no carts until a source shows them in Melaka).
-3. HOUSE-01: some houses gain a rumah dapur (kitchen house) joined by a covered selang, so homes vary in size.
-4. WATER-01: clear refracting shallows, our own code (depth colour, refraction, caustics, foam), simple on Low.
-5. SHIP-01: a jong anchored in the roads that the player can board and climb (deck, masts, rigging). Check its size and the offshore anchorage in sources first.
-6. TRAVEL-02: fast travel becomes a ride you see: hire a perahu tambang at a jetty, a short skippable trip along the river or coast.
-7. MENU-01: revamp the settings, pause menu and submenus: clear hierarchy, Melaka character, full DS5 navigation, readable over the scene. Read the uizze/uizze anti-ui-slop and ui-design skills on GitHub for guidance; install nothing.
-8. FOOD-01: assigned to Codex.
-9. Change sounds by the owner's listening notes. Notes so far: the town chatter sounds alien, and hooves sound like concrete instead of dirt.
-10. Integrate finished work, run final checks and verify releases.
+1. LIFE-01: fill the streets near the player: denser crowds where the player is, more stalls, porters with shoulder poles, animals, townsfolk working the sawah (flooded paddies, young shoots, harvest), and cooking smoke, within the phone budget (no carts until a source shows them in Melaka).
+2. HOUSE-01: some houses gain a rumah dapur (kitchen house) joined by a covered selang, so homes vary in size.
+3. WATER-01: clear refracting shallows, our own code (depth colour, refraction, caustics, foam), simple on Low.
+4. SHIP-01: a jong anchored in the roads that the player can board and climb (deck, masts, rigging). Check its size and the offshore anchorage in sources first.
+5. TRAVEL-02: fast travel becomes a ride you see: hire a perahu tambang at a jetty, a short skippable trip along the river or coast.
+6. Change sounds by the owner's listening notes. Notes so far: the town chatter sounds alien, and hooves sound like concrete instead of dirt.
+7. Integrate finished work, run final checks and verify releases.
 
 ## Codex queue (in order)
 
-1. FOOD-01: better fishing (bite cue, taut line, fish by season, catch journal) and a campfire cooking loop: grill the catch, eat it for a short stamina or healing bonus. Guidance: MengTo/Skills build-game-fishing and build-game-cooking on GitHub (MIT); read only, install nothing. Old saves must load; Low stays light; all text in strings as [Malay, English].
+Empty. Wait for the next assignment from Claude.
 
 ## Task register
 
@@ -59,14 +56,14 @@ Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 | WORLD-11 | Foreign merchants greet in their own tongue, and the language facts | Claude | - | Done |
 | PLAY-24 | One real bug in riding, boats or swimming | Codex | Claude | Done in b2854a8: a stuck called horse says it cannot reach you |
 | TALK-01 | Face-to-face talking: camera, gestures, smaller panel | Claude | - | Done, awaiting the owner's feedback |
-| LOOK-01 | Facet palette by hour and distance haze (styles #601, #570) | Claude | - | Queued |
+| LOOK-01 | Facet palette by hour and distance haze (styles #601, #570) | Claude | - | Done in 6a42a34, awaiting the owner's look |
 | LIFE-01 | Busier streets near the player | Claude | - | Queued |
 | HOUSE-01 | Kitchen houses joined by a selang | Claude | - | Queued |
 | WATER-01 | Clear refracting shallows with caustics and foam | Claude | - | Queued |
 | SHIP-01 | A jong to board and climb | Claude | - | Queued |
 | TRAVEL-02 | Fast travel as a visible ferry ride | Claude | - | Queued |
-| MENU-01 | Settings, pause menu and submenus revamp | Claude | - | Queued |
-| FOOD-01 | Better fishing and campfire cooking | Codex | Claude | Assigned |
+| MENU-01 | Settings, pause menu and submenus revamp | Claude | - | Done in 72e6952, awaiting the owner's look |
+| FOOD-01 | Better fishing and campfire cooking | Codex | Claude | Done in 1867d4e, awaiting the owner's look |
 
 ## Before editing
 

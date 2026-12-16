@@ -11,8 +11,9 @@ Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 4. WATER-01: clear refracting shallows, our own code (depth colour, refraction, caustics, foam), simple on Low.
 5. SHIP-01: a jong anchored in the roads that the player can board and climb (deck, masts, rigging). Check its size and the offshore anchorage in sources first.
 6. TRAVEL-02: fast travel becomes a ride you see: hire a perahu tambang at a jetty, a short skippable trip along the river or coast.
-7. Change sounds by the owner's listening notes. Notes so far: the town chatter sounds alien, and hooves sound like concrete instead of dirt.
-8. Integrate finished work, run final checks and verify releases.
+7. MENU-01: revamp the settings, pause menu and submenus: clear hierarchy, Melaka character, full DS5 navigation, readable over the scene. Read the uizze/uizze anti-ui-slop and ui-design skills on GitHub for guidance; install nothing.
+8. Change sounds by the owner's listening notes. Notes so far: the town chatter sounds alien, and hooves sound like concrete instead of dirt.
+9. Integrate finished work, run final checks and verify releases.
 
 ## Codex queue (in order)
 
@@ -63,6 +64,7 @@ Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 | WATER-01 | Clear refracting shallows with caustics and foam | Claude | - | Queued |
 | SHIP-01 | A jong to board and climb | Claude | - | Queued |
 | TRAVEL-02 | Fast travel as a visible ferry ride | Claude | - | Queued |
+| MENU-01 | Settings, pause menu and submenus revamp | Claude | - | Queued |
 
 ## Before editing
 

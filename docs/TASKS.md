@@ -12,13 +12,13 @@ Send blockers or conflicts to Claude. Leave creative decisions to the owner.
 5. SHIP-01: a jong anchored in the roads that the player can board and climb (deck, masts, rigging). Check its size and the offshore anchorage in sources first.
 6. TRAVEL-02: fast travel becomes a ride you see: hire a perahu tambang at a jetty, a short skippable trip along the river or coast.
 7. MENU-01: revamp the settings, pause menu and submenus: clear hierarchy, Melaka character, full DS5 navigation, readable over the scene. Read the uizze/uizze anti-ui-slop and ui-design skills on GitHub for guidance; install nothing.
-8. FOOD-01: better fishing (bite cue, taut line, fish by season, catch journal) and a campfire cooking loop: grill the catch, eat it for a short stamina or healing bonus. Guidance: MengTo/Skills build-game-fishing and build-game-cooking (MIT); read only, install nothing.
+8. FOOD-01: assigned to Codex.
 9. Change sounds by the owner's listening notes. Notes so far: the town chatter sounds alien, and hooves sound like concrete instead of dirt.
 10. Integrate finished work, run final checks and verify releases.
 
 ## Codex queue (in order)
 
-Empty. Wait for the next assignment from Claude.
+1. FOOD-01: better fishing (bite cue, taut line, fish by season, catch journal) and a campfire cooking loop: grill the catch, eat it for a short stamina or healing bonus. Guidance: MengTo/Skills build-game-fishing and build-game-cooking on GitHub (MIT); read only, install nothing. Old saves must load; Low stays light; all text in strings as [Malay, English].
 
 ## Task register
 
@@ -66,7 +66,7 @@ Empty. Wait for the next assignment from Claude.
 | SHIP-01 | A jong to board and climb | Claude | - | Queued |
 | TRAVEL-02 | Fast travel as a visible ferry ride | Claude | - | Queued |
 | MENU-01 | Settings, pause menu and submenus revamp | Claude | - | Queued |
-| FOOD-01 | Better fishing and campfire cooking | Claude | - | Queued |
+| FOOD-01 | Better fishing and campfire cooking | Codex | Claude | Assigned |
 
 ## Before editing
 

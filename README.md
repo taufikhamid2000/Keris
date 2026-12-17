@@ -6,7 +6,7 @@ Explore a stylised interpretation of the trading port of Melaka in 1511. Walk th
 
 [Play in a browser](https://keris.taufikhamid.com/) or open the built HTML file in Chrome or Edge with WebGL 2 enabled. The file works offline.
 
-Choose **Play The Third Shot** to try the optional opening. A cannon hits the pier. You have 21 seconds to cut a sampan loose, take the firing orders or attempt both. Approach either marker and press E or tap the action. Four outcomes are possible. Flight and the view shortcuts are available in the peaceful market.
+Choose **Play The Third Shot** to try the optional opening. A cannon hits the pier. You have 21 seconds to cut a sampan loose, take the firing orders or attempt both. Approach either marker and press E or tap the action. Four outcomes are possible, and the ending card counts the ones you have found in this browser. Story sounds are captioned, so the opening also works with sound off. Flight and the view shortcuts are available in the peaceful market.
 
 Click or press a key to start sound. For touch, drag the left stick to move and swipe elsewhere to look around. The question mark opens the guide.
 
@@ -21,8 +21,9 @@ Click or press a key to start sound. For touch, drag the left stick to move and 
 | Golden hour or daylight | T |
 | Sound, hide interface, reset | M, H, R |
 | Frame rate and quality | P and G |
+| Sound captions on or off | C |
 
-On a standard gamepad, use the sticks to move and look. X starts or retries the opening and A interacts. RT runs, Y toggles flight, the bumpers control height and B resets. Controller mapping depends on how the browser sees the device.
+On a standard gamepad, use the sticks to move and look. X starts or retries the opening and A interacts. On the ending card A plays again and B returns to the market. RT runs, Y toggles flight, the bumpers control height and B resets. Controller mapping depends on how the browser sees the device.
 
 ## Build from a checkout
 

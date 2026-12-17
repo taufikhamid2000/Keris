@@ -33,6 +33,15 @@ The lab checkout tracks `taufikhamid2000/Keris` on `main`. Fast-forwarded to `f2
 
 Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knock and automated coverage. Codex reviewed the cue facing away and back at phone size and compared early rescue, no rescue and a cut at 20.999 seconds. The first second of spray obscures some wreckage. All 33 Node tests and Chromium smoke checks passed. Audio timbre has not been judged by ear. No physical phone or Deck test.
 
+## Polish batch · Claude lead · 17 December 2026
+
+- **Captions:** cannon, splashes, the pier hit, the rope parting and both knock signals are captioned above the subtitle line, on the story clock. The third shot's caption says whether it hit empty water or the covered sampan. They show with sound off. C or the guide toggles them, and the choice is remembered.
+- **Endings found:** the ending card shows found and unfound endings, the count, and a nudge towards an untried choice that never names the result. Blocked storage falls back to the session.
+- **Wreckage:** planks are larger, every fourth piece is a reed-mat panel, and the third shot's spray fades 1.7 times faster. The berth reads within about 2 s from the quay.
+- **Particle budgets:** Balanced and Low draw 60% and 38% of the volley particles, following manual and automatic quality. At the third shot that is 1004, 603 and 382 particles. Software WebGL took about 1 s a frame at every budget, so the real GPU benefit is unmeasured.
+- **Ending card controls:** controller A plays again and B returns to the market. Keyboard V and R work too. The buttons show their keys, which hide on touch, and touch buttons are at least 46 px tall.
+- **Checks:** 41 Node tests and the Chromium smoke test pass, covering captions with sound off, the toggle, the endings count and hint, controller and keyboard on the ending card, and a phone tap with no network requests. I inspected 1280 × 800 and 390 × 844 renders.
+
 ## Open work
 
 - Measure frame times on the target hardware before adjusting the performance thresholds.

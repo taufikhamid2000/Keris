@@ -16,7 +16,7 @@ Read AGENTS.md and INBOX.md. Check `git status --short --branch` and `git log -3
 
 ## Coordination
 
-Codex leads design. Claude implements from the briefs and reports results in INBOX.md. The owner has final say.
+Codex usually leads design and Claude implements from the briefs, reporting in INBOX.md. **Until Codex's weekly quota resets, Claude leads and plans directly with the owner**, merging to main when the owner approves. The owner has final say.
 
 - OPEN-01 and OPEN-02 are integrated on main. Codex implemented The Third Shot in 930ac48. Claude's crowd and birds came from 8c9b1f3. The combined implementation was tested at 1fa3349.
 - The market opens peacefully. Choose **Play The Third Shot** or press V. Get close to the red mooring or the orders on the pier and press E. Both can be reached within 21 simulation seconds. V retries and R restores the market. See README.md for touch and controller controls.
@@ -24,7 +24,14 @@ Codex leads design. Claude implements from the briefs and reports results in INB
 
 ## Latest handoff
 
-Claude completed OPEN-03 through OPEN-05 at c991fce. Codex integrated and checked the result at 362299a, including the answering signal from c98a7ec. No open tasks. Before more changes, check the cue by ear and play the scene on target hardware. See PROGRESS.md for limits.
+Claude led a polish batch, approved by the owner, on `claude/batch-polish`, then merged it to main:
+- sound captions (`src/captions.js`, C to toggle, remembered);
+- endings found on the ending card (`src/endings.js`, localStorage `keris.endings`);
+- larger wreckage with reed-mat panels, faster-clearing third-shot spray, and an impact caption that says hit or miss;
+- particle budgets of 60% at Balanced and 38% at Low (`effects.setDetail`, set from `mission.quality(scale)`);
+- A/B and V/R on the ending card, with larger touch buttons.
+
+`npm test` passes with 41 Node tests and the Chromium smoke test. Unchecked: sound by ear, the GPU benefit of the particle budgets on real hardware, and any physical phone, controller or Deck.
 
 ## Next useful check
 

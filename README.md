@@ -1,6 +1,6 @@
 # Keris Lab
 
-Explore a stylised interpretation of the trading port of Melaka in 1511. Walk the quay, slip between the shops to the back street, take the boardwalk inland to the palace hill, the mosque and the river bridge, or fly out to the ships. The market starts at golden hour.
+Explore a stylised interpretation of the trading port of Melaka in 1511. Walk the quay, slip between the shops to the back street, take the boardwalk inland to the palace hill, the mosque, the river villages, the paddies and the fishing beach, ride a horse, talk to the townsfolk, or fly out to the ships. The market starts at golden hour.
 
 ## Play
 
@@ -14,6 +14,8 @@ Click or press a key to start sound. For touch, drag the left stick to move and 
 | --- | --- |
 | Start or retry The Third Shot | V |
 | Cut the mooring or take orders | E |
+| Talk, ride a horse or get down | E |
+| Third person view | O |
 | Jump, climb, dive in, climb out | Space |
 | Dive while swimming | Ctrl or Q |
 | Walk and run | WASD and Shift |
@@ -25,7 +27,7 @@ Click or press a key to start sound. For touch, drag the left stick to move and 
 | Frame rate and quality | P and G |
 | Sound captions on or off | C |
 
-On a standard gamepad, use the sticks to move and look. X starts or retries the opening and A interacts. On the ending card A plays again and B returns to the market. A also jumps and climbs and LB dives while swimming. RT runs, Y toggles flight, the bumpers control height and B resets. Controller mapping depends on how the browser sees the device.
+On a standard gamepad, use the sticks to move and look. X starts or retries the opening and A interacts. On the ending card A plays again and B returns to the market. A also talks, rides, jumps and climbs, LB dives while swimming and clicking the right stick switches to third person. RT runs, Y toggles flight, the bumpers control height and B resets. Controller mapping depends on how the browser sees the device.
 
 ## Build from a checkout
 

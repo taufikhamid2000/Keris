@@ -11,8 +11,11 @@ export function topAt(x,z,feet){
   for(const b of solids)if(b.y1<=feet+STEP&&b.y1>best&&inside(b,x,z))best=b.y1
   return best
 }
-export function blocked(x,z,feet){
-  return solids.some(b=>inside(b,x,z,RADIUS)&&b.y0<feet+HEAD&&b.y1>feet+STEP)
+export function blocked(x,z,feet,head=HEAD){
+  return solids.some(b=>inside(b,x,z,RADIUS)&&b.y0<feet+head&&b.y1>feet+STEP)
+}
+export function solidAt(x,y,z){
+  return solids.some(b=>inside(b,x,z)&&y>=b.y0&&y<=b.y1)
 }
 export function support(x,z,feet,base){
   return Math.max(base,topAt(x,z,feet))

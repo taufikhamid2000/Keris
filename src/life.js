@@ -47,7 +47,7 @@ function portrait(skin,scarf,kind){
   })
  }
 }
-function person(x,z,a,kind,shirt,skirt,size,gesture=0,walk=0){
+export function figure(x,z,a,kind,shirt,skirt,size,gesture=0,walk=0,casts=!walk){
  const body=new T.Group(),hips=new T.Group(),waist=.91
  body.name=walk?'walker':'resident'
  hips.name='hips'
@@ -77,7 +77,7 @@ function person(x,z,a,kind,shirt,skirt,size,gesture=0,walk=0){
    cyl(0,1.299,.265,.251,.028,'#70402b','reed',14)
    for(let j=0;j<6;j++)oval(.128*cos(j*1.2),1.326,.265+.115*sin(j*1.2),.067,.067,.067,'#a6a340')
   }
- },!walk)
+ },casts)
  piece(body,0,0,0,()=>{
   const h=woman?.786:.378
   cyl(0,.921-h/2,0,woman?.234:.202,h,skirt,'songket',14,.164)
@@ -90,8 +90,8 @@ function person(x,z,a,kind,shirt,skirt,size,gesture=0,walk=0){
     oval(s*.12,.024,.006-s*.058,.066,.018,.136,ink)
    }
   }
- },!walk)
- const head=piece(hips,0,1.469-waist,0,()=>portrait(skin,scarf,kind),!walk)
+ },casts)
+ const head=piece(hips,0,1.469-waist,0,()=>portrait(skin,scarf,kind),casts)
  head.name='head'
  for(let s of [-1,1]){
   const elbow=[s*.071,-.31,.038]
@@ -99,7 +99,7 @@ function person(x,z,a,kind,shirt,skirt,size,gesture=0,walk=0){
   arms.push(piece(hips,s*.169,1.297-waist,0,()=>{
    pole([0,0,0],elbow,.082,shirt,'weave',9,.069)
    oval(...elbow,.067,.068,.068,shirt)
-  },!walk))
+  },casts))
   const forearm=new T.Group()
   forearm.position.set(...elbow)
   arms.at(-1).add(forearm)
@@ -110,16 +110,24 @@ function person(x,z,a,kind,shirt,skirt,size,gesture=0,walk=0){
    pole(elbow,cuff,.071,shirt,'weave',9,.081)
    line(cuff,elbow.map((x,i)=>x*.72+hand[i]*.28),.082,gold,'plain',9)
    oval(...hand,.043,.068,.043,skin)
-  },!walk)
+  },casts)
   if(walk)legs.push(piece(body,s*.106,.593,0,()=>{
    pole([0,.04,0],[0,-.519,0],.082,skin,'plain',8,.049)
    oval(0,-.547,.038,.061,.043,.124,skin)
    oval(0,-.569,.038,.068,.02,.128,ink)
   },false))
  }
- if(!walk)rect(x,z,.45,.47)
  body.rotation.order='YXZ'
- people.push({x,z,a,body,hips,head,arms,forearms,legs,phase:R(0,6.28),gesture,walk})
+ return {x,z,a,body,hips,head,arms,forearms,legs,phase:R(0,6.28),gesture,walk}
+}
+function person(...spec){
+ const p=figure(...spec)
+ if(!p.walk)rect(p.x,p.z,.45,.47)
+ people.push(p)
+ return p
+}
+export function townsfolk(x,z,a,kind,shirt,skirt,size=1,gesture=0){
+ return person(x,z,a,kind,shirt,skirt,size,gesture)
 }
 export function life(){
  person(-2.49,5.26,1.42,1,'#e79025',red,.978,1)
@@ -158,7 +166,7 @@ export function motion(t,raid=null){
   const {body,x,z,a,hips,head,arms,forearms,legs,phase,gesture,walk}=p
   const s=pose(p,raid)
   const u=t+phase
-  let yaw=a
+  let yaw=p.talk??a
   head.rotation.y=.22*sin(u*1.15)+.08*cos(u*.67)
   head.rotation.x=.096+.088*sin(u*1.33)
   head.position.y=1.47-hips.position.y+.004*cos(u*2.77)

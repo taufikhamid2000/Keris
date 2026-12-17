@@ -72,8 +72,28 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - **Cost:** 629 meshes, up from 536, and 543k triangles, up 2%. Software frame times are unchanged.
 - **Unverified:** feel on a real controller and on touch, and swimming audio by ear. House interiors are empty.
 
+## Bigger map, third person, horses and townsfolk · 17 December 2026
+
+- **Map:** the land grows from about 75 × 95 m to about 255 × 330 m. It has a natural coast with beaches and headlands, a west ridge, and a river that winds inland and is crossed by two bridges. The far mountains move out so they no longer cut through the land.
+- **Placement:**
+  - The istana stands on a level hilltop, reached by a path from the gate.
+  - The masjid is across the river.
+  - Two kampung: one by the river (8 houses) and a fishing village on the south beach (5 houses).
+  - Rice paddies with a hut stand by the upstream bridge, and a horse paddock with a shelter is near the fishing village.
+  - About 900 trees and palms are grouped by area so off-screen ones are culled.
+- **Shadows** follow the player across the land. The market keeps its original shadow framing.
+- **Third person:** O, the person button or R3 switches. The player figure reuses the townsfolk model. It walks, swims, climbs and rides, and the camera pulls in before walls and the ground. The Third Shot stays first person.
+- **Horses:** three in the paddock, one by the istana and one by the market gate. E mounts and dismounts. W walks, Shift gallops at 8.5 m/s, and Space hops. Horses keep to dry land and cannot pass walls, fences or stairs. One you leave behind grazes where it stands.
+- **Townsfolk:** 8 people to talk to with E: the harbourmaster, ferryman, imam, palace guard, stable boy, fisherman, a river villager and a rice farmer. Each turns to face you and has two or three lines. Walking away ends the talk.
+- **Checks:**
+  - 64 Node tests and the smoke test pass.
+  - The smoke test walks the istana route into the hall, enters a river house, climbs the masjid wall, swims and dives, startles a hen, talks to the stable boy, gallops, switches to third person and gets down.
+  - The market opening view is unchanged.
+- **Cost:** 957 meshes and 771k triangles, up from 629 and 543k. Software frame times stay the same in the market (912 ms vs 982 ms) and are lower inland (about 560 ms).
+- **Unverified:** how riding and third person feel on a controller and on touch.
+
 ## Open work
 
 - Measure frame times on the target hardware before adjusting the performance thresholds.
-- Future gameplay options include third-person movement, stealth, NPC interactions and one compact mission. Story and production decisions are still open. None of those systems are implemented in this build.
+- Future gameplay options include stealth, furnished interiors, more dialogue and one compact mission. Story and production decisions are still open.
 - Historical review is pending.

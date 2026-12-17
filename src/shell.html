@@ -51,11 +51,11 @@ dialog p{color:#dbd0bf;font-size:12px;margin:14px 0 0}
 #quality{position:static;width:92px;height:30px;font:13px Arial;border-radius:5px;color:var(--gold)}
 #counter{accent-color:#ffc465;width:18px;height:18px}
 dialog label{display:flex;align-items:center;gap:10px}
-#enter,#use,#ending button{border-radius:4px;width:auto;height:auto;padding:11px 17px;display:flex;justify-content:center;align-items:center;gap:12px;font:600 13px Arial;letter-spacing:.035em;box-shadow:0 3px 18px #190e0938}
+#enter,#use,#act,#ending button{border-radius:4px;width:auto;height:auto;padding:11px 17px;display:flex;justify-content:center;align-items:center;gap:12px;font:600 13px Arial;letter-spacing:.035em;box-shadow:0 3px 18px #190e0938}
 #enter{position:fixed;top:var(--gap);right:var(--gap);color:#fff1ce;border-color:#efcf92a8;background:#211c15ce}
 #enter:hover,#enter:focus-visible{background:#41321ef5;border-color:var(--gold)}
 #enter svg{width:13px;fill:var(--gold);stroke:none}
-#enter kbd,#use kbd{line-height:18px;font-size:10px;padding:1px 6px}
+#enter kbd,#use kbd,#act kbd{line-height:18px;font-size:10px;padding:1px 6px}
 #mission{display:none;pointer-events:none}
 .raid #mission{display:block}
 .raid #enter,.raid header,.raid #fly,.raid #hint,.raid #touchhint,.touch .keyhint{display:none}
@@ -86,9 +86,14 @@ dialog label{display:flex;align-items:center;gap:10px}
 #call[hidden]{display:none}
 #sfx{display:block;font:italic 14px/1.35 Arial,sans-serif;color:#ffdc9c;letter-spacing:.02em}
 #sfx:empty,#line:empty{display:none}
-#use{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);pointer-events:auto;white-space:nowrap;border-color:#ffe3a6;background:#271c13ef}
-#use kbd{color:#192320;background:#f9d594}
-#use[hidden],#ending[hidden]{display:none}
+#use,#act{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);pointer-events:auto;white-space:nowrap;border-color:#ffe3a6;background:#271c13ef}
+#use kbd,#act kbd{color:#192320;background:#f9d594}
+#use[hidden],#act[hidden],#ending[hidden],#talk[hidden]{display:none}
+#talk{position:fixed;left:50%;bottom:calc(var(--gap) + 74px);transform:translateX(-50%);width:min(560px,86vw);background:#151413de;border:1px solid #f9d59455;border-radius:4px;padding:12px 18px;color:#fff7e7;pointer-events:none}
+#talk b{display:block;font:600 11px Arial;letter-spacing:.12em;text-transform:uppercase;color:#f7ce81;margin-bottom:5px}
+#talk p{margin:0;font:17px/1.45 Georgia}
+#act{bottom:31%}
+.flying #act,.ended #act,.raid #act{display:none}
 #ending{pointer-events:auto;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(435px,88vw);max-height:85vh;overflow:auto;background:#0f1d1df0;border:1px solid #e4bf7666;padding:clamp(18px,4vw,35px);text-align:center;border-radius:5px;box-shadow:0 12px 75px #17080299}
 #ending h2{font:32px Georgia;margin:13px 0 10px}
 #ending p{margin:0 auto 22px;line-height:1.6;font-size:15px;color:#eadfce}
@@ -118,7 +123,7 @@ dialog label{display:flex;align-items:center;gap:10px}
 @keyframes nudge{0%,100%{opacity:.6;translate:0}50%{opacity:1;translate:5px}}
 @media(prefers-reduced-motion:reduce){#lookCue i{animation:none}}
 .ended #lookCue,.ended #call,.ended #use,.ended .beacon,.ended #clock,.ended #objective,.ended #stick,.ended nav{display:none}
-.touch #use{min-height:44px;bottom:29%;left:auto;right:var(--gap);transform:none}
+.touch #use,.touch #act{min-height:44px;bottom:29%;left:auto;right:var(--gap);transform:none}
 @media(max-width:700px),(max-height:470px){
  #enter{padding:8px 12px;gap:8px;font-size:12px}
  #objective h2{font-size:20px;margin-bottom:4px}
@@ -172,6 +177,8 @@ dialog label{display:flex;align-items:center;gap:10px}
     <div><button id="again">Play again <kbd class="keyhint" id="againKey">V</kbd></button><button id="leave">Explore market <kbd class="keyhint" id="leaveKey">R</kbd></button></div>
   </section>
 </section>
+ <button id="act" hidden><kbd class="keyhint" id="actKey">E</kbd><span id="actText"></span></button>
+<section id="talk" hidden aria-live="polite"><b id="who"></b><p id="said"></p></section>
 <output id="metrics" aria-live="off" hidden>Measuring…</output>
 <div class="hint" id="hint"><span><kbd>W A S D</kbd> Walk</span><span><kbd>Drag</kbd> Look around</span><span><kbd>Shift</kbd> Run</span></div>
 <div class="mobile" id="touchhint">Drag to look around</div>
@@ -182,6 +189,7 @@ dialog label{display:flex;align-items:center;gap:10px}
 <nav>
 <button id="home" title="Return to the market (R)" aria-label="Return to the market"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10A9 9 0 1 1 5 18"/></svg></button>
 <button id="fly" title="Free camera (F)" aria-label="Free camera" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 20l4-9L21 3l-8 14-10 3ZM7 11l6 6m-6-6L21 3"/></svg></button>
+<button id="view" title="Third person (O)" aria-label="Third person" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><path d="M6 21v-5a6 6 0 0 1 12 0v5"/></svg></button>
 <button id="time" title="Change light (T)" aria-label="Golden hour" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
 <button id="mute" title="Sound (M)" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="wave" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="cross" d="m16 9 6 6m-6 0 6-6"/></svg></button>
 <button id="fullscreen" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></svg></button>
@@ -194,6 +202,8 @@ dialog label{display:flex;align-items:center;gap:10px}
 <h2>Explore Melaka</h2>
 <div>Play or retry <kbd>V</kbd></div>
 <div>Cut or take nearby <kbd>E</kbd></div>
+<div>Talk, ride a horse or get down <kbd>E</kbd></div>
+<div>Third person view <kbd>O</kbd></div>
 <div>Jump, climb, dive in or climb out <kbd>Space</kbd></div>
 <div>Dive while swimming <kbd>Ctrl &nbsp; / &nbsp; Q</kbd></div>
 <div>Walk or run <kbd>W A S D &nbsp; / &nbsp; Shift</kbd></div>
@@ -210,7 +220,7 @@ dialog label{display:flex;align-items:center;gap:10px}
 <div><label for="subtitles">Sound captions (C)</label><input id="subtitles" type="checkbox" checked></div>
 <div>Return to start <kbd>R</kbd></div>
 <p>On touchscreens, move with the left stick and drag anywhere else to look. Tap the compass to fly in the peaceful market. During the volley, follow the markers and tap the action when close. Reset to leave.</p>
-<p>On a standard gamepad, use both sticks. Press X to play or retry. A interacts, or jumps and climbs. Hold LB to dive while swimming. On the ending card, A plays again. Hold RT to run, press Y to fly, use the bumpers to change height and press B to return.</p>
+<p>On a standard gamepad, use both sticks. Press X to play or retry. A talks, rides, interacts, or jumps and climbs. Click the right stick for third person. Hold LB to dive while swimming. On the ending card, A plays again. Hold RT to run, press Y to fly, use the bumpers to change height and press B to return.</p>
 </dialog>
 <script>window.addEventListener('error',function(e){if(!window.ready)document.getElementById('loading').textContent='Unable to load Melaka. Try a browser with WebGL 2 enabled.'})</script>
 <!--bundle-->

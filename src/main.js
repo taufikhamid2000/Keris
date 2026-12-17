@@ -1,7 +1,7 @@
 import {createMission} from './mission.js'
 import {createMonitor} from './performance.js'
 import {lamps,glow} from './lamps.js'
-import {life,motion} from './life.js'
+import {life,motion,figure,townsfolk} from './life.js'
 import {market} from './market.js'
 import {time,scene,obstacles,landings,rect,PI,sin,cos,min,max,abs} from './craft.js'
 import {camera,draw,canvas,resize,evening,follow} from './light.js'
@@ -9,12 +9,14 @@ import {harbour,town} from './town.js'
 import {fleet,rock,boats} from './boats.js'
 import {islands,canopy} from './grove.js'
 import {sound,space,foot,plunge,cluck} from './sound.js'
-import {land,onLand,floor,ground,WEST,NORTH,SOUTH,SEA} from './land.js'
+import {land,onLand,floor,ground,WEST,NORTH,SOUTH,SEA,PADDOCK} from './land.js'
 import {Box3} from 'three'
-import {STEP,REACH,topAt,blocked,support,ledge,climbTime,climbPose,solids} from './body.js'
+import {STEP,REACH,topAt,blocked,support,ledge,climbTime,climbPose,solids,solidAt} from './body.js'
 import {SWIM,newSwim,breathe,swimSpeed,swimFeet} from './swim.js'
 import {YARDS} from './kampung.js'
 import {rng,newFlock,stepFlock,hens,place as perch} from './chickens.js'
+import {HORSE,newHerd,steer,roam,footprint,nearest,rigs as horseRigs,pose as horsePose} from './horses.js'
+import {FOLK,TALK,listener,chat,next,toward} from './talk.js'
 
 const $=id=>document.getElementById(id),body=document.body
 const clamp=(x,l,h)=>min(h,max(l,x))
@@ -26,6 +28,7 @@ let mission
 let late=true,fly=false,audio=true,drag=null,joy=null,stickX=0,stickY=0
 let lastPlace=views[0],timer,footstep=0,stepSide=.18,pace=0
 let feet=0,vy=0,climb=null,swim=null,hulls=[],flock=[],rigs=[]
+let third=false,me=null,riding=null,herd=[],steeds=[],folk=[],talking=null,offer=null,heading=0,turned=0,lift=0
 const chance=rng(1511)
 function note(message){
  $('note').textContent=message;$('note').style.opacity='1'
@@ -34,6 +37,64 @@ function note(message){
 function place(x,y,z,a,p=0){
  eyes.set(x,y,z);aim.set(p,a,0);pace=0
  feet=y-1.61;vy=0;climb=null;swim=null;body.classList.remove('swimming','under')
+ if(riding){riding.rider=false;riding.speed=0;riding=null;lift=0}
+ hush()
+}
+function hush(){
+ if(talking)talking.who.p.talk=null
+ talking=null;$('talk').hidden=true
+}
+function say(){
+ if(!talking)return hush()
+ $('who').textContent=talking.who.name;$('said').textContent=talking.who.lines[talking.line];$('talk').hidden=false
+}
+function mount(h){
+ hush()
+ riding=h;h.rider=true;h.goal=null;eyes.x=h.x;eyes.z=h.z;feet=floor(h.x,h.z);vy=0;lift=0;climb=null
+ aim.y=h.a+PI
+ note('Riding · Shift gallops · E gets down')
+}
+function dismount(){
+ const h=riding,f=floor(h.x,h.z),sx=cos(h.a),sz=-sin(h.a),fx=sin(h.a),fz=cos(h.a)
+ for(const [ox,oz] of [[sx*1.1,sz*1.1],[-sx*1.1,-sz*1.1],[-fx*1.8,-fz*1.8],[fx*1.9,fz*1.9]]){
+  const x=h.x+ox,z=h.z+oz
+  if(walkable(x,z,f)){
+   h.rider=false;h.speed=0;h.pen=null;h.graze=Infinity;riding=null;lift=0;vy=0
+   eyes.x=x;eyes.z=z;feet=standing(x,z,f);eyes.y=feet+1.61
+   return
+  }
+ }
+ note('No room to get down here')
+}
+function interact(){
+ if(mission.state)return mission.interact()
+ if(!offer)return
+ if(offer.kind==='down')return dismount()
+ if(offer.kind==='ride')return mount(offer.horse)
+ talking=talking?next(talking):chat(offer.who)
+ say()
+}
+function scan(){
+ let o=null
+ if(!fly&&!mission.state&&!mission.done&&!climb&&!swim){
+  if(riding)o={kind:'down',label:'Get down'}
+  else if(talking)o={kind:'talk',who:talking.who,label:talking.line+1<talking.who.lines.length?'Next':'Goodbye'}
+  else{
+   const f=listener(folk,eyes.x,eyes.z,aim.y)
+   const h=!f&&nearest(herd,eyes.x,eyes.z)
+   if(f)o={kind:'talk',who:f,label:'Talk to '+f.name.split(',')[0]}
+   else if(h)o={kind:'ride',horse:h,label:'Ride the horse'}
+  }
+ }
+ if(talking&&Math.hypot(talking.who.x-eyes.x,talking.who.z-eyes.z)>TALK.leave)hush()
+ if(talking)talking.who.p.talk=toward(talking.who,eyes.x,eyes.z)
+ const text=o?.label??''
+ if(text!==(offer?.label??'')){$('act').hidden=!o;$('actText').textContent=text}
+ offer=o
+}
+function view(on=!third){
+ third=on;$('view').setAttribute('aria-pressed',String(on))
+ note(on?'Third person':'First person')
 }
 function mode(on){
  fly=on;$('fly').setAttribute('aria-pressed',String(on));body.classList.toggle('flying',on)
@@ -42,6 +103,7 @@ function startVolley(){
  resetKeys()
  mode(false)
  clearHint()
+ third=false;$('view').setAttribute('aria-pressed','false')
  $('note').style.opacity='0'
  place(.24,1.61,9.39,innerWidth<innerHeight?-.607:-.49,-.047)
  mission.reset(true)
@@ -74,7 +136,7 @@ let usingPad=false
 function inputHints(pad){
  if(pad===usingPad)return
  usingPad=pad
- $('actionKey').textContent=pad?'A':'E'
+ $('actionKey').textContent=pad?'A':'E';$('actKey').textContent=pad?'A':'E'
  $('againKey').textContent=pad?'A':'V'
  $('leaveKey').textContent=pad?'B':'R'
  $('enter').querySelector('kbd').textContent=pad?'X':'V'
@@ -111,6 +173,8 @@ function metrics(){
 function configure(){
  $('enter').onclick=startVolley
  $('use').onclick=mission.interact
+ $('act').onclick=interact
+ $('view').onclick=()=>view()
  $('again').onclick=startVolley
  $('leave').onclick=()=>go()
  $('quality').onclick=quality
@@ -142,7 +206,8 @@ function configure(){
   if($('guide').open)return
   engage(e)
   if(e.code==='KeyV')return startVolley()
-  if(e.code==='KeyE'&&mission.state)return mission.interact()
+  if(e.code==='KeyE'&&!fly)return interact()
+  if(e.code==='KeyO')return view()
   if(e.code==='Space'){e.preventDefault();return leap()}
   if(e.code==='KeyP')metrics()
  if(e.code==='KeyC')captions()
@@ -216,6 +281,7 @@ function startClimb(to,out=false){
 }
 function leap(){
  if(fly||climb||mission.done)return
+ if(riding){if(vy===0&&lift===0)vy=4.4;return}
  if(swim){
   for(const d of [.6,1,1.4]){
    const [x,z]=ahead(d),top=standing(x,z,feet+SWIM.climb+1.2)
@@ -249,7 +315,27 @@ function swimMove(dt,dx,dz,run,dive){
  $('breath').hidden=swim.breath>=SWIM.breath
  $('breath').firstElementChild.style.transform='scaleX('+(swim.breath/SWIM.breath)+')'
 }
-let wasY=false,wasB=false,wasA=false,wasX=false
+function hoofed(h,x,z){
+ const f=floor(h.x,h.z)
+ return footprint(h,x,z).every(([px,pz])=>footing(px,pz)&&abs(floor(px,pz)-f)<.9&&!obstacles.some(o=>hits(px,pz,.12,o))&&!blocked(px,pz,f,2.6))
+}
+function ride(dt,dx,dz,run){
+ const h=riding,[mx,mz]=steer(h,dx,dz,dt,run)
+ if(mx||mz){
+  if(hoofed(h,h.x+mx,h.z+mz)){h.x+=mx;h.z+=mz}
+  else if(hoofed(h,h.x+mx,h.z))h.x+=mx
+  else if(hoofed(h,h.x,h.z+mz))h.z+=mz
+  else h.speed*=.4
+ }
+ if(vy||lift){vy-=20*dt;lift=max(0,lift+vy*dt);if(lift===0)vy=0}
+ h.lift=lift
+ const step=Math.hypot(mx,mz)
+ pace+=step;footstep+=step
+ if(footstep>(h.speed>4.2?1.7:1.05)&&!lift){foot(stepSide*1.6);stepSide*=-1;footstep=0}
+ feet=floor(h.x,h.z)+lift;eyes.x=h.x;eyes.z=h.z
+ eyes.y=feet+HORSE.eye+(h.speed>4.2?.07:.025)*abs(sin(h.phase*2*PI))*min(1,h.speed/2)
+}
+let wasY=false,wasB=false,wasA=false,wasX=false,wasR=false
 function move(dt){
  if($('guide').open)return
  const pressed=k=>+keys.has(k)
@@ -267,8 +353,9 @@ function move(dt){
   run=run||down(7)
   if(down(2)||down(0)||down(1)||axis(0)||axis(1))inputHints(true)
   if(down(2)&&!wasX)startVolley()
-  if(down(0)&&!wasA)mission.done?startVolley():mission.state&&!$('use').hidden?mission.interact():leap()
-  wasX=down(2);wasA=down(0)
+  if(down(0)&&!wasA)mission.done?startVolley():mission.state&&!$('use').hidden?mission.interact():offer?interact():leap()
+  if(down(11)&&!wasR)view()
+  wasX=down(2);wasA=down(0);wasR=down(11)
   if(down(3)&&!wasY)flyMode()
   if(down(1)&&!wasB)go()
   wasY=down(3);wasB=down(1)
@@ -289,10 +376,12 @@ function move(dt){
    if(climb.t>=climb.dur){if(climb.out){swim=null;body.classList.remove('swimming','under');$('breath').hidden=true}climb=null}
    space(eyes.x);return
   }
+  if(riding){ride(dt,dx,dz,run);space(eyes.x);return}
   if(swim){swimMove(dt,dx,dz,run,pressed('ControlLeft')||pressed('ControlRight')||pressed('KeyQ')||!!pad?.buttons[4]?.pressed);space(eyes.x);return}
   let moved=0
   if(dx&&walkable(eyes.x+dx,eyes.z)){eyes.x+=dx;moved+=dx*dx}
   if(dz&&walkable(eyes.x,eyes.z+dz)){eyes.z+=dz;moved+=dz*dz}
+  if(dx||dz)heading=Math.atan2(dx,dz)
   pace+=Math.sqrt(moved);footstep+=Math.sqrt(moved)
   if(footstep>.89&&vy===0){foot(stepSide);stepSide*=-1;footstep=0}
   const s=standing(eyes.x,eyes.z,feet)
@@ -313,18 +402,72 @@ function simulate(dt){
  move(step)
  stepFlock(flock,step,fly?null:{x:eyes.x,z:eyes.z},(x,z)=>onLand(x,z)&&!blocked(x,z,floor(x,z))&&!obstacles.some(o=>hits(x,z,.1,o)),chance,h=>cluck(h.x-eyes.x))
  perch(rigs,flock,floor)
+ for(const h of herd)roam(h,step,chance,(x,z)=>hoofed(h,x,z))
+ horsePose(steeds,herd,(x,z)=>floor(x,z),time.value,step)
+ for(const [i,h] of herd.entries())steeds[i].g.position.y+=h.lift||0
+ scan()
  rock(time.value)
  mission.tick(step)
  const raid=mission.state?.seconds??null
  motion(raid??time.value,raid)
  glow(late,time.value)
 }
+const keep=eyes.clone()
+function boom(){
+ const back=riding?4.9:3.1,up=riding?.4:.3
+ const cx=-sin(aim.y)*cos(aim.x),cy=sin(aim.x),cz=-cos(aim.y)*cos(aim.x)
+ const px=eyes.x,py=eyes.y+up,pz=eyes.z
+ let d=.4
+ for(;d<back;d+=.15){
+  const x=px-cx*d,y=py-cy*d,z=pz-cz*d
+  if(y<floor(x,z)+.3||solidAt(x,y,z)||y<5&&obstacles.some(o=>hits(x,z,.05,o)))break
+ }
+ d=max(.3,d-.3)
+ return [px-cx*d,py-cy*d,pz-cz*d]
+}
+function poseMe(dt){
+ const {body:b,hips,legs,arms,forearms,head}=me
+ b.rotation.set(0,0,0);hips.rotation.set(0,0,0);head.rotation.set(0,0,0)
+ for(const l of legs)l.rotation.set(0,0,0)
+ for(const a of arms)a.rotation.set(0,0,0)
+ for(const f of forearms)f.rotation.set(0,0,0)
+ if(riding){
+  b.position.set(riding.x,floor(riding.x,riding.z)+lift+.8,riding.z);b.rotation.y=riding.a
+  legs[0].rotation.set(-.45,0,-.62);legs[1].rotation.set(-.45,0,.62)
+  for(const a of arms)a.rotation.x=-.55
+  for(const f of forearms)f.rotation.x=-.5
+  return
+ }
+ turned+=Math.atan2(sin(heading-turned),cos(heading-turned))*min(1,dt*10)
+ b.rotation.y=turned
+ const fx=sin(turned),fz=cos(turned)
+ if(swim){
+  b.position.set(eyes.x-fx*1.44,eyes.y-.43,eyes.z-fz*1.44);b.rotation.x=1.35
+  const k=sin(time.value*6)
+  legs[0].rotation.x=.35*k;legs[1].rotation.x=-.35*k
+  arms[0].rotation.x=-1.6-1.2*sin(time.value*3);arms[1].rotation.x=-1.6-1.2*sin(time.value*3+PI)
+  return
+ }
+ b.position.set(eyes.x,feet,eyes.z)
+ if(climb){for(const a of arms)a.rotation.x=-2.7;legs[0].rotation.x=-.6;return}
+ const k=sin(pace*3.4),walking=keys.size||stickX||stickY?1:0
+ legs[0].rotation.x=.5*k*walking;legs[1].rotation.x=-.5*k*walking
+ arms[0].rotation.x=-.35*k*walking;arms[1].rotation.x=.35*k*walking
+ if(vy)for(const l of legs)l.rotation.x-=.3
+}
+function render(dt=0){
+ const outside=third&&!fly&&!mission.state&&!mission.done
+ me.body.visible=outside
+ if(!outside)return draw()
+ poseMe(dt)
+ keep.copy(eyes);eyes.set(...boom());draw();eyes.copy(keep)
+}
 function frame(t){
  const ms=last?t-last:0;last=t
  const dt=min(.075,ms*.001)
  simulate(dt)
  follow(eyes.x,eyes.z)
- draw()
+ render(dt)
  const report=!document.hidden&&monitor.update(ms)
  if(report){
   if(report.changed){resize(monitor.scale);mission.quality(monitor.scale)}
@@ -341,14 +484,19 @@ function build(){
  mission=createMission(sampan)
  land()
  hulls=boats.map(([g])=>{const b=new Box3().setFromObject(g);return [b.min.x,b.min.z,b.max.x,b.max.z]})
- flock=newFlock(YARDS,3,chance);rigs=hens(flock);perch(rigs,flock,floor)
+ flock=newFlock(YARDS,2,chance);rigs=hens(flock);perch(rigs,flock,floor)
+ const pen={x:PADDOCK[0],z:PADDOCK[1],hx:9,hz:6}
+ herd=newHerd([[pen.x-4,pen.z-2,pen],[pen.x+3,pen.z+2,pen],[pen.x-1,pen.z+3,pen],[-80.5,-59],[-35,-19]],chance);steeds=horseRigs(herd)
+ horsePose(steeds,herd,floor,0,0)
+ folk=FOLK.map(f=>{const a=Math.atan2(f.look[0]-f.x,f.look[1]-f.z);const p=townsfolk(f.x,f.z,a,f.kind,f.shirt,f.skirt);p.body.position.y=floor(f.x,f.z);return {...f,a,p}})
+ me=figure(0,0,0,0,'#2d4b57','#8b2f22',1,0,1,false);me.body.visible=false
  for(const [x,z] of [[1.8,-22.85],[-13,-7],[-16,6],[-14,20],[-2.76,1.8],[2.53,-14.41],[2.55,-6.36],[2.68,2.57],[2.48,15.28]])rect(x,z,.28,.28)
  configure();evening(late);glow(late,0);go();rock(0);motion(0);draw()
  window.ready=true
  if(window.still){
   $('loading').remove()
-  window.view=(...args)=>{place(...args);follow(eyes.x,eyes.z);draw()}
-  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,body:()=>({feet,vy,climb,swim})}
+  window.view=(...args)=>{place(...args);follow(eyes.x,eyes.z);render()}
+  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,render,scan,interact,aim,body:()=>({feet,vy,climb,swim,riding,third,talking,offer})}
  }else{
   $('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),650)
   requestAnimationFrame(frame)

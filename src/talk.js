@@ -1,0 +1,53 @@
+const PI=Math.PI
+export const FOLK=[
+  {id:'harbour',name:'Tuan Ishak, harbourmaster',x:-30.5,z:-3.4,look:[-27,-5.5],kind:0,shirt:'#f1dab0',skirt:'#245666',lines:[
+    'Ships from Gujarat, Pegu, China and Java. Every tongue in the world meets on this quay.',
+    'Follow the boardwalk inland. The istana stands on the hill, the masjid across the bridge.',
+    'Climb anything you like. Walk up to a wall and press Space.']},
+  {id:'bridge',name:'Pak Long, ferryman',x:-37.5,z:28.6,look:[-40,28],kind:2,shirt:'#d3882e',skirt:'#353540',lines:[
+    'The bridge is the heart of Melaka. Hold the bridge and you hold the river.',
+    'Foreign ships have lain off the harbour for weeks. More lamps every night.',
+    'Cross over to the masjid. When the beduk drum sounds, everyone comes.']},
+  {id:'imam',name:'Imam Abdullah',x:-55.5,z:70,look:[-50,70],kind:0,shirt:'#f1efe2',skirt:'#f1dab0',lines:[
+    'Assalamualaikum. You are welcome here.',
+    'The beduk calls us to prayer. In hard times it calls us to the walls as well.',
+    'Pray that the river stays ours.']},
+  {id:'guard',name:'Hulubalang Kasim',x:-86.4,z:-55.2,look:[-80,-55],kind:0,shirt:'#a22e1f',skirt:'#353540',lines:[
+    'The Sultan’s hall is not for wandering. Today the steps are open to you.',
+    'The Bendahara counts every gun on this hill. There are not enough.',
+    'If you want to be useful, the horses in the paddock need riding.']},
+  {id:'stable',name:'Awang, stable boy',x:-46.5,z:-76.8,look:[-44,-79],kind:2,shirt:'#57837c',skirt:'#a22e1f',lines:[
+    'These are the istana’s horses. Walk up to one and press E to mount.',
+    'Hold Shift to gallop. Press E again to get down.',
+    'They will not go into the water, so mind the river.']},
+  {id:'fisher',name:'Tok Mat, fisherman',x:-38.5,z:-110,look:[-30,-110],kind:2,shirt:'#487581',skirt:'#353540',lines:[
+    'The sea feeds anyone. The ships out there only give smoke.',
+    'My boat stays on the sand until this ends. Your sister took hers to the harbour, didn’t she?',
+    'Swim if you like. Hold Ctrl to dive, and watch your breath.']},
+  {id:'hulu',name:'Mak Som',x:-127,z:41,look:[-127,46],kind:1,shirt:'#e79025',skirt:'#a22e1f',lines:[
+    'Mind the hens. They are faster than they look.',
+    'Upriver the water is sweet. Down at the harbour it tastes of tar.',
+    'The men have gone to the bridge. We wait, and we cook.']},
+  {id:'sawah',name:'Mak Teh, rice farmer',x:-137.5,z:-2,look:[-150,-2],kind:1,shirt:'#245666',skirt:'#d3882e',lines:[
+    'Rice does not care who owns the river. It wants water and patience.',
+    'When the drums sound from the masjid, we leave the field.']}
+]
+export const TALK={reach:2.6,leave:4.5}
+
+export function facing(x,z,yaw,tx,tz){
+  const d=Math.hypot(tx-x,tz-z)
+  return d<1e-6?1:(-Math.sin(yaw)*(tx-x)-Math.cos(yaw)*(tz-z))/d
+}
+export function listener(folk,x,z,yaw,reach=TALK.reach){
+  let best=null,score=-Infinity
+  for(const f of folk){
+    const d=Math.hypot(f.x-x,f.z-z)
+    if(d>reach)continue
+    const s=facing(x,z,yaw,f.x,f.z)-d*.3
+    if((d<1.3||facing(x,z,yaw,f.x,f.z)>.2)&&s>score){best=f;score=s}
+  }
+  return best
+}
+export function chat(f){return {who:f,line:0}}
+export function next(c){return c.line+1<c.who.lines.length?{who:c.who,line:c.line+1}:null}
+export function toward(f,x,z){return Math.atan2(x-f.x,z-f.z)}

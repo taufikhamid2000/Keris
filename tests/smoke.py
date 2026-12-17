@@ -98,6 +98,29 @@ with sync_playwright() as p:
       return {act:h.act,d:Math.hypot(h.x-window.debug.eyes.x,h.z-window.debug.eyes.z)}
     }''')
     assert hen['act']=='run' and hen['d']>3, hen
+    # Talk to the stable boy, ride a horse at a gallop, look from behind, then get down.
+    tick=lambda s=.05:page.evaluate('s=>{for(let t=0;t<s;t+=1/30)window.debug.simulate(1/30)}',s)
+    page.evaluate('face(-45,-78,-46.5,-76.8)');tick()
+    assert page.locator('#act').is_visible()
+    lines=[]
+    for i in range(3):
+        page.keyboard.press('e');tick()
+        lines.append(page.locator('#said').text_content())
+    assert len(set(lines))==3 and page.locator('#talk').is_visible(), lines
+    page.keyboard.press('e');tick()
+    assert not page.locator('#talk').is_visible()
+    start=page.evaluate('(()=>{const h=window.debug.herd[4];face(h.x+1.5,h.z,h.x,h.z);return [h.x,h.z]})()')
+    tick();page.keyboard.press('e');tick()
+    assert page.evaluate('!!window.debug.body().riding')
+    page.evaluate('(()=>{const d=window.debug;d.aim.y=Math.atan2(-(-60-d.eyes.x),-(-30-d.eyes.z))})()')
+    page.keyboard.down('Shift');page.keyboard.down('w');tick(2);page.keyboard.up('w');page.keyboard.up('Shift')
+    here=pos()
+    assert ((here[0]-start[0])**2+(here[2]-start[1])**2)**.5>8 and here[1]-page.evaluate('window.debug.floor(window.debug.eyes.x,window.debug.eyes.z)')>2.3, here
+    page.keyboard.press('o');tick();page.evaluate('window.debug.render()')
+    assert page.evaluate('window.debug.body().third')
+    page.keyboard.press('e');tick()
+    assert not page.evaluate('!!window.debug.body().riding')
+    page.keyboard.press('o');tick()
     page.evaluate('window.view(0.24,1.61,9.39,-.282,.006)')
     start=pos()
     page.keyboard.down('w')

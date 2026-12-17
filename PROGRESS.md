@@ -86,7 +86,7 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - **Horses:** three in the paddock, one by the istana and one by the market gate. E mounts and dismounts. W walks, Shift gallops at 8.5 m/s, and Space hops. Horses keep to dry land and cannot pass walls, fences or stairs. One you leave behind grazes where it stands.
 - **Townsfolk:** 8 people to talk to with E: the harbourmaster, ferryman, imam, palace guard, stable boy, fisherman, a river villager and a rice farmer. Each turns to face you and has two or three lines. Walking away ends the talk.
 - **Checks:**
-  - 64 Node tests and the smoke test pass.
+  - 63 Node tests and the smoke test pass.
   - The smoke test walks the istana route into the hall, enters a river house, climbs the masjid wall, swims and dives, startles a hen, talks to the stable boy, gallops, switches to third person and gets down.
   - The market opening view is unchanged.
 - **Cost:** 957 meshes and 771k triangles, up from 629 and 543k. Software frame times stay the same in the market (912 ms vs 982 ms) and are lower inland (about 560 ms).

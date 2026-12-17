@@ -73,7 +73,7 @@ function railing(w,y,z,c,detail){
   }
  }
 }
-export function carved(w,y,z,c,height=.28){
+function carved(w,y,z,c,height=.28){
  const n=Math.round(w/.237)
  box(0,y,z,w,.07,.09,c)
  for(let i=0;i<n;i++){
@@ -83,7 +83,7 @@ export function carved(w,y,z,c,height=.28){
   face('plain',[[x-.036,y-.048,z+.003],[x+.036,y-.048,z+.003],[x,y-.122,z+.003]],dark)
  }
 }
-export function gable(w,d,y,h,color,detail){
+function gable(w,d,y,h,color,detail){
  const peak=y+h
  for(const side of [-1,1]){
   const shape=(u,v)=>[side*u*w*.5,y+h*(1-u)**1.46+.28*(abs(v*2-1)**5)*(1-u),d*(v-.5)]

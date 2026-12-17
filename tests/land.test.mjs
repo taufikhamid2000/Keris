@@ -23,13 +23,13 @@ test('the market and the bay are untouched', () => {
 })
 
 test('the gate path climbs to the palace stairs', () => {
- walk([[-19,-5.5],[-25,-5.5],[-31,-7],[-36,-8],[-45,-11],[-50,-9]])
- assert.ok(floor(-50,-9)>5,'the stairs stand high on the hill')
+ walk([[-19,-5.5],[-25,-5.5],[-31,-7],[-38,-12],[-46,-20],[-53,-26]])
+ assert.ok(floor(-53,-26)>6,'the stairs stand high on the hill')
 })
 
 test('lanes reach the mosque and cross the river only by the bridge', () => {
- walk([[-34,-8],[-40,6],[-46,13]])
- walk([[-40,6],[-56,14],[-57,25],[-52,30.5],[BRIDGE,riverZ(BRIDGE)+5]])
+ walk([[-36,-9.5],[-38,6],[-41.5,16],[-45,16]])
+ walk([[-41.5,16],[-41,26],[-40,31],[BRIDGE,riverZ(BRIDGE)+5]])
  for(const x of [-30,-45,-60,-80])assert.equal(onLand(x,riverZ(x)),false,'river at '+x)
  assert.equal(deck(BRIDGE,riverZ(BRIDGE)),.62)
 })
@@ -39,8 +39,8 @@ test('the palace stands on a level hilltop and the mosque on flat ground', () =>
   const h=[];for(let x=-w/2;x<=w/2;x+=1)for(let z=-d/2;z<=d/2;z+=1)h.push(ground(cx+x,cz+z))
   return Math.max(...h)-Math.min(...h)
  }
- assert.ok(spread(HILL[0],HILL[1],8,14)<1.2)
- assert.ok(spread(...SHRINE,12,12)<1)
+ assert.ok(spread(HILL[0]+1,HILL[1],10,32)<.8,'istana hall and porch')
+ assert.ok(spread(SHRINE[0]+2.8,SHRINE[1],29,29)<.6,'masjid compound')
  assert.ok(ground(...HILL)>9)
 })
 

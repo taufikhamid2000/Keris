@@ -27,7 +27,7 @@ with sync_playwright() as p:
        }
       }
       const route=[]
-      for(const [x,z] of [[0,9],[1,-10],[0,-21],[12,-4],[15,18],[16,-20],[-14,3],[-7,18],[-7,-13],[-50,-9],[-46,13],[-52,42]]){
+      for(const [x,z] of [[0,9],[1,-10],[0,-21],[12,-4],[15,18],[16,-20],[-14,3],[-7,18],[-7,-13],[-53,-26],[-45,16],[-40,40]]){
         route.push([x,z,visited.has(index(5*x,5*z))])
       }
       for(let i=0;i<50;i++)move(.05)
@@ -39,12 +39,18 @@ with sync_playwright() as p:
     # Through the gate on foot: the path rises with the ground.
     pos=lambda:page.evaluate('window.debug.eyes.toArray()')
     page.evaluate('window.view(-16,1.61,-5.5,Math.PI/2,0)')
-    page.keyboard.down('w')
-    page.evaluate('for(let i=0;i<14*30;i++)window.debug.move(1/30)')
-    page.keyboard.up('w')
+    for x,z in [[-25,-5.5],[-31,-7],[-38,-12],[-46,-20],[-52.5,-26]]:
+        page.evaluate('''([x,z])=>{
+          const e=window.debug.eyes
+          window.view(e.x,e.y,e.z,Math.atan2(-(x-e.x),-(z-e.z)),0)
+          window.seconds=Math.hypot(x-e.x,z-e.z)/2.32
+        }''',[x,z])
+        page.keyboard.down('w')
+        page.evaluate('for(let t=0;t<window.seconds;t+=1/30)window.debug.move(1/30)')
+        page.keyboard.up('w')
     here=pos()
-    assert here[0]<-40, here
-    assert here[1]>3 and abs(here[1]-1.61-page.evaluate('window.debug.floor(window.debug.eyes.x,window.debug.eyes.z)'))<.1, here
+    assert abs(here[0]+52.5)<.6 and abs(here[2]+26)<.6, here
+    assert here[1]>6 and abs(here[1]-1.61-page.evaluate('window.debug.floor(window.debug.eyes.x,window.debug.eyes.z)'))<.1, here
     page.evaluate('window.view(0.24,1.61,9.39,-.282,.006)')
     start=pos()
     page.keyboard.down('w')

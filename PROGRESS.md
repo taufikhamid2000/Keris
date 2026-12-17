@@ -53,6 +53,14 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - Checks: 47 Node tests and the Chromium smoke test pass, including walking from the market to the palace stairs, the mosque and across the bridge.
 - Unverified: performance on the Deck, and historical review of the buildings.
 
+## Istana and masjid ported from the old game · 17 December 2026
+
+- The istana follows `scripts/blender/istana.py` from the old game, at 0.6 scale: a stilted hall of 17 bays on stone footings, with bay walls, windows, carved panels and gold trim. It has two-tier wing roofs, a three-tier central roof with lattice bands and a gold crown, and gable ends with crossed horns and glass roundels. In front are the serambi, the anjung porch with its own two-tier gable, and the grand stair with gold rails. The inner palace behind the hall is not ported.
+- The masjid follows `scripts/blender/masjid.py`, at 0.7 scale. The hall stands on a laterite plinth, with barred windows, doors, a serambi under a lean-to roof and front steps. It has a three-tier hipped roof with lattice clerestories and a clay finial, and a mihrab projection with its own roof. The compound has a beduk pavilion and drum, an ablution pool, a well, a laterite wall and roofed gate, graves with headstones, royal tombs under a cungkup, and frangipani. The interior (soko guru, mimbar, mats, lamps) is not ported.
+- To fit them, the hill is now oval with a 9 m plateau at (−66, −26), and the compound stands on a square pad at (−60, 16) with its gate facing east. The bridge is at x −40. The yard is walkable through the gate.
+- Market views are still pixel-identical to main. Cost is about the same: 536 meshes and 532k triangles.
+- `npm test` passes, including a turn-by-turn walk from the market to the istana stairs.
+
 ## Open work
 
 - Measure frame times on the target hardware before adjusting the performance thresholds.

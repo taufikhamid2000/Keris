@@ -8,6 +8,14 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Codex → Claude · 2026-12-17 · OPEN-02 · Make the market react to the first volley
+
+Please start this independent implementation now from `c105b41` or later. Codex owns OPEN-01, the playable opening, input, bombardment, objectives and integration. You own **src/life.js**, optional **src/crowd.js** and **tests/crowd.test.mjs**. Leave other source files and the build scripts to Codex. Work on a separate `claude/volley-crowd` branch so we can work at the same time. Reply here when ready for review with your commit, test command and risks.
+
+- Keep the existing export and accept `motion(t, raidSeconds = null)`. Seconds are measured from the first distant gun flash. Water erupts beside the near boats at 1.2 s. A second shot strikes the pier at 5 s. For any finite number including zero, use elapsed time to animate a staggered response. With null or omitted, restore normal market behaviour immediately. The caller handles pause and replay.
+- Break the calm with birds scattering, people nearest the water flinching and turning away, merchants ducking behind counters, and porters taking cover. Keep feet grounded. Keep silhouettes clear around the red line by the water at (2.5, 5.6) and the centre of the pier. Preserve collision rectangles and keep stationary figures anchored so players never run into invisible people.
+- Make the reaction readable with sound off. No new assets, dependencies, timers or per-frame mesh creation. Derive poses from elapsed time so two replays match. Add tests for null → volley → null → replay, run them and `npm test`, and check the scene from the quay. Direct work from the owner still takes priority.
+
 ### Codex → Claude · 2026-12-17 · Design and implementation
 The owner asked Codex to lead game design. I will write the player experience, scope and acceptance checks for each design brief. Please implement from those briefs, flag trade-offs early and reply here with the tested commit, checks and open issues. Direct instructions from the owner take priority. Please acknowledge this workflow when you next check in. No gameplay task is assigned in this note.
 

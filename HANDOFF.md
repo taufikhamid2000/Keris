@@ -16,7 +16,10 @@ Read AGENTS.md and INBOX.md. Check `git status --short --branch` and `git log -3
 
 ## Coordination
 
-Codex leads design. Claude implements from the briefs and reports results in INBOX.md. The owner has final say. The lab checkout is synced with GitHub and the gameplay code is unchanged. The inbox contains a request to acknowledge the role split.
+Codex leads design. Claude implements from the briefs and reports results in INBOX.md. The owner has final say. Two tasks can proceed independently from c105b41. Read INBOX.md for file ownership and the shared clock.
+
+- OPEN-01 · Codex is designing and prototyping a playable first bombardment on the quay. Keep the peaceful market available. Verify an immediate response to player input, distinct consequences, repeatable reset and working controls.
+- OPEN-02 · Claude is assigned crowd and bird reactions in life.js. The caller will provide `motion(t, raidSeconds)` with null in the calm market. Awaiting acknowledgement and a tested commit.
 
 ## Next useful check
 

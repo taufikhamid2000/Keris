@@ -88,6 +88,11 @@ function quality(){
  $('metrics').textContent='Measuring…'
  note('Quality · '+name)
 }
+function captions(){
+ mission.captions=!mission.captions
+ $('subtitles').checked=mission.captions
+ note(mission.captions?'Sound captions on':'Sound captions off')
+}
 function metrics(){
  $('metrics').hidden=!$('metrics').hidden
  $('counter').checked=!$('metrics').hidden
@@ -99,6 +104,8 @@ function configure(){
  $('leave').onclick=()=>go()
  $('quality').onclick=quality
  $('counter').onchange=metrics
+ $('subtitles').checked=mission.captions
+ $('subtitles').onchange=captions
  document.addEventListener('visibilitychange',()=>{monitor.restart();last=0;resetKeys()})
  addEventListener('resize',monitor.restart)
  if(matchMedia('(pointer:coarse)').matches)body.classList.add('touch')
@@ -124,6 +131,7 @@ function configure(){
   if(e.code==='KeyV')return startVolley()
   if(e.code==='KeyE'&&mission.state)return mission.interact()
   if(e.code==='KeyP')metrics()
+ if(e.code==='KeyC')captions()
   if(e.code==='KeyG')quality()
   if(e.code==='KeyF')flyMode()
   if(e.code==='KeyH')body.classList.toggle('clean')

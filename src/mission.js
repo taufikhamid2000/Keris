@@ -1,5 +1,6 @@
 import {Vector3} from 'three'
 import {BERTH, cueWanted, edgeCue} from './gaze.js'
+import {caption, hear, newCaptions} from './captions.js'
 import {act, advance, FINISH, goals, IMPACT, line, LOCK, nearby, newVolley, outcome} from './volley.js'
 import {camera, invalidateReflection} from './light.js'
 import {raidProps} from './raid-props.js'
@@ -36,13 +37,17 @@ function project(goal,other){
 
 export function createMission(sampan){
   const props=raidProps(sampan,camera),effects=createEffects(props.root)
-  let state=null
+  let state=null,heard=newCaptions(),captionsOn=true
+  try{captionsOn=localStorage.getItem('keris.captions')!=='off'}catch{}
+  const listen=(id,variant)=>{raidSound(id,variant);hear(heard,id,variant,state.seconds)}
   function reset(active){
     state=active?newVolley():null
+    heard=newCaptions()
     document.body.classList.toggle('raid',active)
     document.body.classList.remove('ended','clean')
     $('ending').hidden=true
     $('use').hidden=true
+    $('call').hidden=true
     $('lookCue').hidden=true
     if(!active)props.update(null)
     hushVolley()
@@ -50,11 +55,11 @@ export function createMission(sampan){
   }
   function interact(){
     const id=act(state,camera.position.x,camera.position.z)
-    if(id)raidSound(id)
+    if(id)listen(id)
   }
   function tick(dt){
     if(!state)return
-    advance(state,dt,raidSound)
+    advance(state,dt,listen)
     const t=state.seconds
     props.update(state)
     effects(state)
@@ -91,7 +96,9 @@ export function createMission(sampan){
     text($('phase'),t<LOCK?'UNTIL THEY FIRE':'SHOT AWAY')
     $('clock').classList.toggle('danger',t>=LOCK-5)
     $('timeLeft').style.transform='scaleX('+Math.max(0,(LOCK-t)/LOCK)+')'
-    text($('call'),line(state))
+    const said=line(state),sfx=caption(heard,t,captionsOn)
+    text($('line'),said);text($('sfx'),sfx)
+    $('call').hidden=!said&&!sfx
     $('use').hidden=!g
     if(g)text($('action'),g.action)
     look()
@@ -110,6 +117,11 @@ export function createMission(sampan){
   }
   return {
     reset,interact,tick,
+    get captions(){return captionsOn},
+    set captions(on){
+      captionsOn=on
+      try{localStorage.setItem('keris.captions',on?'on':'off')}catch{}
+    },
     get state(){return state},
     get done(){return state!==null&&state.seconds>=FINISH},
     blocks(x,z){

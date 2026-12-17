@@ -84,7 +84,9 @@ dialog label{display:flex;align-items:center;gap:10px}
 .beacon[data-edge] i{background:none;border:none;box-shadow:none;transform:none}
 .beacon[data-edge] i::after{width:12px;height:12px;background:none;border-top:3px solid;border-right:3px solid;transform:rotate(var(--dir))}
 #call{position:fixed;bottom:calc(94px + 2vh);left:50%;transform:translateX(-50%);width:max-content;max-width:min(650px,76vw);background:linear-gradient(90deg,transparent,#151413ce 10%,#151413ce 90%,transparent);padding:7px 36px;color:#fff7e7;font:18px/1.4 Georgia;text-align:center}
-#call:empty{display:none}
+#call[hidden]{display:none}
+#sfx{display:block;font:italic 14px/1.35 Arial,sans-serif;color:#ffdc9c;letter-spacing:.02em}
+#sfx:empty,#line:empty{display:none}
 #use{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);pointer-events:auto;white-space:nowrap;border-color:#ffe3a6;background:#271c13ef}
 #use kbd{color:#192320;background:#f9d594}
 #use[hidden],#ending[hidden]{display:none}
@@ -146,7 +148,7 @@ dialog label{display:flex;align-items:center;gap:10px}
   <div id="boatPin" class="beacon" aria-hidden="true"><i></i><b></b></div>
   <div id="ordersPin" class="beacon" aria-hidden="true"><i></i><b></b></div>
   <div id="lookCue" aria-hidden="true" hidden><i></i></div>
-  <div id="call" role="status"></div>
+  <div id="call" role="status" hidden><span id="sfx"></span><span id="line"></span></div>
   <button id="use" hidden><kbd class="keyhint" id="actionKey">E</kbd><span id="action"></span></button>
   <section id="ending" hidden role="region" aria-labelledby="result">
     <small>MELAKA &nbsp;·&nbsp; 1511</small>
@@ -185,6 +187,7 @@ dialog label{display:flex;align-items:center;gap:10px}
 <div>Hide or show controls <kbd>H</kbd></div>
 <div>Quality (G)<button id="quality">Auto</button></div>
 <div><label for="counter">Frame rate (P)</label><input id="counter" type="checkbox"></div>
+<div><label for="subtitles">Sound captions (C)</label><input id="subtitles" type="checkbox" checked></div>
 <div>Return to start <kbd>R</kbd></div>
 <p>On touchscreens, move with the left stick and drag anywhere else to look. Tap the compass to fly in the peaceful market. During the volley, follow the markers and tap the action when close. Reset to leave.</p>
 <p>On a standard gamepad, use both sticks. Press X to play or retry and A to interact. Hold RT to run, press Y to fly, use the bumpers to change height and press B to return.</p>

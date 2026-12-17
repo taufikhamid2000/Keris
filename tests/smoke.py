@@ -80,6 +80,18 @@ with sync_playwright() as p:
     assert not page.locator('#guide').is_visible()
     page.keyboard.press('v')
     assert page.locator('#objective').is_visible()
+    # Sound captions show with sound off and can be switched off.
+    page.keyboard.press('m')
+    page.evaluate('window.debug.simulate(.05)')
+    assert page.locator('#sfx').text_content()=='[Cannon fire offshore]'
+    assert page.locator('#call').is_visible()
+    page.keyboard.press('c')
+    page.evaluate('window.debug.simulate(.05)')
+    assert page.locator('#sfx').text_content()==''
+    assert not page.evaluate("document.getElementById('subtitles').checked")
+    page.keyboard.press('c')
+    page.keyboard.press('m')
+    page.keyboard.press('v')
     assert not page.locator('#fly').is_visible()
     page.keyboard.press('3')
     assert pos()==start

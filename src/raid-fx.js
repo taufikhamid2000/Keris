@@ -77,6 +77,9 @@ export function createEffects(parent){
   wake.frustumCulled=false;wake.renderOrder=3;wake.count=0;parent.add(wake)
   const shade=new T.Color()
   for(let i=0;i<STAMPS*2;i++)wake.setColorAt(i,shade.setRGB(0,0,0))
+  // Particle budget, 1 at High. Lower quality draws a fixed subset of the same particles.
+  let detail=1
+  const n=count=>Math.max(1,Math.round(count*detail))
   let seed=17
   const r=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
   const seeds=Array.from({length:360},()=>[r(),r(),r(),r(),r(),r()])
@@ -84,7 +87,8 @@ export function createEffects(parent){
     const {x,z}=hit,fade=hit.fade??1
     foam.visible=true;foam.scale.setScalar(.31+t*2.8)
     foam.position.set(x,-1.012,z);foam.material.opacity=.81*sat(1-t/2.3)
-    for(const [a,b,c,d,e] of seeds){
+    for(let i=0;i<n(seeds.length);i++){
+      const [a,b,c,d,e]=seeds[i]
       const age=t-e*.24
       if(age<=0)continue
       const v=2+10*b,rad=.15+age*(1.3+5*c)*(1.22-b*.7)
@@ -94,13 +98,13 @@ export function createEffects(parent){
       fog(x+cos(d*6.28)*rad,y-1,z+sin(d*6.28)*rad,w,w*(1+Math.abs(v-9.81*age)*.24),
         -.6*cos(d*6.28),.73+a,.99+a,1.11+a,.96*sat(1-age*fade/2.36))
     }
-    for(let i=0;i<32;i++){
+    for(let i=0;i<n(32);i++){
       const [a,b,c,d]=seeds[i]
       fog(x+(a-.5)*4*t,t*(b*4+.8)-.85,z+(c-.5)*t*3,1.2+t,1+t*1.6,d+t,.74,.88,.91,.49*sat(1-t*fade/2.6))
     }
   }
   function burn(x,z,t,scale){
-    for(let i=0;i<58;i++){
+    for(let i=0;i<n(58);i++){
       const [a,b,c,d,e]=seeds[i]
       const life=(a+t*(.12+b*.032))%1
       if(t<life*6)continue
@@ -109,14 +113,14 @@ export function createEffects(parent){
       fog(x+scale*((b-.5)*1.98-life*life*3.1),.71+scale*life*10,z+scale*((c-.5)*2.07+.65*life),size,size,e*6+life*2,
         value*1.04,value*.78,value*.69,.88*(1-life))
     }
-    for(let i=0;i<61;i++){
+    for(let i=0;i<n(61);i++){
       const [a,b,c,d,e]=seeds[i+45]
       const life=(a+t*(.71+b*.35))%1
       const size=(.52+c*.59)*(1-life*.65)*scale
       const y=.13+scale*life*(1.55+d)
       glow(x+scale*((b-.5)*1.4-.41*life+.12*sin(t*9+e*6)),y,z+scale*(c-.5),size,size*1.78,e-.26,2.7,.13+.87*(1-life)**3,.019,.94*(1-life))
     }
-    for(let i=0;i<86;i++){
+    for(let i=0;i<n(86);i++){
       const [a,b,c,d,e]=seeds[i+160]
       const life=(a+t*(.28+b*.25))%1
       const w=scale*(.023+.037*e)
@@ -163,7 +167,7 @@ export function createEffects(parent){
       bit.updateMatrix();debris.setMatrixAt(debris.count++,bit.matrix)
     }
     debris.instanceMatrix.needsUpdate=true
-    for(let i=0;i<26;i++){
+    for(let i=0;i<n(26);i++){
       const [u,v,w,q]=seeds[i+240]
       const life=(u+a*(.16+.06*v))%1
       if(a<life*4)continue
@@ -171,7 +175,7 @@ export function createEffects(parent){
       fog(BERTH[0]+(v-.5)*.9-life*1.4,-.55+life*4.2,BERTH[1]+(w-.5)*1.2,size,size,q*6+life,.09+.12*life,.08+.1*life,.075+.09*life,.62*(1-life)*sat(a*2))
     }
   }
-  return (s)=>{
+  function effects(s){
     const t=s.seconds
     ball.visible=foam.visible=false;debris.count=0;wake.count=0
     if(s.boat!==null)trail(t-s.boat)
@@ -180,7 +184,7 @@ export function createEffects(parent){
       const a=t-hit.start,b=t-hit.end
       if(a<0)continue
       if(a<4){
-        for(let i=0;i<13;i++){
+        for(let i=0;i<n(13);i++){
           const [u,v,w]=seeds[i]
           fog(34+(u-.5)*5-a*1.25,.62+v*(1.3+a),-5+(w-.5)*4+a,2+a,2+a,.8+a+u,.71,.65,.59,.83*sat(1-a/4))
         }
@@ -206,7 +210,7 @@ export function createEffects(parent){
         }
         debris.instanceMatrix.needsUpdate=true
         glow(PIER[0],1.14,PIER[1],7,6,.41,4,1.46,.39,sat(1-dt*1.46))
-        for(let i=0;i<25;i++){
+        for(let i=0;i<n(25);i++){
           const [a,b,c]=seeds[i]
           fog(PIER[0]+(a-.5)*dt*5,dt*(1+b*3),PIER[1]+(c-.5)*3*dt,1+dt,1.2+dt,a+dt,.28,.17,.1,sat(1-dt*.55))
         }
@@ -217,4 +221,6 @@ export function createEffects(parent){
     }
     fog.finish();glow.finish()
   }
+  effects.setDetail=d=>{detail=Math.max(.2,Math.min(1,d))}
+  return effects
 }

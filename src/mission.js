@@ -127,6 +127,8 @@ export function createMission(sampan){
     reset,interact,tick,
     get captions(){return captionsOn},
     get endings(){return [...found]},
+    // Render scale 1, .85, .7 maps to a full, reduced and light particle budget.
+    quality(scale){effects.setDetail(scale>=1?1:scale>=.85?.6:.38)},
     set captions(on){
       captionsOn=on
       try{localStorage.setItem('keris.captions',on?'on':'off')}catch{}

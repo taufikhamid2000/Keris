@@ -83,7 +83,7 @@ function guide(){
 const monitor=createMonitor()
 function quality(){
  const name=monitor.nextMode()
- resize(monitor.scale)
+ resize(monitor.scale);mission.quality(monitor.scale)
  $('quality').textContent=name
  $('metrics').textContent='Measuring…'
  note('Quality · '+name)
@@ -249,7 +249,7 @@ function frame(t){
  draw()
  const report=!document.hidden&&monitor.update(ms)
  if(report){
-  if(report.changed)resize(monitor.scale)
+  if(report.changed){resize(monitor.scale);mission.quality(monitor.scale)}
   $('metrics').textContent=report.changed?'Adjusting…':
    report.fps.toFixed(1)+' FPS  ·  p95 '+report.p95.toFixed(1)+' ms\n'+
    canvas.width+'×'+canvas.height+'  ·  '+monitor.name+' '+Math.round(monitor.scale*100)+'%'

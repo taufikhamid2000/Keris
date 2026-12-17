@@ -117,3 +117,14 @@ test('the quay knock is lower and duller than the boat knock; the default is unc
  assert.deepEqual(boat,[329,611])
  assert.ok(Math.max(...quay)<Math.min(...boat))
 })
+
+test('lower quality draws fewer particles from the same set, and wreckage stays whole', () => {
+ const fogMesh=parent.children.find(o=>o.material?.isShaderMaterial&&o.renderOrder===4)
+ const count=(seconds,detail)=>{effects.setDetail(detail);effects(state(seconds));return [fogMesh.geometry.instanceCount,debris.count]}
+ for(const t of [1.6,8,IMPACT+1]){
+  const [full,pieces]=count(t,1),[light,lightPieces]=count(t,.38)
+  assert.ok(light<full*.5,t+': '+light+' of '+full)
+  assert.equal(lightPieces,pieces)
+ }
+ effects.setDetail(1)
+})

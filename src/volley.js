@@ -28,30 +28,55 @@ export function act(s,x,z){
   s[g.key]=s.seconds
   return g.key
 }
-export const cues=[
-  [VOLLEY.flash,'gun'],[VOLLEY.water,'splash'],[1.85,'knock'],[2.04,'knock'],[2.23,'knock'],
-  [2.8,'knock'],[2.99,'knock'],[VOLLEY.second,'gun'],[VOLLEY.pier,'wood'],
-  [11.4,'knock'],[11.59,'knock'],[11.78,'knock'],[12.35,'knock'],[12.54,'knock'],
-  [LOCK,'gun'],[IMPACT,'splash']
+// The sister taps three times, pauses, then taps twice.
+const rhythm=[0,.19,.38,.95,1.14]
+const signal=start=>rhythm.map(offset=>[start+offset,'knock'])
+const opening=[
+  [VOLLEY.flash,'gun'],[VOLLEY.water,'splash'],...signal(1.85),
+  [VOLLEY.second,'gun'],[VOLLEY.pier,'wood'],...signal(11.4)
 ]
+const finalShot=[[LOCK,'gun'],[IMPACT,'splash']]
+export const cues=[...opening,...finalShot]
+
+// Leave time for the sampan to drift clear and the player to read the orders.
+// A late rescue still counts. Never interrupt the warning with half a signal.
+function answerAt(s){
+  if(s.boat===null || s.orders===null)return Infinity
+  const start=Math.max(14,s.boat+3.65,s.orders+4.5)
+  return start<=LOCK-4?start:Infinity
+}
 export function advance(s,dt,emit){
   if(!s || !(dt>0))return
   const before=s.seconds
   s.seconds+=dt
-  for(const [t,id] of cues){
+  for(const [t,id] of opening){
     if(t>=before && t<s.seconds && !(id==='knock' && s.boat!==null))emit(id)
   }
+  const start=answerAt(s)
+  for(const offset of rhythm){
+    const t=start+offset
+    if(t>=before && t<s.seconds)emit('knock','quay')
+  }
+  for(const [t,id] of finalShot)if(t>=before && t<s.seconds)emit(id)
 }
 export function line(s){
   const t=s.seconds
+  const freed=s.boat!==null,read=s.orders!==null
   if(t>=IMPACT)return ''
-  if(t>=LOCK)return s.boat!==null?'The guns have fired. Watch the empty berth.':'The third shot is coming.'
-  if(s.boat!==null && t-s.boat<1.65)return 'My sister’s free. The current has her.'
-  if(s.orders!==null && t-s.orders<2.5)return '“Third shot. Covered sampan.”'
-  if(t<1.8)return 'Portuguese cannon. Out beyond the trading ships.'
-  if(t<6.2 && s.boat===null)return 'Three knocks. Then two. My sister’s signal, under that mat.'
-  if(t>=VOLLEY.pier && t<10.8 && s.orders===null)return 'The firing orders are on the pier. The flames are spreading.'
-  if(s.boat!==null && s.orders!==null)return 'The sampan is clear. Who gave them her berth?'
-  if(t>16)return s.boat===null?'They’re aiming at her boat.':'The ink is starting to curl.'
+  if(t>=LOCK)return freed?'They fired at the empty mooring!':'They’ve fired at her boat.'
+  if(freed && t-s.boat<1.65)return 'My sister’s drifting clear.'
+  if(read && t-s.orders<2.5)return '“Third shot. Sink the covered sampan.”'
+  if(freed && read){
+    const start=answerAt(s),age=t-start
+    if(age>=1.2)return age<5?'Our code. From the berth she just left.':''
+    if(age>=0)return '[Knocking beneath the boards]'
+    if(start===Infinity || age < -3)return 'Why would they target her boat?'
+    return 'As kids we had a code. Three knocks, then two.'
+  }
+  if(t<3 && !freed)return 'Portuguese guns! My sister’s in that sampan.'
+  if(t<6.2 && !freed)return 'Three, then two. That’s her in the covered boat.'
+  if(t>=VOLLEY.pier && t<10.8 && !read)return 'The orders are on the pier. The fire’s spreading.'
+  if(!freed && t>=11.4 && t<14.5)return 'She’s knocking again.'
+  if(t>16)return freed?'The orders are about to burn.':'They’re aiming at her boat.'
   return ''
 }

@@ -4,12 +4,10 @@ import {goals, LOCK, IMPACT} from './volley.js'
 
 const rust='#ad2618', gold='#edb758', ebony='#332228', twine='#dab781'
 const clamp=t=>Math.max(0,Math.min(1,t))
-// Path of the freed sampan, seconds after the cut. Shared with the wake in raid-fx.
 export function drift(cut){
   const f=1-Math.exp(-cut*.146)
   return {dx:14*f,dz:6*f,turn:-1.61*(1-Math.exp(-cut*.58)),speed:2.2*Math.exp(-cut*.146)}
 }
-// How a moored sampan settles after the hit: swamped and listing, still afloat.
 export function swamp(after){
   const k=clamp(after/1.4),e=1-(1-k)**3
   return {drop:.5*e+.06*clamp((after-1.4)/6),roll:.4*e,pitch:-.13*e}
@@ -22,7 +20,6 @@ function part(parent, build){
   return group
 }
 
-// A separate square-rigged ship offshore keeps the trading jong neutral.
 function carrack(){
   const hull=(u,v,side)=>{
     const x=2*u-1, rise=x**4
@@ -72,7 +69,6 @@ function carrack(){
 }
 
 function blade(){
-  // The raised central rib and two bevels catch different light along every bend.
   const edge=(t,side)=>{
     const taper=(1-.48*t)*(1-t**9)
     const spine=.011*sin(t*PI*7.8)*(1-t*t)
@@ -95,7 +91,6 @@ function blade(){
   for(let j=0;j<5;j++)cyl(0,.007+j*.006,0,.025+j*.002,.005,j%2?'#9c6022':gold,'plain',12)
   oval(0,.033,0,.056,.014,.024,gold)
   oval(.014,.034,.022,.008,.009,.004,'#9e1920')
-  // Curled fingers, thumb and cuff in the foreground.
   oval(.027,-.064,-.009,.057,.064,.043,'#a7613a',12,8)
   for(let i=0;i<4;i++){
     oval(-.012,-.028-i*.024,.014,.038-i*.002,.0148,.02,'#bc784d',12,7)
@@ -117,7 +112,6 @@ export function raidProps(sampan,camera){
     rope([2.79,.85,5.8],[4.22,-.27,4.72],.154,.043,'#fa301d')
     for(let s of [0,.09])patch('~sail','#ee3e19',1,10,(u,v)=>[2.68+s+u*.099+.048*sin(v*7),.83-.66*v,5.9+.11*v],[1,1],(u,v)=>.17*v)
   })
-  // After the cut: the coil stays on the post and a frayed end hangs over the water.
   const stub=part(root,()=>{
     for(let j=0;j<5;j++)cyl(0,-.2+j*.06,0,.164,.056,'#ef3722','weave',12)
     rope([0,0,0],[.38,-.62,-.22],.06,.043,'#fa301d')
@@ -162,7 +156,6 @@ export function raidProps(sampan,camera){
       sampan.position.x+=d.dx
       sampan.position.z+=d.dz
       sampan.rotation.y+=d.turn
-      // The cut end swings, then settles.
       stub.rotation.set(.5*Math.exp(-cut*1.6)*sin(cut*7),0,-.25*Math.exp(-cut*.9))
     }else if(t>=IMPACT){
       const w=swamp(t-IMPACT)

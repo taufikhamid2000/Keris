@@ -91,7 +91,6 @@ function rgb(c){
  return cache.get(c)
 }
 export function tint(c,f){return rgb(c).map(a=>a*f)}
-// Write indexed faces straight into material batches. Each local frame is baked once.
 export function face(kind,points,color,uv=null,flex=0){
  let b=batches.get(kind)
  if(!b){b={p:[],c:[],u:[],f:[],i:[],rounded:[]};batches.set(kind,b)}

@@ -153,7 +153,6 @@ export function life(){
  }
 }
 const wrap=x=>Math.atan2(sin(x),cos(x))
-// raid: seconds since the first gun flash, or null for the calm market.
 export function motion(t,raid=null){
  for(const p of people){
   const {body,x,z,a,hips,head,arms,forearms,legs,phase,gesture,walk}=p
@@ -166,7 +165,6 @@ export function motion(t,raid=null){
   arms[0].rotation.x=0
   arms[1].rotation.x=gesture===1?.215*sin(u*2.18):.043*sin(u*2)
   if(walk){
-   // Walkers stop where they stand when the splash startles them.
    const w=s.walk?t:t-raid+s.halt
    const q=(w*.94+phase)%(2*walk+3)
    const step=s.walk&&(q<walk||q>walk+1.5&&q<walk*2+1.5)?sin(t*5.7):0
@@ -177,12 +175,10 @@ export function motion(t,raid=null){
    if(gesture!==2)for(let i=0;i<2;i++)arms[i].rotation.x=(i?-.3:.3)*step
   }
   body.rotation.y=yaw+wrap(AWAY-yaw)*s.turn
-  // Fold at the waist. Feet remain planted and heads keep their proportions.
   hips.rotation.x=s.lean+.67*s.crouch
   if(s.look)head.rotation.y+=(Math.max(-1.1,Math.min(1.1,wrap(PI/2-body.rotation.y)))-head.rotation.y)*s.look
   head.rotation.x+=.23*s.cover
   for(let i=0;i<2;i++){
-   // Fold the hands over the temples. Basket carriers brace their load instead.
    const elbow=gesture===2?-.09:gesture===1&&i===1?.84:-1.28
    const shoulder=gesture===2?-.15:-1.8
    arms[i].rotation.x+=(shoulder-arms[i].rotation.x)*s.cover

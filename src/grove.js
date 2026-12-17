@@ -69,7 +69,6 @@ export function islands(){
  for(let i=0;i<26;i++)palm(R(-18,21),0,pick([-38,35]),R(8,15),R(-4,4),false)
  flush()
 }
-// Layer the inland tree line with irregular crowns and small palms.
 export function canopy(){
  for(let i=0;i<130;i++){
   const z=R(-35,34),x=R(-34,-26),h=R(5.8,12.9)

@@ -4,16 +4,13 @@ import {drift} from './raid-props.js'
 const {min,max,cos,sin,PI}=Math
 const sat=x=>min(1,max(0,x))
 const BERTH=[4.38,3.18],SURFACE=-1.05,REACH=2.7
-// Direction the freed sampan travels, and the stamps its wake leaves behind.
 const HEAD=Math.atan2(6,14),SIDE=[-Math.sin(HEAD),Math.cos(HEAD)],STAMP=.3,STAMPS=22
 const hits=[
   {start:VOLLEY.flash,end:VOLLEY.water,x:SPLASH[0],y:-1,z:SPLASH[1]},
   {start:VOLLEY.second,end:VOLLEY.pier,x:PIER[0],y:.26,z:PIER[1]},
-  // The third shot's spray clears faster so the result at the berth reads.
   {start:LOCK,end:IMPACT,x:4.38,y:-1,z:3.18,fade:1.7}
 ]
 
-// Reuse three GPU buffers for the whole volley, including replays.
 function clouds(parent,additive){
   const geometry=new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1,1))
   const attr=(name,n)=>{
@@ -72,12 +69,10 @@ export function createEffects(parent){
   parent.add(ball)
   const foam=new T.Mesh(new T.RingGeometry(.924,1,56),new T.MeshBasicMaterial({color:0xfff0bf,transparent:true,depthWrite:false,side:T.DoubleSide}))
   foam.rotation.x=-PI/2;parent.add(foam)
-  // Foam marks for the wake: one buffer, faded by colour under additive blending.
   const wake=new T.InstancedMesh(new T.CircleGeometry(1,18),new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}),STAMPS*2)
   wake.frustumCulled=false;wake.renderOrder=3;wake.count=0;parent.add(wake)
   const shade=new T.Color()
   for(let i=0;i<STAMPS*2;i++)wake.setColorAt(i,shade.setRGB(0,0,0))
-  // Particle budget, 1 at High. Lower quality draws a fixed subset of the same particles.
   let detail=1
   const n=count=>Math.max(1,Math.round(count*detail))
   let seed=17
@@ -128,7 +123,6 @@ export function createEffects(parent){
     }
     glow(x,.66,z,5*scale,5*scale,t,1.8,.28,.02,.45)
   }
-  // Fixed stamps along the path, so the wake stays where the boat has been.
   function trail(cut){
     const newest=Math.floor(cut/STAMP)
     for(let i=0;i<STAMPS;i++){
@@ -148,7 +142,6 @@ export function createEffects(parent){
     }
     wake.instanceMatrix.needsUpdate=true;wake.instanceColor.needsUpdate=true
   }
-  // Planks and matting thrown from the moored sampan. They land close by and float.
   function wreck(a){
     for(let i=0;i<26;i++){
       const [u,v,w,q,e]=seeds[i+200]
@@ -161,7 +154,6 @@ export function createEffects(parent){
       bit.position.set(BERTH[0]+cos(dir)*r,y,BERTH[1]+sin(dir)*r)
       if(a<air)bit.rotation.set(q*6+a*(5+6*u),e*6+a*4,a*7)
       else bit.rotation.set(.07*sin(a*1.3+u*8),e*6+.04*a,.06*cos(a*1.1+v*7))
-      // Every fourth piece is a torn panel of the reed cover, the rest are planks.
       if(i%4===0)bit.scale.set(.42+q*.3,.03,.4+e*.32)
       else bit.scale.set(.08+q*.09,.05,.38+e*.8)
       bit.updateMatrix();debris.setMatrixAt(debris.count++,bit.matrix)

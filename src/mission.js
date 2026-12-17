@@ -25,7 +25,6 @@ function project(goal,other){
   const top=Math.min(141,innerHeight*.34)
   const bottom=innerHeight-Math.min(150,innerHeight*.31)
   let Y=clamp(y,top,bottom)
-  // The mooring and the orders almost line up from the end of the quay.
   if(other && Math.abs(X-other.x)<96 && Math.abs(Y-other.y)<60){
     Y=other.y-top>=60 ? other.y-60 : other.y+60
   }
@@ -111,7 +110,6 @@ export function createMission(sampan){
     if(g)text($('action'),g.action)
     look()
   }
-  // A quiet edge arrow towards the original berth while it is off screen.
   function look(){
     const cue=$('lookCue')
     let at=null
@@ -127,7 +125,6 @@ export function createMission(sampan){
     reset,interact,tick,
     get captions(){return captionsOn},
     get endings(){return [...found]},
-    // Render scale 1, .85, .7 maps to a full, reduced and light particle budget.
     quality(scale){effects.setDetail(scale>=1?1:scale>=.85?.6:.38)},
     set captions(on){
       captionsOn=on

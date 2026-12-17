@@ -1,4 +1,3 @@
-// Generated locally. Audio starts on the first user gesture.
 let ac,out,hiss,surf,market,enabled=true
 const rnd=(a,b)=>a+Math.random()*(b-a)
 function pan(node,x,dest=out){
@@ -86,12 +85,10 @@ export function foot(side){
 }
 document.addEventListener('visibilitychange',()=>{if(ac)sound(enabled)})
 
-// Short procedural transients share the same mute control as the waterfront.
 let raidBus
 export function hushVolley(){
   if(raidBus){raidBus.disconnect();raidBus=null}
 }
-// variant 'quay' gives the knock a duller, heavier timbre: a fist on a quay timber, not a hull.
 export function raidSound(id,variant){
   if(!ac||!enabled||document.hidden)return
   if(!raidBus){raidBus=ac.createGain();raidBus.connect(out)}

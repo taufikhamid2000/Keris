@@ -1,27 +1,19 @@
-// Crowd and bird reactions to the opening volley. Pure functions of elapsed
-// seconds, so a replay with the same clock gives the same poses.
-// Clock: 0 distant gun flash, 1.2 water erupts by the near boats, 5 pier hit.
 
 import {VOLLEY,SPLASH,PIER} from './volley.js'
 export {VOLLEY,SPLASH,PIER}
-// Sea lies towards +x. Facing away from it is a yaw of -PI/2.
 export const AWAY=-Math.PI/2
 export const CALM=Object.freeze({look:0,turn:0,crouch:0,lean:0,cover:0,walk:true,halt:0})
 
 const clamp01=x=>x<0?0:x>1?1:x
 const ease=x=>{x=clamp01(x);return x*x*(3-2*x)}
 const dist=(x,z,[a,b])=>Math.hypot(x-a,z-b)
-// Brief recoil that settles: zero before the hit, peaks near 0.15 s.
 const recoil=s=>s<=0?0:Math.exp(-6*s)*Math.sin(Math.min(s,.52)*6)
 
-// Stable per-person jitter in [0, 1) from the anchor position.
 export function jitter(x,z){
  const v=Math.sin(x*12.9898+z*78.233)*43758.5453
  return v-Math.floor(v)
 }
 
-// Role from the existing markers: gesture 1 = merchant at a counter,
-// gesture 2 = porter with a basket, walk > 0 = moving porter.
 export function role({x,gesture,walk}){
  if(walk)return 'runner'
  if(x>1.5)return 'waterside'
@@ -30,16 +22,10 @@ export function role({x,gesture,walk}){
  return 'bystander'
 }
 
-// Pose offsets for one person. raid null or not finite: calm, no offsets.
-// look: head turned towards the sea (0..1). turn: body turned away (0..1).
-// crouch: 0..1. lean: forward tilt in radians, negative is a recoil back.
-// cover: arms raised over the head (0..1). walk: keep the calm walk cycle;
-// once false, halt is the raid time when the person stopped.
 export function pose(p,raid){
  if(raid==null||!Number.isFinite(raid)||raid<0)return CALM
  const j=jitter(p.x,p.z),kind=role(p)
  const d1=dist(p.x,p.z,SPLASH),d2=dist(p.x,p.z,PIER)
- // Heads turn towards the flash after a beat, then the splash startles everyone.
  const seen=ease((raid-.45-.35*j)/.6)
  const t1=VOLLEY.water+.12+.035*d1+.22*j
  const t2=VOLLEY.pier+.1+.03*d2+.18*j
@@ -69,8 +55,6 @@ export function pose(p,raid){
  return {look,turn,crouch,lean:lean-.25*jolt,cover,walk:raid<t1,halt:t1}
 }
 
-// flap 0..1 replaces gliding with steady wingbeats.
-// Birds lift off the water and spread outwards after the splash and again after the pier hit.
 export function scatter(raid,phase){
  if(raid==null||!Number.isFinite(raid)||raid<0)return {rise:0,spread:0,flap:0}
  const j=phase/6.283

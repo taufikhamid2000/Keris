@@ -1,9 +1,6 @@
-// Sound captions for the volley, so the story reads with sound off.
-// Pure: timing uses the story clock, so pauses and replays behave the same.
 import {IMPACT, LOCK} from './volley.js'
 
 const HOLD=2.6
-// freed: the sampan has been cut loose, so the last shot lands in empty water.
 export function describe(id,variant,seconds,freed=false){
   switch(id){
     case 'gun':return seconds>=LOCK?'[The guns fire again]':'[Cannon fire offshore]'
@@ -15,7 +12,6 @@ export function describe(id,variant,seconds,freed=false){
   }
 }
 export function newCaptions(){return {text:'',until:-1}}
-// Called for every sound cue. Repeated knocks in one signal keep the same caption up.
 export function hear(c,id,variant,seconds,freed=false){
   const text=describe(id,variant,seconds,freed)
   if(!text)return

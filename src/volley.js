@@ -1,4 +1,3 @@
-// Fixed story clock. The renderer and audio layer consume the same timeline.
 export const VOLLEY={flash:0,water:1.2,second:3.8,pier:5}
 export const SPLASH=[5.7,.34],PIER=[10.24,-2.34]
 export const LOCK = 21, IMPACT = 24, FINISH = 26.5
@@ -28,7 +27,6 @@ export function act(s,x,z){
   s[g.key]=s.seconds
   return g.key
 }
-// The sister taps three times, pauses, then taps twice.
 const rhythm=[0,.19,.38,.95,1.14]
 const signal=start=>rhythm.map(offset=>[start+offset,'knock'])
 const opening=[
@@ -38,8 +36,6 @@ const opening=[
 const finalShot=[[LOCK,'gun'],[IMPACT,'splash']]
 export const cues=[...opening,...finalShot]
 
-// Leave time for the sampan to drift clear and the player to read the orders.
-// A late rescue still counts. Never interrupt the warning with half a signal.
 function answerAt(s){
   if(s.boat===null || s.orders===null)return Infinity
   const start=Math.max(14,s.boat+3.65,s.orders+4.5)

@@ -203,8 +203,6 @@ export function draw(){
  camera.updateMatrixWorld()
  const s=sunUV.value.copy(sun).multiplyScalar(180).add(camera.position).project(camera)
  s.set(s.x*.5+.5,s.y*.5+.5,s.z<1?1:-1)
- // Water ripples still update every frame. Only reuse the mirror when the
- // camera is stationary. A resize, lighting change or movement forces a refresh.
  if(!camera.matrixWorld.equals(lastView)||time.value-lastReflection>=1/15){
   reflection()
   lastView.copy(camera.matrixWorld)

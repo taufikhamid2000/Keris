@@ -1,4 +1,3 @@
-// Which of the four endings this player has seen, kept in this browser only.
 import {outcomes} from './volley.js'
 
 const KEY='keris.endings'
@@ -14,7 +13,6 @@ export function recordEnding(storage,found,index){
   try{storage?.setItem(KEY,JSON.stringify(next))}catch{}
   return next
 }
-// Nudges towards a different choice, never naming the result.
 export const hints=[
   'What if you stayed out of it?',
   'What if you only cut her free?',

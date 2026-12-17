@@ -6,10 +6,15 @@ import {market} from './market.js'
 import {time,scene,obstacles,landings,rect,PI,sin,cos,min,max,abs} from './craft.js'
 import {camera,draw,canvas,resize,evening} from './light.js'
 import {harbour,town} from './town.js'
-import {fleet,rock} from './boats.js'
+import {fleet,rock,boats} from './boats.js'
 import {islands,canopy} from './grove.js'
-import {sound,space,foot} from './sound.js'
-import {land,onLand,floor,WEST} from './land.js'
+import {sound,space,foot,plunge,cluck} from './sound.js'
+import {land,onLand,floor,ground,WEST} from './land.js'
+import {Box3} from 'three'
+import {STEP,REACH,topAt,blocked,support,ledge,climbTime,climbPose,solids} from './body.js'
+import {SWIM,newSwim,breathe,swimSpeed,swimFeet} from './swim.js'
+import {YARDS} from './kampung.js'
+import {rng,newFlock,stepFlock,hens,place as perch} from './chickens.js'
 
 const $=id=>document.getElementById(id),body=document.body
 const clamp=(x,l,h)=>min(h,max(l,x))
@@ -20,12 +25,15 @@ const views=[[.24,1.61,9.39,-.282,.006],[10.31,1.61,-4.19,-.888,-.035],[17.2,10.
 let mission
 let late=true,fly=false,audio=true,drag=null,joy=null,stickX=0,stickY=0
 let lastPlace=views[0],timer,footstep=0,stepSide=.18,pace=0
+let feet=0,vy=0,climb=null,swim=null,hulls=[],flock=[],rigs=[]
+const chance=rng(1511)
 function note(message){
  $('note').textContent=message;$('note').style.opacity='1'
  clearTimeout(timer);timer=setTimeout(()=>$('note').style.opacity='0',1900)
 }
 function place(x,y,z,a,p=0){
  eyes.set(x,y,z);aim.set(p,a,0);pace=0
+ feet=y-1.61;vy=0;climb=null;swim=null;body.classList.remove('swimming','under')
 }
 function mode(on){
  fly=on;$('fly').setAttribute('aria-pressed',String(on));body.classList.toggle('flying',on)
@@ -115,6 +123,7 @@ function configure(){
  if(!document.fullscreenEnabled)$('fullscreen').hidden=true
  $('home').onclick=()=>go()
  $('fly').onclick=flyMode
+ $('leap').onpointerdown=e=>{e.preventDefault();leap()}
  $('mute').onclick=mute
  $('time').onclick=lighting
  $('help').onclick=guide
@@ -127,12 +136,14 @@ function configure(){
  addEventListener('blur',resetKeys)
  addEventListener('pointerdown',engage,true)
  addEventListener('keydown',e=>{
+  if(e.code.startsWith('Control')){keys.add(e.code);return}
   if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
   if(e.code==='Slash')return guide()
   if($('guide').open)return
   engage(e)
   if(e.code==='KeyV')return startVolley()
   if(e.code==='KeyE'&&mission.state)return mission.interact()
+  if(e.code==='Space'){e.preventDefault();return leap()}
   if(e.code==='KeyP')metrics()
  if(e.code==='KeyC')captions()
   if(e.code==='KeyG')quality()
@@ -186,10 +197,57 @@ function configure(){
 }
 const hits=(x,z,r,o)=>x>=o[0]-r&&z>=o[1]-r&&x<=o[2]+r&&z<=o[3]+r
 const footing=(x,z)=>landings.some(o=>hits(x,z,0,o))||onLand(x,z)
-function walkable(x,z){
+const standing=(x,z,f)=>support(x,z,f,footing(x,z)?floor(x,z):-Infinity)
+function walkable(x,z,f=feet){
  if(mission?.blocks(x,z))return false
- for(const [dx,dz] of [[0,0],[.18,0],[-.18,0],[0,.18],[0,-.18]])if(!footing(x+dx,z+dz))return false
- return !obstacles.some(o=>hits(x,z,.19,o))
+ for(const [dx,dz] of [[0,0],[.18,0],[-.18,0],[0,.18],[0,-.18]])if(!footing(x+dx,z+dz)&&topAt(x+dx,z+dz,f)===-Infinity)return false
+ const next=standing(x,z,f)
+ if(next>f+STEP)return false
+ return !obstacles.some(o=>hits(x,z,.19,o))&&!blocked(x,z,max(f,next))
+}
+function swimmable(x,z){
+ if(x<WEST+1||x>44||abs(z)>46||footing(x,z)||topAt(x,z,SWIM.surface+1)>-Infinity)return false
+ if(hulls.some(o=>hits(x,z,.25,o)))return false
+ return x>-24.5||ground(x,z)<SWIM.surface-.25
+}
+const ahead=d=>[eyes.x-sin(aim.y)*d,eyes.z-cos(aim.y)*d]
+function startClimb(to,out=false){
+ climb={t:0,dur:climbTime(to.y-feet),from:{x:eyes.x,y:feet,z:eyes.z},to,out};vy=0
+}
+function leap(){
+ if(fly||climb||mission.done)return
+ if(swim){
+  for(const d of [.6,1,1.4]){
+   const [x,z]=ahead(d),top=standing(x,z,feet+SWIM.climb+1.2)
+   if((footing(x,z)||topAt(x,z,feet+SWIM.climb+1.2)>-Infinity)&&top-feet<=SWIM.climb+1.2&&!blocked(x,z,top))return startClimb({x,y:top,z},true)
+  }
+  return
+ }
+ const t=ledge(eyes.x,eyes.z,aim.y,feet)
+ if(t)return startClimb(t)
+ const [wx,wz]=ahead(1.1)
+ if(swimmable(wx,wz)){eyes.x=wx;eyes.z=wz;swim=newSwim();body.classList.add('swimming');plunge();return}
+ if(vy===0)vy=4.6
+}
+function swimMove(dt,dx,dz,run,dive){
+ breathe(swim,dt,dive)
+ const k=swimSpeed(swim,run)/(run?4.3:2.32)
+ let moved=0
+ for(const [mx,mz] of [[dx*k,0],[0,dz*k]]){
+  if(!mx&&!mz)continue
+  const x=eyes.x+mx,z=eyes.z+mz
+  if(swimmable(x,z)){eyes.x=x;eyes.z=z;moved+=mx*mx+mz*mz;continue}
+  if(!swim.under&&footing(x,z)&&standing(x,z,feet+3)<=SWIM.exit&&walkable(x,z,standing(x,z,feet+3))){
+   eyes.x=x;eyes.z=z;feet=standing(x,z,feet+3);swim=null;body.classList.remove('swimming','under');$('breath').hidden=true;return
+  }
+ }
+ feet=swimFeet(swim,feet,dt)
+ if(eyes.x<-24.5)feet=max(feet,ground(eyes.x,eyes.z)+.05)
+ pace+=Math.sqrt(moved)
+ eyes.y=feet+1.61+.035*sin(time.value*2.1)
+ body.classList.toggle('under',eyes.y<SWIM.surface)
+ $('breath').hidden=swim.breath>=SWIM.breath
+ $('breath').firstElementChild.style.transform='scaleX('+(swim.breath/SWIM.breath)+')'
 }
 let wasY=false,wasB=false,wasA=false,wasX=false
 function move(dt){
@@ -209,7 +267,7 @@ function move(dt){
   run=run||down(7)
   if(down(2)||down(0)||down(1)||axis(0)||axis(1))inputHints(true)
   if(down(2)&&!wasX)startVolley()
-  if(down(0)&&!wasA&&mission.state)mission.done?startVolley():mission.interact()
+  if(down(0)&&!wasA)mission.done?startVolley():mission.state&&!$('use').hidden?mission.interact():leap()
   wasX=down(2);wasA=down(0)
   if(down(3)&&!wasY)flyMode()
   if(down(1)&&!wasB)go()
@@ -224,12 +282,27 @@ function move(dt){
  if(fly){
   eyes.x=clamp(eyes.x+dx,WEST,44);eyes.z=clamp(eyes.z+dz,-46,46);eyes.y=clamp(eyes.y+y*v,floor(eyes.x,eyes.z)>0?floor(eyes.x,eyes.z)+.5:.28,40)
  }else{
+  if(climb){
+   climb.t+=dt
+   const q=climbPose(climb.from,climb.to,climb.t,climb.dur)
+   eyes.x=q.x;eyes.z=q.z;feet=q.y;eyes.y=feet+1.61
+   if(climb.t>=climb.dur){if(climb.out){swim=null;body.classList.remove('swimming','under');$('breath').hidden=true}climb=null}
+   space(eyes.x);return
+  }
+  if(swim){swimMove(dt,dx,dz,run,pressed('ControlLeft')||pressed('ControlRight')||pressed('KeyQ')||!!pad?.buttons[4]?.pressed);space(eyes.x);return}
   let moved=0
   if(dx&&walkable(eyes.x+dx,eyes.z)){eyes.x+=dx;moved+=dx*dx}
   if(dz&&walkable(eyes.x,eyes.z+dz)){eyes.z+=dz;moved+=dz*dz}
   pace+=Math.sqrt(moved);footstep+=Math.sqrt(moved)
-  if(footstep>.89){foot(stepSide);stepSide*=-1;footstep=0}
-  eyes.y+=(floor(eyes.x,eyes.z)+1.61+(moved?.026*sin(pace*7.06):0)-eyes.y)*min(1,dt*15)
+  if(footstep>.89&&vy===0){foot(stepSide);stepSide*=-1;footstep=0}
+  const s=standing(eyes.x,eyes.z,feet)
+  if(vy>0||feet-s>STEP){
+   vy-=20*dt;feet+=vy*dt
+   if(feet<=s){feet=s;vy=0}
+   if(s===-Infinity&&feet<=SWIM.surface+SWIM.float+.4){swim=newSwim();body.classList.add('swimming');plunge()}
+  }else{feet=s;vy=0}
+  const target=feet+1.61+(moved?.026*sin(pace*7.06):0)
+  eyes.y=abs(target-eyes.y)>.6?target:eyes.y+(target-eyes.y)*min(1,dt*15)
  }
  space(eyes.x)
 }
@@ -238,6 +311,8 @@ function simulate(dt){
  const step=$('guide').open||document.hidden?0:dt
  time.value+=step
  move(step)
+ stepFlock(flock,step,fly?null:{x:eyes.x,z:eyes.z},(x,z)=>onLand(x,z)&&!blocked(x,z,floor(x,z))&&!obstacles.some(o=>hits(x,z,.1,o)),chance,h=>cluck(h.x-eyes.x))
+ perch(rigs,flock,floor)
  rock(time.value)
  mission.tick(step)
  const raid=mission.state?.seconds??null
@@ -264,13 +339,15 @@ function build(){
  life();lamps();canopy()
  mission=createMission(sampan)
  land()
+ hulls=boats.map(([g])=>{const b=new Box3().setFromObject(g);return [b.min.x,b.min.z,b.max.x,b.max.z]})
+ flock=newFlock(YARDS,3,chance);rigs=hens(flock);perch(rigs,flock,floor)
  for(const [x,z] of [[1.8,-22.85],[-13,-7],[-16,6],[-14,20],[-2.76,1.8],[2.53,-14.41],[2.55,-6.36],[2.68,2.57],[2.48,15.28]])rect(x,z,.28,.28)
  configure();evening(late);glow(late,0);go();rock(0);motion(0);draw()
  window.ready=true
  if(window.still){
   $('loading').remove()
   window.view=(...args)=>{place(...args);draw()}
-  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor}
+  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,body:()=>({feet,vy,climb,swim})}
  }else{
   $('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),650)
   requestAnimationFrame(frame)

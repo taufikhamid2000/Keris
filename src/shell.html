@@ -39,7 +39,7 @@ dialog p{color:#dbd0bf;font-size:12px;margin:14px 0 0}
 .touch #stick{display:grid;place-items:center;position:fixed;left:calc(var(--gap) + 6vw);bottom:calc(var(--gap) + 4vh);width:102px;height:102px;border:1px solid #fffa;border-radius:50%;background:#14161344}
 #thumb{width:43px;height:43px;border-radius:50%;background:#fff7de80;border:1px solid #fffa}
 .mobile{position:fixed;bottom:calc(var(--gap) + 76px);right:var(--gap);font-size:12px;pointer-events:none}
-.touch.flying #alt{display:flex;position:fixed;bottom:calc(var(--gap) + 110px);right:var(--gap);gap:10px}
+.touch.swimming #alt,.touch.flying #alt{display:flex;position:fixed;bottom:calc(var(--gap) + 110px);right:var(--gap);gap:10px}
 #alt button{font-size:20px}
 @media(max-width:810px),(max-height:490px){
  header{gap:9px}h1{font-size:21px}header svg{height:41px;width:20px}header p{font-size:8px;letter-spacing:.22em}
@@ -102,6 +102,14 @@ dialog label{display:flex;align-items:center;gap:10px}
 #found span{display:block}
 #marks{color:#e8c589;letter-spacing:.25em;font-size:14px}
 #tryNext{display:block;color:#bfb39f;margin-top:2px}
+#deep{position:fixed;inset:0;pointer-events:none;background:radial-gradient(#1d5d6a66,#0b2a33d9);display:none}
+.under #deep{display:block}
+#breath{position:fixed;left:50%;top:calc(var(--gap) + 6px);transform:translateX(-50%);width:140px;height:5px;background:#0006;border-radius:3px;overflow:hidden}
+#breath[hidden]{display:none}
+#breath i{display:block;height:100%;background:#cfe9ef;transform-origin:left}
+#leap{display:none}
+.touch #leap{display:grid;place-items:center;position:fixed;right:var(--gap);bottom:calc(var(--gap) + 168px);width:56px;height:56px;font-size:22px}
+.touch.flying #leap,.ended #leap{display:none}
 #lookCue{position:fixed;top:0;left:0;width:46px;height:46px;border-radius:50%;color:#ffe3a6;background:radial-gradient(#1b120d9e 35%,transparent 70%);will-change:transform}
 #lookCue i,#lookCue i::after{position:absolute;width:13px;height:13px;border-top:3.5px solid;border-right:3.5px solid;transform:rotate(45deg)}
 #lookCue i{left:10px;top:16px;animation:nudge 1.5s ease-in-out infinite}
@@ -141,6 +149,7 @@ dialog label{display:flex;align-items:center;gap:10px}
 </style></head>
 <body>
 <div id="loading">KERIS<small>Preparing Melaka…</small></div>
+<div id="deep"></div>
 <div id="hud">
 <div class="wash"></div>
 <header>
@@ -167,6 +176,8 @@ dialog label{display:flex;align-items:center;gap:10px}
 <div class="hint" id="hint"><span><kbd>W A S D</kbd> Walk</span><span><kbd>Drag</kbd> Look around</span><span><kbd>Shift</kbd> Run</span></div>
 <div class="mobile" id="touchhint">Drag to look around</div>
 <div id="stick"><div id="thumb"></div></div>
+<button id="leap" aria-label="Jump, climb or swim out">⤒</button>
+<div id="breath" hidden><i></i></div>
 <div id="alt"><button id="down" aria-label="Descend">↓</button><button id="up" aria-label="Ascend">↑</button></div>
 <nav>
 <button id="home" title="Return to the market (R)" aria-label="Return to the market"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10A9 9 0 1 1 5 18"/></svg></button>
@@ -183,6 +194,8 @@ dialog label{display:flex;align-items:center;gap:10px}
 <h2>Explore Melaka</h2>
 <div>Play or retry <kbd>V</kbd></div>
 <div>Cut or take nearby <kbd>E</kbd></div>
+<div>Jump, climb, dive in or climb out <kbd>Space</kbd></div>
+<div>Dive while swimming <kbd>Ctrl &nbsp; / &nbsp; Q</kbd></div>
 <div>Walk or run <kbd>W A S D &nbsp; / &nbsp; Shift</kbd></div>
 <div>Look around <kbd>Drag &nbsp; / &nbsp; Arrows</kbd></div>
 <div>Capture mouse <kbd>Click &nbsp; / &nbsp; Esc</kbd></div>
@@ -197,7 +210,7 @@ dialog label{display:flex;align-items:center;gap:10px}
 <div><label for="subtitles">Sound captions (C)</label><input id="subtitles" type="checkbox" checked></div>
 <div>Return to start <kbd>R</kbd></div>
 <p>On touchscreens, move with the left stick and drag anywhere else to look. Tap the compass to fly in the peaceful market. During the volley, follow the markers and tap the action when close. Reset to leave.</p>
-<p>On a standard gamepad, use both sticks. Press X to play or retry and A to interact. On the ending card, A plays again. Hold RT to run, press Y to fly, use the bumpers to change height and press B to return.</p>
+<p>On a standard gamepad, use both sticks. Press X to play or retry. A interacts, or jumps and climbs. Hold LB to dive while swimming. On the ending card, A plays again. Hold RT to run, press Y to fly, use the bumpers to change height and press B to return.</p>
 </dialog>
 <script>window.addEventListener('error',function(e){if(!window.ready)document.getElementById('loading').textContent='Unable to load Melaka. Try a browser with WebGL 2 enabled.'})</script>
 <!--bundle-->

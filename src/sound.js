@@ -84,6 +84,23 @@ export function foot(side){
  src.start(t,rnd(0,6),.15)
 }
 document.addEventListener('visibilitychange',()=>{if(ac)sound(enabled)})
+function noise(duration,volume,hz,end,position,delay=0){
+ const start=ac.currentTime+delay,src=ac.createBufferSource(),v=ac.createGain(),filter=ac.createBiquadFilter()
+ src.buffer=hiss;filter.type='lowpass'
+ filter.frequency.setValueAtTime(hz,start);filter.frequency.exponentialRampToValueAtTime(end,start+duration)
+ src.connect(filter);filter.connect(v);pan(v,position)
+ v.gain.setValueAtTime(0,start);v.gain.linearRampToValueAtTime(volume,start+.012);v.gain.exponentialRampToValueAtTime(.0001,start+duration)
+ src.start(start,rnd(0,4),duration)
+}
+export function plunge(){
+ if(!ac||!enabled)return
+ noise(.9,.32,5200,400,0);noise(.5,.18,1400,200,0,.08)
+}
+export function cluck(side=0){
+ if(!ac||!enabled)return
+ const p=Math.max(-.8,Math.min(.8,side*.2))
+ for(let i=0;i<3;i++)chime(rnd(620,760),rnd(380,460),.11,.05,p,i*.13+rnd(0,.04),'triangle')
+}
 
 let raidBus
 export function hushVolley(){

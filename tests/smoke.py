@@ -14,15 +14,15 @@ with sync_playwright() as p:
     page.set_content(html.replace('<body>', '<body><script>window.still=true</script>'),timeout=90000)
     page.wait_for_function('window.ready',timeout=90000)
     result=page.evaluate('''()=>{
-      const {walkable,eyes,move}=window.debug
-      const visited=new Set(),points=[[1,47]]
+      const {walkable,standing,eyes,move}=window.debug
+      const visited=new Set(),points=[[1,47,0]]
       function index(x,z){return (x+600)*2000+z+1000}
       for(let i=0;i<points.length;i++){
-       const [x,z]=points[i]
+       const [x,z,f]=points[i]
        for (const [a,b] of [[x+1,z],[x-1,z],[x,z+1],[x,z-1]]){
         let key=index(a,b)
-        if(!visited.has(key)&&walkable(a/5,b/5)){
-         visited.add(key);points.push([a,b])
+        if(!visited.has(key)&&walkable(a/5,b/5,f)){
+         visited.add(key);points.push([a,b,standing(a/5,b/5,f)])
         }
        }
       }
@@ -51,6 +51,53 @@ with sync_playwright() as p:
     here=pos()
     assert abs(here[0]+52.5)<.6 and abs(here[2]+26)<.6, here
     assert here[1]>6 and abs(here[1]-1.61-page.evaluate('window.debug.floor(window.debug.eyes.x,window.debug.eyes.z)'))<.1, here
+    page.evaluate('''()=>{
+      const d=window.debug
+      window.face=(x,z,tx,tz)=>window.view(x,d.floor(x,z)+1.61,z,Math.atan2(-(tx-x),-(tz-z)),0)
+      window.run=seconds=>{for(let t=0;t<seconds;t+=1/30)d.move(1/30)}
+      window.state=()=>{const b=d.body();return {x:d.eyes.x,z:d.eyes.z,feet:b.feet,swim:!!b.swim,under:!!b.swim?.under}}
+    }''')
+    def hold(key,seconds):
+        page.keyboard.down(key);page.evaluate('s=>window.run(s)',seconds);page.keyboard.up(key)
+    def state():
+        return page.evaluate('window.state()')
+    # Up the istana's grand stair and through its door.
+    page.evaluate('face(-52.5,-26,-70,-26)')
+    hold('w',5)
+    here=state()
+    assert here['x']<-62 and abs(here['feet']-page.evaluate('window.debug.floor(-66,-26)')-1.44)<.05, here
+    # Up a kampung house stair and inside.
+    page.evaluate('face(-46,-31,-40,-31)')
+    hold('w',4)
+    here=state()
+    assert here['x']>-42 and here['feet']>page.evaluate('window.debug.floor(-41,-31)')+1.3, here
+    # Climb the masjid's front wall.
+    page.evaluate('face(-40,22,-50,22)')
+    hold('w',3)
+    before=state()['feet']
+    page.keyboard.press('Space');page.evaluate('window.run(1.5)')
+    assert abs(state()['feet']-before-.98)<.03, state()
+    # Off the quay into the sea, a dive, and back up onto the planks.
+    page.evaluate('face(2.3,9,10,9)')
+    page.keyboard.press('Space');page.evaluate('window.run(1)')
+    assert state()['swim']
+    hold('w',2)
+    page.keyboard.down('Control');page.evaluate('window.run(2)')
+    assert state()['under'] and page.locator('#deep').is_visible() and page.locator('#breath').is_visible()
+    page.keyboard.up('Control');page.evaluate('window.run(1)')
+    assert not state()['under']
+    page.evaluate('face(window.debug.eyes.x,9,0,9)')
+    hold('w',2.5)
+    page.keyboard.press('Space');page.evaluate('window.run(1.5)')
+    here=state()
+    assert not here['swim'] and here['feet']==0 and here['x']<2.79, here
+    # A hen scatters from someone who walks up to it.
+    hen=page.evaluate('''()=>{
+      const h=window.debug.flock[0];face(h.x+1.4,h.z,h.x,h.z)
+      for(let i=0;i<30;i++)window.debug.simulate(1/30)
+      return {act:h.act,d:Math.hypot(h.x-window.debug.eyes.x,h.z-window.debug.eyes.z)}
+    }''')
+    assert hen['act']=='run' and hen['d']>3, hen
     page.evaluate('window.view(0.24,1.61,9.39,-.282,.006)')
     start=pos()
     page.keyboard.down('w')

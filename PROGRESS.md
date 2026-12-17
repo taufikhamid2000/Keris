@@ -61,6 +61,17 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - Market views are still pixel-identical to main. Cost is about the same: 536 meshes and 532k triangles.
 - `npm test` passes, including a turn-by-turn walk from the market to the istana stairs.
 
+## Swimming, climbing, kampung and hens · 17 December 2026
+
+- **Height layer:** a small solid-box layer (`src/body.js`) adds standing height, walls, stairs as steps of up to 0.45 m, and ledges. The istana, masjid and kampung houses use it, so their stairs and doors work and their floors can be walked.
+- **Climbing:** Space climbs any ledge up to 3.7 m within reach, following the old `climbing.ts` search for the lowest ledge with room on top. Otherwise it jumps.
+- **Swimming:** Space at an edge facing water jumps in. You swim at 2.2 m/s, or 3.4 with Shift. Ctrl, Q or LB dives, with 8 s of breath, a gasp when it runs out, and an underwater tint and breath bar. You walk out onto a shore, or press Space to climb a quay or bank. Boat hulls block swimmers. The constants come from the old `SWIM`.
+- **Kampung:** five houses north of the istana path, from the old `kampung.py`: two rumah bujang, two rumah serambi and a teratak. Stilts follow the slope, with front stairs, a door gap, windows, gable roofs with crossed horns, water jars and firewood. They can be entered.
+- **Hens:** 15 hens in the yards, after the old ayam model and habits. They peck and bob, wander within 5 m of home, and scatter with a cluck when someone comes within 2.6 m.
+- **Checks:** 56 Node tests and the smoke test pass. The smoke test climbs the istana stair into the hall, enters a kampung house, climbs the masjid wall, jumps off the quay, dives, surfaces and climbs back out, and startles a hen. Market views are pixel-identical to the previous main.
+- **Cost:** 629 meshes, up from 536, and 543k triangles, up 2%. Software frame times are unchanged.
+- **Unverified:** feel on a real controller and on touch, and swimming audio by ear. House interiors are empty.
+
 ## Open work
 
 - Measure frame times on the target hardware before adjusting the performance thresholds.

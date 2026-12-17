@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {at,scene,face,patch,box,cyl,pole,line,R,pick,tint,rope,mix,flush,sin,cos,abs,PI} from './craft.js'
 import {red,brown,dark,gold,pennant} from './town.js'
-const boats=[]
+export const boats=[]
 function hull(L,W,H,col,large){
  const rim=(u,v,sign)=>{
   const s=u*2-1

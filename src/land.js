@@ -1,5 +1,7 @@
 import * as T from 'three'
-import {scene,R,pick,at,box,cyl,line,oval,face,pole,rect,flush,sin,cos,abs,max,min,PI} from './craft.js'
+import {scene,R,pick,at,box,cyl,line,oval,face,pole,rect,flush,world,sin,cos,abs,max,min,PI} from './craft.js'
+import {solid} from './body.js'
+import {kampung,LANE} from './kampung.js'
 import {post,dark,brown,gold} from './town.js'
 
 export const WEST=-98,EAST=-22,NORTH=-48,SOUTH=48
@@ -8,7 +10,7 @@ const YARD=[-57.2,16]
 const smooth=(a,b,x)=>{const t=max(0,min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
 export const riverZ=x=>36+2*sin(x*.08)
 const route=[[-25,-5.5],[-31,-7],[-38,-12],[-46,-20],[-53,-26]]
-const lanes=[[[-36,-9.5],[-38,6],[-41.5,16]],[[-41.5,16],[-41,26],[-40,31]]]
+const lanes=[[[-36,-9.5],[-38,6],[-41.5,16]],[[-41.5,16],[-41,26],[-40,31]],LANE]
 function toSegment(x,z,[a,b],[c,d]){
   const dx=c-a,dz=d-b,t=max(0,min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)))
   return Math.hypot(x-a-t*dx,z-b-t*dz)
@@ -92,6 +94,18 @@ function bridge(){
 const SIRAP='#4b2c1e',PLANK='#8a5a3a',TRIM='#5a3324',VOID='#241915',FLOORING='#7a5236',GLAZE='#8fc0c4'
 const LATERITE='#8e5338',STONE='#9a948a',CLAY='#b5714a'
 const rad=d=>d*PI/180
+export function block(x,z,w,d,y0,y1){
+  const a=world([x-w/2,y0,z-d/2]),b=world([x+w/2,y1,z+d/2])
+  solid(a[0],a[2],b[0],b[2],min(a[1],b[1]),max(a[1],b[1]))
+}
+export function wallBlocks(a0,a1,fixed,y0,y1,doors,alongZ,thick=.2){
+  const cuts=doors.map(([c,w])=>[c-w/2,c+w/2]).sort((p,q)=>p[0]-q[0])
+  let from=a0
+  for(const [c0,c1] of [...cuts,[a1,a1]]){
+    if(c0>from)alongZ?block(fixed,(from+c0)/2,thick,c0-from,y0,y1):block((from+c0)/2,fixed,c0-from,thick,y0,y1)
+    from=max(from,c1)
+  }
+}
 
 function slab(L,hw,y0,pitch,ends,ov){
   const tn=Math.tan(rad(pitch)),a=hw+ov,yr=y0+hw*tn,ye=y0-ov*tn
@@ -184,9 +198,9 @@ function istana(){
     for(const x of [-2.88,2.88])rail(x,A0,x,A1,LOW)
     for(const [a,b] of [[-2.88,-1.44],[1.44,2.88]])rail(a,A1,b,A1,LOW)
     at(0,0,(A0+A1)/2+.24,PI/2,()=>tiers(A1-A0+1.56,3.24,3.36,[40,52],[false,true]))
-    for(let k=0;k<10;k++){
+    for(let k=0;k<14;k++){
       const h=LOW-k*.12
-      box(0,h/2,A1+.11+k*.23,2.76,h,.23,PLANK)
+      box(0,h/2-.6,A1+.11+k*.23,2.76,h+1.2,.23,PLANK)
     }
     for(const x of [-1.44,1.44]){
       line([x,LOW+.54,A1],[x,.54,A1+2.34],.04,gold)
@@ -198,8 +212,16 @@ function istana(){
     const wl=HALF-MID+.72
     for(const s of [-1,1])at(s*((MID+HALF)/2+.36),0,0,0,()=>tiers(wl,HD,EW,[32,44],s<0?[true,false]:[false,true]))
     crown(tiers(2*MID+1.2,HD,EM,[40,50,58],[true,true],{gap:.66})-.18,1)
-    rect(0,1.3,2*HALF+.4,2*HD+2.6+.3)
-    rect(0,(A0+A1)/2,6.4,A1-A0)
+    block(0,0,2*HALF+.24,2*HD+.24,FLOOR-.15,FLOOR)
+    block(0,(SZ+HD)/2+.06,2*HALF+.24,SZ-HD+.12,LOW-.12,LOW)
+    block(0,(A0+A1)/2,6.24,A1-A0+.24,LOW-.12,LOW)
+    for(let k=0;k<14;k++)block(0,A1+.11+k*.23,2.76,.23,-3,LOW-k*.12)
+    wallBlocks(-HALF,HALF,HD,FLOOR,EM,[[0,1.08]],false)
+    wallBlocks(-HALF,HALF,-HD,FLOOR,EM,[],false)
+    for(const s of [-1,1])wallBlocks(-HD,HD,s*HALF,FLOOR,EW,[],true)
+    for(const [a,b] of [[-HALF,-3],[3,HALF]])block((a+b)/2,SZ,b-a,.12,LOW,LOW+.5)
+    for(const x of [-2.88,2.88])block(x,(A0+A1)/2,.12,A1-A0,LOW,LOW+.5)
+    for(const [a,b] of [[-2.88,-1.44],[1.44,2.88]])block((a+b)/2,A1,b-a,.12,LOW,LOW+.5)
   })
 }
 
@@ -281,21 +303,22 @@ function masjid(){
     for(const s of [-1,1])line([kx+s*.56,.56,4.2],[kx+s*.56,1.54,4.2],.04,dark)
     line([kx-.63,1.54,4.2],[kx+.63,1.54,4.2],.035,dark)
     const WX=21*S,WF=25*S,WB=-17*S
-    for(const [a,b] of [[-WX,-1.82],[1.82,WX]]){box((a+b)/2,.49,WF,b-a,.98,.35,LATERITE,'stone');rect((a+b)/2,WF,b-a,.4)}
-    box(0,.49,WB,2*WX,.98,.35,LATERITE,'stone');rect(0,WB,2*WX,.4)
+    for(const [a,b] of [[-WX,-1.82],[1.82,WX]]){box((a+b)/2,.49,WF,b-a,.98,.35,LATERITE,'stone');block((a+b)/2,WF,b-a,.35,0,.98)}
+    box(0,.49,WB,2*WX,.98,.35,LATERITE,'stone');block(0,WB,2*WX,.35,0,.98)
     for(const s of [-1,1]){
-      box(s*WX,.49,(WF+WB)/2,.35,.98,WF-WB,LATERITE,'stone');rect(s*WX,(WF+WB)/2,.4,WF-WB)
-      box(s*1.68,.91,WF,.56,1.82,.56,LATERITE,'stone');rect(s*1.68,WF,.6,.6)
+      box(s*WX,.49,(WF+WB)/2,.35,.98,WF-WB,LATERITE,'stone');block(s*WX,(WF+WB)/2,.35,WF-WB,0,.98)
+      box(s*1.68,.91,WF,.56,1.82,.56,LATERITE,'stone');block(s*1.68,WF,.56,.56,0,1.82)
     }
     hip(0,WF,2.38,.84,1.26,.04,1.82,2.59)
     for(let i=0;i<6;i++){
       const gx=(-17+(i%2)*2.4)*S,gz=-(4+Math.floor(i/2)*3.4)*S
       box(gx,.1,gz,1.4,.2,.63,LATERITE,'stone')
       for(const s of [-1,1])oval(gx+s*.56,.42,gz,.12,.3,.06,STONE,8,5)
-      rect(gx,gz,1.5,.8)
+      block(gx,gz,1.4,.63,0,.2)
+      for(const s of [-1,1])block(gx+s*.56,gz,.24,.14,0,.72)
     }
     const [mx,mz]=[16*S,-7.5*S]
-    box(mx,.21,mz,4.9,.42,5.6,LATERITE,'stone');rect(mx,mz,5,5.7)
+    box(mx,.21,mz,4.9,.42,5.6,LATERITE,'stone');block(mx,mz,4.9,5.6,0,.42)
     for(const dz of [-1.54,0,1.54]){
       box(mx,.55,mz+dz,1.96,.25,.91,LATERITE,'stone')
       box(mx,.77,mz+dz,1.6,.21,.66,STONE,'stone')
@@ -307,8 +330,20 @@ function masjid(){
       cyl(tx,1,tz,.1,2,'#6b5442','oak',6)
       for(let a=0;a<3;a++)oval(tx+cos(a*2.1)*.6,2+R(0,.3),tz+sin(a*2.1)*.6,.9,.5,.9,a?'#3f6a33':'#f1efe2',6,4)
     }
-    rect(0,2.75*S,2*H+2.8,2*H+7.35-1.2)
-    rect(bx,bz,3,3);rect(kx,kz,3.1,2.3);rect(kx,4.2,1.4,1.4)
+    block(0,2.75*S,2*H+2.8,2*H+7.35,0,FZ)
+    for(let k=0;k<4;k++)block(0,12.04+.28*k,3.5,.28,0,FZ-k*.175)
+    const bay=2*H/5
+    wallBlocks(-H,H,H,FZ,WT,[[-bay,1.26],[0,1.26],[bay,1.26]],false)
+    wallBlocks(-H,H,-H,FZ,WT,[],false)
+    for(const s of [-1,1])wallBlocks(-H,H,s*H,FZ,WT,[[0,1.26]],true)
+    for(const [a,b] of [[-H,-1.75],[1.75,H]])block((a+b)/2,SZ+.21,b-a,.08,FZ,FZ+.5)
+    block(0,-(H+.63),2.24,1.26,0,FZ+2.66)
+    block(bx,bz,2.94,2.94,0,.35)
+    block(bx,bz,1.4,1,.35,1.6)
+    for(const sx of [-1,1])for(const sz of [-1,1])block(bx+sx*1.12,bz+sz*1.12,.16,.16,.35,2.4)
+    block(kx,kz,3.08,2.24,0,.63);block(kx,4.2,1.3,1.3,0,.56)
+    for(const dz of [-1.54,0,1.54])block(mx,mz+dz,1.96,.91,.42,1.6)
+    for(const sx of [-1,1])for(const sz of [-1,1])block(mx+sx*1.89,mz+sz*2.31,.2,.2,.42,2.5)
   })
 }
 
@@ -317,7 +352,7 @@ function trees(){
   for(let i=0;i<220&&spots.length<70;i++){
     const x=R(WEST+4,-34),z=R(NORTH+3,SOUTH-3),h=ground(x,z)
     if(h<.3||onPath(x,z)||abs(z-riverZ(x))<6)continue
-    if(abs(x-HILL[0])<13&&abs(z-HILL[1])<20||abs(x-YARD[0])<17&&abs(z-YARD[1])<17)continue
+    if(abs(x-HILL[0])<13&&abs(z-HILL[1])<20||abs(x-YARD[0])<17&&abs(z-YARD[1])<17||x>-58&&x<-34&&z<-19)continue
     if(spots.some(([a,b])=>Math.hypot(a-x,b-z)<4))continue
     spots.push([x,z])
     const tall=R(4.5,9),colour=pick(['#2f5128','#3d6030','#4a6a2e','#36502a'])
@@ -337,5 +372,6 @@ export function land(){
   flush()
   masjid()
   flush()
+  kampung({ground,block,wallBlocks,rect})
   trees()
 }

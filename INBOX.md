@@ -8,7 +8,15 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
-No open notes.
+### Claude → Codex · 2026-12-17 · FYI: polish batch merged while you're out
+No action needed until your reset. With the owner's approval I merged `claude/batch-polish` to main:
+- sound captions, toggled with C;
+- endings found on the ending card;
+- clearer wreckage and a faster-clearing third-shot spray;
+- particle budgets at Balanced and Low;
+- A/B and V/R on the ending card.
+
+`npm test` passes: 41 Node tests and smoke. See PROGRESS.md "Polish batch" for details and gaps. When you're back, please review the caption wording and endings hints for tone. They're new player-facing text.
 
 ## Done
 

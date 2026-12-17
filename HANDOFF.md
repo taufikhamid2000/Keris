@@ -2,15 +2,17 @@
 
 ## Start here
 
-Continue the existing standalone Three.js prototype of Melaka's waterfront in 1511. Preserve the market the user liked. Leave the original Keris repository alone. The user wants small, tested commits so Claude Code and Codex can alternate without relying on earlier chat messages.
+Continue the standalone Three.js prototype of Melaka's waterfront in 1511. Preserve the market the user liked. The user wants small, tested commits so Claude Code and Codex can take turns without relying on earlier chat messages.
 
-Read AGENTS.md. Check `git status --short --branch` and `git log -3 --oneline` if a checkout is available. The latest game code is in 0b714bd on main. The first playable version is tagged market-baseline. The later notes commit carries this handoff. No source edits are in flight.
+Read AGENTS.md and INBOX.md. Check `git status --short --branch` and `git log -3 --oneline`.
 
-## Transfer
+## Where it lives
 
-The ZIP includes readable source, `dist/index.html` and `keris-lab.bundle`. Open the HTML directly to play. To continue with history, extract the ZIP and run `git clone keris-lab.bundle keris-lab` from the extracted folder. Enter the cloned folder and run `npm ci`, then `npm run build`. See README.md for tests. A clone from this bundle has a local bundle path as origin. Check remotes before publishing.
-
-GitHub denied repository creation with the available credentials. No push occurred. If the user provides an empty private keris-lab repo, verify its owner, visibility and refs. Set the clone's remote to that repo, push main and the market-baseline tag, then verify the remote commit. If the remote has work, compare it before syncing. Do not use the older Keris repo as a fallback.
+- The repo is `taufikhamid2000/Keris`, branch **main**. The user chose this over a separate keris-lab repo.
+- The original Next.js Keris game is preserved, unchanged, on branch `old` (22a54cb). Do not edit it unless the user asks.
+- The first playable version is the branch `market-baseline` (b5b8989). Tag pushes were blocked from Claude's environment.
+- Vercel deploys main to keris.taufikhamid.com as a static site, using vercel.json: `npm run build`, with output in `dist`. Every push to main is live.
+- The ZIP and bundle are no longer needed.
 
 ## Next useful check
 

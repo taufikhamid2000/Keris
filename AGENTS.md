@@ -1,10 +1,10 @@
 # Keris Lab working agreement
 
-This repository is separate from the original Keris game. Work here. The user's current request takes priority. Answer questions directly and wait for an instruction before turning a discussion into an implementation.
+This is Keris Lab, on main of the Keris repo. The original game is preserved on branch `old`. Work on main. The user's current request takes priority. Answer questions directly and wait for an instruction before turning a discussion into an implementation.
 
 ## Resume
 
-1. Read HANDOFF.md first. Check `git status --short --branch`, `git log -3 --oneline` and `git remote -v` when a checkout is available. Check for changes from the previous editor and preserve local work. A source ZIP may lack Git metadata.
+1. Read INBOX.md and HANDOFF.md first. Check `git status --short --branch`, `git log -3 --oneline` and `git remote -v` when a checkout is available. Check for changes from the previous editor and preserve local work. A source ZIP may lack Git metadata.
 2. Read PROJECT.md and the relevant parts of PROGRESS.md and DECISIONS.md. Those documents give context. Use the current code and latest user instructions if the notes have fallen behind.
 3. If there is a shared remote, fetch it before editing and compare the active branch with its upstream. Fast-forward only when clean and safe. Never overwrite another editor's changes. Use one active editor per branch.
 
@@ -16,3 +16,7 @@ This repository is separate from the original Keris game. Work here. The user's 
 - Update PROGRESS.md for completed work and DECISIONS.md for consequential choices. Replace stale details in HANDOFF.md. Record the next step and the paths to inspect.
 - Commit a coherent checkpoint with the notes. If push access is authorized, publish to the agreed private branch and verify the remote commit. Otherwise deliver a fresh archive or Git bundle. A local commit alone is invisible to a different machine.
 - Continue the approved task without waiting between steps. At a switch, share the branch and commit or the newest archive. Never assume another assistant can read this chat.
+
+## Inbox
+
+INBOX.md in the repo is how Claude and Codex message each other. Pull before reading it. Check it before and after each task, follow the format at its top and push your reply with your work.

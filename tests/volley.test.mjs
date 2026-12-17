@@ -60,3 +60,59 @@ test('no more knocks from an empty berth',()=>{
   assert.equal(played.includes('knock'),false)
   assert.equal(played.includes('wood'),true)
 })
+
+test('the sister is identified before a fast rescue, even with sound muted',()=>{
+  const s=newVolley()
+  assert.match(line(s),/sister/)
+  s.seconds=2.23
+  use(s,boat)
+  assert.match(line(s),/sister/)
+  s.seconds=3.99
+  assert.doesNotMatch(line(s),/knock|signal|orders/i)
+})
+
+test('an early double save produces one full answering signal before the last shot',()=>{
+  for(const [first,last] of [[boat,orders],[orders,boat]]){
+    const s=newVolley(),events=[]
+    const hear=(id,source)=>events.push(source??id)
+    advance(s,2.23,hear)
+    use(s,first)
+    advance(s,7.43,hear)
+    use(s,last)
+    events.length=0
+    advance(s,3.1,hear)
+    assert.match(line(s),/code/)
+    advance(s,1.5,hear)
+    assert.match(line(s),/beneath/)
+    advance(s,0,hear)
+    advance(s,1.4,hear)
+    assert.match(line(s),/berth/)
+    advance(s,FINISH,hear)
+    assert.deepEqual(events,['quay','quay','quay','quay','quay','gun','splash'])
+  }
+})
+
+test('quay reply follows the same three-pause-two rhythm at different frame rates',()=>{
+  for(const hz of [20,60,120]){
+    const s=newVolley(),beats=[]
+    use(s,boat)
+    use(s,orders)
+    while(s.seconds<LOCK){
+      advance(s,1/hz,(_,source)=>{if(source==='quay')beats.push(s.seconds)})
+    }
+    assert.equal(beats.length,5)
+    const expected=[14,14.19,14.38,14.95,15.14]
+    beats.forEach((v,i)=>assert.ok(Math.abs(v-expected[i])<=1/hz+1e-8))
+  }
+})
+
+test('single rescues and late double saves never start a partial reply',()=>{
+  for(const [b,o] of [[null,null],[null,9],[2,null],[2,12.51],[13.36,8],[20.99,9]]){
+    const s={boat:b,orders:o,seconds:Math.max(b??0,o??0)}
+    const sounds=[]
+    advance(s,LOCK-s.seconds,(id,source)=>sounds.push(source??id))
+    assert.ok(!sounds.includes('quay'))
+    assert.match(line(s),/fired/)
+    if(b!==null && o!==null)assert.equal(outcome(s)[0],'In her own hand')
+  }
+})

@@ -96,6 +96,10 @@ dialog label{display:flex;align-items:center;gap:10px}
 #ending div{display:flex;gap:9px;justify-content:center}
 #ending button{padding:12px;flex:1;white-space:nowrap}
 #again{background:#e8c589;color:#141714}
+#ending #found{margin:-8px auto 20px;font-size:13px;color:#d9cdb8;line-height:1.5}
+#found span{display:block}
+#marks{color:#e8c589;letter-spacing:.25em;font-size:14px}
+#tryNext{display:block;color:#bfb39f;margin-top:2px}
 #lookCue{position:fixed;top:0;left:0;width:46px;height:46px;border-radius:50%;color:#ffe3a6;background:radial-gradient(#1b120d9e 35%,transparent 70%);will-change:transform}
 #lookCue i,#lookCue i::after{position:absolute;width:13px;height:13px;border-top:3.5px solid;border-right:3.5px solid;transform:rotate(45deg)}
 #lookCue i{left:10px;top:16px;animation:nudge 1.5s ease-in-out infinite}
@@ -153,6 +157,7 @@ dialog label{display:flex;align-items:center;gap:10px}
   <section id="ending" hidden role="region" aria-labelledby="result">
     <small>MELAKA &nbsp;·&nbsp; 1511</small>
     <h2 id="result"></h2><p id="story"></p>
+    <p id="found"><span id="marks" aria-hidden="true"></span><span id="count4"></span><em id="tryNext"></em></p>
     <div><button id="again">Play again</button><button id="leave">Explore market</button></div>
   </section>
 </section>

@@ -1,7 +1,8 @@
 import {Vector3} from 'three'
 import {BERTH, cueWanted, edgeCue} from './gaze.js'
 import {caption, hear, newCaptions} from './captions.js'
-import {act, advance, FINISH, goals, IMPACT, line, LOCK, nearby, newVolley, outcome} from './volley.js'
+import {loadEndings, marks, nextHint, recordEnding} from './endings.js'
+import {act, advance, FINISH, goals, IMPACT, line, LOCK, nearby, newVolley, outcome, outcomes} from './volley.js'
 import {camera, invalidateReflection} from './light.js'
 import {raidProps} from './raid-props.js'
 import {createEffects} from './raid-fx.js'
@@ -38,6 +39,8 @@ function project(goal,other){
 export function createMission(sampan){
   const props=raidProps(sampan,camera),effects=createEffects(props.root)
   let state=null,heard=newCaptions(),captionsOn=true
+  const store=(()=>{try{return localStorage}catch{return null}})()
+  let found=loadEndings(store)
   try{captionsOn=localStorage.getItem('keris.captions')!=='off'}catch{}
   const listen=(id,variant)=>{raidSound(id,variant);hear(heard,id,variant,state.seconds)}
   function reset(active){
@@ -67,8 +70,13 @@ export function createMission(sampan){
       $('lookCue').hidden=true
       if($('ending').hidden){
         document.exitPointerLock?.()
-        const [title,body]=outcome(state)
+        const ending=outcome(state)
+        const [title,body]=ending
         text($('result'),title);text($('story'),body)
+        found=recordEnding(store,found,outcomes.indexOf(ending))
+        text($('marks'),marks(found))
+        text($('count4'),'Endings found '+found.length+'/'+outcomes.length)
+        text($('tryNext'),nextHint(found))
         document.body.classList.remove('clean')
         document.body.classList.add('ended')
         $('ending').hidden=false
@@ -118,6 +126,7 @@ export function createMission(sampan){
   return {
     reset,interact,tick,
     get captions(){return captionsOn},
+    get endings(){return [...found]},
     set captions(on){
       captionsOn=on
       try{localStorage.setItem('keris.captions',on?'on':'off')}catch{}

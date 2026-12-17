@@ -157,6 +157,8 @@ with sync_playwright() as p:
     assert page.evaluate('window.debug.sampan.position.x')>9
     page.evaluate('window.run(3)')
     assert page.locator('#result').text_content()=='In her own hand'
+    assert page.locator('#count4').text_content()=='Endings found 1/4'
+    assert page.locator('#marks').text_content()=='◇ ◇ ◇ ◆'
     assert not page.locator('#call').is_visible()
     page.locator('#again').click()
     assert page.evaluate('window.debug.mission.state')=={'boat':None,'orders':None,'seconds':0}
@@ -172,6 +174,8 @@ with sync_playwright() as p:
     assert not cue.is_visible()
     page.evaluate('window.run(6)')
     assert page.locator('#result').text_content()=='No answer'
+    assert page.locator('#count4').text_content()=='Endings found 2/4'
+    assert page.locator('#tryNext').text_content()=='What if you only cut her free?'
     # OPEN-04: a moored sampan is swamped and listing, not gone.
     sunk=page.evaluate('[window.debug.sampan.position.x,window.debug.sampan.position.y,window.debug.sampan.rotation.x]')
     assert sunk[0]==4.38 and -2<sunk[1]<-1.7 and sunk[2]>.3, sunk

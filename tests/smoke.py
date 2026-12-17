@@ -115,20 +115,60 @@ with sync_playwright() as p:
     state=page.evaluate('window.debug.mission.state')
     print('Keyboard route',state,flush=True)
     assert 0<state['boat']<state['orders']<21
-    page.evaluate('window.debug.simulate(18)')
+    # OPEN-03: a quiet edge cue towards the original berth, only while it is off screen.
+    page.evaluate('''()=>{
+      window.faceTo=(x,z)=>{
+        const e=window.debug.eyes
+        window.view(e.x,e.y,e.z,Math.atan2(-(x-e.x),-(z-e.z)),0)
+        window.debug.simulate(0)
+      }
+      window.run=seconds=>{while(seconds>1e-9){const dt=Math.min(seconds,1/30);window.debug.simulate(dt);seconds-=dt}}
+    }''')
+    cue=page.locator('#lookCue')
+    def until(t):
+        page.evaluate('t=>window.run(t-window.debug.mission.state.seconds)',t)
+    until(13.9)
+    page.evaluate('faceTo(-20,-4.7)')
+    assert not cue.is_visible(), 'no cue before 14 s'
+    until(14.2)
+    page.evaluate('faceTo(-20,-4.7)')
+    assert cue.is_visible(), 'cue once both tasks are done'
+    box=cue.bounding_box()
+    assert 0<=box['x'] and box['x']+box['width']<=830 and 0<=box['y'] and box['y']+box['height']<=504, box
+    page.evaluate('faceTo(4.38,3.18)')
+    assert not cue.is_visible(), 'hidden while facing the berth'
+    page.evaluate('faceTo(-20,-4.7)')
+    assert cue.is_visible(), 'back when looking away again'
+    until(24.05)
+    assert not cue.is_visible(), 'cleared at impact'
+    # OPEN-04: the freed sampan is well clear of the shot.
+    assert page.evaluate('window.debug.sampan.position.x')>9
+    page.evaluate('window.run(3)')
     assert page.locator('#result').text_content()=='In her own hand'
     assert not page.locator('#call').is_visible()
     page.locator('#again').click()
     assert page.evaluate('window.debug.mission.state')=={'boat':None,'orders':None,'seconds':0}
     assert page.evaluate('window.debug.sampan.position.x')==4.38
-    page.evaluate('window.debug.simulate(27)')
+    assert not cue.is_visible(), 'replay starts without a cue'
+    until(20)
+    page.evaluate('faceTo(-20,4)')
+    assert not cue.is_visible(), 'no early cue when nothing was done'
+    until(21.2)
+    page.evaluate('faceTo(-20,4)')
+    assert cue.is_visible(), 'cue from LOCK on every path'
+    page.evaluate('faceTo(4.38,3.18)')
+    assert not cue.is_visible()
+    page.evaluate('window.run(6)')
     assert page.locator('#result').text_content()=='No answer'
-    assert page.evaluate('window.debug.sampan.position.y')<-3
+    # OPEN-04: a moored sampan is swamped and listing, not gone.
+    sunk=page.evaluate('[window.debug.sampan.position.x,window.debug.sampan.position.y,window.debug.sampan.rotation.x]')
+    assert sunk[0]==4.38 and -2<sunk[1]<-1.7 and sunk[2]>.3, sunk
     page.locator('#leave').click()
     page.evaluate('window.debug.simulate(.1)')
     assert page.evaluate('window.debug.mission.state') is None
     assert abs(page.evaluate('window.debug.sampan.position.y')+1.34)<.054
     assert not page.locator('#objective').is_visible()
+    assert not cue.is_visible()
     assert page.locator('#enter').is_visible()
     assert pos()==start
     # Use the standard browser mapping without claiming a physical controller test.
@@ -157,6 +197,29 @@ with sync_playwright() as p:
     page.keyboard.press('v')
     assert page.locator('#actionKey').text_content()=='E'
     page.keyboard.press('r')
+    # Portrait phone: the cue stays on screen, clear of the objective and the clock.
+    phone=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+    mp=phone.new_page()
+    mp.on('pageerror',lambda e:errors.append(str(e)))
+    mp.on('request',lambda e:errors.append(e.url))
+    mp.set_content(html.replace('<body>', '<body><script>window.still=true</script>'),timeout=90000)
+    mp.wait_for_function('window.ready',timeout=90000)
+    mp.locator('#enter').tap()
+    mp.evaluate('''()=>{
+      const {simulate,eyes}=window.debug
+      while(window.debug.mission.state.seconds<21.3)simulate(1/30)
+      window.view(eyes.x,eyes.y,eyes.z,Math.PI/2,0);simulate(0)
+    }''')
+    phoneCue=mp.locator('#lookCue')
+    assert phoneCue.is_visible()
+    box=phoneCue.bounding_box()
+    assert 0<=box['x'] and box['x']+box['width']<=390 and 0<=box['y'] and box['y']+box['height']<=844, box
+    for other in ['#objective','#clock']:
+        o=mp.locator(other).bounding_box()
+        assert box['y']>o['y']+o['height'] or box['y']+box['height']<o['y'] or box['x']>o['x']+o['width'] or box['x']+box['width']<o['x'], other
+    mp.evaluate('''()=>{const e=window.debug.eyes;window.view(e.x,e.y,e.z,Math.atan2(-(4.38-e.x),-(3.18-e.z)),0);window.debug.simulate(0)}''')
+    assert not phoneCue.is_visible()
+    phone.close()
     print('Inputs tested. Errors and remote requests:',errors,flush=True)
     assert not errors
     browser.close()

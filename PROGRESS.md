@@ -15,7 +15,7 @@
 
 ## Transfer
 
-Shared project notes and agent entry points are present. No GitHub remote is configured at this checkpoint. The downloadable ZIP includes source, playable HTML and a Git bundle.
+The lab checkout tracks `taufikhamid2000/Keris` on `main`. Fast-forwarded to `f23d1a4` and passed `npm test`, including all nine route checks. The rebuilt HTML matched the pre-sync file byte for byte. The original game remains on `old`. The remote baseline branch is available even though GitHub rejected the tag push.
 
 ## Open work
 

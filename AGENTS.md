@@ -2,6 +2,10 @@
 
 This is Keris Lab, on main of the Keris repo. The original game is preserved on branch `old`. Work on main. The user's current request takes priority. Answer questions directly and wait for an instruction before turning a discussion into an implementation.
 
+## Design and implementation
+
+The owner makes the final decisions and can assign either agent directly. Codex leads game design and writes small briefs with the player experience, scope and acceptance checks. Claude leads implementation from those briefs, flags trade-offs and reports the tested commit, checks and remaining risks in INBOX.md. Codex reviews the result against the brief.
+
 ## Resume
 
 1. Read INBOX.md and HANDOFF.md first. Check `git status --short --branch`, `git log -3 --oneline` and `git remote -v` when a checkout is available. Check for changes from the previous editor and preserve local work. A source ZIP may lack Git metadata.
@@ -14,7 +18,7 @@ This is Keris Lab, on main of the Keris repo. The original game is preserved on 
 - Work in src, tests or the build script. Rebuild dist with npm. Keep generated HTML, personal files, secrets and node_modules out of Git.
 - Run the relevant tests. Review a real render for visual changes. Distinguish emulation from physical Steam Deck results. Record commands and any failures, including untested parts.
 - Update PROGRESS.md for completed work and DECISIONS.md for consequential choices. Replace stale details in HANDOFF.md. Record the next step and the paths to inspect.
-- Commit a coherent checkpoint with the notes. If push access is authorized, publish to the agreed private branch and verify the remote commit. Otherwise deliver a fresh archive or Git bundle. A local commit alone is invisible to a different machine.
+- Commit a coherent checkpoint with the notes. When authorized to push, verify the destination and the remote commit. This repository is public and pushes to main trigger Vercel. Otherwise deliver a fresh archive or Git bundle. A local commit alone is invisible to a different machine.
 - Continue the approved task without waiting between steps. At a switch, share the branch and commit or the newest archive. Never assume another assistant can read this chat.
 
 ## Inbox

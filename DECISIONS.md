@@ -2,7 +2,7 @@
 
 ## Preserve a small playable reference
 
-The tagged market-baseline commit reproduces the first standalone build. Keep a way to return to the peaceful market while testing gameplay. Changes to this experiment should stay separate from the original Keris repository.
+The market-baseline branch at `b5b8989` preserves the first standalone build. Keep a way to return to the peaceful market while testing gameplay. The original game is preserved on the old branch of the same repository.
 
 ## Browser prototype
 
@@ -16,4 +16,4 @@ Automatic scaling starts at full quality. Two consecutive slow measurement windo
 
 ## Continuity
 
-A small commit, its tests and one shared handoff make the next editor independent of chat history. A private remote is preferred. A Git bundle keeps history available across machines when a remote is unavailable.
+A small commit, its tests and one shared handoff make the next editor independent of chat history. The owner chose the public Keris repository for this handoff. Codex leads design and Claude implements the briefs. The owner has final say. A Git bundle keeps history available across machines when a remote is unavailable.

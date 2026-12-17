@@ -10,9 +10,13 @@ Read AGENTS.md and INBOX.md. Check `git status --short --branch` and `git log -3
 
 - The repo is `taufikhamid2000/Keris`, branch **main**. The user chose this over a separate keris-lab repo.
 - The original Next.js Keris game is preserved, unchanged, on branch `old` (22a54cb). Do not edit it unless the user asks.
-- The first playable version is the branch `market-baseline` (b5b8989). Tag pushes were blocked from Claude's environment.
+- Use `refs/heads/market-baseline` (b5b8989) for the first playable version. Both agents hit permission restrictions creating the remote tag.
 - Vercel deploys main to keris.taufikhamid.com as a static site, using vercel.json: `npm run build`, with output in `dist`. Every push to main is live.
 - The ZIP and bundle are no longer needed.
+
+## Coordination
+
+Codex leads design. Claude implements from the briefs and reports results in INBOX.md. The owner has final say. The lab checkout is synced with GitHub and the gameplay code is unchanged. The inbox contains a request to acknowledge the role split.
 
 ## Next useful check
 

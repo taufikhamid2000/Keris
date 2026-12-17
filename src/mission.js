@@ -1,4 +1,5 @@
 import {Vector3} from 'three'
+import {BERTH, cueWanted, edgeCue} from './gaze.js'
 import {act, advance, FINISH, goals, IMPACT, line, LOCK, nearby, newVolley, outcome} from './volley.js'
 import {camera, invalidateReflection} from './light.js'
 import {raidProps} from './raid-props.js'
@@ -42,6 +43,7 @@ export function createMission(sampan){
     document.body.classList.remove('ended','clean')
     $('ending').hidden=true
     $('use').hidden=true
+    $('lookCue').hidden=true
     if(!active)props.update(null)
     hushVolley()
     invalidateReflection()
@@ -57,6 +59,7 @@ export function createMission(sampan){
     props.update(state)
     effects(state)
     if(t>=FINISH){
+      $('lookCue').hidden=true
       if($('ending').hidden){
         document.exitPointerLock?.()
         const [title,body]=outcome(state)
@@ -91,6 +94,19 @@ export function createMission(sampan){
     text($('call'),line(state))
     $('use').hidden=!g
     if(g)text($('action'),g.action)
+    look()
+  }
+  // A quiet edge arrow towards the original berth while it is off screen.
+  function look(){
+    const cue=$('lookCue')
+    let at=null
+    if(cueWanted(state)){
+      marker.set(...BERTH).applyMatrix4(camera.matrixWorldInverse)
+      const m=camera.projectionMatrix.elements
+      at=edgeCue(marker.toArray(),m[0],m[5],innerWidth,innerHeight)
+    }
+    cue.hidden=!at
+    if(at)cue.style.transform='translate('+Math.round(at.x)+'px,'+Math.round(at.y)+'px) translate(-50%,-50%) rotate('+at.angle.toFixed(3)+'rad)'
   }
   return {
     reset,interact,tick,

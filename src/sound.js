@@ -91,7 +91,8 @@ let raidBus
 export function hushVolley(){
   if(raidBus){raidBus.disconnect();raidBus=null}
 }
-export function raidSound(id){
+// variant 'quay' gives the knock a duller, heavier timbre: a fist on a quay timber, not a hull.
+export function raidSound(id,variant){
   if(!ac||!enabled||document.hidden)return
   if(!raidBus){raidBus=ac.createGain();raidBus.connect(out)}
   const tone=(a,b,d,v,p,delay=0)=>chime(a,b,d,v,p,delay,'sine',raidBus)
@@ -124,6 +125,12 @@ export function raidSound(id){
       for(let i=0;i<8;i++)burst(.36,.41,2000,720,rnd(-.8,.8),rnd(.12,.62))
       break
     case 'knock':
+      if(variant==='quay'){
+        tone(118,74,.24,.3,-.18)
+        tone(236,150,.09,.1,-.18)
+        burst(.11,.2,900,180,-.18)
+        break
+      }
       tone(329,201,.19,.23,.52)
       tone(611,443,.103,.14,.52)
       break

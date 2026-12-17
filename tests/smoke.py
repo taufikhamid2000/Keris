@@ -60,10 +60,22 @@ with sync_playwright() as p:
     page.keyboard.press('m')
     assert page.locator('#mute').evaluate("el=>el.classList.contains('off')")
     page.keyboard.press('m')
+    page.keyboard.press('p')
+    assert page.locator('#metrics').is_visible()
+    assert page.locator('#counter').is_checked()
+    for mode in ['High','Balanced','Low','Auto']:
+        page.keyboard.press('g')
+        assert page.locator('#quality').text_content() == mode
+        if mode=='Low':
+            assert page.evaluate('window.debug.canvas.width') == 581
+            page.evaluate('window.debug.draw()')
+    assert page.evaluate('window.debug.canvas.width') == 830
     page.keyboard.press('t')
     page.evaluate('window.debug.draw()')
     page.locator('#help').click()
     assert page.locator('#guide').is_visible()
+    page.locator('#counter').click()
+    assert not page.locator('#metrics').is_visible()
     page.keyboard.press('Escape')
     assert not page.locator('#guide').is_visible()
     print('Inputs tested. Errors and remote requests:',errors,flush=True)

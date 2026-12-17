@@ -1,3 +1,4 @@
+import {createMonitor} from './performance.js'
 import {lamps,glow} from './lamps.js'
 import {life,motion} from './life.js'
 import {market} from './market.js'
@@ -58,7 +59,23 @@ function guide(){
  if($('guide').open)return $('guide').close()
  document.exitPointerLock?.();resetKeys();$('guide').showModal()
 }
+const monitor=createMonitor()
+function quality(){
+ const name=monitor.nextMode()
+ resize(monitor.scale)
+ $('quality').textContent=name
+ $('metrics').textContent='Measuring…'
+ note('Quality · '+name)
+}
+function metrics(){
+ $('metrics').hidden=!$('metrics').hidden
+ $('counter').checked=!$('metrics').hidden
+}
 function configure(){
+ $('quality').onclick=quality
+ $('counter').onchange=metrics
+ document.addEventListener('visibilitychange',()=>{monitor.restart();last=0;resetKeys()})
+ addEventListener('resize',monitor.restart)
  if(matchMedia('(pointer:coarse)').matches)body.classList.add('touch')
  if(!document.fullscreenEnabled)$('fullscreen').hidden=true
  $('home').onclick=()=>go()
@@ -79,6 +96,8 @@ function configure(){
   if(e.code==='Slash')return guide()
   if($('guide').open)return
   engage(e)
+  if(e.code==='KeyP')metrics()
+  if(e.code==='KeyG')quality()
   if(e.code==='KeyF')flyMode()
   if(e.code==='KeyH')body.classList.toggle('clean')
   if(e.code==='KeyM')mute()
@@ -168,17 +187,18 @@ function move(dt){
  }
  space(eyes.x)
 }
-let last=0,frames=0,cost=0,scale=1
+let last=0
 function frame(t){
- const ms=t-last;last=t
+ const ms=last?t-last:0;last=t
  const dt=min(.075,ms*.001)
  time.value+=dt;move(dt);rock(time.value);motion(time.value);glow(late,time.value)
  draw()
- if(frames++>10&&!document.hidden){
-  cost=cost*.93+ms*.07
-  if(cost>35&&scale>.7){
-   scale-=.15;resize(scale);cost=0;frames=0
-  }
+ const report=!document.hidden&&monitor.update(ms)
+ if(report){
+  if(report.changed)resize(monitor.scale)
+  $('metrics').textContent=report.changed?'Adjusting…':
+   report.fps.toFixed(1)+' FPS  ·  p95 '+report.p95.toFixed(1)+' ms\n'+
+   canvas.width+'×'+canvas.height+'  ·  '+monitor.name+' '+Math.round(monitor.scale*100)+'%'
  }
  requestAnimationFrame(frame)
 }

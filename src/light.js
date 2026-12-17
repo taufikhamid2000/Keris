@@ -117,7 +117,8 @@ function reflection(){
  refMat.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
  ocean.visible=false;renderer.setRenderTarget(reflect);renderer.render(scene,mirror);ocean.visible=true
 }
-const target=new T.WebGLRenderTarget(1,1,{...options,samples: matchMedia("(pointer:coarse)").matches?0:Math.min(4,renderer.capabilities.maxSamples),depthTexture:new T.DepthTexture(1,1)})
+const maxSamples=matchMedia("(pointer:coarse)").matches?0:Math.min(4,renderer.capabilities.maxSamples)
+const target=new T.WebGLRenderTarget(1,1,{...options,samples:maxSamples,depthTexture:new T.DepthTexture(1,1)})
 const screen=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
 const pixel={value:new T.Vector2()}
 const post=new T.ShaderMaterial({
@@ -172,10 +173,12 @@ const post=new T.ShaderMaterial({
  }`
 })
 screen.add(new T.Mesh(new T.PlaneGeometry(2,2),post))
-let scale=1
+let scale=1, lastReflection=-Infinity
+const lastView=new T.Matrix4()
 export function resize(s=scale){
  scale=s
- if(s<.9)target.samples=0
+ lastReflection=-Infinity
+ target.samples=s<.9?0:maxSamples
  const a=innerWidth/innerHeight, r=min(1.6,devicePixelRatio,Math.sqrt(2140000/(innerWidth*innerHeight)))*scale
  const w=Math.max(2,Math.floor(innerWidth*r)),h=Math.max(2,Math.floor(innerHeight*r))
  camera.aspect=a;camera.fov=a<1?78:65;camera.updateProjectionMatrix()
@@ -183,6 +186,7 @@ export function resize(s=scale){
  reflect.setSize(Math.ceil(w*.53),Math.ceil(h*.53));pixel.value.set(1/w,1/h)
 }
 export function evening(on){
+ lastReflection=-Infinity
  late.value=on?1:0
  sun.set(...(on?[.89,.284,-.685]:[.91,.61,-.42])).normalize()
  light.position.copy(sun).multiplyScalar(69).add(light.target.position)
@@ -197,7 +201,13 @@ export function draw(){
  camera.updateMatrixWorld()
  const s=sunUV.value.copy(sun).multiplyScalar(180).add(camera.position).project(camera)
  s.set(s.x*.5+.5,s.y*.5+.5,s.z<1?1:-1)
- reflection()
+ // Water ripples still update every frame. Only reuse the mirror when the
+ // camera is stationary. A resize, lighting change or movement forces a refresh.
+ if(!camera.matrixWorld.equals(lastView)||time.value-lastReflection>=1/15){
+  reflection()
+  lastView.copy(camera.matrixWorld)
+  lastReflection=time.value
+ }
  renderer.setRenderTarget(target);renderer.render(scene,camera)
  renderer.setRenderTarget(null);renderer.render(screen,ortho)
 }

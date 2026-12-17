@@ -47,6 +47,10 @@ dialog p{color:#dbd0bf;font-size:12px;margin:14px 0 0}
  .hint span:last-child{display:none}.hint{gap:11px}
 }
 @media(max-width:600px){nav{top:var(--gap);bottom:auto;gap:6px}.mobile{bottom:calc(var(--gap) + 8vh)}.hint{display:none}#fullscreen{display:none}header svg{display:none}h1{font-size:19px}}
+#metrics{position:fixed;top:calc(var(--gap) + 72px);left:var(--gap);background:#101914ce;color:#fff3cc;pointer-events:none;padding:8px 12px;border-radius:5px;white-space:pre;font:12px/1.65 monospace}
+#quality{position:static;width:92px;height:30px;font:13px Arial;border-radius:5px;color:var(--gold)}
+#counter{accent-color:#ffc465;width:18px;height:18px}
+dialog label{display:flex;align-items:center;gap:10px}
 </style></head>
 <body>
 <div id="loading">KERIS<small>Preparing Melaka…</small></div>
@@ -56,6 +60,7 @@ dialog p{color:#dbd0bf;font-size:12px;margin:14px 0 0}
 <svg viewBox="0 0 32 68" fill="#f7ce81" aria-hidden="true"><path d="M16 0 Q7 10 14 20 Q17 24 12 32 Q8 39 11 45 L2 51 L7 54 L16 51 L25 54 L30 51 L21 46 Q25 39 19 32 Q15 27 19 20 Q22 12 16 0M16 8 Q19 14 16 20 Q13 26 17 33 Q22 41 16 48 Q11 42 15 33 Q18 26 15 20 Q12 14 16 8" fill-rule="evenodd"/><path d="M12 54L20 54L18 60L23 63L19 68L13 64Z"/></svg>
 <div><h1>KERIS</h1><p>MELAKA &nbsp;·&nbsp; 1511</p></div>
 </header>
+<output id="metrics" aria-live="off" hidden>Measuring…</output>
 <div class="hint" id="hint"><span><kbd>W A S D</kbd> Walk</span><span><kbd>Drag</kbd> Look around</span><span><kbd>Shift</kbd> Run</span></div>
 <div class="mobile" id="touchhint">Drag to look around</div>
 <div id="stick"><div id="thumb"></div></div>
@@ -82,6 +87,8 @@ dialog p{color:#dbd0bf;font-size:12px;margin:14px 0 0}
 <div>Daylight or golden hour <kbd>T</kbd></div>
 <div>Sound <kbd>M</kbd></div>
 <div>Hide or show controls <kbd>H</kbd></div>
+<div>Quality (G)<button id="quality">Auto</button></div>
+<div><label for="counter">Frame rate (P)</label><input id="counter" type="checkbox"></div>
 <div>Return to start <kbd>R</kbd></div>
 <p>On touchscreens, move with the left stick and drag anywhere else to look. Tap the compass to fly.</p>
 <p>On a standard gamepad, use both sticks. Hold RT to run, press Y to fly, use the bumpers to change height and press B to return.</p>

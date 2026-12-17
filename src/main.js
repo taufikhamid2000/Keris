@@ -219,7 +219,8 @@ function simulate(dt){
  move(step)
  rock(time.value)
  mission.tick(step)
- motion(time.value,mission.state?.seconds??null)
+ const raid=mission.state?.seconds??null
+ motion(raid??time.value,raid)
  glow(late,time.value)
 }
 function frame(t){

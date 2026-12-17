@@ -2,9 +2,8 @@
 // seconds, so a replay with the same clock gives the same poses.
 // Clock: 0 distant gun flash, 1.2 water erupts by the near boats, 5 pier hit.
 
-export const VOLLEY={flash:0,water:1.2,pier:5}
-// Assumed impact points. Shared with the bombardment owner; change both together.
-export const SPLASH=[7,1.5],PIER=[10,-4.2]
+import {VOLLEY,SPLASH,PIER} from './volley.js'
+export {VOLLEY,SPLASH,PIER}
 // Sea lies towards +x. Facing away from it is a yaw of -PI/2.
 export const AWAY=-Math.PI/2
 export const CALM=Object.freeze({look:0,turn:0,crouch:0,lean:0,cover:0,walk:true,halt:0})

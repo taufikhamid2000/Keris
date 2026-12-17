@@ -78,6 +78,59 @@ with sync_playwright() as p:
     assert not page.locator('#metrics').is_visible()
     page.keyboard.press('Escape')
     assert not page.locator('#guide').is_visible()
+    page.keyboard.press('v')
+    assert page.locator('#objective').is_visible()
+    assert not page.locator('#fly').is_visible()
+    page.keyboard.press('3')
+    assert pos()==start
+    page.keyboard.press('f')
+    assert not page.evaluate("document.body.classList.contains('flying')")
+    page.locator('#help').click()
+    page.evaluate('window.debug.simulate(4)')
+    assert page.evaluate('window.debug.mission.state.seconds')==0
+    page.keyboard.press('Escape')
+    # Turn along the quay. Walk to both objectives using normal movement and collision.
+    def walk(key,seconds):
+        page.keyboard.down(key)
+        page.evaluate('''seconds=>{
+          while(seconds>0){
+            const dt=Math.min(seconds,1/60)
+            window.debug.simulate(dt)
+            seconds-=dt
+          }
+        }''',seconds)
+        page.keyboard.up(key)
+    walk('ArrowLeft',.49/1.85)
+    walk('d',.4)
+    walk('w',94/60)
+    assert page.locator('#use').is_visible(), pos()
+    assert page.locator('#action').text_content()=='Cut with keris'
+    page.keyboard.press('e')
+    walk('w',260/60)
+    walk('d',186/60)
+    assert page.locator('#use').is_visible(), pos()
+    assert page.locator('#action').text_content()=='Take orders'
+    page.keyboard.press('e')
+    page.evaluate('window.debug.simulate(.1);window.debug.draw()')
+    state=page.evaluate('window.debug.mission.state')
+    print('Keyboard route',state,flush=True)
+    assert 0<state['boat']<state['orders']<21
+    page.evaluate('window.debug.simulate(18)')
+    assert page.locator('#result').text_content()=='In her own hand'
+    assert not page.locator('#call').is_visible()
+    page.locator('#again').click()
+    assert page.evaluate('window.debug.mission.state')=={'boat':None,'orders':None,'seconds':0}
+    assert page.evaluate('window.debug.sampan.position.x')==4.38
+    page.evaluate('window.debug.simulate(27)')
+    assert page.locator('#result').text_content()=='No answer'
+    assert page.evaluate('window.debug.sampan.position.y')<-3
+    page.locator('#leave').click()
+    page.evaluate('window.debug.simulate(.1)')
+    assert page.evaluate('window.debug.mission.state') is None
+    assert abs(page.evaluate('window.debug.sampan.position.y')+1.34)<.054
+    assert not page.locator('#objective').is_visible()
+    assert page.locator('#enter').is_visible()
+    assert pos()==start
     print('Inputs tested. Errors and remote requests:',errors,flush=True)
     assert not errors
     browser.close()

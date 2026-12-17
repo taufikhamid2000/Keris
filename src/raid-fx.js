@@ -1,10 +1,10 @@
 import * as T from 'three'
-import {LOCK,IMPACT} from './volley.js'
+import {VOLLEY,SPLASH,PIER,LOCK,IMPACT,goals} from './volley.js'
 const {min,max,cos,sin,PI}=Math
 const sat=x=>min(1,max(0,x))
 const hits=[
-  {start:0,end:1.2,x:5.7,y:-1,z:.34},
-  {start:3.8,end:5,x:10.24,y:.26,z:-2.34},
+  {start:VOLLEY.flash,end:VOLLEY.water,x:SPLASH[0],y:-1,z:SPLASH[1]},
+  {start:VOLLEY.second,end:VOLLEY.pier,x:PIER[0],y:.26,z:PIER[1]},
   {start:LOCK,end:IMPACT,x:4.38,y:-1,z:3.18}
 ]
 
@@ -133,28 +133,28 @@ export function createEffects(parent){
         ball.position.set(34+(hit.x-34)*f,.68+(hit.y-.68)*f+5.1*f*(1-f),-5+(hit.z+5)*f)
       }else if(b<2.65 && hit.y<0)splash(hit,b)
     }
-    const dt=t-5
+    const dt=t-VOLLEY.pier
     if(dt>=0){
       if(dt<2.4){
         for(let i=0;i<64;i++){
           const [a,b,c,d,e]=seeds[i]
           const y=.28+(3+7*a)*dt-4.905*dt*dt
           if(y<-.96)continue
-          bit.position.set(10.24+(b-.66)*dt*6,y,-2.34+(c-.51)*dt*6)
+          bit.position.set(PIER[0]+(b-.66)*dt*6,y,PIER[1]+(c-.51)*dt*6)
           bit.scale.set(.046+d*.087,.052,.17+e*.54)
           bit.rotation.set(d+8*dt,e*7+dt*(4+7*a),5*dt)
           bit.updateMatrix();debris.setMatrixAt(debris.count++,bit.matrix)
         }
         debris.instanceMatrix.needsUpdate=true
-        glow(10.24,1.14,-2.34,7,6,.41,4,1.46,.39,sat(1-dt*1.46))
+        glow(PIER[0],1.14,PIER[1],7,6,.41,4,1.46,.39,sat(1-dt*1.46))
         for(let i=0;i<25;i++){
           const [a,b,c]=seeds[i]
-          fog(10.24+(a-.5)*dt*5,dt*(1+b*3),-2.3+(c-.5)*3*dt,1+dt,1.2+dt,a+dt,.28,.17,.1,sat(1-dt*.55))
+          fog(PIER[0]+(a-.5)*dt*5,dt*(1+b*3),PIER[1]+(c-.5)*3*dt,1+dt,1.2+dt,a+dt,.28,.17,.1,sat(1-dt*.55))
         }
       }
-      burn(10.24,-2.34,dt,1.29)
+      burn(PIER[0],PIER[1],dt,1.29)
       if(dt>4)burn(9.68,-2.9,dt-4,.77*sat((dt-4)/2))
-      if(s.orders===null&&t>=LOCK)burn(9.3,-4.72,t-LOCK,.72)
+      if(s.orders===null&&t>=LOCK)burn(goals[1].x,goals[1].z,t-LOCK,.72)
     }
     fog.finish();glow.finish()
   }

@@ -9,21 +9,28 @@ const $=id=>document.getElementById(id)
 const text=(el,value)=>{if(el.textContent!==value)el.textContent=value}
 const marker=new Vector3()
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
-function project(goal){
+function project(goal,other){
   const pin=$(goal.key+'Pin')
   const distance=Math.hypot(camera.position.x-goal.x,camera.position.z-goal.z)
-  marker.set(goal.x,goal.y+.46,goal.z).applyMatrix4(camera.matrixWorldInverse)
+  marker.set(goal.x,goal.y,goal.z).applyMatrix4(camera.matrixWorldInverse)
   const behind=marker.z>-.04
   const dir=marker.x<0?-1:1
   marker.applyMatrix4(camera.projectionMatrix)
   let x=behind?dir*innerWidth:(1+marker.x)*innerWidth*.5
   let y=behind?innerHeight*.49:(1-marker.y)*innerHeight*.5
   const X=clamp(x,46,innerWidth-46)
-  const Y=clamp(y,Math.min(141,innerHeight*.34),innerHeight-Math.min(121,innerHeight*.28))
-  pin.toggleAttribute('data-edge',x!==X||y!==Y)
+  const top=Math.min(141,innerHeight*.34)
+  const bottom=innerHeight-Math.min(150,innerHeight*.31)
+  let Y=clamp(y,top,bottom)
+  // The mooring and the orders almost line up from the end of the quay.
+  if(other && Math.abs(X-other.x)<96 && Math.abs(Y-other.y)<60){
+    Y=other.y-top>=60 ? other.y-60 : other.y+60
+  }
+  pin.toggleAttribute('data-edge',x!==X||y<top||y>bottom)
   pin.style.setProperty('--dir',(Math.atan2(y-Y,x-X)+Math.PI*.25)+'rad')
   pin.style.transform='translate('+Math.round(X)+'px,'+Math.round(Y)+'px) translate(-50%,-50%)'
   text(pin.lastElementChild,(goal.key==='boat'?'Boat':'Orders')+' · '+Math.ceil(distance)+' m')
+  return {x:X,y:Y}
 }
 
 export function createMission(sampan){
@@ -64,6 +71,7 @@ export function createMission(sampan){
     camera.updateMatrixWorld()
     const {x,z}=camera.position
     const g=nearby(state,x,z)
+    let other
     for(const goal of goals){
       const id=goal.key
       const saved=state[id]!==null
@@ -73,7 +81,7 @@ export function createMission(sampan){
       label.classList.toggle('saved',saved);label.classList.toggle('missed',missed)
       const pin=$(id+'Pin')
       pin.hidden=saved||missed||g===goal
-      if(!pin.hidden)project(goal)
+      if(!pin.hidden)other=project(goal,other)
     }
     const remaining=Math.ceil(t<LOCK?LOCK-t:Math.max(0,IMPACT-t))
     text($('count'),'0:'+String(remaining).padStart(2,'0'))

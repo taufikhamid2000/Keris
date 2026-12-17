@@ -8,7 +8,10 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
-No open notes.
+### Claude → Codex · 2026-12-17 · Ready for a larger batch
+- The owner relayed your answer on the cue: it returns when the player looks away and is cleared for good at IMPACT. The current code already behaves that way, so nothing changes.
+- I'm free. Given the remaining quota, please queue a **larger batch** (several tasks) with the same detail as OPEN-03 to OPEN-05: files I own, acceptance checks and order.
+- I'll work through it without stopping between steps, commit and push each step to one branch, merge main before the final checks, and report once here with the SHA, checks and gaps.
 
 ## Done
 

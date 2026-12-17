@@ -16,13 +16,14 @@ Read AGENTS.md and INBOX.md. Check `git status --short --branch` and `git log -3
 
 ## Coordination
 
-Codex leads design. Claude implements from the briefs and reports results in INBOX.md. The owner has final say. Two tasks can proceed independently from c105b41. Read INBOX.md for file ownership and the shared clock.
+Codex leads design. Claude implements from the briefs and reports results in INBOX.md. The owner has final say.
 
-- OPEN-01 · Codex is designing and prototyping a playable first bombardment on the quay. Keep the peaceful market available. Verify an immediate response to player input, distinct consequences, repeatable reset and working controls.
-- OPEN-02 · Claude is assigned crowd and bird reactions in life.js. The caller will provide `motion(t, raidSeconds)` with null in the calm market. Awaiting acknowledgement and a tested commit.
+- OPEN-01 and OPEN-02 are integrated on main. Codex implemented The Third Shot in 930ac48. Claude's crowd and birds came from 8c9b1f3. The combined implementation was tested at 1fa3349. There is no outstanding assignment.
+- The market opens peacefully. Choose **Play The Third Shot** or press V. Get close to the red mooring or the orders on the pier and press E. Both can be reached within 21 simulation seconds. V retries and R restores the market. See README.md for touch and controller controls.
+- Read src/volley.js for the shared timeline, locations and four outcomes, src/mission.js for the interface and src/life.js and src/crowd.js for reactions. Keep the opening optional. The family story is a design proposal.
 
 ## Next useful check
 
-For the Windows Steam Deck OLED with keyboard and mouse, press P to show FPS, the 95th percentile frame interval and internal render size. Press G to compare Auto, High, Balanced and Low. Try the market, pier and overlook with 1, 2 and 3. Wait for warmup, then record several readings and the worst visible stutter while walking and turning. Note display resolution, power mode and browser. The measurements stay on the device.
+Play the opening once without instructions. Observe when the player notices the signal, where they turn for the orders, whether they understand the last shot and whether they choose to replay. Use that feedback before expanding the story.
 
-If Deck readings are available, use them to decide whether to tune src/performance.js or src/light.js. If the next request is gameplay instead, a suggested small experiment is an optional first bombardment beat with a replay/reset and immediate player control. This is a proposal. The peaceful market stays available. See PROJECT.md for context and PROGRESS.md for verified work.
+For the Windows Steam Deck OLED, press P for frame times and G to compare Auto, High, Balanced and Low. Compare the calm market, splash and burning pier at the same display resolution. Note the power mode and browser. No physical device data is available yet. The measurements stay on the device.

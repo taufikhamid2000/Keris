@@ -4,10 +4,16 @@ Explore a stylised interpretation of the trading port of Melaka in 1511. Walk th
 
 ## Play
 
-The download includes `dist/index.html`. Open that file in Chrome or Edge with WebGL 2 enabled. It works offline. Click or press a key to start sound. For touch, drag the left stick to move and swipe elsewhere to look around. The question mark opens the guide.
+[Play in a browser](https://keris.taufikhamid.com/) or open the built HTML file in Chrome or Edge with WebGL 2 enabled. The file works offline.
+
+Choose **Play The Third Shot** to try the optional opening. A cannon hits the pier. You have 21 seconds to cut a sampan loose, take the firing orders or attempt both. Approach either marker and press E or tap the action. Four outcomes are possible. Flight and the view shortcuts are available in the peaceful market.
+
+Click or press a key to start sound. For touch, drag the left stick to move and swipe elsewhere to look around. The question mark opens the guide.
 
 | Action | Keyboard and mouse |
 | --- | --- |
+| Start or retry The Third Shot | V |
+| Cut the mooring or take orders | E |
 | Walk and run | WASD and Shift |
 | Look | Drag or arrows. Click to capture the mouse and Escape to release |
 | Market, pier, overlook | 1, 2, 3 |
@@ -16,7 +22,7 @@ The download includes `dist/index.html`. Open that file in Chrome or Edge with W
 | Sound, hide interface, reset | M, H, R |
 | Frame rate and quality | P and G |
 
-On a standard gamepad, use the sticks to move and look. RT runs, Y toggles flight, the bumpers control height and B resets. Controller mapping depends on how the browser sees the device.
+On a standard gamepad, use the sticks to move and look. X starts or retries the opening and A interacts. RT runs, Y toggles flight, the bumpers control height and B resets. Controller mapping depends on how the browser sees the device.
 
 ## Build from a checkout
 
@@ -27,14 +33,14 @@ npm ci
 npm run build
 ```
 
-Open `dist/index.html` or use `npm start` with Python 3 available as `python3`. The static server serves the dist folder on port 3000. Source checkouts generate the HTML locally. The download ZIP already includes a build.
+Open `dist/index.html` or use `npm start` with Python 3 available as `python3`. The static server serves the dist folder on port 3000. Source checkouts generate the HTML locally.
 
 ## Verify
 
-Run `npm test` to rebuild, test the quality controller and check the scene in headless Chromium. The browser smoke test needs Python 3 as `python` with the Playwright package and either Chromium on PATH or Playwright's Chromium. To install the latter on a development machine use `python -m pip install playwright` and `python -m playwright install chromium`. For just the timing tests use `node --test tests/performance.test.mjs`.
+Run `npm test` to rebuild, test the quality controller, crowd reactions and story logic, then check the walking route and controls in headless Chromium. The browser smoke test needs Python 3 as `python` with the Playwright package and either Chromium on PATH or Playwright's Chromium. To install the latter on a development machine use `python -m pip install playwright` and `python -m playwright install chromium`. For just the timing tests use `node --test tests/performance.test.mjs`.
 
 ## Continue development
 
-Read [HANDOFF.md](HANDOFF.md) first. Both coding assistants use [AGENTS.md](AGENTS.md). The [project notes](PROJECT.md), [progress](PROGRESS.md) and [decision record](DECISIONS.md) explain the scope. In the download, `keris-lab.bundle` contains the repository history. To recover it, run `git clone keris-lab.bundle keris-lab` in the extracted folder. A bundle is a snapshot. It cannot receive pushes.
+Read [HANDOFF.md](HANDOFF.md) first. Both coding assistants use [AGENTS.md](AGENTS.md). The [project notes](PROJECT.md), [progress](PROGRESS.md) and [decision record](DECISIONS.md) explain the scope.
 
 The code uses Three.js under the [MIT licence](THREE-LICENSE.txt). The game generates geometry, textures, sounds and effects locally.

@@ -17,8 +17,15 @@
 
 The lab checkout tracks `taufikhamid2000/Keris` on `main`. Fast-forwarded to `f23d1a4` and passed `npm test`, including all nine route checks. The rebuilt HTML matched the pre-sync file byte for byte. The original game remains on `old`. Verified that the remote `market-baseline` tag and branch both point to `b5b8989`.
 
+## The Third Shot · 1fa3349 · 17 December 2026
+
+- Codex built the playable opening in 930ac48 while Claude implemented OPEN-02 in 8c9b1f3. Merged the crowd, aligned the strike locations and clock, then added shoulder, elbow and waist motion. The market remains the default.
+- Passed `npm test` with 16 Node tests and the Chromium smoke test using software WebGL. The keyboard route freed the sampan at 2.23 s and took the orders at 9.66 s using ordinary walk speed. Checked all four outcomes in logic tests, with replay, reset, help pause and a simulated standard controller in the browser. The offline test saw no errors or external requests.
+- Two initial smoke assertions were corrected. The fixed HUD elements are visible inside a zero-height container. The boat returns to a bobbing level of −1.34 ± 0.053. Tests now check the visible objective and the full return range.
+- Inspected 1280 × 800 and 390 × 844 renders. Separated overlapping objective markers and cleared old captions on the ending card. A separate touch emulation check tapped start, cut, retry and return after positioning the player near the boat. Physical controls, sound quality and frame rates on the Steam Deck remain unverified.
+
 ## Open work
 
 - Measure frame times on the target hardware before adjusting the performance thresholds.
-- Future gameplay options include an opening under bombardment, third-person movement, stealth, NPC interactions and one compact mission. Story and production decisions are still open. None of those systems are implemented in this build.
+- Future gameplay options include third-person movement, stealth, NPC interactions and one compact mission. Story and production decisions are still open. None of those systems are implemented in this build.
 - Historical review is pending.

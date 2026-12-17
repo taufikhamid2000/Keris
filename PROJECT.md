@@ -1,6 +1,6 @@
 # Project brief
 
-Keris is an original historical stealth game concept set in Melaka in 1511. Keris Lab is a small independent experiment to test whether the waterfront feels worth exploring and can run well on accessible hardware. The current build is a walkable environment.
+Keris is an original historical stealth game concept set in Melaka in 1511. Keris Lab is a small independent experiment to test whether the waterfront feels worth exploring and can run well on accessible hardware. The current build includes a walkable environment and an optional timed opening called The Third Shot.
 
 ## What to preserve
 
@@ -10,7 +10,7 @@ Keris is an original historical stealth game concept set in Melaka in 1511. Keri
 
 ## Longer-term ideas
 
-The user is interested in an opening bombardment by the Portuguese fleet and in choices that affect the player's personal story while preserving the historical outcome. A compact, replayable infiltration is a candidate for commercial validation. Character identity, mission design, engine choice for a commercial release and production scope remain open. Treat ideas as proposals until selected.
+The opening tests personal choices under Portuguese bombardment while preserving the historical outcome. Its sister, sampan and orders are fictional. A compact, replayable infiltration is a candidate for commercial validation. Character identity, mission design, engine choice for a commercial release and production scope remain open. Treat ideas as proposals until selected.
 
 ## Source map
 
@@ -20,8 +20,10 @@ The user is interested in an opening bombardment by the Portuguese fleet and in 
 | craft.js | Seeded random numbers, procedural materials and geometry batching |
 | town.js, market.js | Quay, buildings, piers and market goods |
 | boats.js, grove.js | Fleet and vegetation |
-| life.js, lamps.js | People, birds, lamps and movement |
+| life.js, crowd.js, lamps.js | People, birds, reactions and lamps |
+| volley.js, mission.js | Shot timing, objectives, story branches and interface |
+| raid-props.js, raid-fx.js | Keris, sampan, gunship, water, smoke, debris and flames |
 | light.js | Sky, water, shadows, reflection, postprocessing and render size |
 | performance.js | Frame timing and automatic or fixed render scale |
-| sound.js | Web Audio ambience and steps |
+| sound.js | Web Audio ambience, steps and volley cues |
 | shell.html | Interface and in-game controls |

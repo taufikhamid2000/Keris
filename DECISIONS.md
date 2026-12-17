@@ -17,3 +17,9 @@ Automatic scaling starts at full quality. Two consecutive slow measurement windo
 ## Continuity
 
 A small commit, its tests and one shared handoff make the next editor independent of chat history. The owner chose the public Keris repository for this handoff. Codex leads design and Claude implements the briefs. The owner has final say. A Git bundle keeps history available across machines when a remote is unavailable.
+
+## The Third Shot · optional opening
+
+The player has control from the first gun flash. A signal from the covered sampan competes for attention with the firing orders on the burning pier. Both tasks can be done in either order. The third gun fires at 21 simulation seconds, the shot lands at 24 and the ending appears at 26.5. Four outcomes change what the player knows or saves. The conquest itself stays fixed. The family mystery and these timings are proposals for playtesting.
+
+The timeline and strike locations live in src/volley.js. They drive sound, effects and character reactions. The guide pauses the clock. Each retry resets the encounter and the crowd uses elapsed mission time so reactions can be reproduced. Returning to the market restores ordinary exploration.

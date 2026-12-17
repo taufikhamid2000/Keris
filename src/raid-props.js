@@ -4,6 +4,16 @@ import {goals, LOCK, IMPACT} from './volley.js'
 
 const rust='#ad2618', gold='#edb758', ebony='#332228', twine='#dab781'
 const clamp=t=>Math.max(0,Math.min(1,t))
+// Path of the freed sampan, seconds after the cut. Shared with the wake in raid-fx.
+export function drift(cut){
+  const f=1-Math.exp(-cut*.146)
+  return {dx:14*f,dz:6*f,turn:-1.61*(1-Math.exp(-cut*.58)),speed:2.2*Math.exp(-cut*.146)}
+}
+// How a moored sampan settles after the hit: swamped and listing, still afloat.
+export function swamp(after){
+  const k=clamp(after/1.4),e=1-(1-k)**3
+  return {drop:.5*e+.06*clamp((after-1.4)/6),roll:.4*e,pitch:-.13*e}
+}
 function part(parent, build){
   const group=new T.Group()
   parent.add(group)
@@ -107,6 +117,13 @@ export function raidProps(sampan,camera){
     rope([2.79,.85,5.8],[4.22,-.27,4.72],.154,.043,'#fa301d')
     for(let s of [0,.09])patch('~sail','#ee3e19',1,10,(u,v)=>[2.68+s+u*.099+.048*sin(v*7),.83-.66*v,5.9+.11*v],[1,1],(u,v)=>.17*v)
   })
+  // After the cut: the coil stays on the post and a frayed end hangs over the water.
+  const stub=part(root,()=>{
+    for(let j=0;j<5;j++)cyl(0,-.2+j*.06,0,.164,.056,'#ef3722','weave',12)
+    rope([0,0,0],[.38,-.62,-.22],.06,.043,'#fa301d')
+    for(const [a,b] of [[.05,.1],[-.06,.04],[.02,-.08]])line([.38,-.62,-.22],[.42+a,-.75,-.22+b],.016,'#f6a27f')
+  })
+  stub.position.set(2.79,.85,5.8)
   const book=goals[1]
   part(root,()=>{
     at(book.x,0,book.z,0,()=>{
@@ -136,18 +153,22 @@ export function raidProps(sampan,camera){
     if(!s)return
     const t=s.seconds
     gunship.rotation.x=.018*cos(t*.83)
-    cord.visible=s.boat===null && t<IMPACT
+    cord.visible=s.boat===null
     papers.visible=s.orders===null && t<LOCK
     const cut=s.boat===null?-1:t-s.boat
+    stub.visible=cut>=0
     if(cut>=0){
-      const f=1-Math.exp(-cut*.146)
-      sampan.position.x+=14*f
-      sampan.position.z+=6*f
-      sampan.rotation.y-=1.61*(1-Math.exp(-cut*.58))
-    }else{
-      const sink=clamp((t-IMPACT)/1.65)
-      sampan.position.y-=1.76*sink
-      sampan.rotation.x+=sink*1.48
+      const d=drift(cut)
+      sampan.position.x+=d.dx
+      sampan.position.z+=d.dz
+      sampan.rotation.y+=d.turn
+      // The cut end swings, then settles.
+      stub.rotation.set(.5*Math.exp(-cut*1.6)*sin(cut*7),0,-.25*Math.exp(-cut*.9))
+    }else if(t>=IMPACT){
+      const w=swamp(t-IMPACT)
+      sampan.position.y-=w.drop
+      sampan.rotation.x+=w.roll
+      sampan.rotation.z+=w.pitch
     }
     const slash=sin(PI*clamp(cut/.48))**2
     const grab=s.orders===null?0:sin(PI*clamp((t-s.orders)/.54))

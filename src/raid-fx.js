@@ -1,7 +1,11 @@
 import * as T from 'three'
 import {VOLLEY,SPLASH,PIER,LOCK,IMPACT,goals} from './volley.js'
+import {drift} from './raid-props.js'
 const {min,max,cos,sin,PI}=Math
 const sat=x=>min(1,max(0,x))
+const BERTH=[4.38,3.18],SURFACE=-1.05,REACH=2.7
+// Direction the freed sampan travels, and the stamps its wake leaves behind.
+const HEAD=Math.atan2(6,14),SIDE=[-Math.sin(HEAD),Math.cos(HEAD)],STAMP=.3,STAMPS=22
 const hits=[
   {start:VOLLEY.flash,end:VOLLEY.water,x:SPLASH[0],y:-1,z:SPLASH[1]},
   {start:VOLLEY.second,end:VOLLEY.pier,x:PIER[0],y:.26,z:PIER[1]},
@@ -67,6 +71,11 @@ export function createEffects(parent){
   parent.add(ball)
   const foam=new T.Mesh(new T.RingGeometry(.924,1,56),new T.MeshBasicMaterial({color:0xfff0bf,transparent:true,depthWrite:false,side:T.DoubleSide}))
   foam.rotation.x=-PI/2;parent.add(foam)
+  // Foam marks for the wake: one buffer, faded by colour under additive blending.
+  const wake=new T.InstancedMesh(new T.CircleGeometry(1,18),new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}),STAMPS*2)
+  wake.frustumCulled=false;wake.renderOrder=3;wake.count=0;parent.add(wake)
+  const shade=new T.Color()
+  for(let i=0;i<STAMPS*2;i++)wake.setColorAt(i,shade.setRGB(0,0,0))
   let seed=17
   const r=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
   const seeds=Array.from({length:360},()=>[r(),r(),r(),r(),r(),r()])
@@ -114,9 +123,56 @@ export function createEffects(parent){
     }
     glow(x,.66,z,5*scale,5*scale,t,1.8,.28,.02,.45)
   }
+  // Fixed stamps along the path, so the wake stays where the boat has been.
+  function trail(cut){
+    const newest=Math.floor(cut/STAMP)
+    for(let i=0;i<STAMPS;i++){
+      const at=(newest-i)*STAMP
+      if(at<0)break
+      const age=cut-at,{dx,dz,speed}=drift(at)
+      const strength=speed/2.2*sat(age/.25)*sat(1-age/(STAMP*STAMPS))
+      if(strength<.02)continue
+      for(const side of [-1,1]){
+        const spread=.42+age*.34
+        bit.position.set(BERTH[0]+dx+SIDE[0]*side*spread,SURFACE+.012,BERTH[1]+dz+SIDE[1]*side*spread)
+        bit.rotation.set(-PI/2,0,-HEAD+side*.5)
+        bit.scale.set(.55+age*.22,.09+age*.045,1)
+        bit.updateMatrix();wake.setMatrixAt(wake.count,bit.matrix)
+        wake.setColorAt(wake.count++,shade.setRGB(.62,.58,.5).multiplyScalar(.7*strength))
+      }
+    }
+    wake.instanceMatrix.needsUpdate=true;wake.instanceColor.needsUpdate=true
+  }
+  // Planks and matting thrown from the moored sampan. They land close by and float.
+  function wreck(a){
+    for(let i=0;i<26;i++){
+      const [u,v,w,q,e]=seeds[i+200]
+      const dir=u*6.283,out=.7+1.8*v,up=2.2+3.2*w
+      const air=up/9.81+Math.sqrt(up*up/96.2+(-.65-SURFACE)/4.905)
+      const flight=min(a,air)
+      const r=min(REACH,.35+out*flight+.05*max(0,a-air))
+      let y=-.65+up*flight-4.905*flight*flight
+      if(a>=air)y=SURFACE+.03+.03*sin(a*1.7+e*9)
+      bit.position.set(BERTH[0]+cos(dir)*r,y,BERTH[1]+sin(dir)*r)
+      if(a<air)bit.rotation.set(q*6+a*(5+6*u),e*6+a*4,a*7)
+      else bit.rotation.set(.07*sin(a*1.3+u*8),e*6+.04*a,.06*cos(a*1.1+v*7))
+      bit.scale.set(.05+q*.06,.035,.22+e*.6)
+      bit.updateMatrix();debris.setMatrixAt(debris.count++,bit.matrix)
+    }
+    debris.instanceMatrix.needsUpdate=true
+    for(let i=0;i<26;i++){
+      const [u,v,w,q]=seeds[i+240]
+      const life=(u+a*(.16+.06*v))%1
+      if(a<life*4)continue
+      const size=(.8+life*2.6)*(1-.4*sat((a-8)/6))
+      fog(BERTH[0]+(v-.5)*.9-life*1.4,-.55+life*4.2,BERTH[1]+(w-.5)*1.2,size,size,q*6+life,.09+.12*life,.08+.1*life,.075+.09*life,.62*(1-life)*sat(a*2))
+    }
+  }
   return (s)=>{
     const t=s.seconds
-    ball.visible=foam.visible=false;debris.count=0
+    ball.visible=foam.visible=false;debris.count=0;wake.count=0
+    if(s.boat!==null)trail(t-s.boat)
+    else if(t>=IMPACT)wreck(t-IMPACT)
     for(const hit of hits){
       const a=t-hit.start,b=t-hit.end
       if(a<0)continue

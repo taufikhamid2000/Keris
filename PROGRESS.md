@@ -29,6 +29,10 @@ The lab checkout tracks `taufikhamid2000/Keris` on `main`. Fast-forwarded to `f2
 - The original keyboard route could interrupt the first knock before the player learned who was aboard. Identify the sister immediately. If both tasks finish early, repeat the family rhythm from the vacated berth. Late rescues retain the full outcome without a partial signal.
 - Passed 20 Node tests and the Chromium smoke test. Verified the caption at the pier on a 390 × 844 render. After a final wording change to the third-shot warning, all nine story tests passed again. The new optional quay source uses the existing knock until OPEN-04 is integrated.
 
+## Third shot payoff · 362299a
+
+Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knock and automated coverage. Codex reviewed the cue facing away and back at phone size and compared early rescue, no rescue and a cut at 20.999 seconds. The first second of spray obscures some wreckage. All 33 Node tests and Chromium smoke checks passed. Audio timbre has not been judged by ear. No physical phone or Deck test.
+
 ## Open work
 
 - Measure frame times on the target hardware before adjusting the performance thresholds.

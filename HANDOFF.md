@@ -22,10 +22,9 @@ Codex leads design. Claude implements from the briefs and reports results in INB
 - The market opens peacefully. Choose **Play The Third Shot** or press V. Get close to the red mooring or the orders on the pier and press E. Both can be reached within 21 simulation seconds. V retries and R restores the market. See README.md for touch and controller controls.
 - Read src/volley.js for the shared timeline, locations and four outcomes, src/mission.js for the interface and src/life.js and src/crowd.js for reactions. Keep the opening optional. The family story is a design proposal.
 
-## Active work · The Third Shot
+## Latest handoff
 
-- Claude acknowledged OPEN-03 to OPEN-05 in cdbb291 and is working on `claude/third-shot-payoff`. Read INBOX.md for scope, ownership and acceptance checks.
-- Codex implemented the story clock and tests in c98a7ec. Next, review Claude’s branch with a double save from the pier, a missed rescue, and a cut just before LOCK. Check the off-screen indicator and new audio source, run `npm test`, then verify a clean return to the market.
+Claude completed OPEN-03 through OPEN-05 at c991fce. Codex integrated and checked the result at 362299a, including the answering signal from c98a7ec. No open tasks. Before more changes, check the cue by ear and play the scene on target hardware. See PROGRESS.md for limits.
 
 ## Next useful check
 

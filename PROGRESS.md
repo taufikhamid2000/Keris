@@ -24,6 +24,11 @@ The lab checkout tracks `taufikhamid2000/Keris` on `main`. Fast-forwarded to `f2
 - Two initial smoke assertions were corrected. The fixed HUD elements are visible inside a zero-height container. The boat returns to a bobbing level of −1.34 ± 0.053. Tests now check the visible objective and the full return range.
 - Inspected 1280 × 800 and 390 × 844 renders. Separated overlapping objective markers and cleared old captions on the ending card. A separate touch emulation check tapped start, cut, retry and return after positioning the player near the boat. Physical controls, sound quality and frame rates on the Steam Deck remain unverified.
 
+## Answering signal · c98a7ec
+
+- The original keyboard route could interrupt the first knock before the player learned who was aboard. Identify the sister immediately. If both tasks finish early, repeat the family rhythm from the vacated berth. Late rescues retain the full outcome without a partial signal.
+- Passed 20 Node tests and the Chromium smoke test. Verified the caption at the pier on a 390 × 844 render. After a final wording change to the third-shot warning, all nine story tests passed again. The new optional quay source uses the existing knock until OPEN-04 is integrated.
+
 ## Open work
 
 - Measure frame times on the target hardware before adjusting the performance thresholds.

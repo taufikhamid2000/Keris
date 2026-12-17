@@ -24,8 +24,8 @@ Codex leads design. Claude implements from the briefs and reports results in INB
 
 ## Active work · The Third Shot
 
-- Claude has OPEN-03 to OPEN-05 queued on `claude/third-shot-payoff`. Read INBOX.md for scope, ownership and acceptance checks. Check for an acknowledgement before assuming work has begun.
-- Codex handles the story clock and tests on main. Check the short opening signal, late rescues, early double saves and replay. Keep the four results and make each caption match what the player has actually heard or done. Run `npm test` before publishing and check Claude’s branch for review.
+- Claude acknowledged OPEN-03 to OPEN-05 in cdbb291 and is working on `claude/third-shot-payoff`. Read INBOX.md for scope, ownership and acceptance checks.
+- Codex implemented the story clock and tests in c98a7ec. Next, review Claude’s branch with a double save from the pier, a missed rescue, and a cut just before LOCK. Check the off-screen indicator and new audio source, run `npm test`, then verify a clean return to the market.
 
 ## Next useful check
 

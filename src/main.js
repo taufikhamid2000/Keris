@@ -9,6 +9,7 @@ import {harbour,town} from './town.js'
 import {fleet,rock} from './boats.js'
 import {islands,canopy} from './grove.js'
 import {sound,space,foot} from './sound.js'
+import {land,onLand,floor,WEST} from './land.js'
 
 const $=id=>document.getElementById(id),body=document.body
 const clamp=(x,l,h)=>min(h,max(l,x))
@@ -184,11 +185,10 @@ function configure(){
  }
 }
 const hits=(x,z,r,o)=>x>=o[0]-r&&z>=o[1]-r&&x<=o[2]+r&&z<=o[3]+r
+const footing=(x,z)=>landings.some(o=>hits(x,z,0,o))||onLand(x,z)
 function walkable(x,z){
  if(mission?.blocks(x,z))return false
- if(!landings.some(o=>hits(x,z,0,o)))return false
- if(!landings.some(o=>hits(x+.18,z,0,o))||!landings.some(o=>hits(x-.18,z,0,o)))return false
- if(!landings.some(o=>hits(x,z+.18,0,o))||!landings.some(o=>hits(x,z-.18,0,o)))return false
+ for(const [dx,dz] of [[0,0],[.18,0],[-.18,0],[0,.18],[0,-.18]])if(!footing(x+dx,z+dz))return false
  return !obstacles.some(o=>hits(x,z,.19,o))
 }
 let wasY=false,wasB=false,wasA=false,wasX=false
@@ -222,14 +222,14 @@ function move(dt){
  const dx=(cos(aim.y)*x-sin(aim.y)*z)*v,dz=(-sin(aim.y)*x-cos(aim.y)*z)*v
  if(x||z||y)clearHint()
  if(fly){
-  eyes.x=clamp(eyes.x+dx,-24,44);eyes.z=clamp(eyes.z+dz,-38,34);eyes.y=clamp(eyes.y+y*v,.28,27)
+  eyes.x=clamp(eyes.x+dx,WEST,44);eyes.z=clamp(eyes.z+dz,-46,46);eyes.y=clamp(eyes.y+y*v,floor(eyes.x,eyes.z)>0?floor(eyes.x,eyes.z)+.5:.28,40)
  }else{
   let moved=0
   if(dx&&walkable(eyes.x+dx,eyes.z)){eyes.x+=dx;moved+=dx*dx}
   if(dz&&walkable(eyes.x,eyes.z+dz)){eyes.z+=dz;moved+=dz*dz}
   pace+=Math.sqrt(moved);footstep+=Math.sqrt(moved)
   if(footstep>.89){foot(stepSide);stepSide*=-1;footstep=0}
-  eyes.y+=(1.61+(moved?.026*sin(pace*7.06):0)-eyes.y)*min(1,dt*15)
+  eyes.y+=(floor(eyes.x,eyes.z)+1.61+(moved?.026*sin(pace*7.06):0)-eyes.y)*min(1,dt*15)
  }
  space(eyes.x)
 }
@@ -263,13 +263,14 @@ function build(){
  const sampan=fleet()
  life();lamps();canopy()
  mission=createMission(sampan)
+ land()
  for(const [x,z] of [[1.8,-22.85],[-13,-7],[-16,6],[-14,20],[-2.76,1.8],[2.53,-14.41],[2.55,-6.36],[2.68,2.57],[2.48,15.28]])rect(x,z,.28,.28)
  configure();evening(late);glow(late,0);go();rock(0);motion(0);draw()
  window.ready=true
  if(window.still){
   $('loading').remove()
   window.view=(...args)=>{place(...args);draw()}
-  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene}
+  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor}
  }else{
   $('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),650)
   requestAnimationFrame(frame)

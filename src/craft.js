@@ -125,6 +125,7 @@ export function flush(parent=scene,cast=true){
  }
  batches.clear()
 }
+export function discard(){batches.clear()}
 export function box(x,y,z,w,h,d,c,k='oak'){
  let a=x-w/2,b=x+w/2,e=y-h/2,f=y+h/2,g=z-d/2,j=z+d/2
  let u=R(),v=R()

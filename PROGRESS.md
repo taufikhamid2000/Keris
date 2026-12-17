@@ -42,6 +42,17 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - **Ending card controls:** controller A plays again and B returns to the market. Keyboard V and R work too. The buttons show their keys, which hide on touch, and touch buttons are at least 46 px tall.
 - **Checks:** 41 Node tests and the Chromium smoke test pass, covering captions with sound off, the toggle, the endings count and hint, controller and keyboard on the ending card, and a phone tap with no network requests. I inspected 1280 × 800 and 390 × 844 renders.
 
+## Land west of the market · 17 December 2026
+
+- About 75 × 95 m of terrain west of the town, inside the island ring. Far smaller than the old game's 8 × 8 km map.
+- A boardwalk leads from the west walkway at z −5.5, where one back-row house was removed, to a path up a hill. A stylised raised istana stands on the hilltop.
+- A three-tier mosque sits on a levelled pad, and a narrow river reaches the bay with a footbridge across it. About 70 trees are scattered over the land.
+- Walking follows the ground height. Slopes over 0.72, water and the river are not walkable. The free camera reaches the land.
+- The market is unchanged: random draws are preserved with `discard()`, and the opening and pier views are pixel-identical to the previous main.
+- Cost: 18 more meshes and about 7% more triangles. In software WebGL the opening view costs the same and the overlook about 10% more.
+- Checks: 47 Node tests and the Chromium smoke test pass, including walking from the market to the palace stairs, the mosque and across the bridge.
+- Unverified: performance on the Deck, and historical review of the buildings.
+
 ## Open work
 
 - Measure frame times on the target hardware before adjusting the performance thresholds.

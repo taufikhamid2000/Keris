@@ -1,4 +1,4 @@
-import {mix,at,face,box,line,cyl,oval,pole,patch,flush,R,sin,cos,PI,tau,pick,tint} from './craft.js'
+import {mix,at,face,box,line,cyl,oval,pole,patch,flush,discard,R,sin,cos,abs,PI,tau,pick,tint} from './craft.js'
 function palm(x,y,z,h,lean,lush){
  const trunk=t=>[x+lean*(t*.5+t*t*.5),y+t*h,z+sin(t*3)*.41]
  for(let j=0;j<12;j++){
@@ -59,8 +59,17 @@ export function islands(){
   }
   flush(undefined,false)
  }
- for(let x=-37;x<40;x+=5.2)for(let z of [-41,39])oval(x,1.2,z,6,R(3.3,11),5,pick(['#38642a','#53752f','#364623']),6,5)
- for(let z=-38;z<40;z+=4)oval(-28,2,z,5,R(5,12),5,'#465e31',6,5)
+ const clear=(x,z)=>(z===39&&x<-20)||(x===-28&&abs(z+8)<6)
+ for(let x=-37;x<40;x+=5.2)for(let z of [-41,39]){
+  if(clear(x,z))flush(undefined,false)
+  oval(x,1.2,z,6,R(3.3,11),5,pick(['#38642a','#53752f','#364623']),6,5)
+  if(clear(x,z))discard()
+ }
+ for(let z=-38;z<40;z+=4){
+  if(clear(-28,z))flush(undefined,false)
+  oval(-28,2,z,5,R(5,12),5,'#465e31',6,5)
+  if(clear(-28,z))discard()
+ }
  flush(undefined,false)
  for(let [x,z,h,a] of [[-2.76,1.8,8.9,3.74],[-2.9,-11.56,9.4,3.37],[1.8,-22.85,8.2,1.1],[-8,-27,12,-1.8],[-10,15,10,-3],[-3.4,19.21,9.87,3.7],[-13,-7,9,2],[-16,6,8.2,-1],[-14,20,11,2]]){
   palm(x,0,z,h,a,true)

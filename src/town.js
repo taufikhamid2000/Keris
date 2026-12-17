@@ -1,4 +1,5 @@
-import {R,pick,mix,tint,vec,at,box,cyl,line,face,patch,rect,pole,rope,PI,sin,cos,abs,max,flush} from './craft.js'
+import {R,pick,mix,tint,vec,at,box,cyl,line,face,patch,rect,pole,rope,PI,sin,cos,abs,max,flush,discard} from './craft.js'
+export const GATE=-1
 export const dark='#54362b',brown='#94603c',red='#913326',gold='#e6ae60'
 const ebony='#38272a',planks=['#a37150','#976345','#99684b','#b57c53','#a46d48']
 export function post(x,z,h=1.1,r=.11){
@@ -72,7 +73,7 @@ function railing(w,y,z,c,detail){
   }
  }
 }
-function carved(w,y,z,c,height=.28){
+export function carved(w,y,z,c,height=.28){
  const n=Math.round(w/.237)
  box(0,y,z,w,.07,.09,c)
  for(let i=0;i<n;i++){
@@ -82,7 +83,7 @@ function carved(w,y,z,c,height=.28){
   face('plain',[[x-.036,y-.048,z+.003],[x+.036,y-.048,z+.003],[x,y-.122,z+.003]],dark)
  }
 }
-function gable(w,d,y,h,color,detail){
+export function gable(w,d,y,h,color,detail){
  const peak=y+h
  for(const side of [-1,1]){
   const shape=(u,v)=>[side*u*w*.5,y+h*(1-u)**1.46+.28*(abs(v*2-1)**5)*(1-u),d*(v-.5)]
@@ -213,6 +214,7 @@ export function town(){
  at(-1.62,0,-30,0,palace)
  rect(-1.62,-28,12.6,7.1)
  for(let i=-3;i<=3;i++){
+  if(i===GATE){flush();at(-22.1,0,i*8,PI/2,()=>house(7.3,7,i%3!==0,false));discard();continue}
   at(-22.1,0,i*8,PI/2,()=>house(7.3,7,i%3!==0,false))
   if(i%2===0)flush()
  }

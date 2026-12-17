@@ -1,6 +1,6 @@
 # Keris Lab
 
-Explore a stylised interpretation of the trading port of Melaka in 1511. Walk the quay, slip between the shops to the back street, or fly out to the ships. The market starts at golden hour.
+Explore a stylised interpretation of the trading port of Melaka in 1511. Walk the quay, slip between the shops to the back street, take the boardwalk inland to the palace hill, the mosque and the river bridge, or fly out to the ships. The market starts at golden hour.
 
 ## Play
 

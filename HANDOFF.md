@@ -33,6 +33,8 @@ Claude led a polish batch, approved by the owner, on `claude/batch-polish`, then
 
 `npm test` passes with 41 Node tests and the Chromium smoke test. Unchecked: sound by ear, the GPU benefit of the particle budgets on real hardware, and any physical phone, controller or Deck.
 
+Since then, Claude added a small terrain west of the market (`src/land.js`), with the istana, a mosque, a river and a bridge. See PROGRESS.md.
+
 ## Next useful check
 
 Play the opening once without instructions. Observe when the player notices the signal, where they turn for the orders, whether they understand the last shot and whether they choose to replay. Use that feedback before expanding the story.

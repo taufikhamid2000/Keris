@@ -16,7 +16,7 @@ with sync_playwright() as p:
     result=page.evaluate('''()=>{
       const {walkable,eyes,move}=window.debug
       const visited=new Set(),points=[[1,47]]
-      function index(x,z){return (x+105)*315+z+150}
+      function index(x,z){return (x+600)*2000+z+1000}
       for(let i=0;i<points.length;i++){
        const [x,z]=points[i]
        for (const [a,b] of [[x+1,z],[x-1,z],[x,z+1],[x,z-1]]){
@@ -27,7 +27,7 @@ with sync_playwright() as p:
        }
       }
       const route=[]
-      for(const [x,z] of [[0,9],[1,-10],[0,-21],[12,-4],[15,18],[16,-20],[-14,3],[-7,18],[-7,-13]]){
+      for(const [x,z] of [[0,9],[1,-10],[0,-21],[12,-4],[15,18],[16,-20],[-14,3],[-7,18],[-7,-13],[-50,-9],[-46,13],[-52,42]]){
         route.push([x,z,visited.has(index(5*x,5*z))])
       }
       for(let i=0;i<50;i++)move(.05)
@@ -36,7 +36,16 @@ with sync_playwright() as p:
     print(result,flush=True)
     assert not(result['water'] or result['shop'])
     assert all(item[2] for item in result['route'])
+    # Through the gate on foot: the path rises with the ground.
     pos=lambda:page.evaluate('window.debug.eyes.toArray()')
+    page.evaluate('window.view(-16,1.61,-5.5,Math.PI/2,0)')
+    page.keyboard.down('w')
+    page.evaluate('for(let i=0;i<14*30;i++)window.debug.move(1/30)')
+    page.keyboard.up('w')
+    here=pos()
+    assert here[0]<-40, here
+    assert here[1]>3 and abs(here[1]-1.61-page.evaluate('window.debug.floor(window.debug.eyes.x,window.debug.eyes.z)'))<.1, here
+    page.evaluate('window.view(0.24,1.61,9.39,-.282,.006)')
     start=pos()
     page.keyboard.down('w')
     page.evaluate('for(let i=0;i<20;i++)window.debug.move(.05)')

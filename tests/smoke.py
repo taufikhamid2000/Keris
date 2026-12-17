@@ -210,8 +210,35 @@ with sync_playwright() as p:
       return {elapsed,hint,saved,calm:mission.state===null}
     }''')
     assert pad['elapsed']>.08 and pad['hint']=='A' and pad['saved'] and pad['calm'],pad
+    # The ending card answers the controller: A plays again, B returns to the market.
+    ending=page.evaluate('''()=>{
+      const {mission,simulate}=window.debug
+      const controller={mapping:'standard',buttons:Array.from({length:16},()=>({pressed:false})),axes:[0,0,0,0]}
+      Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[controller]})
+      function press(index){
+        controller.buttons[index].pressed=true
+        simulate(.03);simulate(.03)
+        controller.buttons[index].pressed=false
+        simulate(.03)
+      }
+      press(2)
+      while(!mission.done)simulate(1/10)
+      const keys=[document.getElementById('againKey').textContent,document.getElementById('leaveKey').textContent]
+      press(0)
+      const again=mission.state!==null&&!mission.done&&mission.state.seconds<.2&&document.getElementById('ending').hidden
+      while(!mission.done)simulate(1/10)
+      press(1)
+      const calm=mission.state===null
+      delete navigator.getGamepads
+      return {keys,again,calm}
+    }''')
+    assert ending=={'keys':['A','B'],'again':True,'calm':True},ending
     page.keyboard.press('v')
     assert page.locator('#actionKey').text_content()=='E'
+    assert page.locator('#againKey').text_content()=='V'
+    page.evaluate('while(!window.debug.mission.done)window.debug.simulate(1/10)')
+    page.keyboard.press('v')
+    assert page.evaluate('window.debug.mission.state.seconds')==0 and page.locator('#ending').is_hidden()
     page.keyboard.press('r')
     # Portrait phone: the cue stays on screen, clear of the objective and the clock.
     phone=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
@@ -235,6 +262,13 @@ with sync_playwright() as p:
         assert box['y']>o['y']+o['height'] or box['y']+box['height']<o['y'] or box['x']>o['x']+o['width'] or box['x']+box['width']<o['x'], other
     mp.evaluate('''()=>{const e=window.debug.eyes;window.view(e.x,e.y,e.z,Math.atan2(-(4.38-e.x),-(3.18-e.z)),0);window.debug.simulate(0)}''')
     assert not phoneCue.is_visible()
+    # Touch: the ending buttons are large enough and hide keyboard hints.
+    mp.evaluate('while(!window.debug.mission.done)window.debug.simulate(1/10)')
+    again=mp.locator('#again')
+    assert again.bounding_box()['height']>=44
+    assert not mp.locator('#againKey').is_visible()
+    again.tap()
+    assert mp.evaluate('window.debug.mission.state.seconds')==0
     phone.close()
     print('Inputs tested. Errors and remote requests:',errors,flush=True)
     assert not errors

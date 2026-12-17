@@ -66,6 +66,8 @@ function inputHints(pad){
  if(pad===usingPad)return
  usingPad=pad
  $('actionKey').textContent=pad?'A':'E'
+ $('againKey').textContent=pad?'A':'V'
+ $('leaveKey').textContent=pad?'B':'R'
  $('enter').querySelector('kbd').textContent=pad?'X':'V'
 }
 function engage(e){
@@ -207,7 +209,8 @@ function move(dt){
   run=run||down(7)
   if(down(2)||down(0)||down(1)||axis(0)||axis(1))inputHints(true)
   if(down(2)&&!wasX)startVolley()
-  if(down(0)&&!wasA&&mission.state)mission.interact()
+  // On the ending card A plays again, like the focused button. B returns to the market.
+  if(down(0)&&!wasA&&mission.state)mission.done?startVolley():mission.interact()
   wasX=down(2);wasA=down(0)
   if(down(3)&&!wasY)flyMode()
   if(down(1)&&!wasB)go()

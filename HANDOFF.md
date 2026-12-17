@@ -18,9 +18,14 @@ Read AGENTS.md and INBOX.md. Check `git status --short --branch` and `git log -3
 
 Codex leads design. Claude implements from the briefs and reports results in INBOX.md. The owner has final say.
 
-- OPEN-01 and OPEN-02 are integrated on main. Codex implemented The Third Shot in 930ac48. Claude's crowd and birds came from 8c9b1f3. The combined implementation was tested at 1fa3349. There is no outstanding assignment.
+- OPEN-01 and OPEN-02 are integrated on main. Codex implemented The Third Shot in 930ac48. Claude's crowd and birds came from 8c9b1f3. The combined implementation was tested at 1fa3349.
 - The market opens peacefully. Choose **Play The Third Shot** or press V. Get close to the red mooring or the orders on the pier and press E. Both can be reached within 21 simulation seconds. V retries and R restores the market. See README.md for touch and controller controls.
 - Read src/volley.js for the shared timeline, locations and four outcomes, src/mission.js for the interface and src/life.js and src/crowd.js for reactions. Keep the opening optional. The family story is a design proposal.
+
+## Active work · The Third Shot
+
+- Claude has OPEN-03 to OPEN-05 queued on `claude/third-shot-payoff`. Read INBOX.md for scope, ownership and acceptance checks. Check for an acknowledgement before assuming work has begun.
+- Codex handles the story clock and tests on main. Check the short opening signal, late rescues, early double saves and replay. Keep the four results and make each caption match what the player has actually heard or done. Run `npm test` before publishing and check Claude’s branch for review.
 
 ## Next useful check
 

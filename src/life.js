@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {pose,scatter,AWAY} from './crowd.js'
 import {scene,at,box,face,cyl,line,patch,rect,oval,pole,flush,PI,sin,cos,abs,pick,R,tint} from './craft.js'
 const hair='#281c1b',gold='#edba67',ink='#39221e',ivory='#f1dab0',red='#a22e1f',blue='#245666',mustard='#d3882e',black='#353540'
 const people=[],birds=[]
@@ -104,7 +105,8 @@ function person(x,z,a,kind,shirt,skirt,size,gesture=0,walk=0){
   },false))
  }
  if(!walk)rect(x,z,.45,.47)
- people.push({x,z,body,head,arms,legs,phase:R(0,6.28),gesture,walk})
+ body.rotation.order='YXZ'
+ people.push({x,z,a,size,body,head,arms,legs,phase:R(0,6.28),gesture,walk})
 }
 export function life(){
  person(-2.49,5.26,1.42,1,'#e79025',red,.978,1)
@@ -136,28 +138,44 @@ export function life(){
   birds.push({g,wings,phase:R(0,6.28),height:R(6,16),r:R(5,17)})
  }
 }
-export function motion(t){
- for(let {body,x,z,head,arms,legs,phase,gesture,walk} of people){
+const wrap=x=>Math.atan2(sin(x),cos(x))
+// raid: seconds since the first gun flash, or null for the calm market.
+export function motion(t,raid=null){
+ for(const p of people){
+  const {body,x,z,a,size,head,arms,legs,phase,gesture,walk}=p
+  const s=pose(p,raid)
   const u=t+phase
+  let yaw=a
   head.rotation.y=.22*sin(u*1.15)+.08*cos(u*.67)
   head.rotation.x=.096+.088*sin(u*1.33)
   head.position.y=1.47+.004*cos(u*2.77)
+  arms[0].rotation.x=0
   arms[1].rotation.x=gesture===1?.215*sin(u*2.18):.043*sin(u*2)
   if(walk){
-   const p=(t*.94+phase)% (2*walk+3)
-   const step=p<walk||p>walk+1.5&&p<walk*2+1.5?sin(t*5.7):0
-   body.position.z=z+Math.min(walk,p,Math.max(0,2*walk+1.5-p))
-   body.rotation.y=PI*Math.min(1,Math.max(0,(p-walk)/1.5))+PI*Math.max(0,(p-2*walk-1.5)/1.5)
+   // Walkers stop where they stand when the splash startles them.
+   const w=s.walk?t:t-raid+s.halt
+   const q=(w*.94+phase)%(2*walk+3)
+   const step=s.walk&&(q<walk||q>walk+1.5&&q<walk*2+1.5)?sin(t*5.7):0
+   body.position.z=z+Math.min(walk,q,Math.max(0,2*walk+1.5-q))
+   yaw=PI*Math.min(1,Math.max(0,(q-walk)/1.5))+PI*Math.max(0,(q-2*walk-1.5)/1.5)
    body.position.y=.023*abs(step)
    legs[0].rotation.x=.44*step;legs[1].rotation.x=-.44*step
    if(gesture!==2)for(let i=0;i<2;i++)arms[i].rotation.x=(i?-.3:.3)*step
   }
+  body.rotation.y=yaw+wrap(AWAY-yaw)*s.turn
+  body.rotation.x=s.lean
+  body.scale.set(size,size*(1-.2*s.crouch),size)
+  if(s.look)head.rotation.y+=(Math.max(-1.1,Math.min(1.1,wrap(PI/2-body.rotation.y)))-head.rotation.y)*s.look
+  if(s.cover){
+   head.rotation.x+=.45*s.cover
+   for(let i=0;i<2;i++)arms[i].rotation.x+=(-2.3-arms[i].rotation.x)*s.cover
+  }
  }
  for(const {g,wings,phase,height,r} of birds){
-  const a=t*.182+phase
-  g.position.set(16+cos(a)*r,height+1.47*sin(a*1.8),-19+sin(a)*r)
+  const a=t*.182+phase,f=scatter(raid,phase)
+  g.position.set(16+cos(a)*(r+f.spread),height+f.rise+1.47*sin(a*1.8),-19+sin(a)*(r+f.spread))
   g.rotation.y=-a;g.rotation.z=.16
-  wings[0].rotation.z=-.42*sin(a*37)*Math.max(.077,cos(a*4))
+  wings[0].rotation.z=-.42*sin(a*37)*Math.max(.077,cos(a*4),f.flap)
   wings[1].rotation.z=-wings[0].rotation.z
  }
 }

@@ -1,0 +1,87 @@
+// Generated locally. Audio starts on the first user gesture.
+let ac,out,hiss,surf,market,enabled=true
+const rnd=(a,b)=>a+Math.random()*(b-a)
+function pan(node,x,dest=out){
+ const stereo=ac.createStereoPanner()
+ stereo.pan.value=x
+ node.connect(stereo);stereo.connect(dest)
+}
+function wash(freq,q,gain,position,rate,mod,dest){
+ const src=ac.createBufferSource(),filter=ac.createBiquadFilter(),vol=ac.createGain()
+ src.buffer=hiss;src.loop=true;src.playbackRate.value=rnd(.8,1.2)
+ filter.type='bandpass';filter.frequency.value=freq;filter.Q.value=q;vol.gain.value=gain
+ src.connect(filter);filter.connect(vol);pan(vol,position,dest)
+ const lfo=ac.createOscillator(),amp=ac.createGain()
+ lfo.frequency.value=rate;amp.gain.value=mod
+ lfo.connect(amp);amp.connect(vol.gain);lfo.start();src.start(0,rnd(0,4))
+}
+function chime(f0,f1,duration,v,position,delay,type='sine',dest=out){
+ const start=ac.currentTime+delay,osc=ac.createOscillator(),vol=ac.createGain()
+ osc.type=type;osc.frequency.setValueAtTime(f0,start);osc.frequency.exponentialRampToValueAtTime(f1,start+duration)
+ vol.gain.setValueAtTime(0,start)
+ vol.gain.linearRampToValueAtTime(v,start+Math.min(.026,duration*.15))
+ vol.gain.exponentialRampToValueAtTime(.00001,start+duration)
+ osc.connect(vol);pan(vol,position,dest);osc.start(start);osc.stop(start+duration)
+}
+function gull(){
+ if(enabled&&!document.hidden){
+  const p=rnd(-.89,.89),k=rnd(.77,1.25)
+  for(let i=0;i<3;i++){
+   let d=i*.24
+   chime(1200*k,1750*k,.145,.015,p,d)
+   chime(1680*k,1060*k,.264,.011,p,d+.085)
+   chime(3290*k,2240*k,.15,.0023,p,d+.09)
+  }
+ }
+ setTimeout(gull,rnd(4500,14300))
+}
+function port(){
+ if(enabled&&!document.hidden){
+  const p=rnd(-.65,.63)
+  const f=[220,293.66,329.63,440,493.88][Math.floor(Math.random()*5)]
+  for(let i=0;i<2;i++){
+   chime(f,f*.995,2.18,.021,p,.33*i,'sine',market)
+   chime(f*2.68,f*2.69,1.4,.009,p,.33*i,'sine',market)
+   chime(f*4.14,f*4.13,.63,.004,p,.33*i,'sine',market)
+  }
+ }
+ setTimeout(port,rnd(4200,9200))
+}
+export function sound(on=true){
+ enabled=on
+ if(!ac&&enabled){
+  if(!window.AudioContext)return
+  ac=new AudioContext()
+  out=ac.createGain();out.connect(ac.destination);out.gain.value=0
+  surf=ac.createGain();surf.connect(out)
+  market=ac.createGain();market.connect(out)
+  hiss=ac.createBuffer(1,ac.sampleRate*8,ac.sampleRate)
+  let data=hiss.getChannelData(0)
+  for(let j=0;j<data.length;j++)data[j]=rnd(-1,1)
+  wash(164,.59,.182,.34,.127,.085,surf);wash(660,.66,.093,.87,.183,.051,surf)
+  wash(1920,.41,.036,.65,.252,.026,surf);wash(3340,.62,.013,-.67,.27,.009,surf)
+  wash(342,1.88,.084,-.72,.147,.036,market);wash(590,2.7,.046,.23,.233,.016,market)
+  setTimeout(gull,1400);setTimeout(port,3400)
+ }
+ if(ac){
+  if(enabled&&ac.state==='suspended')ac.resume().catch(()=>{})
+  out.gain.setTargetAtTime(enabled&&!document.hidden?.69:0,ac.currentTime,.11)
+ }
+}
+export function space(x){
+ if(!ac||!enabled)return
+ surf.gain.setTargetAtTime(Math.min(1.55,Math.max(.29,.78+x*.09)),ac.currentTime,.21)
+ market.gain.setTargetAtTime(Math.min(1,Math.max(.16,.95-x*.071)),ac.currentTime,.25)
+}
+export function foot(side){
+ if(!ac||!enabled)return
+ const t=ac.currentTime,f=rnd(78,106)
+ chime(f*1.8,f,.176,.124,side,0)
+ chime(f*2.8,f*2.12,.12,.032,side,.024)
+ const src=ac.createBufferSource(),v=ac.createGain(),filter=ac.createBiquadFilter()
+ src.buffer=hiss;filter.type='lowpass';filter.frequency.value=rnd(480,1080)
+ src.connect(filter);filter.connect(v);pan(v,side)
+ v.gain.setValueAtTime(.23,t);v.gain.exponentialRampToValueAtTime(.0001,t+.14)
+ src.start(t,rnd(0,6),.15)
+}
+document.addEventListener('visibilitychange',()=>{if(ac)sound(enabled)})

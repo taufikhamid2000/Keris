@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Keris · Melaka, 1511</title>
+<style>
+:root{color-scheme:dark;--paper:#fff4da;--gold:#f6ce81;--gap:clamp(20px,3.3vw,54px)}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#162524;color:var(--paper);font:14px/1.5 Arial,sans-serif;overflow:hidden;touch-action:none}
+canvas,.wash,#loading{position:fixed;inset:0;width:100%;height:100%;display:block}
+canvas{cursor:grab;outline:0}canvas:active{cursor:grabbing}
+#loading{display:grid;place-content:center;background:#172a2a;text-align:center;font:18px Georgia;letter-spacing:.46em;z-index:8;transition:opacity .52s}
+#loading small{font:10px sans-serif;letter-spacing:.23em;color:var(--gold);margin-top:14px}
+.wash{background:linear-gradient(180deg,#170f0a55,transparent 19%,transparent 78%,#0b0e10a3);pointer-events:none}
+#hud{opacity:1;transition:opacity .35s;text-shadow:0 1px 5px #1e1108a1}
+.clean #hud{opacity:0;pointer-events:none}
+header,nav,.hint,#note{display:flex;position:fixed;align-items:center;gap:15px}
+header{left:max(var(--gap),env(safe-area-inset-left));top:var(--gap);pointer-events:none}
+header svg{width:27px;height:56px;filter:drop-shadow(0 2px 4px #16090096)}
+h1{font:29px/1 Georgia,'Times New Roman',serif;margin:0;letter-spacing:.245em;font-weight:400}
+header p{color:var(--gold);letter-spacing:.27em;margin:6px 0 0;font:bold 10px Arial}
+nav{bottom:max(var(--gap),env(safe-area-inset-bottom));right:max(var(--gap),env(safe-area-inset-right));gap:9px}
+button{border:1px solid #fff3cf68;cursor:pointer;border-radius:50%;height:42px;width:42px;display:grid;place-items:center;background:#151a19a8;color:var(--paper);backdrop-filter:blur(7px);transition:background .17s,color .17s}
+[hidden]{display:none}button:hover,button:focus-visible,button[aria-pressed=true]{color:#ffda8e;border-color:#ffd788;background:#1a231ed9}
+button svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.55;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#mute .cross,#mute.off .wave{display:none}#mute.off .cross{display:block}
+.hint{left:var(--gap);bottom:calc(var(--gap) + 4px);gap:20px;font:12px Arial;letter-spacing:.04em;transition:opacity .55s;pointer-events:none}
+.hint span{display:flex;align-items:center;gap:8px}
+kbd{border:1px solid #fff4d790;background:#1817118a;color:#fff6dd;font:500 11px Arial;letter-spacing:.12em;line-height:25px;padding:0 8px;border-radius:5px;white-space:nowrap;display:inline-block}
+#note{opacity:0;transition:opacity .3s;left:50%;transform:translateX(-50%);bottom:20%;pointer-events:none;background:#111d1bdc;padding:10px 18px;border-radius:3px;white-space:nowrap}
+dialog{background:#101c1cf5;color:#fcf2dc;border:1px solid #d3b68066;width:min(380px,90vw);border-radius:6px;box-shadow:0 10px 80px #0006;padding:25px 28px;max-height:90vh;overscroll-behavior:contain}
+dialog::backdrop{background:#100d0936;backdrop-filter:blur(4px)}
+dialog h2{font:25px Georgia;letter-spacing:.02em;color:var(--gold);margin:0 0 19px}
+dialog div{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ffe1b022;padding:7px 0}
+dialog button{position:absolute;top:15px;right:19px;font:21px Arial;width:34px;height:34px}
+dialog p{color:#dbd0bf;font-size:12px;margin:14px 0 0}
+#stick,.mobile,#alt{display:none}
+.touch .mobile{display:block}.touch .hint{display:none}
+.touch #stick{display:grid;place-items:center;position:fixed;left:calc(var(--gap) + 6vw);bottom:calc(var(--gap) + 4vh);width:102px;height:102px;border:1px solid #fffa;border-radius:50%;background:#14161344}
+#thumb{width:43px;height:43px;border-radius:50%;background:#fff7de80;border:1px solid #fffa}
+.mobile{position:fixed;bottom:calc(var(--gap) + 76px);right:var(--gap);font-size:12px;pointer-events:none}
+.touch.flying #alt{display:flex;position:fixed;bottom:calc(var(--gap) + 110px);right:var(--gap);gap:10px}
+#alt button{font-size:20px}
+@media(max-width:810px),(max-height:490px){
+ header{gap:9px}h1{font-size:21px}header svg{height:41px;width:20px}header p{font-size:8px;letter-spacing:.22em}
+ nav{gap:7px}button{width:37px;height:37px}button svg{width:18px;height:18px}
+ .hint span:last-child{display:none}.hint{gap:11px}
+}
+@media(max-width:600px){nav{top:var(--gap);bottom:auto;gap:6px}.mobile{bottom:calc(var(--gap) + 8vh)}.hint{display:none}#fullscreen{display:none}header svg{display:none}h1{font-size:19px}}
+</style></head>
+<body>
+<div id="loading">KERIS<small>Preparing Melaka…</small></div>
+<div id="hud">
+<div class="wash"></div>
+<header>
+<svg viewBox="0 0 32 68" fill="#f7ce81" aria-hidden="true"><path d="M16 0 Q7 10 14 20 Q17 24 12 32 Q8 39 11 45 L2 51 L7 54 L16 51 L25 54 L30 51 L21 46 Q25 39 19 32 Q15 27 19 20 Q22 12 16 0M16 8 Q19 14 16 20 Q13 26 17 33 Q22 41 16 48 Q11 42 15 33 Q18 26 15 20 Q12 14 16 8" fill-rule="evenodd"/><path d="M12 54L20 54L18 60L23 63L19 68L13 64Z"/></svg>
+<div><h1>KERIS</h1><p>MELAKA &nbsp;·&nbsp; 1511</p></div>
+</header>
+<div class="hint" id="hint"><span><kbd>W A S D</kbd> Walk</span><span><kbd>Drag</kbd> Look around</span><span><kbd>Shift</kbd> Run</span></div>
+<div class="mobile" id="touchhint">Drag to look around</div>
+<div id="stick"><div id="thumb"></div></div>
+<div id="alt"><button id="down" aria-label="Descend">↓</button><button id="up" aria-label="Ascend">↑</button></div>
+<nav>
+<button id="home" title="Return to the market (R)" aria-label="Return to the market"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10A9 9 0 1 1 5 18"/></svg></button>
+<button id="fly" title="Free camera (F)" aria-label="Free camera" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 20l4-9L21 3l-8 14-10 3ZM7 11l6 6m-6-6L21 3"/></svg></button>
+<button id="time" title="Change light (T)" aria-label="Golden hour" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+<button id="mute" title="Sound (M)" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="wave" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="cross" d="m16 9 6 6m-6 0 6-6"/></svg></button>
+<button id="fullscreen" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></svg></button>
+<button id="help" title="Controls (?)" aria-label="Controls"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5q-2 1-2 3m0 4v.2"/></svg></button>
+</nav>
+</div>
+<div id="note" role="status"></div>
+<dialog id="guide">
+<button id="close" aria-label="Close">×</button>
+<h2>Explore Melaka</h2>
+<div>Walk or run <kbd>W A S D &nbsp; / &nbsp; Shift</kbd></div>
+<div>Look around <kbd>Drag &nbsp; / &nbsp; Arrows</kbd></div>
+<div>Capture mouse <kbd>Click &nbsp; / &nbsp; Esc</kbd></div>
+<div>Free camera <kbd>F</kbd></div>
+<div>Fly down or up <kbd>Q &nbsp; / &nbsp; E</kbd></div>
+<div>Market · Pier · Overlook <kbd>1 &nbsp; 2 &nbsp; 3</kbd></div>
+<div>Daylight or golden hour <kbd>T</kbd></div>
+<div>Sound <kbd>M</kbd></div>
+<div>Hide or show controls <kbd>H</kbd></div>
+<div>Return to start <kbd>R</kbd></div>
+<p>On touchscreens, move with the left stick and drag anywhere else to look. Tap the compass to fly.</p>
+<p>On a standard gamepad, use both sticks. Hold RT to run, press Y to fly, use the bumpers to change height and press B to return.</p>
+</dialog>
+<script>window.addEventListener('error',function(e){if(!window.ready)document.getElementById('loading').textContent='Unable to load Melaka. Try a browser with WebGL 2 enabled.'})</script>
+<!--bundle-->
+</body></html>

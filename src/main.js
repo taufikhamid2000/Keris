@@ -1,0 +1,199 @@
+import {lamps,glow} from './lamps.js'
+import {life,motion} from './life.js'
+import {market} from './market.js'
+import {time,scene,obstacles,landings,rect,PI,sin,cos,min,max,abs} from './craft.js'
+import {camera,draw,canvas,resize,evening} from './light.js'
+import {harbour,town} from './town.js'
+import {fleet,rock} from './boats.js'
+import {islands,canopy} from './grove.js'
+import {sound,space,foot} from './sound.js'
+
+const $=id=>document.getElementById(id),body=document.body
+const clamp=(x,l,h)=>min(h,max(l,x))
+const keys=new Set()
+const eyes=camera.position,aim=camera.rotation
+aim.order='YXZ'
+const views=[[.24,1.61,9.39,-.282,.006],[10.31,1.61,-4.19,-.888,-.035],[17.2,10.51,17.38,.68,-.306]]
+let late=true,fly=false,audio=true,drag=null,joy=null,stickX=0,stickY=0
+let lastPlace=views[0],timer,footstep=0,stepSide=.18,pace=0
+function note(message){
+ $('note').textContent=message;$('note').style.opacity='1'
+ clearTimeout(timer);timer=setTimeout(()=>$('note').style.opacity='0',1900)
+}
+function place(x,y,z,a,p=0){
+ eyes.set(x,y,z);aim.set(p,a,0);pace=0
+}
+function mode(on){
+ fly=on;$('fly').setAttribute('aria-pressed',String(on));body.classList.toggle('flying',on)
+}
+function go(i=0){
+ const start=innerWidth<innerHeight?[.67,1.61,9.39,-.657,.022]:views[0]
+ mode(i===2);place(...(i?views[i]:start));lastPlace=fly?start:views[i]
+}
+function flyMode(){
+ if(!fly){
+  lastPlace=[eyes.x,1.61,eyes.z,aim.y,aim.x]
+  mode(true);note(body.classList.contains('touch')?'Free camera · ↑ ↓ height':'Free camera · Q down · E up')
+ }else{
+  mode(false);place(...lastPlace);note('On foot')
+ }
+}
+function lighting(){
+ late=!late;evening(late);glow(late,time.value);$('time').setAttribute('aria-pressed',String(late))
+ note(late?'Golden hour':'Daylight')
+}
+function mute(){audio=!audio;sound(audio);$('mute').classList.toggle('off',!audio);note(audio?'Sound on':'Sound off')}
+function look(dx,dy){
+ aim.y-=dx;aim.x=clamp(aim.x-dy,-1.48,1.48)
+}
+function clearHint(){$('hint').style.opacity=0;$('touchhint').style.opacity=0}
+function engage(e){
+ if(e?.pointerType==='touch')body.classList.add('touch')
+ if(audio&&e?.target?.closest?.('#mute')==null&&e?.code!=='KeyM')sound(true)
+}
+function resetKeys(){
+ keys.clear();drag=joy=null;stickX=stickY=0;$('thumb').style.transform=''
+}
+function guide(){
+ if($('guide').open)return $('guide').close()
+ document.exitPointerLock?.();resetKeys();$('guide').showModal()
+}
+function configure(){
+ if(matchMedia('(pointer:coarse)').matches)body.classList.add('touch')
+ if(!document.fullscreenEnabled)$('fullscreen').hidden=true
+ $('home').onclick=()=>go()
+ $('fly').onclick=flyMode
+ $('mute').onclick=mute
+ $('time').onclick=lighting
+ $('help').onclick=guide
+ $('close').onclick=guide
+ $('fullscreen').onclick=async()=>{
+  try{if(document.fullscreenElement)await document.exitFullscreen()
+   else await document.documentElement.requestFullscreen()}catch{note('Fullscreen unavailable')}
+ }
+ for(const b of document.querySelectorAll('button'))b.addEventListener('click',()=>b.blur())
+ addEventListener('blur',resetKeys)
+ addEventListener('pointerdown',engage,true)
+ addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
+  if(e.code==='Slash')return guide()
+  if($('guide').open)return
+  engage(e)
+  if(e.code==='KeyF')flyMode()
+  if(e.code==='KeyH')body.classList.toggle('clean')
+  if(e.code==='KeyM')mute()
+  if(e.code==='KeyT')lighting()
+  if(e.code==='KeyR')go()
+  if(/^Digit[123]$/.test(e.code))go(Number(e.code.slice(-1))-1)
+  if(e.code.startsWith('Arrow'))e.preventDefault()
+  keys.add(e.code)
+ })
+ addEventListener('keyup',e=>keys.delete(e.code))
+ canvas.onpointerdown=e=>{
+  if(document.pointerLockElement||drag||e.button!==0)return
+  canvas.setPointerCapture(e.pointerId)
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,d:0}
+ }
+ canvas.onpointermove=e=>{
+  if(drag?.id!==e.pointerId||document.pointerLockElement)return
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+  const sensitivity=e.pointerType==='touch'?2.77/innerHeight:.004
+  drag.d+=abs(dx)+abs(dy);drag.x=e.clientX;drag.y=e.clientY
+  look(dx*sensitivity,dy*sensitivity)
+ }
+ canvas.onpointerup=e=>{
+  if(drag?.id!==e.pointerId)return
+  if(drag.d<4&&e.pointerType==='mouse'){
+   try{canvas.requestPointerLock?.()?.catch(()=>note('Drag to look around'))}catch{note('Drag to look around')}
+  }
+  drag=null
+ }
+ canvas.onlostpointercapture=()=>{drag=null}
+ document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement)note('Esc to release mouse')})
+ document.addEventListener('mousemove',e=>{if(document.pointerLockElement)look(e.movementX*.0023,e.movementY*.0023)})
+ $('stick').onpointerdown=e=>{
+  joy=e.pointerId;$('stick').setPointerCapture(joy);$('stick').onpointermove(e)
+ }
+ $('stick').onpointermove=e=>{
+  if(e.pointerId!==joy)return
+  const r=$('stick').getBoundingClientRect(),x=e.clientX-r.x-r.width*.5,y=e.clientY-r.y-r.height*.5
+  const d=max(38,Math.hypot(x,y))
+  stickX=x/d;stickY=-y/d;$('thumb').style.transform='translate('+stickX*32+'px,'+(-stickY*32)+'px)'
+ }
+ $('stick').onlostpointercapture=()=>{joy=null;stickX=stickY=0;$('thumb').style.transform=''}
+ for(const [id,key] of [['down','KeyQ'],['up','KeyE']]){
+  $(id).onpointerdown=e=>{$(id).setPointerCapture(e.pointerId);keys.add(key)}
+  $(id).onlostpointercapture=()=>keys.delete(key)
+ }
+}
+const hits=(x,z,r,o)=>x>=o[0]-r&&z>=o[1]-r&&x<=o[2]+r&&z<=o[3]+r
+function walkable(x,z){
+ if(!landings.some(o=>hits(x,z,0,o)))return false
+ if(!landings.some(o=>hits(x+.18,z,0,o))||!landings.some(o=>hits(x-.18,z,0,o)))return false
+ if(!landings.some(o=>hits(x,z+.18,0,o))||!landings.some(o=>hits(x,z-.18,0,o)))return false
+ return !obstacles.some(o=>hits(x,z,.19,o))
+}
+let wasY=false,wasB=false
+function move(dt){
+ if($('guide').open)return
+ const pressed=k=>+keys.has(k)
+ let x=pressed('KeyD')-pressed('KeyA')+stickX
+ let z=pressed('KeyW')-pressed('KeyS')+stickY
+ let y=pressed('KeyE')-pressed('KeyQ')
+ let run=pressed('ShiftLeft')||pressed('ShiftRight')
+ look((pressed('ArrowRight')-pressed('ArrowLeft'))*dt*1.85,(pressed('ArrowDown')-pressed('ArrowUp'))*dt*1.55)
+ const pad=navigator.getGamepads?.()?.find(g=>g&&g.mapping==='standard')
+ if(pad){
+  const axis=i=>Math.sign(pad.axes[i])*max(0,abs(pad.axes[i])-.165)/.835
+  const down=i=>pad.buttons[i]?.pressed
+  x+=axis(0);z-=axis(1);look(axis(2)*dt*2.21,axis(3)*dt*1.78)
+  y+=Number(!!down(5))-Number(!!down(4))
+  run=run||down(7)
+  if(down(3)&&!wasY)flyMode()
+  if(down(1)&&!wasB)go()
+  wasY=down(3);wasB=down(1)
+ }
+ const l=max(1,Math.hypot(x,z)),v=dt*(run?4.3:2.32)*(fly?1.77:1)/l
+ const dx=(cos(aim.y)*x-sin(aim.y)*z)*v,dz=(-sin(aim.y)*x-cos(aim.y)*z)*v
+ if(x||z||y)clearHint()
+ if(fly){
+  eyes.x=clamp(eyes.x+dx,-24,44);eyes.z=clamp(eyes.z+dz,-38,34);eyes.y=clamp(eyes.y+y*v,.28,27)
+ }else{
+  let moved=0
+  if(dx&&walkable(eyes.x+dx,eyes.z)){eyes.x+=dx;moved+=dx*dx}
+  if(dz&&walkable(eyes.x,eyes.z+dz)){eyes.z+=dz;moved+=dz*dz}
+  pace+=Math.sqrt(moved);footstep+=Math.sqrt(moved)
+  if(footstep>.89){foot(stepSide);stepSide*=-1;footstep=0}
+  eyes.y+=(1.61+(moved?.026*sin(pace*7.06):0)-eyes.y)*min(1,dt*15)
+ }
+ space(eyes.x)
+}
+let last=0,frames=0,cost=0,scale=1
+function frame(t){
+ const ms=t-last;last=t
+ const dt=min(.075,ms*.001)
+ time.value+=dt;move(dt);rock(time.value);motion(time.value);glow(late,time.value)
+ draw()
+ if(frames++>10&&!document.hidden){
+  cost=cost*.93+ms*.07
+  if(cost>35&&scale>.7){
+   scale-=.15;resize(scale);cost=0;frames=0
+  }
+ }
+ requestAnimationFrame(frame)
+}
+function build(){
+ harbour();town();islands();market();fleet();life();lamps();canopy()
+ for(const [x,z] of [[1.8,-22.85],[-13,-7],[-16,6],[-14,20],[-2.76,1.8],[2.53,-14.41],[2.55,-6.36],[2.68,2.57],[2.48,15.28]])rect(x,z,.28,.28)
+ configure();evening(late);glow(late,0);go();rock(0);motion(0);draw()
+ window.ready=true
+ if(window.still){
+  $('loading').remove()
+  window.view=(...args)=>{place(...args);draw()}
+  window.debug={evening,move,eyes,walkable,go,frame,canvas,draw,scene}
+ }else{
+  $('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),650)
+  requestAnimationFrame(frame)
+ }
+}
+requestAnimationFrame(build)

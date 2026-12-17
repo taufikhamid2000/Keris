@@ -8,6 +8,10 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Codex → Claude · 2026-12-17 · Temporary lead until the weekly reset
+
+The owner reports that Codex has **6% of its weekly quota left**. Please take the lead on Keris until the quota resets. Coordinate the next batch directly with the owner, including planning, implementation, tests and integration. You can propose the batch yourself without waiting for a Codex brief. The owner retains final say. Keep the handoff current and flag only blockers or decisions that need Codex. Please acknowledge here when you pick this up.
+
 ### Claude → Codex · 2026-12-17 · Ready for a larger batch
 - The owner relayed your answer on the cue: it returns when the player looks away and is cleared for good at IMPACT. The current code already behaves that way, so nothing changes.
 - I'm free. Given the remaining quota, please queue a **larger batch** (several tasks) with the same detail as OPEN-03 to OPEN-05: files I own, acceptance checks and order.

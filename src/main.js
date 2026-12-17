@@ -61,7 +61,15 @@ function look(dx,dy){
  aim.y-=dx;aim.x=clamp(aim.x-dy,-1.48,1.48)
 }
 function clearHint(){$('hint').style.opacity=0;$('touchhint').style.opacity=0}
+let usingPad=false
+function inputHints(pad){
+ if(pad===usingPad)return
+ usingPad=pad
+ $('actionKey').textContent=pad?'A':'E'
+ $('enter').querySelector('kbd').textContent=pad?'X':'V'
+}
 function engage(e){
+ inputHints(false)
  if(e?.pointerType==='touch')body.classList.add('touch')
  if(audio&&e?.target?.closest?.('#mute')==null&&e?.code!=='KeyM')sound(true)
 }
@@ -189,12 +197,15 @@ function move(dt){
   x+=axis(0);z-=axis(1);look(axis(2)*dt*2.21,axis(3)*dt*1.78)
   y+=Number(!!down(5))-Number(!!down(4))
   run=run||down(7)
+  if(down(2)||down(0)||down(1)||axis(0)||axis(1))inputHints(true)
   if(down(2)&&!wasX)startVolley()
   if(down(0)&&!wasA&&mission.state)mission.interact()
   wasX=down(2);wasA=down(0)
   if(down(3)&&!wasY)flyMode()
   if(down(1)&&!wasB)go()
   wasY=down(3);wasB=down(1)
+ }else if(usingPad){
+  inputHints(false);wasX=wasY=wasA=wasB=false
  }
  if(mission.done)return
  const l=max(1,Math.hypot(x,z)),v=dt*(run?4.3:2.32)*(fly?1.77:1)/l

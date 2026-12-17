@@ -10,7 +10,7 @@ const {life,motion}=await import('../src/life.js')
 const before=scene.children.length,blocked=obstacles.length
 life()
 const actors=scene.children.slice(before)
-const people=actors.filter(g=>g.children.length>3),birds=actors.filter(g=>g.children.length<=3)
+const people=actors.filter(g=>g.name==='resident'||g.name==='walker'),birds=actors.filter(g=>g.name==='bird')
 
 const round=v=>Math.round(v*1e6)/1e6
 function snapshot(){
@@ -55,7 +55,7 @@ test('stationary people stay on their spot with feet on the ground', () => {
   motion(T+s,s)
   people.forEach((g,i)=>{
    assert.ok(g.position.y>=0&&g.position.y<.03)
-   if(g.children.length===4){ // no legs: anchored stall keepers, porters and onlookers
+   if(g.name==='resident'){ // no legs: anchored stall keepers, porters and onlookers
     assert.equal(g.position.x,spots[i][0]);assert.equal(g.position.z,spots[i][2])
    }
   })
@@ -85,4 +85,21 @@ test('birds lift and spread after the splash, calm before it', () => {
  const a=scatter(3,1),b=scatter(8,1)
  assert.ok(a.rise>0&&a.flap>.9)
  assert.ok(b.rise>a.rise&&b.spread>a.spread)
+})
+
+test('people take cover at the waist without scaling their heads or lifting their feet',()=>{
+ function measure(g){
+  g.updateMatrixWorld(true)
+  const head=g.getObjectByName('head'),m=head.matrixWorld
+  return {y:m.elements[13],scale:round(m.getMaxScaleOnAxis()),feet:g.position.y}
+ }
+ motion(T)
+ const calm=people.map(measure)
+ motion(T+7,7)
+ people.forEach((g,i)=>{
+  const ducking=measure(g)
+  assert.ok(ducking.y<calm[i].y-.12)
+  assert.equal(ducking.scale,calm[i].scale)
+  assert.equal(ducking.feet,0)
+ })
 })

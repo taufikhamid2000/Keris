@@ -48,13 +48,17 @@ function portrait(skin,scarf,kind){
  }
 }
 function person(x,z,a,kind,shirt,skirt,size,gesture=0,walk=0){
- const body=new T.Group()
+ const body=new T.Group(),hips=new T.Group(),waist=.91
+ body.name=walk?'walker':'resident'
+ hips.name='hips'
+ body.add(hips)
+ hips.position.y=waist
  scene.add(body);body.position.set(x,0,z);body.rotation.y=a;body.scale.setScalar(size)
  const skin=pick(['#ae6846','#b8754d','#985634','#c48253','#935436'])
  const scarf=pick([red,ivory,mustard,blue])
  const woman=kind===1
- const arms=[],legs=[]
- piece(body,0,0,0,()=>{
+ const arms=[],forearms=[],legs=[]
+ piece(hips,0,-waist,0,()=>{
   cyl(0,1.416,0,.067,.184,skin)
   const profile=[[.74,.188,.154],[.9,.167,.119],[1.014,.149,.116],[1.243,.192,.132],[1.34,.202,.11],[1.413,.08,.071]]
   for(let j=0;j<profile.length-1;j++){
@@ -67,37 +71,46 @@ function person(x,z,a,kind,shirt,skirt,size,gesture=0,walk=0){
   for(let s of [-1,1])line([.071*s,1.39,.045],[0,1.202,.14],.012,gold)
   cyl(0,.962,0,.174,.128,scarf,'songket',14,.16)
   cyl(0,.993,0,.17,.014,gold,'plain',14)
-  const h=woman?.786:.378
-  cyl(0,.921-h/2,0,woman?.234:.202,h,skirt,'songket',14,.164)
-  cyl(0,.953-h,0,woman?.235:.204,.027,gold,'plain',14)
-  cyl(0,1.001-h,0,woman?.234:.202,.013,scarf,'plain',14)
-  for(let s of [-1,1]){
-   oval(.176*s,1.303,0,.086,.078,.093,shirt)
-   if(!walk){
-    pole([s*.118,.076,-s*.058],[s*.106,.621,0],.051,skin,'plain',8,.08)
-    oval(s*.12,.052,.006-s*.058,.062,.043,.129,skin)
-    oval(s*.12,.024,.006-s*.058,.066,.018,.136,ink)
-   }
-  }
+  for(let s of [-1,1])oval(.176*s,1.303,0,.086,.078,.093,shirt)
   if(gesture===2){
    cyl(0,1.165,.265,.178,.261,'#c79858','weave',14,.246)
    cyl(0,1.299,.265,.251,.028,'#70402b','reed',14)
    for(let j=0;j<6;j++)oval(.128*cos(j*1.2),1.326,.265+.115*sin(j*1.2),.067,.067,.067,'#a6a340')
   }
  },!walk)
- const head=piece(body,0,1.469,0,()=>portrait(skin,scarf,kind),!walk)
+ piece(body,0,0,0,()=>{
+  const h=woman?.786:.378
+  cyl(0,.921-h/2,0,woman?.234:.202,h,skirt,'songket',14,.164)
+  cyl(0,.953-h,0,woman?.235:.204,.027,gold,'plain',14)
+  cyl(0,1.001-h,0,woman?.234:.202,.013,scarf,'plain',14)
+  for(let s of [-1,1]){
+   if(!walk){
+    pole([s*.118,.076,-s*.058],[s*.106,.621,0],.051,skin,'plain',8,.08)
+    oval(s*.12,.052,.006-s*.058,.062,.043,.129,skin)
+    oval(s*.12,.024,.006-s*.058,.066,.018,.136,ink)
+   }
+  }
+ },!walk)
+ const head=piece(hips,0,1.469-waist,0,()=>portrait(skin,scarf,kind),!walk)
+ head.name='head'
  for(let s of [-1,1]){
   const elbow=[s*.071,-.31,.038]
   const hand=gesture===2?[s*.04,-.15,.283]:gesture===1&&s===1?[-.086,-.171,.28]:[s*-.034,-.527,.226]
-  arms.push(piece(body,s*.169,1.297,0,()=>{
+  arms.push(piece(hips,s*.169,1.297-waist,0,()=>{
    pole([0,0,0],elbow,.082,shirt,'weave',9,.069)
    oval(...elbow,.067,.068,.068,shirt)
+  },!walk))
+  const forearm=new T.Group()
+  forearm.position.set(...elbow)
+  arms.at(-1).add(forearm)
+  forearms.push(forearm)
+  piece(forearm,-elbow[0],-elbow[1],-elbow[2],()=>{
    pole(elbow,hand,.06,skin,'plain',8,.036)
    const cuff=elbow.map((x,i)=>x*.68+hand[i]*.32)
    pole(elbow,cuff,.071,shirt,'weave',9,.081)
    line(cuff,elbow.map((x,i)=>x*.72+hand[i]*.28),.082,gold,'plain',9)
    oval(...hand,.043,.068,.043,skin)
-  },!walk))
+  },!walk)
   if(walk)legs.push(piece(body,s*.106,.593,0,()=>{
    pole([0,.04,0],[0,-.519,0],.082,skin,'plain',8,.049)
    oval(0,-.547,.038,.061,.043,.124,skin)
@@ -106,7 +119,7 @@ function person(x,z,a,kind,shirt,skirt,size,gesture=0,walk=0){
  }
  if(!walk)rect(x,z,.45,.47)
  body.rotation.order='YXZ'
- people.push({x,z,a,size,body,head,arms,legs,phase:R(0,6.28),gesture,walk})
+ people.push({x,z,a,body,hips,head,arms,forearms,legs,phase:R(0,6.28),gesture,walk})
 }
 export function life(){
  person(-2.49,5.26,1.42,1,'#e79025',red,.978,1)
@@ -130,6 +143,7 @@ export function life(){
  for(let i=0;i<13;i++){
   let g=new T.Group()
   scene.add(g)
+  g.name='bird'
   const wings=[]
   for(let s of [-1,1])wings.push(piece(g,0,0,0,()=>{
    face('plain',[[0,0,.14],[s*.34,.078,.1],[s*.35,.08,-.062],[0,0,-.073]],'#ddd4bb')
@@ -142,13 +156,13 @@ const wrap=x=>Math.atan2(sin(x),cos(x))
 // raid: seconds since the first gun flash, or null for the calm market.
 export function motion(t,raid=null){
  for(const p of people){
-  const {body,x,z,a,size,head,arms,legs,phase,gesture,walk}=p
+  const {body,x,z,a,hips,head,arms,forearms,legs,phase,gesture,walk}=p
   const s=pose(p,raid)
   const u=t+phase
   let yaw=a
   head.rotation.y=.22*sin(u*1.15)+.08*cos(u*.67)
   head.rotation.x=.096+.088*sin(u*1.33)
-  head.position.y=1.47+.004*cos(u*2.77)
+  head.position.y=1.47-hips.position.y+.004*cos(u*2.77)
   arms[0].rotation.x=0
   arms[1].rotation.x=gesture===1?.215*sin(u*2.18):.043*sin(u*2)
   if(walk){
@@ -163,12 +177,16 @@ export function motion(t,raid=null){
    if(gesture!==2)for(let i=0;i<2;i++)arms[i].rotation.x=(i?-.3:.3)*step
   }
   body.rotation.y=yaw+wrap(AWAY-yaw)*s.turn
-  body.rotation.x=s.lean
-  body.scale.set(size,size*(1-.2*s.crouch),size)
+  // Fold at the waist. Feet remain planted and heads keep their proportions.
+  hips.rotation.x=s.lean+.67*s.crouch
   if(s.look)head.rotation.y+=(Math.max(-1.1,Math.min(1.1,wrap(PI/2-body.rotation.y)))-head.rotation.y)*s.look
-  if(s.cover){
-   head.rotation.x+=.45*s.cover
-   for(let i=0;i<2;i++)arms[i].rotation.x+=(-2.3-arms[i].rotation.x)*s.cover
+  head.rotation.x+=.23*s.cover
+  for(let i=0;i<2;i++){
+   // Fold the hands over the temples. Basket carriers brace their load instead.
+   const elbow=gesture===2?-.09:gesture===1&&i===1?.84:-1.28
+   const shoulder=gesture===2?-.15:-1.8
+   arms[i].rotation.x+=(shoulder-arms[i].rotation.x)*s.cover
+   forearms[i].rotation.x=elbow*s.cover
   }
  }
  for(const {g,wings,phase,height,r} of birds){

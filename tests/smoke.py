@@ -131,6 +131,32 @@ with sync_playwright() as p:
     assert not page.locator('#objective').is_visible()
     assert page.locator('#enter').is_visible()
     assert pos()==start
+    # Use the standard browser mapping without claiming a physical controller test.
+    pad=page.evaluate('''()=>{
+      const {mission,simulate,eyes}=window.debug
+      const controller={mapping:'standard',buttons:Array.from({length:16},()=>({pressed:false})),axes:[0,0,0,0]}
+      Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[controller]})
+      function press(index){
+        controller.buttons[index].pressed=true
+        simulate(.03);simulate(.03)
+        controller.buttons[index].pressed=false
+        simulate(.03)
+      }
+      press(2)
+      const elapsed=mission.state.seconds
+      eyes.set(1.4,1.61,6.1)
+      simulate(.05)
+      const hint=document.getElementById('actionKey').textContent
+      press(0)
+      const saved=mission.state.boat!==null
+      press(1)
+      delete navigator.getGamepads
+      return {elapsed,hint,saved,calm:mission.state===null}
+    }''')
+    assert pad['elapsed']>.08 and pad['hint']=='A' and pad['saved'] and pad['calm'],pad
+    page.keyboard.press('v')
+    assert page.locator('#actionKey').text_content()=='E'
+    page.keyboard.press('r')
     print('Inputs tested. Errors and remote requests:',errors,flush=True)
     assert not errors
     browser.close()

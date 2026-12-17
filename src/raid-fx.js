@@ -9,7 +9,8 @@ const HEAD=Math.atan2(6,14),SIDE=[-Math.sin(HEAD),Math.cos(HEAD)],STAMP=.3,STAMP
 const hits=[
   {start:VOLLEY.flash,end:VOLLEY.water,x:SPLASH[0],y:-1,z:SPLASH[1]},
   {start:VOLLEY.second,end:VOLLEY.pier,x:PIER[0],y:.26,z:PIER[1]},
-  {start:LOCK,end:IMPACT,x:4.38,y:-1,z:3.18}
+  // The third shot's spray clears faster so the result at the berth reads.
+  {start:LOCK,end:IMPACT,x:4.38,y:-1,z:3.18,fade:1.7}
 ]
 
 // Reuse three GPU buffers for the whole volley, including replays.
@@ -80,7 +81,7 @@ export function createEffects(parent){
   const r=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
   const seeds=Array.from({length:360},()=>[r(),r(),r(),r(),r(),r()])
   function splash(hit,t){
-    const {x,z}=hit
+    const {x,z}=hit,fade=hit.fade??1
     foam.visible=true;foam.scale.setScalar(.31+t*2.8)
     foam.position.set(x,-1.012,z);foam.material.opacity=.81*sat(1-t/2.3)
     for(const [a,b,c,d,e] of seeds){
@@ -91,11 +92,11 @@ export function createEffects(parent){
       if(y<0)continue
       const w=(a>.45?.072:.38)*(1+c*.94)
       fog(x+cos(d*6.28)*rad,y-1,z+sin(d*6.28)*rad,w,w*(1+Math.abs(v-9.81*age)*.24),
-        -.6*cos(d*6.28),.73+a,.99+a,1.11+a,.96*sat(1-age/2.36))
+        -.6*cos(d*6.28),.73+a,.99+a,1.11+a,.96*sat(1-age*fade/2.36))
     }
     for(let i=0;i<32;i++){
       const [a,b,c,d]=seeds[i]
-      fog(x+(a-.5)*4*t,t*(b*4+.8)-.85,z+(c-.5)*t*3,1.2+t,1+t*1.6,d+t,.74,.88,.91,.49*sat(1-t/2.6))
+      fog(x+(a-.5)*4*t,t*(b*4+.8)-.85,z+(c-.5)*t*3,1.2+t,1+t*1.6,d+t,.74,.88,.91,.49*sat(1-t*fade/2.6))
     }
   }
   function burn(x,z,t,scale){
@@ -156,7 +157,9 @@ export function createEffects(parent){
       bit.position.set(BERTH[0]+cos(dir)*r,y,BERTH[1]+sin(dir)*r)
       if(a<air)bit.rotation.set(q*6+a*(5+6*u),e*6+a*4,a*7)
       else bit.rotation.set(.07*sin(a*1.3+u*8),e*6+.04*a,.06*cos(a*1.1+v*7))
-      bit.scale.set(.05+q*.06,.035,.22+e*.6)
+      // Every fourth piece is a torn panel of the reed cover, the rest are planks.
+      if(i%4===0)bit.scale.set(.42+q*.3,.03,.4+e*.32)
+      else bit.scale.set(.08+q*.09,.05,.38+e*.8)
       bit.updateMatrix();debris.setMatrixAt(debris.count++,bit.matrix)
     }
     debris.instanceMatrix.needsUpdate=true

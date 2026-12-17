@@ -42,7 +42,7 @@ export function createMission(sampan){
   const store=(()=>{try{return localStorage}catch{return null}})()
   let found=loadEndings(store)
   try{captionsOn=localStorage.getItem('keris.captions')!=='off'}catch{}
-  const listen=(id,variant)=>{raidSound(id,variant);hear(heard,id,variant,state.seconds)}
+  const listen=(id,variant)=>{raidSound(id,variant);hear(heard,id,variant,state.seconds,state.boat!==null)}
   function reset(active){
     state=active?newVolley():null
     heard=newCaptions()

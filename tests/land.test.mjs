@@ -3,7 +3,8 @@ import test from 'node:test'
 
 globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>
  k==='createImageData'?(w,h)=>({data:new Uint8ClampedArray(w*h*4)}):()=>({addColorStop(){}})})})}
-const {ground,onLand,floor,deck,steep,riverZ,HILL,SHRINE,BRIDGE,WEST}=await import('../src/land.js')
+const {ground,onLand,floor,deck,steep,riverZ,HILL,SHRINE,BRIDGE,FORD,WEST,SOUTH,NORTH,ROUTES,SAWAH,PADDOCK}=await import('../src/land.js')
+const {HOUSES}=await import('../src/kampung.js')
 
 const walk=(points,step=.25)=>{
  for(let i=1;i<points.length;i++){
@@ -14,6 +15,10 @@ const walk=(points,step=.25)=>{
   }
  }
 }
+const spread=(cx,cz,w,d)=>{
+ const h=[];for(let x=-w/2;x<=w/2;x+=1)for(let z=-d/2;z<=d/2;z+=1)h.push(ground(cx+x,cz+z))
+ return Math.max(...h)-Math.min(...h)
+}
 
 test('the market and the bay are untouched', () => {
  for(const [x,z] of [[0,9],[1,-10],[12,-4],[4,5],[-15,0],[-23,10]]){
@@ -22,30 +27,35 @@ test('the market and the bay are untouched', () => {
  }
 })
 
-test('the gate path climbs to the palace stairs', () => {
- walk([[-19,-5.5],[-25,-5.5],[-31,-7],[-38,-12],[-46,-20],[-53,-26]])
- assert.ok(floor(-53,-26)>6,'the stairs stand high on the hill')
+test('every route is walkable from the gate', () => {
+ for(const [name,route] of Object.entries(ROUTES))walk(route),name
+ assert.ok(floor(...ROUTES.istana.at(-1))>12,'the istana stair stands high on the hill')
 })
 
-test('lanes reach the mosque and cross the river only by the bridge', () => {
- walk([[-36,-9.5],[-38,6],[-41.5,16],[-45,16]])
- walk([[-41.5,16],[-41,26],[-40,31],[BRIDGE,riverZ(BRIDGE)+5]])
- for(const x of [-30,-45,-60,-80])assert.equal(onLand(x,riverZ(x)),false,'river at '+x)
+test('the river is crossed only by the two bridges', () => {
+ for(const x of [-30,-45,-60,-80,-110,-140,-160,-190])assert.equal(onLand(x,riverZ(x)),false,'river at '+x)
  assert.equal(deck(BRIDGE,riverZ(BRIDGE)),.62)
+ assert.ok(deck(FORD,riverZ(FORD))>=.62)
 })
 
-test('the palace stands on a level hilltop and the mosque on flat ground', () => {
- const spread=(cx,cz,w,d)=>{
-  const h=[];for(let x=-w/2;x<=w/2;x+=1)for(let z=-d/2;z<=d/2;z+=1)h.push(ground(cx+x,cz+z))
-  return Math.max(...h)-Math.min(...h)
- }
- assert.ok(spread(HILL[0]+1,HILL[1],10,32)<.8,'istana hall and porch')
+test('the palace plateau, mosque, paddies and paddock are level', () => {
+ assert.ok(spread(HILL[0]+3,HILL[1],14,32)<.3,'istana plateau')
  assert.ok(spread(SHRINE[0]+2.8,SHRINE[1],29,29)<.6,'masjid compound')
- assert.ok(ground(...HILL)>9)
+ assert.ok(spread((SAWAH.x0+SAWAH.x1)/2,(SAWAH.z0+SAWAH.z1)/2,SAWAH.x1-SAWAH.x0,SAWAH.z1-SAWAH.z0)<.3,'sawah')
+ assert.ok(spread(...PADDOCK,18,12)<.3,'paddock')
+ assert.ok(ground(...HILL)>14)
+})
+
+test('kampung houses stand on dry land away from the river', () => {
+ for(const h of HOUSES){
+  assert.ok(onLand(h.x,h.z),h.kind+' at '+h.x+','+h.z)
+  assert.ok(Math.abs(h.z-riverZ(h.x))>9,'too near the river at '+h.x)
+ }
 })
 
 test('the edges are not walkable and steep ground is refused', () => {
  assert.equal(onLand(WEST,0),false)
- assert.equal(onLand(-40,-47.5),false)
+ assert.equal(onLand(-80,SOUTH),false)
+ assert.equal(onLand(-80,NORTH),false)
  assert.ok(steep(-45,-11)<.72)
 })

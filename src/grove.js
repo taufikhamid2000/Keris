@@ -1,5 +1,5 @@
 import {mix,at,face,box,line,cyl,oval,pole,patch,flush,discard,R,sin,cos,abs,PI,tau,pick,tint} from './craft.js'
-function palm(x,y,z,h,lean,lush){
+export function palm(x,y,z,h,lean,lush){
  const trunk=t=>[x+lean*(t*.5+t*t*.5),y+t*h,z+sin(t*3)*.41]
  for(let j=0;j<12;j++){
   const size=(1.43-j*.049)*h*.019
@@ -35,6 +35,7 @@ export function plant(x,y,z,w){
   for(let s of [-1,1])patch('~plain',s===1?color:tint(color,.85),4,1,(u,v)=>[r*u,h*(u+.34*sin(PI*u))-.042*v,b*v*s*sin(PI*u)],[1,1],u=>u*.11)
  })
 }
+const FAR=-100
 export function islands(){
  for(let j=0;j<3;j++){
   const r=[108,132,161][j],h=[11,22,35][j]
@@ -42,20 +43,22 @@ export function islands(){
   const height=a=>h*(.62+.18*sin(a*7+j)+.26*sin(a*4-j)+.12*cos(a*15)+.07*cos(a*31+j)+.057*sin(a*79)+.033*cos(137*a)+.019*sin(276*a))
   patch('plain',col,670,3,(u,v)=>{
    const a=u*tau,d=r+v*h
-   return [sin(a)*d,-2+height(a)*v,cos(a)*d]
+   return [FAR+sin(a)*(d-FAR),-2+height(a)*v,cos(a)*(d-FAR)]
   })
   if(!j)for(let i=0;i<380;i++){
    const a=i*tau/380
    const d=104+R(-1,6),top=height(a)*.35
-   oval(d*sin(a),top-1,d*cos(a),R(.8,1.48),R(.63,1.42),1.6,pick(['#345034','#445b36','#32442d']),5,4)
+   oval(FAR+sin(a)*(d-FAR),top-1,cos(a)*(d-FAR),R(.8,1.48),R(.63,1.42),1.6,pick(['#345034','#445b36','#32442d']),5,4)
   }
  }
  for(let s of [-1,1]){
   box(-4,-1,51*s,108,2.3,12,'#73533d','stone')
   for(let x=-36;x<49;x+=4.7){
    const z=s*R(46,52)
+   if(x<-24)flush(undefined,false)
    oval(x,-1,z,4,R(2.2,6.1),5.4,'#696d43',7,5)
    palm(x,.13,z,R(5,11),R(-3,3),false)
+   if(x<-24)discard()
   }
   flush(undefined,false)
  }

@@ -4,12 +4,12 @@ import {lamps,glow} from './lamps.js'
 import {life,motion} from './life.js'
 import {market} from './market.js'
 import {time,scene,obstacles,landings,rect,PI,sin,cos,min,max,abs} from './craft.js'
-import {camera,draw,canvas,resize,evening} from './light.js'
+import {camera,draw,canvas,resize,evening,follow} from './light.js'
 import {harbour,town} from './town.js'
 import {fleet,rock,boats} from './boats.js'
 import {islands,canopy} from './grove.js'
 import {sound,space,foot,plunge,cluck} from './sound.js'
-import {land,onLand,floor,ground,WEST} from './land.js'
+import {land,onLand,floor,ground,WEST,NORTH,SOUTH,SEA} from './land.js'
 import {Box3} from 'three'
 import {STEP,REACH,topAt,blocked,support,ledge,climbTime,climbPose,solids} from './body.js'
 import {SWIM,newSwim,breathe,swimSpeed,swimFeet} from './swim.js'
@@ -206,9 +206,9 @@ function walkable(x,z,f=feet){
  return !obstacles.some(o=>hits(x,z,.19,o))&&!blocked(x,z,max(f,next))
 }
 function swimmable(x,z){
- if(x<WEST+1||x>44||abs(z)>46||footing(x,z)||topAt(x,z,SWIM.surface+1)>-Infinity)return false
- if(hulls.some(o=>hits(x,z,.25,o)))return false
- return x>-24.5||ground(x,z)<SWIM.surface-.25
+ if(x<WEST+1||x>44||z<NORTH+1||z>SOUTH-1||footing(x,z)||topAt(x,z,SWIM.surface+1)>-Infinity)return false
+ if(hulls.some(o=>hits(x,z,.25,o))||abs(abs(z)-51)<6.3&&x>-58&&x<50)return false
+ return ground(x,z)<SWIM.surface-.25
 }
 const ahead=d=>[eyes.x-sin(aim.y)*d,eyes.z-cos(aim.y)*d]
 function startClimb(to,out=false){
@@ -242,7 +242,7 @@ function swimMove(dt,dx,dz,run,dive){
   }
  }
  feet=swimFeet(swim,feet,dt)
- if(eyes.x<-24.5)feet=max(feet,ground(eyes.x,eyes.z)+.05)
+ feet=max(feet,ground(eyes.x,eyes.z)+.05)
  pace+=Math.sqrt(moved)
  eyes.y=feet+1.61+.035*sin(time.value*2.1)
  body.classList.toggle('under',eyes.y<SWIM.surface)
@@ -280,7 +280,7 @@ function move(dt){
  const dx=(cos(aim.y)*x-sin(aim.y)*z)*v,dz=(-sin(aim.y)*x-cos(aim.y)*z)*v
  if(x||z||y)clearHint()
  if(fly){
-  eyes.x=clamp(eyes.x+dx,WEST,44);eyes.z=clamp(eyes.z+dz,-46,46);eyes.y=clamp(eyes.y+y*v,floor(eyes.x,eyes.z)>0?floor(eyes.x,eyes.z)+.5:.28,40)
+  eyes.x=clamp(eyes.x+dx,WEST,SEA);eyes.z=clamp(eyes.z+dz,NORTH,SOUTH);eyes.y=clamp(eyes.y+y*v,floor(eyes.x,eyes.z)>0?floor(eyes.x,eyes.z)+.5:.28,40)
  }else{
   if(climb){
    climb.t+=dt
@@ -323,6 +323,7 @@ function frame(t){
  const ms=last?t-last:0;last=t
  const dt=min(.075,ms*.001)
  simulate(dt)
+ follow(eyes.x,eyes.z)
  draw()
  const report=!document.hidden&&monitor.update(ms)
  if(report){
@@ -346,7 +347,7 @@ function build(){
  window.ready=true
  if(window.still){
   $('loading').remove()
-  window.view=(...args)=>{place(...args);draw()}
+  window.view=(...args)=>{place(...args);follow(eyes.x,eyes.z);draw()}
   window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,body:()=>({feet,vy,climb,swim})}
  }else{
   $('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),650)

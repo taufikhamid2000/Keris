@@ -3,14 +3,12 @@ import {at,box,cyl,line,oval,face,flush,world,R,PI} from './craft.js'
 const ATAP='#7a5a38',PLANK='#7d5233',POST='#47301f',FLOORING='#6e4a2e',TRIM='#a8794a',VOID='#1d1410',CLAY='#9c5a36',BAMBOO='#a08a4e',DARK='#3a2618'
 const rad=d=>d*PI/180
 
+const N=PI,S=0,E=PI/2
 export const HOUSES=[
-  {kind:'bujang',x:-40,z:-31,a:-PI/2},
-  {kind:'serambi',x:-40.5,z:-40,a:-PI/2},
-  {kind:'serambi',x:-52.5,z:-33,a:PI/2},
-  {kind:'bujang',x:-52,z:-41.5,a:PI/2},
-  {kind:'teratak',x:-40,z:-23,a:-PI/2}
-]
-export const LANE=[[-46,-20],[-46,-44]]
+  ['bujang',-120,61,N],['serambi',-134,63,N],['teratak',-147,60,N],['serambi',-163,64,N],['bujang',-178,61,N],
+  ['bujang',-124,35,S],['serambi',-170,38,S],['teratak',-136,34,S],
+  ['bujang',-56,-100,E],['serambi',-58,-112,E],['teratak',-55,-124,E],['bujang',-59,-135,E],['serambi',-70,-104,E]
+].map(([kind,x,z,a])=>({kind,x,z,a}))
 export const YARDS=HOUSES.map(h=>[h.x+6*Math.sin(h.a),h.z+6*Math.cos(h.a)])
 
 function gable(L,hw,y0,pitch,ov=.7,horns=true){

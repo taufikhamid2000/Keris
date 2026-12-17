@@ -21,13 +21,13 @@ with sync_playwright() as p:
        const [x,z,f]=points[i]
        for (const [a,b] of [[x+1,z],[x-1,z],[x,z+1],[x,z-1]]){
         let key=index(a,b)
-        if(!visited.has(key)&&walkable(a/5,b/5,f)){
+        if(a>=-160&&!visited.has(key)&&walkable(a/5,b/5,f)){
          visited.add(key);points.push([a,b,standing(a/5,b/5,f)])
         }
        }
       }
       const route=[]
-      for(const [x,z] of [[0,9],[1,-10],[0,-21],[12,-4],[15,18],[16,-20],[-14,3],[-7,18],[-7,-13],[-53,-26],[-45,16],[-40,40]]){
+      for(const [x,z] of [[0,9],[1,-10],[0,-21],[12,-4],[15,18],[16,-20],[-14,3],[-7,18],[-7,-13],[-31,-7]]){
         route.push([x,z,visited.has(index(5*x,5*z))])
       }
       for(let i=0;i<50;i++)move(.05)
@@ -39,7 +39,7 @@ with sync_playwright() as p:
     # Through the gate on foot: the path rises with the ground.
     pos=lambda:page.evaluate('window.debug.eyes.toArray()')
     page.evaluate('window.view(-16,1.61,-5.5,Math.PI/2,0)')
-    for x,z in [[-25,-5.5],[-31,-7],[-38,-12],[-46,-20],[-52.5,-26]]:
+    for x,z in [[-25,-5.5],[-31,-7],[-40,-14],[-55,-24],[-70,-36],[-80,-48],[-86.5,-52]]:
         page.evaluate('''([x,z])=>{
           const e=window.debug.eyes
           window.view(e.x,e.y,e.z,Math.atan2(-(x-e.x),-(z-e.z)),0)
@@ -49,8 +49,8 @@ with sync_playwright() as p:
         page.evaluate('for(let t=0;t<window.seconds;t+=1/30)window.debug.move(1/30)')
         page.keyboard.up('w')
     here=pos()
-    assert abs(here[0]+52.5)<.6 and abs(here[2]+26)<.6, here
-    assert here[1]>6 and abs(here[1]-1.61-page.evaluate('window.debug.floor(window.debug.eyes.x,window.debug.eyes.z)'))<.1, here
+    assert abs(here[0]+86.5)<.6 and abs(here[2]+52)<.6, here
+    assert here[1]>12 and abs(here[1]-1.61-page.evaluate('window.debug.floor(window.debug.eyes.x,window.debug.eyes.z)'))<.1, here
     page.evaluate('''()=>{
       const d=window.debug
       window.face=(x,z,tx,tz)=>window.view(x,d.floor(x,z)+1.61,z,Math.atan2(-(tx-x),-(tz-z)),0)
@@ -62,17 +62,17 @@ with sync_playwright() as p:
     def state():
         return page.evaluate('window.state()')
     # Up the istana's grand stair and through its door.
-    page.evaluate('face(-52.5,-26,-70,-26)')
+    page.evaluate('face(-86.5,-52,-110,-52)')
     hold('w',5)
     here=state()
-    assert here['x']<-62 and abs(here['feet']-page.evaluate('window.debug.floor(-66,-26)')-1.44)<.05, here
+    assert here['x']<-96 and abs(here['feet']-page.evaluate('window.debug.floor(-100,-52)')-1.44)<.05, here
     # Up a kampung house stair and inside.
-    page.evaluate('face(-46,-31,-40,-31)')
-    hold('w',4)
+    page.evaluate('face(-124,45,-124,35)')
+    hold('w',4.5)
     here=state()
-    assert here['x']>-42 and here['feet']>page.evaluate('window.debug.floor(-41,-31)')+1.3, here
+    assert here['z']<37.5 and here['feet']>page.evaluate('window.debug.floor(-124,36)')+1.3, here
     # Climb the masjid's front wall.
-    page.evaluate('face(-40,22,-50,22)')
+    page.evaluate('face(-46,72,-56,72)')
     hold('w',3)
     before=state()['feet']
     page.keyboard.press('Space');page.evaluate('window.run(1.5)')

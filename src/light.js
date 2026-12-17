@@ -198,6 +198,14 @@ export function evening(on){
  scene.fog.density=on?.0105:.0091
  renderer.shadowMap.needsUpdate=true
 }
+export function follow(x,z){
+ const near=Math.hypot(x+2,z+4)<26,tx=near?-2:Math.round(x/18)*18,tz=near?-4:Math.round(z/18)*18
+ if(tx===light.target.position.x&&tz===light.target.position.z)return
+ light.target.position.set(tx,0,tz)
+ light.position.copy(sun).multiplyScalar(69).add(light.target.position)
+ light.target.updateMatrixWorld()
+ renderer.shadowMap.needsUpdate=true
+}
 export function invalidateReflection(){lastReflection=-Infinity}
 export function draw(){
  camera.updateMatrixWorld()

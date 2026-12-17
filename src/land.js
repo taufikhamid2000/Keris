@@ -1,40 +1,72 @@
 import * as T from 'three'
 import {scene,R,pick,at,box,cyl,line,oval,face,pole,rect,flush,world,sin,cos,abs,max,min,PI} from './craft.js'
 import {solid} from './body.js'
-import {kampung,LANE} from './kampung.js'
+import {kampung,HOUSES} from './kampung.js'
 import {post,dark,brown,gold} from './town.js'
+import {palm} from './grove.js'
 
-export const WEST=-98,EAST=-22,NORTH=-48,SOUTH=48
-export const HILL=[-66,-26],SHRINE=[-60,16],BRIDGE=-40
-const YARD=[-57.2,16]
+export const WEST=-240,EAST=-22,NORTH=-170,SOUTH=170,SEA=60
+export const HILL=[-100,-52],SHRINE=[-70,66],BRIDGE=-40,FORD=-150,PADDOCK=[-58,-80]
+export const SAWAH={x0:-184,x1:-140,z0:-21,z1:9}
+const YARD=[SHRINE[0]+2.8,SHRINE[1]]
 const smooth=(a,b,x)=>{const t=max(0,min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
-export const riverZ=x=>36+2*sin(x*.08)
-const route=[[-25,-5.5],[-31,-7],[-38,-12],[-46,-20],[-53,-26]]
-const lanes=[[[-36,-9.5],[-38,6],[-41.5,16]],[[-41.5,16],[-41,26],[-40,31]],LANE]
+const bump=(v,c,w)=>Math.exp(-(((v-c)/w)**2))
+const ends=x=>158+5*sin(x*.05)+3*cos(x*.13)
+export const inland=(x,z)=>min(coast(z)-x,ends(x)-abs(z))
+export function coast(z){
+  const shape=z>0?26*bump(z,95,20)-26*smooth(115,165,z):14*bump(z,-80,15)-14*smooth(-92,-128,z)
+  return EAST+(shape+4*sin(z*.09))*smooth(50,68,abs(z))
+}
+const width=x=>1+.4*smooth(-60,-130,x)
+export const riverZ=x=>36+2*sin(x*.08)+smooth(-55,-120,x)*18*sin((x+55)*.022)
+export const ROUTES={
+  istana:[[-25,-5.5],[-31,-7],[-40,-14],[-55,-24],[-70,-36],[-80,-48],[-86.5,-52]],
+  masjid:[[-36,-9.5],[-38,6],[-40,20],[-40,30],[-40,42],[-44,52],[-52,62],[-51,66]],
+  hulu:[[-44,52],[-70,46],[-100,44],[-130,47],[-160,51],[-192,51]],
+  ford:[[-150,49],[-150,FORD_N()],[-150,FORD_S()],[-146,4],[-130,-16],[-110,-26],[-94,-33],[-86.5,-48]],
+  pantai:[[-40,-14],[-36,-40],[-40,-70],[-45,-95],[-45,-140]],
+  paddock:[[-41.6,-78],[-48,-80]]
+}
+function FORD_N(){return riverZ(FORD)+9}
+function FORD_S(){return riverZ(FORD)-9}
 function toSegment(x,z,[a,b],[c,d]){
   const dx=c-a,dz=d-b,t=max(0,min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)))
   return Math.hypot(x-a-t*dx,z-b-t*dz)
 }
 const toPath=(x,z,points)=>points.slice(1).reduce((m,p,i)=>min(m,toSegment(x,z,points[i],p)),Infinity)
-export const onPath=(x,z)=>min(toPath(x,z,route),...lanes.map(l=>toPath(x,z,l)))<1.3
+const toRoads=(x,z)=>min(...Object.values(ROUTES).map(l=>toPath(x,z,l)))
+export const onPath=(x,z)=>toRoads(x,z)<1.3
 
+const KNOLLS=[[-190,-100,13,18],[-155,128,11,16],[-62,-150,7,12],[-118,102,6,13],[-205,40,8,14]]
 function natural(x,z){
-  const e=Math.hypot((x-HILL[0])/15,(z-HILL[1])/26)
-  const hill=min(9,12*Math.exp(-e*e/2))
-  const roll=.35*sin(x*.13)*cos(z*.11)*smooth(-30,-40,x)
-  const ridge=7*smooth(-80,-98,x)
-  return -2.2+2.45*smooth(-22,-30,x)+roll+hill+ridge
+  const s=inland(x,z)
+  const e=Math.hypot((x-HILL[0])/22,(z-HILL[1])/26),top=1-smooth(.85,1.05,e)
+  const hill=15*(1-smooth(.85,2.7,e))
+  const knolls=KNOLLS.reduce((h,[kx,kz,kh,kr])=>h+kh*Math.exp(-((x-kx)**2+(z-kz)**2)/(2*kr*kr)),0)
+  const ridge=16*smooth(-198,-236,x)+9*smooth(110,140,abs(z))
+  const roll=.35*sin(x*.13)*cos(z*.11)*smooth(8,18,s)+.9*(1+sin(x*.029+1.3)*cos(z*.034-.4))*smooth(25,60,s)
+  return -2.2-2.4*smooth(0,-14,s)+2.45*smooth(0,8,s)+roll*(1-top)+hill+(knolls+ridge)*smooth(10,40,s)
 }
-const level=max(.4,natural(...YARD))
+const PADS=[[...YARD,15.5,15.5,7],[(SAWAH.x0+SAWAH.x1)/2,(SAWAH.z0+SAWAH.z1)/2,(SAWAH.x1-SAWAH.x0)/2+1,(SAWAH.z1-SAWAH.z0)/2+1,7],[...PADDOCK,11,8,14]]
+  .map(([x,z,hx,hz,m])=>({x,z,hx,hz,m,level:max(.4,natural(x,z))}))
 export function ground(x,z){
   let h=natural(x,z)
-  h+=(level-h)*(1-smooth(15.5,22.5,max(abs(x-YARD[0]),abs(z-YARD[1]))))
-  h=Math.min(h,h*(1-smooth(44,49,abs(z)))-2.2*smooth(44,49,abs(z)))
-  const bank=smooth(2.4,4.6,abs(z-riverZ(x)))
-  return h*bank-2.6*(1-bank)
+  for(const p of PADS)h+=(p.level-h)*(1-smooth(0,p.m,max(abs(x-p.x)-p.hx,abs(z-p.z)-p.hz)))
+  const s=inland(x,z)
+  if(abs(abs(z)-51)<7&&s>0)h=max(h,.3*smooth(0,3,s))
+  const w=width(x),bank=smooth(2.4*w,4.6*w,abs(z-riverZ(x))),wet=(1-bank)*smooth(-214,-204,x)
+  return h*(1-wet)-3.4*wet
+}
+const BRIDGES=[{x:BRIDGE,half:5.2},{x:FORD,half:7.4}]
+function span(b){
+  if(!b.z0){b.z0=riverZ(b.x);b.a=max(.62,ground(b.x,b.z0-b.half-.3));b.c=max(.62,ground(b.x,b.z0+b.half+.3))}
+  return b
 }
 export function deck(x,z){
-  if(abs(x-BRIDGE)<1.25&&abs(z-riverZ(BRIDGE))<5.2)return .62
+  for(const b of BRIDGES)if(abs(x-b.x)<1.25&&abs(z-riverZ(b.x))<b.half){
+    const {z0,a,c,half}=span(b)
+    return a+(c-a)*(z-z0+half)/(2*half)
+  }
   if(abs(z+5.5)<1&&x<=-18.2&&x>-27.5)return 0
   return null
 }
@@ -42,28 +74,29 @@ export function steep(x,z){
   const e=.4
   return Math.hypot(ground(x+e,z)-ground(x-e,z),ground(x,z+e)-ground(x,z-e))/(2*e)
 }
+const town=(x,z)=>x>-24.5&&abs(z)<46
 export function onLand(x,z){
   if(deck(x,z)!==null)return true
-  if(x<WEST+2||x>-24.5||z<NORTH+1||z>SOUTH-1)return false
+  if(x<WEST+2||x>SEA||z<NORTH+2||z>SOUTH-2||town(x,z))return false
   return ground(x,z)>-.3&&steep(x,z)<.72
 }
 export function floor(x,z){
   const d=deck(x,z)
-  return d??(x<-24.5?max(0,ground(x,z)):0)
+  return d??(town(x,z)?0:max(0,ground(x,z)))
 }
-
 function terrain(){
-  const w=EAST-WEST+6,d=SOUTH-NORTH+6,geo=new T.PlaneGeometry(w,d,Math.round(w/1.2),Math.round(d/1.2))
-  geo.rotateX(-PI/2);geo.translate((EAST+WEST)/2,0,(SOUTH+NORTH)/2)
-  const pos=geo.attributes.position,colors=[],c=new T.Color()
+  const x0=WEST-3,x1=SEA-30,z0=NORTH-3,z1=SOUTH+3
+  const geo=new T.PlaneGeometry(x1-x0,z1-z0,Math.round((x1-x0)/1.4),Math.round((z1-z0)/1.4))
+  geo.rotateX(-PI/2);geo.translate((x0+x1)/2,0,(z0+z1)/2)
+  const pos=geo.attributes.position,colors=[],c=new T.Color(),forest=new T.Color('#3f5a2a'),high=new T.Color('#4d5f32')
   for(let i=0;i<pos.count;i++){
-    const x=pos.getX(i),z=pos.getZ(i),h=ground(x,z)
+    const x=pos.getX(i),z=pos.getZ(i),h=ground(x,z),s=inland(x,z)
     pos.setY(i,h)
     const n=.025*sin(x*.37+z*.23)+.02*cos(x*.21-z*.41)+R(-.018,.018)
-    if(h<-.4)c.set('#5b4a35')
+    if(h<-.4)c.set(s<0?'#8a7350':'#5b4a35')
     else if(onPath(x,z))c.set('#a07850')
-    else if(h<.55&&x>-34)c.set('#c6a46e')
-    else c.set(h>9?'#6d7a3a':'#57702f').lerp(new T.Color('#3f5a2a'),smooth(.5,3,h)*.5)
+    else if(s<9&&h<1.2)c.set('#c6a46e')
+    else c.set('#57702f').lerp(forest,smooth(.5,3,h)*.5).lerp(high,smooth(8,16,h)*.6)
     colors.push(c.r+n,c.g+n,c.b+n*.6)
   }
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
@@ -79,18 +112,55 @@ function boardwalk(){
   rect(-23,-5.5,9.4,2,true)
 }
 
-function bridge(){
-  const z0=riverZ(BRIDGE),y=.62
-  for(let z=z0-5.2;z<z0+5.2;z+=.28)box(BRIDGE,y-.06,z,2.5,.12,.25,pick(['#9c6b47','#8f6142','#a5764f']))
-  for(const s of [-1,1]){
-    box(BRIDGE+s*1.2,y+.9,z0,.1,.1,10.4,brown)
-    for(let z=z0-5;z<=z0+5;z+=2){
-      cyl(BRIDGE+s*1.2,y-1.4,z,.13,3.6,dark,'oak')
-      cyl(BRIDGE+s*1.2,y+.45,z,.06,.9,brown,'oak')
+function bridges(){
+  for(const b of BRIDGES){
+    const {x,z0,half}=span(b),y=z=>deck(x,z)
+    for(let z=z0-half;z<z0+half;z+=.28)box(x,y(z)-.06,z+.14,2.5,.12,.25,pick(['#9c6b47','#8f6142','#a5764f']))
+    for(const s of [-1,1]){
+      line([x+s*1.2,y(z0-half+.1)+.9,z0-half+.1],[x+s*1.2,y(z0+half-.1)+.9,z0+half-.1],.07,brown)
+      for(let z=z0-half+.2;z<=z0+half;z+=2){
+        cyl(x+s*1.2,y(z)-1.4,z,.13,3.6,dark,'oak')
+        cyl(x+s*1.2,y(z)+.45,z,.06,.9,brown,'oak')
+      }
     }
   }
 }
 
+function sawah(){
+  const w=(SAWAH.x1-SAWAH.x0)/5,d=10,level=ground((SAWAH.x0+SAWAH.x1)/2,(SAWAH.z0+SAWAH.z1)/2)
+  for(let i=0;i<5;i++)for(let j=0;j<3;j++){
+    const x=SAWAH.x0+w*(i+.5),z=SAWAH.z0+d*(j+.5)
+    box(x,level+.02,z,w-1.5,.04,d-1.5,pick(['#7f9a4a','#86a04c','#738f45']),'plain')
+    for(let r=-d/2+1.4;r<d/2-1;r+=.6)box(x,level+.08,z+r,w-2,.08,.12,pick(['#5f8a35','#6a9338']),'plain')
+  }
+  at(SAWAH.x1+3,ground(SAWAH.x1+3,SAWAH.z0+4),SAWAH.z0+4,0,()=>{
+    for(const [px,pz] of [[-1.2,-1],[1.2,-1],[-1.2,1],[1.2,1]])cyl(px,.9,pz,.07,1.8,dark,'oak',6)
+    box(0,1.85,0,1.6,.08,1.4,'#7d5233')
+    face('reed',[[-1.7,1.9,-1.5],[1.7,1.9,-1.5],[0,2.9,0]],'#7a5a38')
+    face('reed',[[1.7,1.9,1.5],[-1.7,1.9,1.5],[0,2.9,0]],'#7a5a38')
+    face('reed',[[-1.7,1.9,1.5],[-1.7,1.9,-1.5],[0,2.9,0]],'#7a5a38')
+    face('reed',[[1.7,1.9,-1.5],[1.7,1.9,1.5],[0,2.9,0]],'#7a5a38')
+  })
+  rect(SAWAH.x1+3,SAWAH.z0+4,2.6,2.2)
+}
+
+function paddock(){
+  const [px,pz]=PADDOCK,hx=9,hz=6,y=ground(px,pz)
+  const rail=(x0,z0,x1,z1)=>{
+    const l=Math.hypot(x1-x0,z1-z0),n=max(1,Math.round(l/2.4))
+    for(let i=0;i<=n;i++)cyl(x0+(x1-x0)*i/n,y+.6,z0+(z1-z0)*i/n,.08,1.2,dark,'oak',6)
+    for(const h of [.55,1.05])line([x0,y+h,z0],[x1,y+h,z1],.05,brown)
+    solid(min(x0,x1)-.06,min(z0,z1)-.06,max(x0,x1)+.06,max(z0,z1)+.06,y-1,y+1.15)
+  }
+  rail(px-hx,pz-hz,px+hx,pz-hz);rail(px-hx,pz+hz,px+hx,pz+hz);rail(px-hx,pz-hz,px-hx,pz+hz)
+  rail(px+hx,pz-hz,px+hx,pz-1.6);rail(px+hx,pz+1.6,px+hx,pz+hz)
+  at(px-hx+2.6,y,pz-hz+2.2,0,()=>{
+    for(const [sx,sz] of [[-2,-1.6],[2,-1.6],[-2,1.6],[2,1.6]])cyl(sx,1.25,sz,.09,2.5,dark,'oak',6)
+    face('reed',[[-2.6,2.2,2.2],[2.6,2.2,2.2],[2.6,2.9,-2.1],[-2.6,2.9,-2.1]],'#7a5a38')
+    oval(0,.35,-.6,1.2,.5,.9,'#c2a35a',8,5)
+    box(1.2,.3,1,1.4,.5,.5,'#6b4a2c')
+  })
+}
 const SIRAP='#4b2c1e',PLANK='#8a5a3a',TRIM='#5a3324',VOID='#241915',FLOORING='#7a5236',GLAZE='#8fc0c4'
 const LATERITE='#8e5338',STONE='#9a948a',CLAY='#b5714a'
 const rad=d=>d*PI/180
@@ -249,7 +319,7 @@ function wallRun(a0,a1,fixed,kinds,alongZ,y0,y1){
 
 function masjid(){
   const S=.7,H=9*S,FZ=.7,WT=FZ+3.8*S
-  at(SHRINE[0],level,SHRINE[1],PI/2,()=>{
+  at(SHRINE[0],PADS[0].level,SHRINE[1],PI/2,()=>{
     box(0,FZ/2,2.75*S,2*H+2.8,FZ,2*H+7.35,LATERITE,'stone')
     box(0,FZ-.04,2.75*S,2*H+2.94,.08,2*H+7.49,STONE,'stone')
     for(let k=0;k<4;k++){
@@ -348,25 +418,40 @@ function masjid(){
 }
 
 function trees(){
-  const spots=[]
-  for(let i=0;i<220&&spots.length<70;i++){
-    const x=R(WEST+4,-34),z=R(NORTH+3,SOUTH-3),h=ground(x,z)
-    if(h<.3||onPath(x,z)||abs(z-riverZ(x))<6)continue
-    if(abs(x-HILL[0])<13&&abs(z-HILL[1])<20||abs(x-YARD[0])<17&&abs(z-YARD[1])<17||x>-58&&x<-34&&z<-19)continue
-    if(spots.some(([a,b])=>Math.hypot(a-x,b-z)<4))continue
-    spots.push([x,z])
-    const tall=R(4.5,9),colour=pick(['#2f5128','#3d6030','#4a6a2e','#36502a'])
-    cyl(x,h+tall*.4,z,.2,tall*.8,'#4a3527','oak',6)
-    for(let j=0;j<3;j++)oval(x+R(-1.2,1.2),h+tall*R(.75,.95),z+R(-1.2,1.2),R(1.6,2.6),R(1.2,2),R(1.6,2.6),colour,6,4)
-    rect(x,z,.5,.5)
+  const avoid=[...HOUSES.map(h=>[h.x,h.z,10]),[...YARD,24],[...PADDOCK,13],[HILL[0]+3,HILL[1],22]]
+  const cell=6.5,chunks=new Map()
+  for(let x=WEST+2;x<SEA;x+=cell)for(let z=NORTH+2;z<SOUTH-2;z+=cell){
+    const tx=x+R(0,cell),tz=z+R(0,cell),h=ground(tx,tz),s=inland(tx,tz)
+    if(h<.3||town(tx,tz)||tx>-30&&abs(tz)<48||toRoads(tx,tz)<3.2||abs(tz-riverZ(tx))<5.5*width(tx))continue
+    if(tx>=SAWAH.x0-3&&tx<=SAWAH.x1+6&&tz>=SAWAH.z0-3&&tz<=SAWAH.z1+3)continue
+    if(avoid.some(([ax,az,r])=>Math.hypot(tx-ax,tz-az)<r))continue
+    const wild=max(smooth(-185,-215,tx),smooth(105,130,abs(tz)),smooth(5,11,h)*.8,...KNOLLS.map(([kx,kz,,kr])=>1-smooth(kr*.6,kr*1.3,Math.hypot(tx-kx,tz-kz))))
+    const beach=s<16
+    if(R()>(beach?.55:.14+.8*wild))continue
+    const key=Math.floor(tx/60)+','+Math.floor(tz/60)
+    if(!chunks.has(key))chunks.set(key,[])
+    chunks.get(key).push([tx,tz,h,beach])
   }
-  flush()
+  for(const list of chunks.values()){
+    for(const [x,z,h,beach] of list){
+      if(beach)palm(x,h-.05,z,R(6,10),R(-2.5,2.5),false)
+      else{
+        const tall=R(4.5,9.5),colour=pick(['#2f5128','#3d6030','#4a6a2e','#36502a','#43602c'])
+        cyl(x,h+tall*.4,z,.2,tall*.8,'#4a3527','oak',6)
+        for(let j=0;j<3;j++)oval(x+R(-1.2,1.2),h+tall*R(.75,.95),z+R(-1.2,1.2),R(1.6,2.8),R(1.2,2),R(1.6,2.8),colour,6,4)
+      }
+      rect(x,z,.5,.5)
+    }
+    flush()
+  }
 }
 
 export function land(){
   terrain()
   boardwalk()
-  bridge()
+  bridges()
+  sawah()
+  paddock()
   flush()
   istana()
   flush()

@@ -1,0 +1,18 @@
+# Keris Lab working agreement
+
+This repository is separate from the original Keris game. Work here. The user's current request takes priority. Answer questions directly and wait for an instruction before turning a discussion into an implementation.
+
+## Resume
+
+1. Read HANDOFF.md first. Check `git status --short --branch`, `git log -3 --oneline` and `git remote -v` when a checkout is available. Check for changes from the previous editor and preserve local work. A source ZIP may lack Git metadata.
+2. Read PROJECT.md and the relevant parts of PROGRESS.md and DECISIONS.md. Those documents give context. Use the current code and latest user instructions if the notes have fallen behind.
+3. If there is a shared remote, fetch it before editing and compare the active branch with its upstream. Fast-forward only when clean and safe. Never overwrite another editor's changes. Use one active editor per branch.
+
+## Checkpoint as you work
+
+- Split an approved task into small steps that can each be tested. Put the active step, its acceptance check and the next concrete action in HANDOFF.md before lengthy work. No agent can count on a quota warning.
+- Work in src, tests or the build script. Rebuild dist with npm. Keep generated HTML, personal files, secrets and node_modules out of Git.
+- Run the relevant tests. Review a real render for visual changes. Distinguish emulation from physical Steam Deck results. Record commands and any failures, including untested parts.
+- Update PROGRESS.md for completed work and DECISIONS.md for consequential choices. Replace stale details in HANDOFF.md. Record the next step and the paths to inspect.
+- Commit a coherent checkpoint with the notes. If push access is authorized, publish to the agreed private branch and verify the remote commit. Otherwise deliver a fresh archive or Git bundle. A local commit alone is invisible to a different machine.
+- Continue the approved task without waiting between steps. At a switch, share the branch and commit or the newest archive. Never assume another assistant can read this chat.

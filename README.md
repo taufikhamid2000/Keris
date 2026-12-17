@@ -1,0 +1,40 @@
+# Keris Lab
+
+Explore a stylised interpretation of the trading port of Melaka in 1511. Walk the quay, slip between the shops to the back street, or fly out to the ships. The market starts at golden hour.
+
+## Play
+
+The download includes `dist/index.html`. Open that file in Chrome or Edge with WebGL 2 enabled. It works offline. Click or press a key to start sound. For touch, drag the left stick to move and swipe elsewhere to look around. The question mark opens the guide.
+
+| Action | Keyboard and mouse |
+| --- | --- |
+| Walk and run | WASD and Shift |
+| Look | Drag or arrows. Click to capture the mouse and Escape to release |
+| Market, pier, overlook | 1, 2, 3 |
+| Fly, descend, ascend | F, Q, E |
+| Golden hour or daylight | T |
+| Sound, hide interface, reset | M, H, R |
+| Frame rate and quality | P and G |
+
+On a standard gamepad, use the sticks to move and look. RT runs, Y toggles flight, the bumpers control height and B resets. Controller mapping depends on how the browser sees the device.
+
+## Build from a checkout
+
+Use Node.js 22 or 24 and npm. From the project directory run
+
+```sh
+npm ci
+npm run build
+```
+
+Open `dist/index.html` or use `npm start` with Python 3 available as `python3`. The static server serves the dist folder on port 3000. Source checkouts generate the HTML locally. The download ZIP already includes a build.
+
+## Verify
+
+Run `npm test` to rebuild, test the quality controller and check the scene in headless Chromium. The browser smoke test needs Python 3 as `python` with the Playwright package and either Chromium on PATH or Playwright's Chromium. To install the latter on a development machine use `python -m pip install playwright` and `python -m playwright install chromium`. For just the timing tests use `node --test tests/performance.test.mjs`.
+
+## Continue development
+
+Read [HANDOFF.md](HANDOFF.md) first. Both coding assistants use [AGENTS.md](AGENTS.md). The [project notes](PROJECT.md), [progress](PROGRESS.md) and [decision record](DECISIONS.md) explain the scope. In the download, `keris-lab.bundle` contains the repository history. To recover it, run `git clone keris-lab.bundle keris-lab` in the extracted folder. A bundle is a snapshot. It cannot receive pushes.
+
+The code uses Three.js under the [MIT licence](THREE-LICENSE.txt). The game generates geometry, textures, sounds and effects locally.

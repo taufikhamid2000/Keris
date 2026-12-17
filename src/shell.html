@@ -94,7 +94,14 @@ dialog label{display:flex;align-items:center;gap:10px}
 #ending div{display:flex;gap:9px;justify-content:center}
 #ending button{padding:12px;flex:1;white-space:nowrap}
 #again{background:#e8c589;color:#141714}
-.ended #call,.ended #use,.ended .beacon,.ended #clock,.ended #objective,.ended #stick,.ended nav{display:none}
+#lookCue{position:fixed;top:0;left:0;width:46px;height:46px;border-radius:50%;color:#ffe3a6;background:radial-gradient(#1b120d9e 35%,transparent 70%);will-change:transform}
+#lookCue i,#lookCue i::after{position:absolute;width:13px;height:13px;border-top:3.5px solid;border-right:3.5px solid;transform:rotate(45deg)}
+#lookCue i{left:10px;top:16px;animation:nudge 1.5s ease-in-out infinite}
+#lookCue i::after{content:'';left:-10px;top:3px;transform:none;opacity:.5}
+#lookCue[hidden]{display:none}
+@keyframes nudge{0%,100%{opacity:.6;translate:0}50%{opacity:1;translate:5px}}
+@media(prefers-reduced-motion:reduce){#lookCue i{animation:none}}
+.ended #lookCue,.ended #call,.ended #use,.ended .beacon,.ended #clock,.ended #objective,.ended #stick,.ended nav{display:none}
 .touch #use{min-height:44px;bottom:29%;left:auto;right:var(--gap);transform:none}
 @media(max-width:700px),(max-height:470px){
  #enter{padding:8px 12px;gap:8px;font-size:12px}
@@ -138,6 +145,7 @@ dialog label{display:flex;align-items:center;gap:10px}
   <div id="clock"><small id="phase">UNTIL THEY FIRE</small><b id="count">0:21</b><i id="timeLeft"></i></div>
   <div id="boatPin" class="beacon" aria-hidden="true"><i></i><b></b></div>
   <div id="ordersPin" class="beacon" aria-hidden="true"><i></i><b></b></div>
+  <div id="lookCue" aria-hidden="true" hidden><i></i></div>
   <div id="call" role="status"></div>
   <button id="use" hidden><kbd class="keyhint" id="actionKey">E</kbd><span id="action"></span></button>
   <section id="ending" hidden role="region" aria-labelledby="result">

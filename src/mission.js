@@ -1,0 +1,95 @@
+import {Vector3} from 'three'
+import {act, advance, FINISH, goals, IMPACT, line, LOCK, nearby, newVolley, outcome} from './volley.js'
+import {camera, invalidateReflection} from './light.js'
+import {raidProps} from './raid-props.js'
+import {createEffects} from './raid-fx.js'
+import {hushVolley,raidSound} from './sound.js'
+
+const $=id=>document.getElementById(id)
+const text=(el,value)=>{if(el.textContent!==value)el.textContent=value}
+const marker=new Vector3()
+const clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
+function project(goal){
+  const pin=$(goal.key+'Pin')
+  const distance=Math.hypot(camera.position.x-goal.x,camera.position.z-goal.z)
+  marker.set(goal.x,goal.y+.46,goal.z).applyMatrix4(camera.matrixWorldInverse)
+  const behind=marker.z>-.04
+  const dir=marker.x<0?-1:1
+  marker.applyMatrix4(camera.projectionMatrix)
+  let x=behind?dir*innerWidth:(1+marker.x)*innerWidth*.5
+  let y=behind?innerHeight*.49:(1-marker.y)*innerHeight*.5
+  const X=clamp(x,46,innerWidth-46)
+  const Y=clamp(y,Math.min(141,innerHeight*.34),innerHeight-Math.min(121,innerHeight*.28))
+  pin.toggleAttribute('data-edge',x!==X||y!==Y)
+  pin.style.setProperty('--dir',(Math.atan2(y-Y,x-X)+Math.PI*.25)+'rad')
+  pin.style.transform='translate('+Math.round(X)+'px,'+Math.round(Y)+'px) translate(-50%,-50%)'
+  text(pin.lastElementChild,(goal.key==='boat'?'Boat':'Orders')+' · '+Math.ceil(distance)+' m')
+}
+
+export function createMission(sampan){
+  const props=raidProps(sampan,camera),effects=createEffects(props.root)
+  let state=null
+  function reset(active){
+    state=active?newVolley():null
+    document.body.classList.toggle('raid',active)
+    document.body.classList.remove('ended','clean')
+    $('ending').hidden=true
+    $('use').hidden=true
+    if(!active)props.update(null)
+    hushVolley()
+    invalidateReflection()
+  }
+  function interact(){
+    const id=act(state,camera.position.x,camera.position.z)
+    if(id)raidSound(id)
+  }
+  function tick(dt){
+    if(!state)return
+    advance(state,dt,raidSound)
+    const t=state.seconds
+    props.update(state)
+    effects(state)
+    if(t>=FINISH){
+      if($('ending').hidden){
+        document.exitPointerLock?.()
+        const [title,body]=outcome(state)
+        text($('result'),title);text($('story'),body)
+        document.body.classList.remove('clean')
+        document.body.classList.add('ended')
+        $('ending').hidden=false
+        $('again').focus({preventScroll:true})
+      }
+      return
+    }
+    camera.updateMatrixWorld()
+    const {x,z}=camera.position
+    const g=nearby(state,x,z)
+    for(const goal of goals){
+      const id=goal.key
+      const saved=state[id]!==null
+      const label=$(id+'Text')
+      const missed=!saved&&t>=LOCK
+      text(label,saved?goal.done:missed?(id==='boat'?'Still moored':'Orders lost'):goal.name)
+      label.classList.toggle('saved',saved);label.classList.toggle('missed',missed)
+      const pin=$(id+'Pin')
+      pin.hidden=saved||missed||g===goal
+      if(!pin.hidden)project(goal)
+    }
+    const remaining=Math.ceil(t<LOCK?LOCK-t:Math.max(0,IMPACT-t))
+    text($('count'),'0:'+String(remaining).padStart(2,'0'))
+    text($('phase'),t<LOCK?'UNTIL THEY FIRE':'SHOT AWAY')
+    $('clock').classList.toggle('danger',t>=LOCK-5)
+    $('timeLeft').style.transform='scaleX('+Math.max(0,(LOCK-t)/LOCK)+')'
+    text($('call'),line(state))
+    $('use').hidden=!g
+    if(g)text($('action'),g.action)
+  }
+  return {
+    reset,interact,tick,
+    get state(){return state},
+    get done(){return state!==null&&state.seconds>=FINISH},
+    blocks(x,z){
+      return state!==null && Math.abs(x-goals[1].x)<.61 && Math.abs(z-goals[1].z)<.55
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import {createMission} from './mission.js'
 import {createMonitor} from './performance.js'
 import {lamps,glow} from './lamps.js'
 import {life,motion} from './life.js'
@@ -15,6 +16,7 @@ const keys=new Set()
 const eyes=camera.position,aim=camera.rotation
 aim.order='YXZ'
 const views=[[.24,1.61,9.39,-.282,.006],[10.31,1.61,-4.19,-.888,-.035],[17.2,10.51,17.38,.68,-.306]]
+let mission
 let late=true,fly=false,audio=true,drag=null,joy=null,stickX=0,stickY=0
 let lastPlace=views[0],timer,footstep=0,stepSide=.18,pace=0
 function note(message){
@@ -27,11 +29,22 @@ function place(x,y,z,a,p=0){
 function mode(on){
  fly=on;$('fly').setAttribute('aria-pressed',String(on));body.classList.toggle('flying',on)
 }
+function startVolley(){
+ resetKeys()
+ mode(false)
+ clearHint()
+ $('note').style.opacity='0'
+ place(.24,1.61,9.39,innerWidth<innerHeight?-.607:-.49,-.047)
+ mission.reset(true)
+ mission.tick(0)
+}
 function go(i=0){
+ if(mission?.state){mission.reset(false);resetKeys()}
  const start=innerWidth<innerHeight?[.67,1.61,9.39,-.657,.022]:views[0]
  mode(i===2);place(...(i?views[i]:start));lastPlace=fly?start:views[i]
 }
 function flyMode(){
+ if(mission.state)return
  if(!fly){
   lastPlace=[eyes.x,1.61,eyes.z,aim.y,aim.x]
   mode(true);note(body.classList.contains('touch')?'Free camera · ↑ ↓ height':'Free camera · Q down · E up')
@@ -72,6 +85,10 @@ function metrics(){
  $('counter').checked=!$('metrics').hidden
 }
 function configure(){
+ $('enter').onclick=startVolley
+ $('use').onclick=mission.interact
+ $('again').onclick=startVolley
+ $('leave').onclick=()=>go()
  $('quality').onclick=quality
  $('counter').onchange=metrics
  document.addEventListener('visibilitychange',()=>{monitor.restart();last=0;resetKeys()})
@@ -96,6 +113,8 @@ function configure(){
   if(e.code==='Slash')return guide()
   if($('guide').open)return
   engage(e)
+  if(e.code==='KeyV')return startVolley()
+  if(e.code==='KeyE'&&mission.state)return mission.interact()
   if(e.code==='KeyP')metrics()
   if(e.code==='KeyG')quality()
   if(e.code==='KeyF')flyMode()
@@ -103,12 +122,13 @@ function configure(){
   if(e.code==='KeyM')mute()
   if(e.code==='KeyT')lighting()
   if(e.code==='KeyR')go()
-  if(/^Digit[123]$/.test(e.code))go(Number(e.code.slice(-1))-1)
+  if(!mission.state&&/^Digit[123]$/.test(e.code))go(Number(e.code.slice(-1))-1)
   if(e.code.startsWith('Arrow'))e.preventDefault()
   keys.add(e.code)
  })
  addEventListener('keyup',e=>keys.delete(e.code))
  canvas.onpointerdown=e=>{
+  if(mission.done)return
   if(document.pointerLockElement||drag||e.button!==0)return
   canvas.setPointerCapture(e.pointerId)
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,d:0}
@@ -147,12 +167,13 @@ function configure(){
 }
 const hits=(x,z,r,o)=>x>=o[0]-r&&z>=o[1]-r&&x<=o[2]+r&&z<=o[3]+r
 function walkable(x,z){
+ if(mission?.blocks(x,z))return false
  if(!landings.some(o=>hits(x,z,0,o)))return false
  if(!landings.some(o=>hits(x+.18,z,0,o))||!landings.some(o=>hits(x-.18,z,0,o)))return false
  if(!landings.some(o=>hits(x,z+.18,0,o))||!landings.some(o=>hits(x,z-.18,0,o)))return false
  return !obstacles.some(o=>hits(x,z,.19,o))
 }
-let wasY=false,wasB=false
+let wasY=false,wasB=false,wasA=false,wasX=false
 function move(dt){
  if($('guide').open)return
  const pressed=k=>+keys.has(k)
@@ -168,10 +189,14 @@ function move(dt){
   x+=axis(0);z-=axis(1);look(axis(2)*dt*2.21,axis(3)*dt*1.78)
   y+=Number(!!down(5))-Number(!!down(4))
   run=run||down(7)
+  if(down(2)&&!wasX)startVolley()
+  if(down(0)&&!wasA&&mission.state)mission.interact()
+  wasX=down(2);wasA=down(0)
   if(down(3)&&!wasY)flyMode()
   if(down(1)&&!wasB)go()
   wasY=down(3);wasB=down(1)
  }
+ if(mission.done)return
  const l=max(1,Math.hypot(x,z)),v=dt*(run?4.3:2.32)*(fly?1.77:1)/l
  const dx=(cos(aim.y)*x-sin(aim.y)*z)*v,dz=(-sin(aim.y)*x-cos(aim.y)*z)*v
  if(x||z||y)clearHint()
@@ -188,10 +213,19 @@ function move(dt){
  space(eyes.x)
 }
 let last=0
+function simulate(dt){
+ const step=$('guide').open||document.hidden?0:dt
+ time.value+=step
+ move(step)
+ rock(time.value)
+ mission.tick(step)
+ motion(time.value,mission.state?.seconds??null)
+ glow(late,time.value)
+}
 function frame(t){
  const ms=last?t-last:0;last=t
  const dt=min(.075,ms*.001)
- time.value+=dt;move(dt);rock(time.value);motion(time.value);glow(late,time.value)
+ simulate(dt)
  draw()
  const report=!document.hidden&&monitor.update(ms)
  if(report){
@@ -203,14 +237,17 @@ function frame(t){
  requestAnimationFrame(frame)
 }
 function build(){
- harbour();town();islands();market();fleet();life();lamps();canopy()
+ harbour();town();islands();market()
+ const sampan=fleet()
+ life();lamps();canopy()
+ mission=createMission(sampan)
  for(const [x,z] of [[1.8,-22.85],[-13,-7],[-16,6],[-14,20],[-2.76,1.8],[2.53,-14.41],[2.55,-6.36],[2.68,2.57],[2.48,15.28]])rect(x,z,.28,.28)
  configure();evening(late);glow(late,0);go();rock(0);motion(0);draw()
  window.ready=true
  if(window.still){
   $('loading').remove()
   window.view=(...args)=>{place(...args);draw()}
-  window.debug={evening,move,eyes,walkable,go,frame,canvas,draw,scene}
+  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene}
  }else{
   $('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),650)
   requestAnimationFrame(frame)

@@ -95,6 +95,7 @@ function boat(x,z,a,s,kind){
  flush(group,false);scene.add(group)
  group.position.set(x,-1.34,z);group.rotation.order='YXZ';group.rotation.y=a;group.scale.setScalar(s)
  boats.push([group,R(0,6),kind===2?.008:.033,kind===2?-2.15:-1.34])
+ return group
 }
 export function fleet(){
  boat(20,-13.3,.19,1.01,2)
@@ -102,13 +103,14 @@ export function fleet(){
  boat(49,13,-1.32,1.32,2)
  boat(80,-6,-.19,.87,2)
  boat(27,33,.15,.68,2)
- boat(4.38,3.18,1.42,1,1)
+ const sampan=boat(4.38,3.18,1.42,1,1)
  boat(5.1,-9.32,1.83,1.17,0)
  boat(10.02,-6.92,-.011,1.05,1)
  boat(10.08,-.76,.18,.97,0)
  boat(18,14,.12,.95,1)
  boat(7.42,-23.1,.3,1.3,1)
  for(let i=0;i<7;i++)boat(R(24,45),R(-34,34),R(0,PI),R(.84,1.35),i%2)
+ return sampan
 }
 export function rock(t){
  for(const [g,p,r,y] of boats){

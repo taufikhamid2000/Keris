@@ -51,6 +51,78 @@ dialog p{color:#dbd0bf;font-size:12px;margin:14px 0 0}
 #quality{position:static;width:92px;height:30px;font:13px Arial;border-radius:5px;color:var(--gold)}
 #counter{accent-color:#ffc465;width:18px;height:18px}
 dialog label{display:flex;align-items:center;gap:10px}
+/* The Third Shot */
+#enter,#use,#ending button{border-radius:4px;width:auto;height:auto;padding:11px 17px;display:flex;justify-content:center;align-items:center;gap:12px;font:600 13px Arial;letter-spacing:.035em;box-shadow:0 3px 18px #190e0938}
+#enter{position:fixed;top:var(--gap);right:var(--gap);color:#fff1ce;border-color:#efcf92a8;background:#211c15ce}
+#enter:hover,#enter:focus-visible{background:#41321ef5;border-color:var(--gold)}
+#enter svg{width:13px;fill:var(--gold);stroke:none}
+#enter kbd,#use kbd{line-height:18px;font-size:10px;padding:1px 6px}
+#mission{display:none;pointer-events:none}
+.raid #mission{display:block}
+.raid #enter,.raid header,.raid #fly,.raid #hint,.raid #touchhint,.touch .keyhint{display:none}
+.raid .wash{background:linear-gradient(#0b0d10a8,transparent 29%,transparent 64%,#0b0e10ad)}
+.raid #metrics{top:146px}
+#objective{position:fixed;top:var(--gap);left:var(--gap);text-shadow:0 1px 6px #080403,0 0 13px #080203}
+#objective h2{font:26px Georgia,serif;margin:0 0 7px;color:#fff2d0;letter-spacing:.02em}
+#objective p{margin:4px 0;font:14px/1.4 Arial,sans-serif;color:#fff6e8}
+#objective p::before{content:"◇";font:bold 16px Georgia;margin-right:8px;color:#ffd584}
+#objective .saved{color:#cedabb}
+#objective .saved::before{content:"✓";color:#bde4ac}
+#objective .missed{color:#ffaf91}
+#objective .missed::before{content:"×";color:#ffaf91}
+#clock{position:fixed;right:var(--gap);top:var(--gap);text-align:right}
+#clock small,#ending small{display:block;letter-spacing:.21em;color:#ffde99;font:bold 10px Arial;text-shadow:0 1px 4px #000}
+#clock b{display:block;font:34px Georgia,serif;font-variant-numeric:tabular-nums}
+#clock i{display:block;background:var(--gold);height:2px;transform-origin:right;transition:background .25s}
+#clock.danger b{color:#ffc0a1}#clock.danger i{background:#fc6236}
+.beacon{position:fixed;top:0;left:0;color:#ffe09c;text-align:center;font:600 11px Arial;filter:drop-shadow(0 1px 4px #100600);will-change:transform}
+.beacon i{width:21px;height:21px;display:block;margin:auto auto 6px;transform:rotate(45deg);border:1.5px solid currentColor;background:#33251bd6;box-shadow:0 0 0 2px #33170873}
+.beacon i::after{content:'';display:block;width:8px;height:8px;background:currentColor;margin:5px auto}
+.beacon b{display:block;padding:3px 7px;color:#fff4db;background:#1b120dbb;border-radius:2px;font-weight:500;white-space:nowrap}
+#boatPin{color:#ffac78}
+#boatPin i{background:#832815dc}
+.beacon[data-edge] i{background:none;border:none;box-shadow:none;transform:none}
+.beacon[data-edge] i::after{width:12px;height:12px;background:none;border-top:3px solid;border-right:3px solid;transform:rotate(var(--dir))}
+#call{position:fixed;bottom:calc(94px + 2vh);left:50%;transform:translateX(-50%);width:max-content;max-width:min(650px,76vw);background:linear-gradient(90deg,transparent,#151413ce 10%,#151413ce 90%,transparent);padding:7px 36px;color:#fff7e7;font:18px/1.4 Georgia;text-align:center}
+#call:empty{display:none}
+#use{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);pointer-events:auto;white-space:nowrap;border-color:#ffe3a6;background:#271c13ef}
+#use kbd{color:#192320;background:#f9d594}
+#use[hidden],#ending[hidden]{display:none}
+#ending{pointer-events:auto;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(435px,88vw);max-height:85vh;overflow:auto;background:#0f1d1df0;border:1px solid #e4bf7666;padding:clamp(18px,4vw,35px);text-align:center;border-radius:5px;box-shadow:0 12px 75px #17080299}
+#ending h2{font:32px Georgia;margin:13px 0 10px}
+#ending p{margin:0 auto 22px;line-height:1.6;font-size:15px;color:#eadfce}
+#ending div{display:flex;gap:9px;justify-content:center}
+#ending button{padding:12px;flex:1;white-space:nowrap}
+#again{background:#e8c589;color:#141714}
+.ended #clock,.ended #objective,.ended #stick,.ended nav{display:none}
+.touch #use{bottom:29%;left:auto;right:var(--gap);transform:none}
+@media(max-width:700px),(max-height:470px){
+ #enter{padding:8px 12px;gap:8px;font-size:12px}
+ #objective h2{font-size:20px;margin-bottom:4px}
+ #objective p{font-size:12px;margin:1px 0}#objective p::before{font-size:13px}
+ #clock small{font-size:9px;letter-spacing:.1em}#clock b{font-size:24px}
+ #call{font-size:15px;padding:5px 14px;bottom:65px;max-width:75vw}
+ #use{padding:8px 10px;bottom:32%}
+ .touch.raid #stick{bottom:14px;left:20px;width:86px;height:86px}
+ .touch.raid #call{bottom:8px;max-width:58vw;text-align:center}
+ .touch.raid nav{bottom:auto;top:83px}
+ .touch.raid nav button:not(#home):not(#help){display:none}
+}
+@media(max-width:600px){
+ #enter{top:calc(var(--gap) + 58px);right:var(--gap)}
+ .raid nav{top:90px}
+ #clock{top:var(--gap)}#clock small{max-width:105px;line-height:1.4}
+ .touch.raid #call{bottom:130px;max-width:92vw}
+ .touch #use{bottom:48px}
+ .raid #metrics{top:145px}
+ #ending h2{font-size:27px}
+}
+@media(max-height:470px){
+ #call{bottom:9px;max-width:54vw}
+ #use{bottom:24%}
+ #ending h2{margin:6px 0;font-size:24px}
+ #ending p{font-size:13px;margin-bottom:12px}
+}
 </style></head>
 <body>
 <div id="loading">KERIS<small>Preparing Melaka…</small></div>
@@ -60,6 +132,20 @@ dialog label{display:flex;align-items:center;gap:10px}
 <svg viewBox="0 0 32 68" fill="#f7ce81" aria-hidden="true"><path d="M16 0 Q7 10 14 20 Q17 24 12 32 Q8 39 11 45 L2 51 L7 54 L16 51 L25 54 L30 51 L21 46 Q25 39 19 32 Q15 27 19 20 Q22 12 16 0M16 8 Q19 14 16 20 Q13 26 17 33 Q22 41 16 48 Q11 42 15 33 Q18 26 15 20 Q12 14 16 8" fill-rule="evenodd"/><path d="M12 54L20 54L18 60L23 63L19 68L13 64Z"/></svg>
 <div><h1>KERIS</h1><p>MELAKA &nbsp;·&nbsp; 1511</p></div>
 </header>
+<button id="enter" title="Start The Third Shot (V)" aria-label="Play The Third Shot"><svg viewBox="0 0 12 14"><path d="M1 1L11 7L1 13Z"/></svg>Play The Third Shot <kbd class="keyhint">V</kbd></button>
+<section id="mission" aria-label="The Third Shot">
+  <section id="objective"><h2>The Third Shot</h2><p id="boatText">Cut the red mooring</p><p id="ordersText">Take the firing orders</p></section>
+  <div id="clock"><small id="phase">UNTIL THEY FIRE</small><b id="count">0:21</b><i id="timeLeft"></i></div>
+  <div id="boatPin" class="beacon" aria-hidden="true"><i></i><b></b></div>
+  <div id="ordersPin" class="beacon" aria-hidden="true"><i></i><b></b></div>
+  <div id="call" role="status"></div>
+  <button id="use" hidden><kbd class="keyhint" id="actionKey">E</kbd><span id="action"></span></button>
+  <section id="ending" hidden role="region" aria-labelledby="result">
+    <small>MELAKA &nbsp;·&nbsp; 1511</small>
+    <h2 id="result"></h2><p id="story"></p>
+    <div><button id="again">Play again</button><button id="leave">Explore market</button></div>
+  </section>
+</section>
 <output id="metrics" aria-live="off" hidden>Measuring…</output>
 <div class="hint" id="hint"><span><kbd>W A S D</kbd> Walk</span><span><kbd>Drag</kbd> Look around</span><span><kbd>Shift</kbd> Run</span></div>
 <div class="mobile" id="touchhint">Drag to look around</div>
@@ -78,6 +164,8 @@ dialog label{display:flex;align-items:center;gap:10px}
 <dialog id="guide">
 <button id="close" aria-label="Close">×</button>
 <h2>Explore Melaka</h2>
+<div>Play or retry <kbd>V</kbd></div>
+<div>Cut or take nearby <kbd>E</kbd></div>
 <div>Walk or run <kbd>W A S D &nbsp; / &nbsp; Shift</kbd></div>
 <div>Look around <kbd>Drag &nbsp; / &nbsp; Arrows</kbd></div>
 <div>Capture mouse <kbd>Click &nbsp; / &nbsp; Esc</kbd></div>
@@ -90,8 +178,8 @@ dialog label{display:flex;align-items:center;gap:10px}
 <div>Quality (G)<button id="quality">Auto</button></div>
 <div><label for="counter">Frame rate (P)</label><input id="counter" type="checkbox"></div>
 <div>Return to start <kbd>R</kbd></div>
-<p>On touchscreens, move with the left stick and drag anywhere else to look. Tap the compass to fly.</p>
-<p>On a standard gamepad, use both sticks. Hold RT to run, press Y to fly, use the bumpers to change height and press B to return.</p>
+<p>On touchscreens, move with the left stick and drag anywhere else to look. Tap the compass to fly in the peaceful market. During the volley, follow the markers and tap the action when close. Reset to leave.</p>
+<p>On a standard gamepad, use both sticks. Press X to play or retry and A to interact. Hold RT to run, press Y to fly, use the bumpers to change height and press B to return.</p>
 </dialog>
 <script>window.addEventListener('error',function(e){if(!window.ready)document.getElementById('loading').textContent='Unable to load Melaka. Try a browser with WebGL 2 enabled.'})</script>
 <!--bundle-->

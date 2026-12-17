@@ -85,3 +85,55 @@ export function foot(side){
  src.start(t,rnd(0,6),.15)
 }
 document.addEventListener('visibilitychange',()=>{if(ac)sound(enabled)})
+
+// Short procedural transients share the same mute control as the waterfront.
+let raidBus
+export function hushVolley(){
+  if(raidBus){raidBus.disconnect();raidBus=null}
+}
+export function raidSound(id){
+  if(!ac||!enabled||document.hidden)return
+  if(!raidBus){raidBus=ac.createGain();raidBus.connect(out)}
+  const tone=(a,b,d,v,p,delay=0)=>chime(a,b,d,v,p,delay,'sine',raidBus)
+  function burst(duration,volume,hz,end,position,delay=0){
+    const src=ac.createBufferSource(),v=ac.createGain(),filter=ac.createBiquadFilter()
+    const start=ac.currentTime+delay
+    src.buffer=hiss;filter.type='lowpass'
+    filter.frequency.setValueAtTime(hz,start)
+    filter.frequency.exponentialRampToValueAtTime(end,start+duration)
+    src.connect(filter);filter.connect(v);pan(v,position,raidBus)
+    v.gain.setValueAtTime(0,start)
+    v.gain.linearRampToValueAtTime(volume,start+.014)
+    v.gain.exponentialRampToValueAtTime(.0001,start+duration)
+    src.start(start,rnd(0,4),duration)
+  }
+  switch(id){
+    case 'gun':
+      tone(122,34,1.84,.37,.43)
+      burst(2.7,.92,1100,78,.53)
+      burst(1.7,.48,540,78,-.37,.31)
+      break
+    case 'splash':
+      burst(2.8,.48,7200,600,.21)
+      burst(1.9,.29,3400,800,-.25,.41)
+      tone(135,48,.65,.19,.26)
+      break
+    case 'wood':
+      burst(1.45,.86,4000,300,.12)
+      tone(191,41,1.43,.39,-.17)
+      for(let i=0;i<8;i++)burst(.36,.41,2000,720,rnd(-.8,.8),rnd(.12,.62))
+      break
+    case 'knock':
+      tone(329,201,.19,.23,.52)
+      tone(611,443,.103,.14,.52)
+      break
+    case 'boat':
+      burst(.48,.28,9700,1240,.32)
+      tone(1560,970,.64,.091,.17)
+      break
+    case 'orders':
+      burst(.54,.22,5400,1700,-.4)
+      tone(482,482,.68,.18,0)
+      break
+  }
+}

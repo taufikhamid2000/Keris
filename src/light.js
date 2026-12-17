@@ -105,6 +105,7 @@ const ocean=new T.Mesh(new T.PlaneGeometry(520,520),new T.ShaderMaterial({
 ocean.rotation.x=-PI/2;ocean.position.y=surface;scene.add(ocean)
 function reflection(){
  mirror.copy(camera)
+ mirror.layers.set(0)
  mirror.position.y=2*surface-camera.position.y
  mirror.rotation.x*=-1;mirror.rotation.z*=-1
  mirror.updateMatrixWorld()
@@ -197,6 +198,7 @@ export function evening(on){
  scene.fog.density=on?.0105:.0091
  renderer.shadowMap.needsUpdate=true
 }
+export function invalidateReflection(){lastReflection=-Infinity}
 export function draw(){
  camera.updateMatrixWorld()
  const s=sunUV.value.copy(sun).multiplyScalar(180).add(camera.position).project(camera)

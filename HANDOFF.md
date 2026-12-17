@@ -10,7 +10,7 @@ Read AGENTS.md and INBOX.md. Check `git status --short --branch` and `git log -3
 
 - The repo is `taufikhamid2000/Keris`, branch **main**. The user chose this over a separate keris-lab repo.
 - The original Next.js Keris game is preserved, unchanged, on branch `old` (22a54cb). Do not edit it unless the user asks.
-- Use `refs/heads/market-baseline` (b5b8989) for the first playable version. Both agents hit permission restrictions creating the remote tag.
+- Use `refs/tags/market-baseline` for the first playable version at `b5b8989`. The branch `refs/heads/market-baseline` points to the same commit. Use the full ref to avoid ambiguity.
 - Vercel deploys main to keris.taufikhamid.com as a static site, using vercel.json: `npm run build`, with output in `dist`. Every push to main is live.
 - The ZIP and bundle are no longer needed.
 

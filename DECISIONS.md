@@ -2,7 +2,7 @@
 
 ## Preserve a small playable reference
 
-The market-baseline branch at `b5b8989` preserves the first standalone build. Keep a way to return to the peaceful market while testing gameplay. The original game is preserved on the old branch of the same repository.
+The `market-baseline` tag at `b5b8989` preserves the first standalone build. Keep a way to return to the peaceful market while testing gameplay. The original game is preserved on the old branch of the same repository.
 
 ## Browser prototype
 

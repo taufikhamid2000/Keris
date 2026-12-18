@@ -55,7 +55,7 @@ export function advance(s,dt,emit){
   }
   for(const [t,id] of finalShot)if(t>=before && t<s.seconds)emit(id)
 }
-export function line(s){
+export function line(s,hasCaption=false){
   const t=s.seconds
   const freed=s.boat!==null,read=s.orders!==null
   if(t>=IMPACT)return ''
@@ -65,7 +65,7 @@ export function line(s){
   if(freed && read){
     const start=answerAt(s),age=t-start
     if(age>=1.2)return age<5?'Our code. From the berth she just left.':''
-    if(age>=0)return '[Knocking beneath the boards]'
+    if(age>=0)return hasCaption?'':'[Knocking beneath the boards]'
     if(start===Infinity || age < -3)return 'Why would they target her boat?'
     return 'As kids we had a code. Three knocks, then two.'
   }

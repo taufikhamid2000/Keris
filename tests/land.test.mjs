@@ -59,3 +59,18 @@ test('the edges are not walkable and steep ground is refused', () => {
  assert.equal(onLand(-80,NORTH),false)
  assert.ok(steep(-45,-11)<.72)
 })
+
+test('chart landmarks and wrecks fit the chart and a tap selects the right destination',async()=>{
+ const {toMap,location,PLACES,bearing}=await import('../src/map.js')
+ const {WRECKS}=await import('../src/seabed.js')
+ for(const [label,x,z] of PLACES){
+  const [u,v]=toMap(x,z)
+  assert.equal(location(u/340,v/340)?.label,label)
+ }
+ for(const {x,z} of WRECKS){
+  const [u,v]=toMap(x,z)
+  const pin=location(u/340,v/340)
+  assert.ok(pin&&Math.hypot(pin.x-x,pin.z-z)<.01)
+ }
+ assert.deepEqual(bearing({x:0,z:0},-Math.PI/2,{x:10,z:0}),{angle:0,distance:10})
+})

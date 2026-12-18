@@ -14,10 +14,10 @@ export function recordEnding(storage,found,index){
   return next
 }
 export const hints=[
-  'What if you stayed out of it?',
-  'What if you only cut her free?',
-  'What if you only took the orders?',
-  'Could you cut her free and take the orders in time?'
+  'Stand back. Watch the mooring.',
+  'Cut the rope. Keep your eyes on the sampan.',
+  'Leave the rope tied. Read the orders.',
+  'Two things before the third shot. A rope to cut. Orders to steal.'
 ]
 const order=[3,1,2,0]
 export function nextHint(found){

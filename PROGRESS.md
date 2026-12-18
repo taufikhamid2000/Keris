@@ -284,3 +284,12 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - Measure frame times on the target hardware before adjusting the performance thresholds.
 - Future gameplay options include stealth, furnished interiors, more dialogue and one compact mission. Story and production decisions are still open.
 - Historical review is pending.
+
+## Coast, chart and controls · 18 December 2026
+
+- Pulled 38 commits through b336f61. The first checkpoint, 13294c6, opens the former north and south harbour boundaries, extends the seabed, adds layered inland foliage and clears trees around the Bendahara compound. The traveller has a folded headcloth, a sash, a sheathed keris and revised third-person movement and combat poses.
+- The chart now shows the coast, buildings, roads and active goal. It takes taps, keyboard arrows or a D-pad, pauses play and gives a bearing to one destination. Reorganised touch controls and moved settings up in the pause panel. Reworded hints in English and Malay. Kept the audio clue as text if sound captions are off and removed the duplicate if they are on.
+- Initial smoke testing caught a startled hen running into an obstruction. Running hens now try alternate escape angles. The original assertion remains. A temporary accelerated browser harness initially failed to initialise due to a bad replacement, then passed. The committed smoke harness uses a position-only helper for repeated walking setup and still renders real views and the quality changes.
+- The water check uses a one-metre grid starting beside the quay. All three wreck positions are reachable within the chest interaction radius. It checks the surface collision rules, not player oxygen, diving or piloting a particular boat.
+- Final npm test passed all 120 Node tests and the full offline Chromium playthrough with no page errors or remote requests. The keyboard route recovered the orders and freed the sampan in 9.76 simulation seconds. The smoke test now verifies route connectivity, waypoint selection and clearing, a paused countdown and the phone menu.
+- Inspected actual renders of the market, inland roads, river, traveller and chart. Checked phone layouts at 390×844 and 844×390. One still-mode screenshot after resizing caught the cleared canvas. Repeated at a fixed 1280×768 with the third-person render function and verified the character and waypoint. Device rotation during play, frame pacing on the Windows Deck, physical controls and audio by ear remain untested.

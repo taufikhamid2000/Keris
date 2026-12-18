@@ -90,11 +90,42 @@ dialog label{display:flex;align-items:center;gap:10px}
 #use,#act{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);pointer-events:auto;white-space:nowrap;border-color:#ffe3a6;background:#271c13ef}
 #use kbd,#act kbd{color:#192320;background:#f9d594}
 #use[hidden],#act[hidden],#ending[hidden],#talk[hidden]{display:none}
-#map{position:fixed;inset:0;z-index:6;background:#0b0907d9;display:grid;place-items:center;align-content:center;gap:8px}
-#map[hidden]{display:none}
-#chart{position:static;width:auto;height:min(82vh,150vw);max-width:94vw;object-fit:contain;border:1px solid #f7ce8166;border-radius:4px}
-#map p{margin:0;color:#e8d8b8;font:12px Arial}
-#mapClose{position:absolute;top:var(--gap);right:var(--gap)}
+#map{position:fixed;inset:0;z-index:6;background:radial-gradient(ellipse at 38% 48%,#253d38ed,#091616fa);display:flex;align-items:center;justify-content:center;gap:clamp(16px,4vw,60px);padding:12px}
+#map[hidden],#course[hidden],.raid #course{display:none}
+#chart{position:static;display:block;width:min(90vh,65vw);height:min(90vh,65vw);box-shadow:0 14px 58px #0008;cursor:crosshair}
+#mapClose{position:absolute;right:16px;top:16px;font-size:23px}
+#mapInfo{width:clamp(210px,22vw,285px);text-align:center;color:#f8eacf}
+#mapInfo small{color:var(--gold);letter-spacing:.23em;font:600 11px Arial}
+#mapInfo h2{font:clamp(32px,4vw,58px) Georgia;margin:4px 0 16px}
+#key{display:flex;gap:13px;justify-content:center;border-block:1px solid #e8c88b47;padding:15px 0;font-size:12px}
+#key span:before{content:'';display:inline-block;margin-right:5px;border-radius:50%;background:#fff8df;width:7px;height:7px}
+#key span:nth-child(2):before{background:#e9553c}
+#key span:nth-child(3):before{background:#ffcf32}
+#choose{display:flex;align-items:center;justify-content:space-between;margin:20px 0 10px}
+#choose b{font:17px Georgia;color:#a8e7d7}
+#choose button{font:26px Georgia;flex-shrink:0}
+#unpin{font:13px Arial;border:0;background:none;border-radius:2px;margin:auto;width:auto;color:#eed09b;text-decoration:underline;text-underline-offset:4px}
+#unpin:disabled{visibility:hidden}
+#course{position:fixed;left:50%;top:var(--gap);transform:translateX(-50%);background:#0d201fcd;border:1px solid #ace7d35c;border-radius:30px;padding:7px 14px;display:flex;gap:9px;align-items:center;pointer-events:none}
+#course b{font:600 12px Arial;white-space:nowrap}
+#course i{width:13px;height:16px;clip-path:polygon(50% 0%,100% 100%,50% 75%,0 100%);background:#84f1de}
+@media(max-aspect-ratio:1/1),(max-width:680px) and (min-height:530px){
+ #map{flex-direction:column;gap:12px;padding-top:48px}
+ #chart{width:min(95vw,calc(100vh - 225px));height:min(95vw,calc(100vh - 225px))}
+ #mapInfo{width:min(90vw,335px)}
+ #mapInfo h2{font-size:23px;margin:0 0 6px}
+ #key{padding:7px}
+ #choose{margin:6px 0 0}
+ #unpin{height:32px}
+}
+@media(max-height:500px) and (min-aspect-ratio:1/1){
+ #mapInfo{width:210px}
+ #chart{width:min(90vh,calc(100vw - 250px));height:min(90vh,calc(100vw - 250px))}
+ #mapClose{top:8px;right:8px;width:32px;height:32px}
+ #mapInfo h2{font-size:26px;margin:4px}
+ #choose{margin:8px 0}
+ #key{padding:8px}
+}
 #hurt{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#0000 45%,#a01010 100%);z-index:4}
 #hp{display:block;color:#ff8a6a;font:14px Arial;letter-spacing:.2em;margin-top:2px}
 #fade{position:fixed;inset:0;background:#000;opacity:0;transition:opacity .7s;pointer-events:none;z-index:5}
@@ -211,15 +242,97 @@ dialog{width:min(560px,94vw)}
  #ending h2{margin:6px 0;font-size:24px}
  #ending p{font-size:13px;margin-bottom:12px}
 }
+#more{display:none}
+#extras{display:contents}
+#hp[hidden]{display:none}
+#guide{scrollbar-width:thin;scrollbar-color:#efc58377 transparent}
+#guide input[type=checkbox]{width:18px;height:18px;accent-color:#ffc465}
+@media(max-width:820px),(pointer:coarse){
+ nav{top:var(--gap);bottom:auto;gap:5px;z-index:2}
+ nav button{width:38px;height:38px}
+ #more{display:grid}
+ #extras{display:none;position:absolute;top:46px;right:0;gap:6px;padding:7px;background:#101e1feb;border:1px solid #ccac7580;border-radius:40px}
+ #more[aria-expanded=true]{color:var(--gold);background:#101e1f}
+ #more[aria-expanded=true]+#extras{display:flex}
+ .raid #extras{display:contents}
+ .raid nav button:not(#home):not(#help){display:none}
+ .raid nav{top:90px}
+ #enter{top:calc(var(--gap) + 54px)}
+ #course{top:calc(var(--gap) + 110px)}
+ #controlsTable td:not(:first-child){white-space:normal}
+ #controlsTable{font-size:11px}
+ #guide input[type=range]{max-width:32vw}
+}
+.touch #leap{right:14px;bottom:76px;width:46px;height:46px}
+.touch.raid #leap,.touch.ended #leap,.touch.ended #stick{display:none}
+.touch #tools{right:68px;bottom:79px;gap:5px}
+.touch #tools button{width:40px;height:40px}
+.touch #tools #toolUse{width:auto;padding:0 12px;min-width:72px;border-color:#e7c683}
+.touch #fight{right:14px;bottom:14px;gap:6px}
+.touch #fight button{width:44px;height:44px}
+.touch #fight #strikeBtn{width:54px;height:54px;background:#372315db}
+.touch #stick{bottom:14px;left:16px;width:96px;height:96px;background:radial-gradient(#10201f0c 30%,#10201f55);border-color:#f8dcab96}
+.touch #act{bottom:139px}
+.touch #touchhint{bottom:150px;left:50%;right:auto;transform:translateX(-50%);white-space:nowrap}
+.touch:has(#act:not([hidden])) #touchhint,.swimming #touchhint,.flying #touchhint{display:none}
+.touch #shop,.touch #talk,.touch #reel{bottom:193px}
+.touch #wind{bottom:129px}
+.touch.swimming #alt,.touch.flying #alt{left:18px;right:auto;bottom:136px}
+.touch.swimming #alt button,.touch.flying #alt button{width:40px;height:40px}
+@media(max-width:600px){
+ #job{max-width:43vw;top:calc(var(--gap) + 51px)}
+ #job p{font-size:12px}
+ #job small{font-size:10px}
+ #course{top:calc(var(--gap) + 102px);left:auto;right:var(--gap);transform:none}
+ #course b{font-size:11px}
+ #breath{top:calc(var(--gap) + 44px)}
+}
+@media(max-width:412px){
+ .touch #stick{width:88px;height:88px}
+ .touch #tools{bottom:116px;right:68px}
+ .touch #leap{bottom:113px}
+ .touch #fight{bottom:29px}
+ .touch #act,.touch #touchhint{bottom:174px}
+ .touch #talk,.touch #shop{bottom:226px}
+ .touch #wind{bottom:105px}
+ .touch.swimming #alt{bottom:173px}
+}
+@media(max-width:350px){
+ nav button{width:32px;height:32px}
+ .touch #tools{gap:3px;right:60px}
+ .touch #tools button{width:36px;height:38px}
+ .touch #tools #toolUse{min-width:62px;padding:0 6px;font-size:11px}
+ .touch #fight{gap:4px;right:8px}
+ .touch #fight button{width:41px;height:41px}
+ .touch #leap{right:8px}
+}
+@media(max-height:500px){
+ .touch #shop{bottom:12px;max-height:92vh;overflow:auto;z-index:3}
+ .touch #talk{bottom:135px;max-width:58vw}
+ .touch #touchhint{display:none}
+ .touch #job{top:68px}
+ .touch #course{top:17px}
+}
 </style></head>
 <body>
 <div id="loading">KERIS<small>Preparing Melaka…</small></div>
 <div id="deep"></div>
 <div id="fade"></div>
 <div id="hurt"></div>
-<div id="map" hidden><canvas id="chart"></canvas><button id="mapClose" aria-label="Close map">×</button><p>Tab or N closes the map · yellow: your goal · red: soldiers</p></div>
+<div id="map" hidden role="dialog" aria-label="Chart of Melaka">
+ <canvas id="chart" aria-label="Choose a place"></canvas>
+ <section id="mapInfo">
+  <small>1511 &nbsp;·&nbsp; <time id="mapTime"></time></small>
+  <h2>Melaka</h2>
+  <div id="key"><span>People</span><span>Soldiers</span><span>Goal</span></div>
+  <div id="choose"><button id="prevPlace" aria-label="Previous place">‹</button><b id="destination"></b><button id="nextPlace" aria-label="Next place">›</button></div>
+  <button id="unpin">Clear waypoint</button>
+ </section>
+ <button id="mapClose" aria-label="Close map">×</button>
+</div>
 <div id="hud">
 <div class="wash"></div>
+<div id="course" hidden><i></i><b></b></div>
 <header>
 <svg viewBox="0 0 32 68" fill="#f7ce81" aria-hidden="true"><path d="M16 0 Q7 10 14 20 Q17 24 12 32 Q8 39 11 45 L2 51 L7 54 L16 51 L25 54 L30 51 L21 46 Q25 39 19 32 Q15 27 19 20 Q22 12 16 0M16 8 Q19 14 16 20 Q13 26 17 33 Q22 41 16 48 Q11 42 15 33 Q18 26 15 20 Q12 14 16 8" fill-rule="evenodd"/><path d="M12 54L20 54L18 60L23 63L19 68L13 64Z"/></svg>
 <div><h1>KERIS</h1><p>MELAKA &nbsp;·&nbsp; 1511</p></div>
@@ -256,12 +369,15 @@ dialog{width:min(560px,94vw)}
 <div id="reel" hidden><small>Line</small><i><b id="reelLine"></b></i><small>Strain</small><i><b id="reelStrain"></b></i></div>
 <div id="alt"><button id="down" aria-label="Descend">↓</button><button id="up" aria-label="Ascend">↑</button></div>
 <nav>
+<button id="more" aria-expanded="false" aria-controls="extras" aria-label="More controls"><svg viewBox="0 0 24 24"><path d="M4 12h1m6 0h1m6 0h1" stroke-width="3.5"/></svg></button>
+<div id="extras">
 <button id="home" title="Return to the market (R)" aria-label="Return to the market"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10A9 9 0 1 1 5 18"/></svg></button>
 <button id="fly" title="Free camera (F)" aria-label="Free camera" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 20l4-9L21 3l-8 14-10 3ZM7 11l6 6m-6-6L21 3"/></svg></button>
 <button id="view" title="Third person (O)" aria-label="Third person" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><path d="M6 21v-5a6 6 0 0 1 12 0v5"/></svg></button>
 <button id="time" title="Time of day (T)" aria-label="Golden hour" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
 <button id="mute" title="Sound (M)" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="wave" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="cross" d="m16 9 6 6m-6 0 6-6"/></svg></button>
 <button id="fullscreen" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></svg></button>
+</div>
 <button id="bagBtn" title="Bag and saddlebags (I)" aria-label="Bag and saddlebags"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6ZM9 8V6a3 3 0 0 1 6 0v2"/></svg></button>
 <button id="mapBtn" title="Map (Tab)" aria-label="Map"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/></svg></button>
 <button id="help" title="Controls (?)" aria-label="Controls"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5q-2 1-2 3m0 4v.2"/></svg></button>
@@ -275,6 +391,9 @@ dialog{width:min(560px,94vw)}
 <div><label for="lang">Language</label><select id="lang"><option value="ms">Bahasa Melayu</option><option value="en">English</option></select></div>
 <div><label for="sens">Look sensitivity</label><input id="sens" type="range" min="0.4" max="2.5" step="0.1" value="1"></div>
 <div><label for="invert">Invert looking up and down</label><input id="invert" type="checkbox"></div>
+<div>Quality (G)<button id="quality">Auto</button></div>
+<div><label for="counter">Frame rate (P)</label><input id="counter" type="checkbox"></div>
+<div><label for="subtitles">Sound captions</label><input id="subtitles" type="checkbox" checked></div>
 <table id="controlsTable"></table>
 <div>Hanging: shimmy, pull up, let go <kbd>A D &nbsp; W &nbsp; S</kbd></div>
 <div>Crouch-walk off an edge to hang from it <kbd>C</kbd></div>
@@ -288,9 +407,6 @@ dialog{width:min(560px,94vw)}
 <div>Sleep in a house <kbd>E</kbd></div>
 <div>Sound <kbd>M</kbd></div>
 <div>Hide or show controls <kbd>U</kbd></div>
-<div>Quality (G)<button id="quality">Auto</button></div>
-<div><label for="counter">Frame rate (P)</label><input id="counter" type="checkbox"></div>
-<div><label for="subtitles">Sound captions</label><input id="subtitles" type="checkbox" checked></div>
 <div>Return to start <kbd>R</kbd></div>
 <p id="catchBook"></p>
 <div><button id="restart">Start over</button> clears your saved jobs and pitis</div>

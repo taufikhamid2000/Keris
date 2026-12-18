@@ -25,3 +25,9 @@ The player has control from the first gun flash. A signal from the covered sampa
 The timeline and strike locations live in src/volley.js. They drive sound, effects and character reactions. The guide pauses the clock. Each retry resets the encounter and the crowd uses elapsed mission time so reactions can be reproduced. Returning to the market restores ordinary exploration.
 
 The family signal follows the same three-pause-two rhythm in both places. The answer can start from 14 through 17 seconds, after the orders have been read and the sampan has drifted away. This leaves four seconds for the cue and its caption before the gun fires. The answer is an optional clue. It adds no objective and changes no ending.
+
+## A chart that helps players get home · 18 December
+
+Keep the harbour as the starting view. The old market boundaries crossed newer water routes. Use distant islands for the horizon and keep a navigable channel to each wreck. Draw the chart from terrain and building data. Show direction and distance to one temporary waypoint. Players still have to read the roads, river and shoreline to choose a route. Opening the chart pauses the simulation. During the volley the mission markers take priority.
+
+Keep combat and tools directly accessible on touch. Move less frequent camera, time, reset and sound controls behind the ellipsis. Keep the market reset visible during the volley.

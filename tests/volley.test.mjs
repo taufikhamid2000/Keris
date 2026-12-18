@@ -84,6 +84,7 @@ test('an early double save produces one full answering signal before the last sh
     assert.match(line(s),/code/)
     advance(s,1.5,hear)
     assert.match(line(s),/beneath/)
+    assert.equal(line(s,true),'')
     advance(s,0,hear)
     advance(s,1.4,hear)
     assert.match(line(s),/berth/)

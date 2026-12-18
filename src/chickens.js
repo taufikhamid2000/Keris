@@ -44,6 +44,14 @@ export function stepFlock(flock,dt,player,ok,random,onFlee){
       const v=(h.act==='run'?K.run:K.walk)*dt
       const nx=h.x+Math.sin(h.yaw)*v,nz=h.z+Math.cos(h.yaw)*v
       if(ok(nx,nz)&&Math.hypot(nx-h.hx,nz-h.hz)<K.roam+(h.act==='run'?K.roam+3:3)){h.x=nx;h.z=nz}
+      else if(h.act==='run'&&player){
+        const away=Math.atan2(h.x-player.x,h.z-player.z)
+        for(const offset of [0,.55,-.55,1,-1,1.46,-1.46,2,-2]){
+          const a=away+offset,x=h.x+Math.sin(a)*v,z=h.z+Math.cos(a)*v
+          if(!ok(x,z)||Math.hypot(x-h.hx,z-h.hz)>=K.roam*2+3)continue
+          h.yaw=a;h.x=x;h.z=z;break
+        }
+      }
       else{h.yaw+=PI2*(.3+random()*.4);if(h.act==='walk')h.act='peck'}
     }
   }

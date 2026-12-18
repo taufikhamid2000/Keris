@@ -27,7 +27,7 @@ import {save,load,wipe,prefs,keepPrefs} from './save.js'
 import {t,getLang,setLang,translate} from './words.js'
 import {PAD,ACTIONS,KEY_LABEL,MOUSE,TOUCH_LABEL,glyphs,button as padButton} from './controls.js'
 import {TOOLS,PEPPER,TORCH,CALL,nextTool,blind,newWind,WIND,breathe as pant,burning,burn,approach} from './tools.js'
-import {paint,draw as drawMap,PLACES} from './map.js'
+import {paint,draw as drawMap,PLACES,location as mapLocation,bearing} from './map.js'
 import {createTownLife,praying} from './townlife.js'
 import {land,onLand,floor,ground,inland,WEST,NORTH,SOUTH,SEA,PADDOCK,SHRINE,ROUTES} from './land.js'
 import {Box3} from 'three'
@@ -644,16 +644,60 @@ function target(){
  const who=c.step.talk??c.step.bring,f=folk.find(q=>q.id===who)
  return f&&Number.isFinite(f.x)?[f.x,f.z]:null
 }
+let waypoint=null
+function pointTo(pin){
+ waypoint=pin
+ atlas(true)
+}
+function cyclePin(dir){
+ const at=PLACES.findIndex(([s])=>s===waypoint?.label)
+ const [label,x,z]=PLACES[(at<0?(dir>0?0:PLACES.length-1):at+dir+PLACES.length)%PLACES.length]
+ pointTo({label,x,z})
+}
+function pinHud(){
+ const el=$('course')
+ el.hidden=!waypoint||!!mission.state||fly
+ if(el.hidden)return
+ const {angle,distance}=bearing(eyes,aim.y,waypoint)
+ if(distance<=4){
+  note(t('Reached {place}',{place:t(waypoint.label)}))
+  waypoint=null;el.hidden=true;return
+ }
+ el.firstElementChild.style.transform='rotate('+angle+'rad)'
+ const msg=t(waypoint.label)+' · '+distance+' m'
+ if(el.lastElementChild.textContent!==msg)el.lastElementChild.textContent=msg
+}
 function atlas(open=$('map').hidden){
+ if(open&&(shop||mission.done||$('guide').open))return
+ if(open&&$('map').hidden){document.exitPointerLock?.();resetKeys()}
  $('map').hidden=!open
- if(!open)return
+ if(!open){pinHud();return}
  if(!mapBase)mapBase=paint($('chart'))
  const marks=[]
+ for(const f of folk)if(Number.isFinite(f.x)&&f.id!=='child'&&f.id!=='mother')marks.push({x:f.x,z:f.z,color:'#fff8df'})
+ for(const g of foes())marks.push({x:g.x,z:g.z,color:'#c73424',r:2})
  const goal=target()
- if(goal)marks.push({x:goal[0],z:goal[1],color:'#ffd34a',r:5,text:t('Goal')})
- for(const f of folk)if(Number.isFinite(f.x)&&f.id!=='child'&&f.id!=='mother')marks.push({x:f.x,z:f.z,color:'#f1efe2',r:2.5})
- for(const g of foes())marks.push({x:g.x,z:g.z,color:'#d23a2a',r:3})
- drawMap($('chart'),mapBase,{player:{x:eyes.x,z:eyes.z},yaw:aim.y,marks})
+ if(goal)marks.push({x:goal[0],z:goal[1],color:'#ffcf32',r:3.4})
+ drawMap($('chart'),mapBase,{player:eyes,yaw:aim.y,marks,pin:waypoint})
+ $('destination').textContent=waypoint?t(waypoint.label)+' · '+bearing(eyes,aim.y,waypoint).distance+' m':t('Choose a place')
+ $('unpin').disabled=!waypoint
+ $('mapTime').textContent=String(Math.floor(hour)).padStart(2,'0')+':'+String(Math.floor(hour*60)%60).padStart(2,'0')
+}
+function mapKeys(e){
+ e.preventDefault()
+ if(['Tab','KeyN','Escape','Enter','Space'].includes(e.code))atlas(false)
+ if(['ArrowRight','ArrowDown'].includes(e.code))cyclePin(1)
+ if(['ArrowLeft','ArrowUp'].includes(e.code))cyclePin(-1)
+ if(['Backspace','Delete'].includes(e.code))pointTo(null)
+}
+function mapPad(pad){
+ if(!pad)return
+ const hit=i=>pad.buttons[i]?.pressed&&!padWas[i]
+ if(hit(8)||hit(0)||hit(1)||hit(9))atlas(false)
+ else if(hit(12)||hit(14))cyclePin(-1)
+ else if(hit(13)||hit(15))cyclePin(1)
+ else if(hit(2))pointTo(null)
+ padWas=pad.buttons.map(b=>b.pressed)
 }
 function snapshot(){
  const free=!mission.state&&!mission.done&&!fly&&!riding&&!rowing&&!swim&&!climb
@@ -777,6 +821,12 @@ function metrics(){
  $('counter').checked=!$('metrics').hidden
 }
 function configure(){
+ const more=$('more')
+ const collapse=()=>more.setAttribute('aria-expanded','false')
+ more.onclick=()=>more.setAttribute('aria-expanded',more.getAttribute('aria-expanded')!=='true')
+ $('extras').addEventListener('click',collapse)
+ document.addEventListener('pointerdown',e=>{if(!e.target.closest('nav'))collapse()})
+ document.addEventListener('keydown',collapse)
  $('enter').onclick=startVolley
  $('use').onclick=mission.interact
  $('act').onclick=interact
@@ -819,6 +869,7 @@ function configure(){
   if(e.code.startsWith('Control')){keys.add(e.code);return}
   if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
   if(e.code==='Escape')escape=false
+  if(!$('map').hidden)return mapKeys(e)
   if(e.code==='Slash')return guide()
   if($('guide').open)return
   engage(e)
@@ -1075,7 +1126,7 @@ function move(dt){
   if(!fly&&act('strike'))strike()
   if(!fly&&!swim&&act('parry'))parry()
   if(act('roll'))roll()
-  if(act('map'))atlas()
+  if(act('map')){padWas=pad.buttons.map(b=>b.pressed);return atlas()}
   if(act('fly'))flyMode()
   if(act('view'))view()
   if(act('throw'))useTool()
@@ -1289,9 +1340,12 @@ function force(step){
  }
 }
 function simulate(dt){
+ if(!$('map').hidden)return mapPad(gamepad())
  const step=$('guide').open||document.hidden?0:dt
  time.value+=step
  move(step)
+ if(!$('map').hidden)return
+ pinHud()
  stepFlock(flock,step,fly?null:{x:eyes.x,z:eyes.z},(x,z)=>onLand(x,z)&&!blocked(x,z,floor(x,z))&&!obstacles.some(o=>hits(x,z,.1,o)),chance,h=>cluck(h.x-eyes.x))
  perch(rigs,flock,floor)
  stepCalled(step)
@@ -1457,6 +1511,7 @@ function frame(now){
  const ms=last?now-last:0;last=now
  const dt=min(.075,ms*.001)
  simulate(dt)
+ if(!$('map').hidden)return requestAnimationFrame(frame)
  follow(eyes.x,eyes.z)
  render(dt)
  const report=!document.hidden&&monitor.update(ms)
@@ -1567,6 +1622,14 @@ function build(){
  seabed.shut(log.wrecks??[])
  addEventListener('pagehide',()=>{if(!window.still)save(snapshot())})
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.still)save(snapshot())})
+ $('chart').onclick=e=>{
+  const r=e.currentTarget.getBoundingClientRect()
+  const pin=mapLocation((e.clientX-r.x)/r.width,(e.clientY-r.y)/r.height)
+  if(pin)pointTo(pin)
+ }
+ $('prevPlace').onclick=()=>cyclePin(-1)
+ $('nextPlace').onclick=()=>cyclePin(1)
+ $('unpin').onclick=()=>pointTo(null)
  $('mapClose').onclick=()=>atlas(false)
  $('mapBtn').onclick=()=>atlas()
  $('bagBtn').onclick=openBag
@@ -1575,8 +1638,9 @@ function build(){
  window.ready=true
  if(window.still){
   $('loading').remove()
-  window.view=(...args)=>{place(...args);follow(eyes.x,eyes.z);render()}
-  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,sampans,throwStone,atlas,snapshot,stones:()=>stones,patrols:()=>patrols,fighter:()=>fighter,strike,parry,roll,fauna:()=>fauna,cast:()=>cast,render,scan,interact,aim,log,street,life:()=>townlife,weather,clock:h=>{if(h!=null){hour=h;sky()}return hour},body:()=>({feet,vy,climb,swim,riding,third,talking,offer,crouch,shop,hang}),seabed:()=>seabed,reeling:()=>reeling,homes:()=>homes,door:doorOf,shop:()=>shopFront,boatmen:()=>boatmen,deal,tools:()=>({tool,torches,lamp,wind,called,mine})}
+  const poseAt=(...args)=>{place(...args);follow(eyes.x,eyes.z)}
+  window.view=(...args)=>{poseAt(...args);render()}
+  window.debug={poseAt,mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,sampans,throwStone,atlas,snapshot,stones:()=>stones,patrols:()=>patrols,fighter:()=>fighter,strike,parry,roll,fauna:()=>fauna,cast:()=>cast,render,scan,interact,aim,log,street,life:()=>townlife,weather,clock:h=>{if(h!=null){hour=h;sky()}return hour},body:()=>({feet,vy,climb,swim,riding,third,talking,offer,crouch,shop,hang}),seabed:()=>seabed,reeling:()=>reeling,homes:()=>homes,door:doorOf,shop:()=>shopFront,boatmen:()=>boatmen,deal,tools:()=>({tool,torches,lamp,wind,called,mine})}
  }else{
   $('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),650)
   requestAnimationFrame(frame)

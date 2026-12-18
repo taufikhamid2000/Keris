@@ -35,7 +35,11 @@ Every action has a controller button (the 18 of a DualSense in the browser's sta
 
 Also on the keyboard: walk W A S D; look with the arrows or drag, click to capture the mouse; while hanging A D shimmy, W pulls up, S lets go; in free camera Q and E fly down and up (L1 and R1 on a controller); market, pier and overlook views 1, 2, 3; time of day T; sound M; hide interface U; return to start R; frame rate P; quality G.
 
-On a standard gamepad, use the sticks to move and look. X starts or retries the opening and A interacts. On the ending card A plays again and B returns to the market. A also talks, rides, jumps and climbs, LB dives while swimming and clicking the right stick switches to third person. RT runs, Y toggles flight, the bumpers control height and B resets. Controller mapping depends on how the browser sees the device.
+In the market, open the chart with **Tab**, **N**, the map button or Create on a controller. Select a landmark or a point on the map. Cycle landmarks with the arrows or D-pad. Close the chart to follow a bearing and distance. The marker clears within four metres. You can also clear it from the chart with Backspace, Delete, Square (X) or the button below the destination. The chart pauses play, including the countdown. Waypoints stay hidden during The Third Shot.
+
+On a phone, tap **…** to reach the camera, time, sound and reset controls. In the pause panel, the sound captions switch is just above the controls table.
+
+On a standard gamepad, use the sticks to move and look. On the ending card, Cross (A) plays again and Circle (B) returns to the market. The browser may reserve some buttons, including PS and the touchpad.
 
 ## Build from a checkout
 

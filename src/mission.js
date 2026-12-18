@@ -104,7 +104,8 @@ export function createMission(sampan){
     text($('phase'),tr(t<LOCK?'UNTIL THEY FIRE':'SHOT AWAY'))
     $('clock').classList.toggle('danger',t>=LOCK-5)
     $('timeLeft').style.transform='scaleX('+Math.max(0,(LOCK-t)/LOCK)+')'
-    const said=line(state),sfx=caption(heard,t,captionsOn)
+    const sfx=caption(heard,t,captionsOn)
+    const said=line(state,!!sfx)
     text($('line'),tr(said));text($('sfx'),tr(sfx))
     $('call').hidden=!said&&!sfx
     $('use').hidden=!g

@@ -22,25 +22,10 @@ Codex is handling this design pass at the owner’s request. The earlier quota h
 - The market opens peacefully. Choose **Play The Third Shot** or press V. Get close to the red mooring or the orders on the pier and press E. Both can be reached within 21 simulation seconds. V retries and R restores the market. See README.md for touch and controller controls.
 - Read src/volley.js for the shared timeline, locations and four outcomes, src/mission.js for the interface and src/life.js and src/crowd.js for reactions. Keep the opening optional. The family story is a design proposal.
 
-## Active design pass · 18 December
+## Coast and controls · 18 December
 
-Start from b336f61. Improve inland scenery and the travelling character, then chart the full navigable coast and check the interface across keyboard, touch and controller. Verify the opening view and new locations with real renders. Run npm test and check both languages.
-
-## Latest handoff
-
-Claude led a polish batch, approved by the owner, on `claude/batch-polish`, then merged it to main:
-- sound captions (`src/captions.js`, C to toggle, remembered);
-- endings found on the ending card (`src/endings.js`, localStorage `keris.endings`);
-- larger wreckage with reed-mat panels, faster-clearing third-shot spray, and an impact caption that says hit or miss;
-- particle budgets of 60% at Balanced and 38% at Low (`effects.setDetail`, set from `mission.quality(scale)`);
-- A/B and V/R on the ending card, with larger touch buttons.
-
-`npm test` passes with 41 Node tests and the Chromium smoke test. Unchecked: sound by ear, the GPU benefit of the particle budgets on real hardware, and any physical phone, controller or Deck.
-
-Since then, Claude added a small terrain west of the market (`src/land.js`), with the istana, a mosque, a river and a bridge. See PROGRESS.md.
+Codex pulled through b336f61 and continued on main. The hills, coast, traveller and movement changes start at 13294c6. See src/rainforest.js, src/canopy.js, src/grove.js, src/traveller.js and src/main.js. The second checkpoint covers the chart and controls in src/map.js, src/main.js and src/shell.html, ending hints and muted-play captions. C is crouch. Change captions in the pause panel. README.md describes the controls.
 
 ## Next useful check
 
-Play the opening once without instructions. Observe when the player notices the signal, where they turn for the orders, whether they understand the last shot and whether they choose to replay. Use that feedback before expanding the story.
-
-For the Windows Steam Deck OLED, press P for frame times and G to compare Auto, High, Balanced and Low. Compare the calm market, splash and burning pier at the same display resolution. Note the power mode and browser. No physical device data is available yet. The measurements stay on the device.
+On the Windows Steam Deck OLED, compare the market at sunset, a ride to the istana and the foliage by the river. Press P for frame times, G for quality, O for third person and Tab to set a waypoint. Verify controller buttons in the actual browser. On a phone, try the whistle and map in both orientations, then play The Third Shot without coaching. Watch for missed prompts during the last shot. Cloud checks and remaining limitations are in PROGRESS.md. Ask the owner which area to prioritise before widening scope.

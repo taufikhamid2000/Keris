@@ -54,7 +54,7 @@ with sync_playwright() as p:
     assert here[1]>12 and abs(here[1]-1.61-page.evaluate('window.debug.floor(window.debug.eyes.x,window.debug.eyes.z)'))<.1, here
     page.evaluate('''()=>{
       const d=window.debug
-      window.face=(x,z,tx,tz)=>window.view(x,d.floor(x,z)+1.61,z,Math.atan2(-(tx-x),-(tz-z)),0)
+      window.face=(x,z,tx,tz)=>d.poseAt(x,d.floor(x,z)+1.61,z,Math.atan2(-(tx-x),-(tz-z)),0)
       window.run=seconds=>{for(let t=0;t<seconds;t+=1/30)d.move(1/30)}
       window.state=()=>{const b=d.body();return {x:d.eyes.x,z:d.eyes.z,feet:b.feet,swim:!!b.swim,under:!!b.swim?.under}}
     }''')
@@ -145,6 +145,18 @@ with sync_playwright() as p:
     page.keyboard.press('Space');page.evaluate('window.run(1.5)')
     here=state()
     assert not here['swim'] and here['feet']==0 and here['x']<2.79, here
+    # Swim from the quay past the old boundaries to each wreck, without teleporting.
+    assert page.evaluate('''()=>{
+      const d=window.debug,queue=[[5,9]],seen=new Set()
+      for(const [x,z] of queue){
+        for(const [u,v] of [[x+1,z],[x-1,z],[x,z+1],[x,z-1]]){
+          const key=(u+5)*400+v
+          if(u<0||u>44||v>80||v< -155||seen.has(key)||!d.swimmable(u,v))continue
+          seen.add(key);queue.push([u,v])
+        }
+      }
+      return d.seabed().wrecks.every(w=>queue.some(([x,z])=>Math.hypot(w.x-x,w.z-z)<2.4))
+    }''')
     # A hen scatters from someone who walks up to it.
     hen=page.evaluate('''()=>{
       const h=window.debug.flock[0];face(h.x+1.4,h.z,h.x,h.z)
@@ -267,8 +279,13 @@ with sync_playwright() as p:
     assert page.evaluate('window.debug.patrols().guards[0].brain.state')!='patrol'
     page.keyboard.press('Tab')
     assert page.locator('#map').is_visible()
+    page.keyboard.press('ArrowRight');page.keyboard.press('ArrowRight')
+    assert 'Istana' in page.locator('#destination').text_content()
     page.keyboard.press('Tab')
     assert not page.locator('#map').is_visible()
+    assert page.locator('#course').is_visible()
+    page.keyboard.press('Tab');page.keyboard.press('Delete');page.keyboard.press('Tab')
+    assert not page.locator('#course').is_visible()
     # Pepper in the face of a soldier close by, then a torch thrown on the ground.
     page.evaluate('''()=>{const d=window.debug,q=d.patrols().guards[1];face(q.x+Math.sin(q.yaw)*2,q.z+Math.cos(q.yaw)*2,q.x,q.z)}''')
     page.keyboard.press('q');page.keyboard.press('x');tick(.2)
@@ -342,6 +359,11 @@ with sync_playwright() as p:
     assert not page.locator('#guide').is_visible()
     page.keyboard.press('v')
     assert page.locator('#objective').is_visible()
+    page.keyboard.press('Tab')
+    paused=page.evaluate('window.debug.mission.state.seconds')
+    tick(.5)
+    assert page.evaluate('window.debug.mission.state.seconds')==paused
+    page.keyboard.press('Tab')
     # Sound captions show with sound off and can be switched off.
     page.keyboard.press('m')
     page.evaluate('window.debug.simulate(.05)')
@@ -437,7 +459,7 @@ with sync_playwright() as p:
     page.evaluate('window.run(6)')
     assert page.locator('#result').text_content()=='No answer'
     assert page.locator('#count4').text_content()=='Endings found 2/4'
-    assert page.locator('#tryNext').text_content()=='What if you only cut her free?'
+    assert page.locator('#tryNext').text_content()=='Cut the rope. Keep your eyes on the sampan.'
     # OPEN-04: a moored sampan is swamped and listing, not gone.
     sunk=page.evaluate('[window.debug.sampan.position.x,window.debug.sampan.position.y,window.debug.sampan.rotation.x]')
     assert sunk[0]==4.38 and -2<sunk[1]<-1.7 and sunk[2]>.3, sunk
@@ -509,6 +531,10 @@ with sync_playwright() as p:
     mp.on('request',lambda e:errors.append(e.url))
     mp.set_content(html.replace('<body>', '<body><script>window.still=true</script>'),timeout=90000)
     mp.wait_for_function('window.ready',timeout=90000)
+    mp.locator('#more').tap()
+    assert mp.locator('#view').is_visible()
+    mp.locator('#more').tap()
+    assert not mp.locator('#view').is_visible()
     mp.locator('#enter').tap()
     mp.evaluate('''()=>{
       const {simulate,eyes}=window.debug

@@ -63,3 +63,24 @@ export function scatter(raid,phase){
  const excite=Math.max(ease((raid-VOLLEY.water)/.3)*(1-ease((raid-VOLLEY.water-4)/2)),ease((raid-VOLLEY.pier)/.3))
  return {rise:9*lift,spread:14*lift,flap:excite}
 }
+
+export function flee(p,raid){
+ if(raid==null||!Number.isFinite(raid)||raid<0)return 0
+ const j=jitter(p.x,p.z),d1=dist(p.x,p.z,SPLASH),d2=dist(p.x,p.z,PIER)
+ const start=role(p)==='merchant'?VOLLEY.pier+.5+.03*d2+.6*j:VOLLEY.water+.6+.035*d1+.5*j
+ const s=raid-start,v=3.4+1.4*j
+ return s<=0?0:s<.6?v*s*s/1.2:v*(s-.3)
+}
+
+export function along(path,d){
+ for(let i=1;i<path.length;i++){
+  const [ax,ay,az]=path[i-1],[bx,by,bz]=path[i],l=Math.hypot(bx-ax,bz-az)
+  if(d<=l||i===path.length-1){
+   const k=l?Math.min(1,d/l):1
+   return {x:ax+(bx-ax)*k,y:ay+(by-ay)*k,z:az+(bz-az)*k,yaw:Math.atan2(bx-ax,bz-az),end:d>l&&i===path.length-1}
+  }
+  d-=l
+ }
+ const [x,y,z]=path[0]
+ return {x,y,z,yaw:0,end:true}
+}

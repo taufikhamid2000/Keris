@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {pose,scatter,role,CALM,VOLLEY} from '../src/crowd.js'
+import {pose,scatter,role,flee,along,CALM,VOLLEY} from '../src/crowd.js'
 
 // life.js paints textiles on a 2D canvas. A blank stand-in is enough here.
 globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>
  k==='createImageData'?(w,h)=>({data:new Uint8ClampedArray(w*h*4)}):()=>({addColorStop(){}})})})}
 const {scene,obstacles}=await import('../src/craft.js')
-const {life,motion}=await import('../src/life.js')
+const {life,motion,routes,crowd}=await import('../src/life.js')
 const before=scene.children.length,blocked=obstacles.length
 life()
 const actors=scene.children.slice(before)
@@ -102,4 +102,22 @@ test('people take cover at the waist without scaling their heads or lifting thei
   assert.equal(ducking.scale,calm[i].scale)
   assert.equal(ducking.feet,0)
  })
+})
+
+test('after the first shot the crowd runs inland along its route, and comes back when the volley ends', () => {
+ const p={x:1,z:-3,gesture:0,walk:0}
+ assert.equal(flee(p,null),0)
+ assert.equal(flee(p,VOLLEY.water),0)
+ assert.ok(flee(p,8)>10)
+ assert.ok(flee({x:-2.5,z:5,gesture:1,walk:0},VOLLEY.water+1)===0,'stall keepers hold on until the pier is hit')
+ const q=along([[0,0,0],[0,0,-10],[-10,1,-10]],15)
+ assert.deepEqual([q.x,q.y,q.z],[-5,.5,-10])
+ assert.ok(along([[0,0,0],[0,0,-10]],20).end)
+ motion(T);const calm=snapshot()
+ routes((x,z)=>[[x,0,z],[x-60,0,z]])
+ motion(T+16,16)
+ assert.ok(crowd().every(p=>p.body.position.x<p.x-20))
+ motion(T,null)
+ assert.deepEqual(snapshot(),calm)
+ routes(null)
 })

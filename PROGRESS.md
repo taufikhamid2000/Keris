@@ -207,6 +207,12 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
   - 101 Node tests and the smoke test pass. The smoke test blinds a soldier, throws a torch, whistles a horse in, runs until winded, and switches to Malay and back.
   - The market views are pixel-identical to main.
 
+## The market flees · 18 December 2026
+
+- In The Third Shot, the crowd now runs. Shortly after the first shot hits the water, people on the promenade and the waterfront break and run through the market lanes, out of the gate and up the road toward the istana, disappearing as they reach it. Anyone closer to the splash goes first. The stall keepers behind their counters stay crouched until the pier is hit; those boxed in by their stalls hide where they are.
+- Routes are found once on a 1 m grid from each person's spot to the market gate, then follow the istana road. When the volley ends everyone is back in place.
+- The calm market is unchanged and pixel-identical to main.
+
 ## Open work
 
 - Measure frame times on the target hardware before adjusting the performance thresholds.

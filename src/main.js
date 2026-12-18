@@ -1,7 +1,7 @@
 import {createMission} from './mission.js'
 import {createMonitor} from './performance.js'
 import {lamps,glow} from './lamps.js'
-import {life,motion,figure,townsfolk} from './life.js'
+import {life,motion,figure,townsfolk,routes,crowd} from './life.js'
 import {market} from './market.js'
 import {time,scene,obstacles,landings,rect,PI,sin,cos,min,max,abs} from './craft.js'
 import {camera,draw,canvas,resize,evening,follow,daylight} from './light.js'
@@ -945,6 +945,57 @@ function frame(now){
  }
  requestAnimationFrame(frame)
 }
+function escapeRoute(){
+ const X0=-46,X1=12,Z0=-26,Z1=22,W=X1-X0+1,H=Z1-Z0+1,GATE=[-25,-6]
+ let field=null
+ const spots=()=>crowd().map(p=>[p.x,p.z])
+ function open(i,j,folk){
+  const x=X0+i,z=Z0+j
+  return walkable(x,z,floor(x,z))||folk.some(([a,b])=>Math.hypot(a-x,b-z)<.8)
+ }
+ function flow(){
+  const folk=spots(),ok=new Uint8Array(W*H),dist=new Float32Array(W*H).fill(Infinity)
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++)ok[j*W+i]=open(i,j,folk)?1:0
+  const start=(GATE[1]-Z0)*W+GATE[0]-X0,queue=[start]
+  dist[start]=0
+  for(let q=0;q<queue.length;q++){
+   const c=queue[q],i=c%W,j=(c-i)/W
+   for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+    const a=i+di,b=j+dj,n=b*W+a
+    if(a<0||b<0||a>=W||b>=H||!ok[n])continue
+    if(di&&dj&&!(ok[j*W+a]&&ok[b*W+i]))continue
+    const d=dist[c]+(di&&dj?1.414:1)
+    if(d<dist[n]){dist[n]=d;queue.push(n)}
+   }
+  }
+  return dist
+ }
+ return (x,z)=>{
+  field??=flow()
+  let c=-1,best=Infinity
+  for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){
+   const i=Math.round(x)-X0+di,j=Math.round(z)-Z0+dj
+   if(i<0||j<0||i>=W||j>=H)continue
+   const d=field[j*W+i]+Math.hypot(X0+i-x,Z0+j-z)
+   if(d<best){best=d;c=j*W+i}
+  }
+  if(c<0||best===Infinity)return null
+  const path=[[x,floor(x,z),z]]
+  for(let guard=0;guard<400&&field[c]>0;guard++){
+   const i=c%W,j=(c-i)/W
+   path.push([X0+i,floor(X0+i,Z0+j),Z0+j])
+   let next=c
+   for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){
+    const a=i+di,b=j+dj
+    if(a>=0&&b>=0&&a<W&&b<H&&field[b*W+a]<field[next])next=b*W+a
+   }
+   if(next===c)break
+   c=next
+  }
+  for(const [px,pz] of ROUTES.istana)path.push([px,floor(px,pz),pz])
+  return path
+ }
+}
 function build(){
  harbour();town();islands();market()
  const sampan=fleet()
@@ -964,6 +1015,7 @@ function build(){
  patrols.update({player:null,dt:0,range:0,noise:0,clear:()=>true,ok:()=>true,floor,t:0,active:false})
  townlife=createTownLife({floor});folk.push(...townlife.folk);street=newStreet(chance)
  townlife.update({hour,log,player:{x:eyes.x,z:eyes.z},street,dt:0,t:0})
+ routes(escapeRoute())
  me=figure(0,0,0,0,'#2d4b57','#8b2f22',1,0,1,false);me.body.visible=false
  for(const [x,z] of [[1.8,-22.85],[-13,-7],[-16,6],[-14,20],[-2.76,1.8],[2.53,-14.41],[2.55,-6.36],[2.68,2.57],[2.48,15.28]])rect(x,z,.28,.28)
  drops=rainfall()

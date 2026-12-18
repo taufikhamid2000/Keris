@@ -1,8 +1,11 @@
 import * as T from 'three'
-import {pose,scatter,AWAY} from './crowd.js'
+import {pose,scatter,flee,along,AWAY} from './crowd.js'
 import {scene,at,box,face,cyl,line,patch,rect,oval,pole,flush,PI,sin,cos,abs,pick,R,tint} from './craft.js'
 const hair='#281c1b',gold='#edba67',ink='#39221e',ivory='#f1dab0',red='#a22e1f',blue='#245666',mustard='#d3882e',black='#353540'
 const people=[],birds=[]
+let way=null
+export function routes(fn){way=fn;for(const p of people)p.path=undefined}
+export const crowd=()=>people.filter(p=>p.crowd)
 function piece(parent,x,y,z,fn,casts=true){
  const g=new T.Group()
  g.position.set(x,y,z)
@@ -130,6 +133,7 @@ export function townsfolk(x,z,a,kind,shirt,skirt,size=1,gesture=0){
  return person(x,z,a,kind,shirt,skirt,size,gesture)
 }
 export function life(){
+ const n=people.length
  person(-2.49,5.26,1.42,1,'#e79025',red,.978,1)
  person(-2.86,-.86,1.49,0,ivory,red,1.024,1)
  person(-2.44,-7.29,1.5,1,red,'#314266',.971)
@@ -148,6 +152,7 @@ export function life(){
  person(.74,-10.8,0,2,'#487581',red,1.03,2,15)
  person(-13.68,-18,0,0,mustard,black,1.02,0,34)
  person(6.1,17.88,0,0,red,blue,1.05,0,0)
+ for(const p of people.slice(n))p.crowd=true
  for(let i=0;i<13;i++){
   let g=new T.Group()
   scene.add(g)
@@ -181,6 +186,18 @@ export function motion(t,raid=null){
    body.position.y=.023*abs(step)
    legs[0].rotation.x=.44*step;legs[1].rotation.x=-.44*step
    if(gesture!==2)for(let i=0;i<2;i++)arms[i].rotation.x=(i?-.3:.3)*step
+  }
+  if(p.crowd){body.position.x=x;body.visible=true;if(!walk){body.position.z=z;body.position.y=0}}
+  const run=p.crowd&&way?flee(p,raid):0
+  if(run>0&&(p.path??=way(x,z))){
+   const q=along(p.path,run),step=sin(t*10.5+phase)
+   body.position.set(q.x,q.y+.05*abs(step),q.z);body.rotation.y=q.yaw;body.visible=!q.end
+   hips.rotation.x=.3
+   legs.forEach((l,i)=>l.rotation.x=(i?-.85:.85)*step)
+   arms.forEach((m,i)=>m.rotation.x=(i?-.75:.75)*step)
+   for(const f of forearms)f.rotation.x=-1.2
+   head.rotation.set(.05,0,0)
+   continue
   }
   body.rotation.y=yaw+wrap(AWAY-yaw)*s.turn
   hips.rotation.x=s.lean+.67*s.crouch

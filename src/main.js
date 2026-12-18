@@ -300,7 +300,6 @@ function beaten(){
 function combat(step){
  tickFighter(fighter,step)
  if(!patrols)return
- body.classList.toggle('near',!fly&&!mission.state&&foes().some(g=>Math.hypot(g.x-eyes.x,g.z-eyes.z)<35))
  const p=phases(hour),night=p.night>.5,hidden=!!swim?.under
  const range=sightRange({night,lit:night&&(lamp&&!crouch||burning(torches,eyes.x,eyes.z)),crouch:crouch&&!burning(torches,eyes.x,eyes.z)})
  const moving=keys.has('KeyW')||keys.has('KeyA')||keys.has('KeyS')||keys.has('KeyD')||stickX||stickY

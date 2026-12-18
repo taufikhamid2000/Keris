@@ -66,3 +66,18 @@ export function meal(bag,missing){
   if(!have.length)return null
   return missing>=2?have.find(k=>ITEMS[k].heal>=2)??have.at(-1):have[0]
 }
+
+export const SADDLE=30
+export function stow(log,item,into){
+  log.pelana??={}
+  const from=into?log.bag:log.pelana,to=into?log.pelana:log.bag
+  if(!(from[item]>0))return 'empty'
+  if(into&&(item==='kail'||load(log.pelana)>=SADDLE))return 'full'
+  if(!into&&bulky(item)&&load(log.bag)>=CARRY)return 'heavy'
+  if(!into&&ITEMS[item].max&&(log.bag[item]??0)>=ITEMS[item].max)return 'full'
+  from[item]--;to[item]=(to[item]??0)+1
+  return 'ok'
+}
+export function packed(log){
+  return Object.keys(ITEMS).filter(k=>(log.bag[k]??0)>0||(log.pelana?.[k]??0)>0)
+}

@@ -257,6 +257,7 @@ dialog label{display:flex;align-items:center;gap:10px}
 <button id="time" title="Time of day (T)" aria-label="Golden hour" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
 <button id="mute" title="Sound (M)" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="wave" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="cross" d="m16 9 6 6m-6 0 6-6"/></svg></button>
 <button id="fullscreen" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></svg></button>
+<button id="bagBtn" title="Bag and saddlebags (I)" aria-label="Bag and saddlebags"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6ZM9 8V6a3 3 0 0 1 6 0v2"/></svg></button>
 <button id="mapBtn" title="Map (Tab)" aria-label="Map"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/></svg></button>
 <button id="help" title="Controls (?)" aria-label="Controls"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5q-2 1-2 3m0 4v.2"/></svg></button>
 </nav>
@@ -278,6 +279,7 @@ dialog label{display:flex;align-items:center;gap:10px}
 <div>Whistle for your horse <kbd>H</kbd></div>
 <div>Lamp on or off at night <kbd>B</kbd></div>
 <div>Eat to heal and get your breath back <kbd>Z</kbd></div>
+<div>Bag, and your horse's saddlebags when it is beside you <kbd>I</kbd></div>
 <div>Map <kbd>Tab &nbsp; / &nbsp; N</kbd></div>
 <div>Strike, parry, roll <kbd>Click / J &nbsp; Right-click / K &nbsp; L</kbd></div>
 <div>Crouch and sneak <kbd>Ctrl</kbd></div>
@@ -303,7 +305,7 @@ dialog label{display:flex;align-items:center;gap:10px}
 <p id="catchBook"></p>
 <div><button id="restart">Start over</button> clears your saved jobs and pitis</div>
 <p>On touchscreens, move with the left stick and drag anywhere else to look. Tap the compass to fly in the peaceful market. During the volley, follow the markers and tap the action when close. Reset to leave.</p>
-<p>On a standard gamepad, use both sticks. Press X to play or retry. A talks, rides, interacts, or jumps and climbs. Click the right stick for third person. RB strikes, LB parries, LT rolls and clicking the left stick crouches. On the d-pad, up throws, left changes what you throw, right whistles for your horse and down puts your lamp out. Start pauses. Hold LB to dive while swimming. On the ending card, A plays again. Hold RT to run, press Y to fly, hold Y to eat, use the bumpers to change height and press B to return.</p>
+<p>On a standard gamepad, use both sticks. Press X to play or retry. A talks, rides, interacts, or jumps and climbs. Click the right stick for third person. RB strikes, LB parries, LT rolls and clicking the left stick crouches. On the d-pad, up throws, left changes what you throw, right whistles for your horse and down puts your lamp out. Start pauses. Hold LB to dive while swimming. On the ending card, A plays again. Hold RT to run, press Y to fly, hold Y to eat, hold Back for your bag, use the bumpers to change height and press B to return.</p>
 </dialog>
 <script>window.addEventListener('error',function(e){if(!window.ready)document.getElementById('loading').textContent='Unable to load Melaka. Try a browser with WebGL 2 enabled.'})</script>
 <!--bundle-->

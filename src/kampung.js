@@ -37,6 +37,12 @@ export function kampung(tools){
   for(const h of HOUSES)rumah(h,tools)
   flush()
 }
+export const SPECS={bujang:{W:6,D:4.6,F:1.6,H:2.3},serambi:{W:8,D:6,F:1.8,H:2.4},besar:{W:11,D:7,F:2.1,H:2.7},teratak:{W:4.4,D:3.6,F:.6,H:1.9}}
+export function frame({kind,x,z,a},ground){
+  const {W,D,F,H}=SPECS[kind],foot=[]
+  for(const sx of [-1,1])for(const sz of [-1,1.8])foot.push(ground(x+sx*W/2*Math.cos(a)+sz*D/2*Math.sin(a),z-sx*W/2*Math.sin(a)+sz*D/2*Math.cos(a)))
+  return {kind,x,z,a,W,D,F,H,base:Math.max(...foot)}
+}
 export function rumah({kind,x,z,a},{ground,block,wallBlocks}){
   {
     const spec={bujang:{W:6,D:4.6,F:1.6,H:2.3},serambi:{W:8,D:6,F:1.8,H:2.4},besar:{W:11,D:7,F:2.1,H:2.7},teratak:{W:4.4,D:3.6,F:.6,H:1.9}}[kind]

@@ -60,3 +60,18 @@ test('boatmen paddle on open water, turn from the bank and lie still to trade', 
  list=B.keep(list,.1,{x:100,z:0},1,{fits,random})
  assert.ok(list.includes(b),'the one you trade with stays')
 })
+
+test('saddlebags take goods off your back, up to what a horse carries', () => {
+ const log=newLog()
+ log.bag.beras=D.CARRY
+ assert.equal(D.buy({...log,pitis:99},'beras','beras'),'heavy')
+ assert.equal(D.stow(log,'beras',true),'ok')
+ assert.equal(log.bag.beras,D.CARRY-1);assert.equal(log.pelana.beras,1)
+ assert.equal(D.stow(log,'kail',true),'empty')
+ log.bag.kail=1;assert.equal(D.stow(log,'kail',true),'full')
+ log.bag.beras=D.SADDLE+5
+ for(let i=0;i<D.SADDLE+5;i++)D.stow(log,'beras',true)
+ assert.equal(D.load(log.pelana),D.SADDLE)
+ assert.equal(D.stow(log,'beras',false),'ok')
+ assert.ok(D.packed(log).includes('beras'))
+})

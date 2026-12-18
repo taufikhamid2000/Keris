@@ -72,8 +72,22 @@ with sync_playwright() as p:
     hold('w',4.5)
     here=state()
     assert here['z']<37.5 and here['feet']>page.evaluate('window.debug.floor(-124,36)')+1.3, here
-    # Sleep inside the house until morning, then T moves the clock on.
+    # The family is out by day: search the house for what they keep.
     page.evaluate('window.debug.simulate(.05)')
+    assert page.locator('#actText').text_content()=='Search the house'
+    purse=page.evaluate('window.debug.log.pitis')
+    page.keyboard.press('e');page.evaluate('window.debug.simulate(.05)')
+    assert page.evaluate('window.debug.log.pitis')>=purse and page.evaluate('window.debug.log.searched')==[5]
+    # At night the family is home: the door is barred, forcing it takes a held heave, and inside they cry thief.
+    page.evaluate('''()=>{const d=window.debug;d.clock(23);const h=d.homes()[9],o=d.door(h);window.view(o.x+Math.sin(h.a)*1.2,o.y+1.61,o.z+Math.cos(h.a)*1.2,h.a,0);d.simulate(.6)}''')
+    assert page.locator('#actText').text_content()=='Force the door (hold)'
+    page.keyboard.down('e');page.evaluate('(()=>{for(let t=0;t<3;t+=1/30)window.debug.simulate(1/30)})()');page.keyboard.up('e')
+    assert page.evaluate('window.debug.homes()[9].state.forced')
+    page.evaluate('''()=>{const d=window.debug,h=d.homes()[9];window.view(h.x,h.base+h.F+1.61,h.z,h.a,0);d.simulate(2.5)}''')
+    assert page.evaluate('window.debug.homes()[9].state.shouted')
+    page.evaluate('window.debug.clock(17.5)')
+    # An empty house: sleep inside until morning, then T moves the clock on.
+    page.evaluate('''()=>{const d=window.debug;window.view(-136,d.standing(-136,34.3,5)+1.61,34.3,0,0);d.simulate(.05)}''')
     assert page.locator('#actText').text_content()=='Sleep until morning'
     page.keyboard.press('e');page.wait_for_timeout(50);page.evaluate('window.debug.simulate(.05)')
     assert page.evaluate('window.debug.clock()')==7
@@ -134,6 +148,15 @@ with sync_playwright() as p:
     assert ((here[0]-start[0])**2+(here[2]-start[1])**2)**.5>8 and here[1]-page.evaluate('window.debug.floor(window.debug.eyes.x,window.debug.eyes.z)')>2.3, here
     page.keyboard.press('o');tick();page.evaluate('window.debug.render()')
     assert page.evaluate('window.debug.body().third')
+    # From the saddle, put a measure of rice in the saddlebags.
+    page.evaluate('window.debug.log.bag.beras=2')
+    page.keyboard.press('i')
+    assert page.locator('#shop').is_visible() and page.locator('#shopName').text_content()=='Your bag and saddlebags'
+    row=page.evaluate("window.debug.log.bag.beras")
+    page.locator('#wares li', has_text='Rice').locator('button').first.click()
+    assert page.evaluate('window.debug.log.pelana.beras')==1 and page.evaluate('window.debug.log.bag.beras')==1
+    page.keyboard.press('i')
+    assert not page.locator('#shop').is_visible()
     page.keyboard.press('e');tick()
     assert not page.evaluate('!!window.debug.body().riding')
     page.keyboard.press('o');tick()

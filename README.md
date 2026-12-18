@@ -23,6 +23,7 @@ Click or press a key to start sound. For touch, drag the left stick to move and 
 | Whistle for your horse | H |
 | Lamp on or off | B |
 | Eat (heals and restores breath) | Z |
+| Bag and saddlebags | I |
 | Pause, settings and language | Escape or ? |
 | In a shop: choose, buy, sell, leave | ↑ ↓, E, X, Escape |
 | Map | Tab or N |

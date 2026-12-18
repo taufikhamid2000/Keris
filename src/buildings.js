@@ -102,7 +102,8 @@ function gudang([x,z,a,kind]){
     at(0,0,0,0,()=>gable(W+1.2,D/2,F+H,kind==='batu'?32:48,.6,false))
     if(kind==='batu')for(const s of [-1,1])line([s*(W/2+.6),F+H+D/2*Math.tan(32*PI/180),0],[s*(W/2+1),F+H+D/2*Math.tan(32*PI/180)+.4,0],.07,TILE)
     deckAt(-2.2,2.2,D/2,D/2+1.6,F,'#8a6a4a')
-    for(let k=0;k<4;k++){const y=F-(k+1)*F/4;box(0,y-.03,D/2+1.6+.3*(k+.5),2,.06,.3,FLOORING);T.block(0,D/2+1.6+.3*(k+.5),2,.3,y-2,y)}
+    const n=Math.max(4,Math.ceil((F+sink)/.22))
+    for(let k=0;k<n;k++){const y=F-(k+1)*(F+sink)/n;box(0,y-.03,D/2+1.6+.3*(k+.5),2,.06,.3,FLOORING);T.block(0,D/2+1.6+.3*(k+.5),2,.3,y-2,y)}
     for(let i=0;i<6;i++){
       const px=-W/2+.8+i*1.25,pz=-D/2+.8
       if(i%2)oval(px,F+.35,pz,.4,.35,.32,'#c2a46a',8,5)

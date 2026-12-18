@@ -6,10 +6,10 @@ import {market} from './market.js'
 import {time,scene,obstacles,landings,rect,PI,sin,cos,min,max,abs} from './craft.js'
 import {camera,draw,canvas,resize,evening,follow,daylight} from './light.js'
 import {phases,HOUR,nextPhase,phaseName,newWeather,stepWeather,restUntil,rainfall} from './weather.js'
-import {PointLight,Mesh,SphereGeometry,MeshBasicMaterial} from 'three'
+import {PointLight,Mesh,SphereGeometry,MeshBasicMaterial,MeshStandardMaterial,BoxGeometry,CylinderGeometry,Group} from 'three'
 import {harbour,town} from './town.js'
 import {fleet,rock,boats,dinghy,trader,crafts,deckTiles} from './boats.js'
-import {ITEMS,rows,buy,sell,meal} from './dagang.js'
+import {ITEMS,rows,buy,sell,meal,stow,packed,SADDLE,load as carried} from './dagang.js'
 import {BOATMEN,NAMES as BOAT_NAMES,keep as keepBoatmen} from './boatmen.js'
 import {BOAT,LAUNCH,FISH,row,ends,newCast,stepCast,biting} from './rowing.js'
 import {createFauna} from './fauna.js'
@@ -31,7 +31,8 @@ import {land,onLand,floor,ground,inland,WEST,NORTH,SOUTH,SEA,PADDOCK,SHRINE,ROUT
 import {Box3} from 'three'
 import {STEP,REACH,topAt,blocked,support,ledge,climbTime,climbPose,solids,solidAt,solid} from './body.js'
 import {SWIM,newSwim,breathe,swimSpeed,swimFeet} from './swim.js'
-import {YARDS,HOUSES} from './kampung.js'
+import {YARDS,HOUSES,frame as homeFrame} from './kampung.js'
+import {HOMES,household,routine,barred,lamplit,inside as inHome,door as doorOf,spots as homeSpots,loot as lootHome,stir} from './homes.js'
 import {rng,newFlock,stepFlock,hens,place as perch} from './chickens.js'
 import {HORSE,GAJAH,newHerd,steer,roam,footprint,nearest,rigs as horseRigs,pose as horsePose} from './horses.js'
 import {FOLK,TALK,listener,chat,next,toward} from './talk.js'
@@ -61,7 +62,7 @@ bobber.visible=false;scene.add(bobber)
 let log=newLog(),street=null,townlife=null,lastPrayer=null,jobText=''
 let third=false,me=null,riding=null,herd=[],steeds=[],folk=[],talking=null,offer=null,heading=0,turned=0,lift=0
 const chance=rng(1511),tide=rng(1512)
-let seabed=null,reeling=null,reelHold=false,reelPad=false,reelTouch=false,shipTiles=[],bodyPitch=0,shop=null,boatmen=[],boatRigs=[],splash=null,dive=null,stroke=0,stroking=0,lean=0,rippleT=0
+let homes=[],homeT=0,family=[],lampPool=[],forcing=null,seabed=null,reeling=null,reelHold=false,reelPad=false,reelTouch=false,shipTiles=[],bodyPitch=0,shop=null,boatmen=[],boatRigs=[],splash=null,dive=null,stroke=0,stroking=0,lean=0,rippleT=0
 function note(message){
  $('note').textContent=message;$('note').style.opacity='1'
  clearTimeout(timer);timer=setTimeout(()=>$('note').style.opacity='0',1900)
@@ -349,7 +350,7 @@ function combat(step){
  tickFighter(fighter,step)
  if(!patrols)return
  const p=phases(hour),night=p.night>.5,hidden=!!swim?.under
- const range=sightRange({night,lit:night&&(lamp&&!crouch||burning(torches,eyes.x,eyes.z)),crouch:crouch&&!burning(torches,eyes.x,eyes.z)})
+ const range=sightRange({night,lit:night&&(lamp&&!crouch||burning(torches,eyes.x,eyes.z)||lampLit(eyes.x,eyes.z)),crouch:crouch&&!burning(torches,eyes.x,eyes.z)})
  const moving=keys.has('KeyW')||keys.has('KeyA')||keys.has('KeyS')||keys.has('KeyD')||stickX||stickY
  const running=moving&&(keys.has('ShiftLeft')||keys.has('ShiftRight'))
  const noise=riding?14:crouch||!moving?0:running?SIGHT.hear:3
@@ -377,6 +378,15 @@ function interact(){
  if(offer.kind==='board')return board(offer.boat)
  if(offer.kind==='ashore')return ashore()
  if(offer.kind==='fish')return fish()
+ if(offer.kind==='force'){forcing={home:offer.home,t:0,beat:0};return note(t('You heave at the barred door'))}
+ if(offer.kind==='search'){
+  const h=offer.home,found=lootHome(h.kind,chance)
+  log.searched=[...(log.searched??[]),h.id];log.pitis+=found.pitis
+  if(found.item)log.bag[found.item]=(log.bag[found.item]??0)+1
+  if(h.occupied&&routine(hour)==='sleep'&&chance()<.35)shout(h)
+  hud()
+  return note(found.item?t('You find {n} pitis and {what}',{n:found.pitis,what:t(ITEMS[found.item].name).toLowerCase()}):t('You find {n} pitis',{n:found.pitis}))
+ }
  if(offer.kind==='chest'){
   const w=offer.wreck
   log.wrecks=[...(log.wrecks??[]),w.id];log.pitis+=w.pitis;log.bag[w.item]=(log.bag[w.item]??0)+1
@@ -404,11 +414,58 @@ function openShop(id,name,who){
 }
 function closeShop(){
  if(!shop)return
- if(shop.who.hold!=null)shop.who.hold=4
- shop=null;$('shop').hidden=true;hud()
+ if(shop.who?.hold!=null)shop.who.hold=4
+ shop=null;$('shop').hidden=true;hud();scan()
 }
 const SHOP_SAYS={ok:'',none:'',full:'You cannot carry any more of that',heavy:'Your bag is full',poor:'Not enough pitis',empty:'You have none to sell'}
+const horseNear=()=>!!mine&&(riding===mine||!riding&&Math.hypot(mine.x-eyes.x,mine.z-eyes.z)<3.5)
+function openBag(){
+ if(shop?.id==='bag')return closeShop()
+ if(fly||mission.state||shop)return
+ openShop('bag',t(horseNear()?'Your bag and saddlebags':'Your bag'),null)
+}
+function drawBag(){
+ const list=packed(log),saddle=horseNear()
+ shop.sel=clamp(shop.sel,0,max(0,list.length-1))
+ $('shopName').textContent=t(saddle?'Your bag and saddlebags':'Your bag')
+ $('shopPurse').textContent=t('{n} pitis · bag {b}/{c}',{n:log.pitis,b:carried(log.bag),c:20})+(saddle?' · '+t('saddlebags {s}/{c}',{s:carried(log.pelana??{}),c:SADDLE}):'')
+ const rowsOut=list.map((item,i)=>{
+  const li=document.createElement('li'),name=document.createElement('span'),have=document.createElement('small')
+  li.className=i===shop.sel?'on':''
+  name.textContent=t(ITEMS[item].name)
+  have.textContent=t('bag {n}',{n:log.bag[item]??0})+(saddle||log.pelana?.[item]?' · '+t('saddle {n}',{n:log.pelana?.[item]??0}):'')
+  li.append(name,have)
+  const food=!!ITEMS[item].heal
+  for(const [label,act,ok] of saddle?[['Stow',()=>bagDeal(i,true),(log.bag[item]??0)>0],['Take',()=>bagDeal(i,false),(log.pelana?.[item]??0)>0]]:[[food?'Eat':'',()=>bagEat(i),food&&(log.bag[item]??0)>0],['',null,false]]){
+   const b=document.createElement('button')
+   b.textContent=label?t(label):'';b.disabled=!ok;b.onclick=act
+   li.append(b)
+  }
+  return li
+ })
+ if(!rowsOut.length){const li=document.createElement('li');li.textContent=t('Nothing in your bag');rowsOut.push(li)}
+ $('wares').replaceChildren(...rowsOut)
+ $('shop').hidden=false
+}
+function bagDeal(i,into){
+ const item=packed(log)[i]
+ if(!item)return
+ shop.sel=i
+ const out=stow(log,item,into)
+ if(out!=='ok'&&SHOP_SAYS[out])note(t(SHOP_SAYS[out]))
+ drawShop();hud()
+}
+function bagEat(i){
+ const item=packed(log)[i]
+ if(!item||!ITEMS[item].heal||!(log.bag[item]>0))return
+ shop.sel=i
+ log.bag[item]--
+ fighter.hp=Math.min(MAX_HP,fighter.hp+ITEMS[item].heal);fighter.since=0;wind.v=WIND.you.max;wind.spent=false
+ note(t('You eat {what} · health {hp}/{max}',{what:t(ITEMS[item].name).toLowerCase(),hp:fighter.hp,max:MAX_HP}))
+ drawShop();hud()
+}
 function deal(i,selling){
+ if(shop.id==='bag')return selling?bagDeal(i,false):horseNear()?bagDeal(i,true):bagEat(i)
  const r=rows(log,shop.id)[i]
  if(!r)return
  shop.sel=i
@@ -419,6 +476,7 @@ function deal(i,selling){
 }
 function drawShop(){
  if(!shop)return
+ if(shop.id==='bag')return drawBag()
  const list=rows(log,shop.id)
  shop.sel=clamp(shop.sel,0,list.length-1)
  $('shopName').textContent=shop.name
@@ -441,7 +499,8 @@ function drawShop(){
  $('shop').hidden=false
 }
 function shopKey(code){
- const n=rows(log,shop.id).length
+ if(code==='KeyI')return closeShop()
+ const n=max(1,shop.id==='bag'?packed(log).length:rows(log,shop.id).length)
  if(code==='ArrowUp'||code==='KeyW'){shop.sel=(shop.sel+n-1)%n;drawShop()}
  else if(code==='ArrowDown'||code==='KeyS'){shop.sel=(shop.sel+1)%n;drawShop()}
  else if(code==='KeyE'||code==='Enter')deal(shop.sel,false)
@@ -514,11 +573,11 @@ function spot(p){
  for(const r of Object.values(ROUTES))for(const [x,z] of r){const d=Math.hypot(x-p.x,z-p.z);if(d>9&&d<20)return [x,z]}
  return null
 }
-const homes=HOUSES.map(h=>[h.x+sin(h.a)*5.5,h.z+cos(h.a)*5.5])
+const doorsteps=HOUSES.map(h=>[h.x+sin(h.a)*5.5,h.z+cos(h.a)*5.5])
 function townLife(step){
  if(mission.state||!street)return
  const player={x:eyes.x,z:eyes.z}
- const said=stepStreet(street,step,{player,day:part(hour)==='day',random:chance,homes,spot,ok:(x,z)=>onLand(x,z)||landings.some(o=>hits(x,z,0,o))})
+ const said=stepStreet(street,step,{player,day:part(hour)==='day',random:chance,homes:doorsteps,spot,ok:(x,z)=>onLand(x,z)||landings.some(o=>hits(x,z,0,o))})
  if(said){note(t(STREET_NOTE[said]));hud()}
  townlife.update({hour,log,player,street,dt:step,t:time.value})
  const found=seek(log,eyes.x,eyes.z)
@@ -558,12 +617,14 @@ function scan(){
    else if(aboard)o=aboard
    else if(h)o={kind:'ride',horse:h,label:t(h.spec===GAJAH?'Ride the elephant':'Ride the horse')}
    else if(boat)o={kind:'board',boat,label:t('Row the sampan')}
-   else if(indoors())o={kind:'rest',label:t(restUntil(hour)===7?'Sleep until morning':'Rest until evening')}
+   else if(barredDoor())o={kind:'force',home:barredDoor(),label:t('Force the door (hold)')}
+   else if(indoors()&&!indoors().occupied)o={kind:'rest',label:t(restUntil(hour)===7?'Sleep until morning':'Rest until evening')}
+   else if(indoors()&&!log.searched?.includes(indoors().id)&&!(indoors().occupied&&routine(hour)!=='day'&&!crouch))o={kind:'search',home:indoors(),label:t('Search the house')}
    else if(canFish)o={kind:'fish',label:t('Fish here')}
   }
  }
  if(talking&&Math.hypot(talking.who.x-eyes.x,talking.who.z-eyes.z)>TALK.leave)hush()
- if(shop&&Math.hypot(shop.who.x-eyes.x,shop.who.z-eyes.z)>(shop.who.hold!=null?BOATMEN.talk+2:TALK.leave))closeShop()
+ if(shop?.who&&Math.hypot(shop.who.x-eyes.x,shop.who.z-eyes.z)>(shop.who.hold!=null?BOATMEN.talk+2:TALK.leave))closeShop()
  if(talking)talking.who.p.talk=toward(talking.who,eyes.x,eyes.z)
  const text=o?.label??''
  if(text!==(offer?.label??'')){$('act').hidden=!o;$('actText').textContent=text}
@@ -700,7 +761,7 @@ function configure(){
  $('enter').onclick=startVolley
  $('use').onclick=mission.interact
  $('act').onclick=interact
- $('act').addEventListener('pointerdown',()=>{if(reeling)reelTouch=true})
+ $('act').addEventListener('pointerdown',()=>{reelTouch=true})
  for(const ev of ['pointerup','pointercancel','pointerleave'])$('act').addEventListener(ev,()=>{reelTouch=false})
  $('view').onclick=()=>view()
  $('again').onclick=startVolley
@@ -743,7 +804,8 @@ function configure(){
   engage(e)
   if(shop){e.preventDefault();return shopKey(e.code)}
   if(e.code==='KeyV')return startVolley()
-  if(e.code==='KeyE'&&reeling){reelHold=true;return}
+  if(e.code==='KeyE')reelHold=true
+  if(e.code==='KeyE'&&reeling)return
   if(e.code==='KeyE'&&!fly)return interact()
   if(e.code==='KeyO')return view()
   if(e.code==='KeyJ')return strike()
@@ -753,6 +815,7 @@ function configure(){
   if(e.code==='KeyQ'&&!fly&&!swim&&!mission.state)pickTool()
   if(e.code==='KeyB')return lampSwitch()
   if(e.code==='KeyZ')return eat()
+  if(e.code==='KeyI')return openBag()
   if(e.code==='Escape'){if(!$('map').hidden)return atlas(false);escape=true;return}
   if(e.code==='Tab'||e.code==='KeyN'){e.preventDefault();return atlas()}
   if(e.code==='Space'){e.preventDefault();return leap()}
@@ -821,7 +884,7 @@ function walkable(x,z,f=feet){
  return !obstacles.some(o=>hits(x,z,.19,o))&&!blocked(x,z,max(f,next))
 }
 function swimmable(x,z){
- if(x<WEST+1||x>44||z<NORTH+1||z>SOUTH-1||footing(x,z)||topAt(x,z,SWIM.surface+1)>-Infinity)return false
+ if(x<WEST+1||x>44||z<NORTH+1||z>SOUTH-1||footing(x,z)||topAt(x,z,SWIM.surface+1)>SWIM.surface-1.6)return false
  if(hulls.some(o=>hits(x,z,.25,o))||abs(abs(z)-51)<6.3&&x>-58&&x<50)return false
  return ground(x,z)<SWIM.surface-.25
 }
@@ -852,14 +915,14 @@ function swimMove(dt,dx,dz,run,dive){
  for(const [mx,mz] of [[dx*k,0],[0,dz*k]]){
   if(!mx&&!mz)continue
   const x=eyes.x+mx,z=eyes.z+mz
-  if(swimmable(x,z)){eyes.x=x;eyes.z=z;moved+=mx*mx+mz*mz;continue}
+  if(swimmable(x,z)&&!blocked(x,z,feet,1.2)){eyes.x=x;eyes.z=z;moved+=mx*mx+mz*mz;continue}
   if(!swim.under&&footing(x,z)&&standing(x,z,feet+3)<=SWIM.exit&&walkable(x,z,standing(x,z,feet+3))){
    splash.ripple(eyes.x,eyes.z,.5);startClimb({x,y:standing(x,z,feet+3),z},true);return
   }
  }
  if(moved)heading=Math.atan2(dx,dz)
  const was=feet
- feet=swimFeet(swim,feet,dt,ground(eyes.x,eyes.z)+.15,moved&&swim.under?sin(aim.x)*SWIM.dive*1.4:0)
+ feet=swimFeet(swim,feet,dt,max(ground(eyes.x,eyes.z),topAt(eyes.x,eyes.z,feet+.2))+.15,moved&&swim.under?sin(aim.x)*SWIM.dive*1.4:0)
  feet=max(feet,ground(eyes.x,eyes.z)+.05)
  pace+=Math.sqrt(moved)
  stroking+=((moved?1:0)-stroking)*min(1,dt*5)
@@ -892,7 +955,7 @@ function ride(dt,dx,dz,run){
  feet=floor(h.x,h.z)+lift;eyes.x=h.x;eyes.z=h.z
  eyes.y=feet+h.spec.eye+(h.speed>4.2?.07:.025)*abs(sin(h.phase*2*PI))*min(1,h.speed/2)
 }
-let heldY=0,shopPad=[],crouchTouch=false,escape=false,wasStart=false,wasLeft=false,wasRight=false,wasDown=false,wasY=false,wasB=false,wasA=false,wasX=false,wasR=false,wasRB=false,wasLB=false,wasLT=false,wasUp=false,wasMap=false,crouchPad=false
+let heldBack=0,heldY=0,shopPad=[],crouchTouch=false,escape=false,wasStart=false,wasLeft=false,wasRight=false,wasDown=false,wasY=false,wasB=false,wasA=false,wasX=false,wasR=false,wasRB=false,wasLB=false,wasLT=false,wasUp=false,wasMap=false,crouchPad=false
 function move(dt){
  const start=!!navigator.getGamepads?.()?.find(g=>g&&g.mapping==='standard')?.buttons[9]?.pressed
  if(start&&!wasStart)guide()
@@ -945,7 +1008,9 @@ function move(dt){
   if(down(13)&&!wasDown)lampSwitch()
   reelPad=!!down(0)
   wasLeft=down(14);wasRight=down(15);wasDown=down(13)
-  if(down(8)&&!wasMap)atlas()
+  if(down(8)&&!wasMap)heldBack=0
+  if(down(8)){heldBack+=dt;if(heldBack>=.45&&heldBack-dt<.45)openBag()}
+  if(!down(8)&&wasMap&&heldBack<.45)atlas()
   wasUp=down(12);wasMap=down(8)
   crouchPad=!!down(10)
   wasRB=down(5);wasLB=down(4);wasLT=down(6)
@@ -1030,8 +1095,99 @@ function rest(){
   $('fade').style.opacity='0';note(t('You rest · {when}',{when:t(phaseName(hour))}))
  },window.still?0:800)
 }
+function barredDoor(){
+ return homes.find(h=>barred(h,hour,h.state.forced)&&Math.hypot(doorOf(h).x-eyes.x,doorOf(h).z-eyes.z)<1.8&&!inHome(h,eyes.x,eyes.z,feet))??null
+}
 function indoors(){
- return HOUSES.some(h=>Math.hypot(h.x-eyes.x,h.z-eyes.z)<2.8)&&feet>ground(eyes.x,eyes.z)+.8
+ return homes.find(h=>inHome(h,eyes.x,eyes.z,feet))??null
+}
+const holding=()=>reelHold||reelPad||reelTouch
+function shout(h){
+ h.state.shouted=true;h.state.awake=true
+ note(t('“Thief! Get out of our house!”'))
+ for(const g of foes())hear(g,eyes.x,eyes.z,HOMES.shout)
+}
+function makeDoor(h){
+ const g=new Group(),leaf=new Mesh(new BoxGeometry(.9,1.9,.05),new MeshStandardMaterial({color:0x6b4a2e,roughness:.9}))
+ leaf.position.set(.45,.95,.03);g.add(leaf)
+ const bar=new Mesh(new BoxGeometry(1.1,.08,.08),new MeshStandardMaterial({color:0x3a2618}));bar.position.set(.45,1.05,.1);g.add(bar)
+ const pelita=new Mesh(new CylinderGeometry(.05,.07,.12,8),new MeshBasicMaterial({color:0xffb050}))
+ pelita.position.set(1.1,1.75,.12);g.add(pelita)
+ const d=doorOf(h)
+ const [hx,hz]=[d.x-cos(h.a)*.45,d.z+sin(h.a)*.45]
+ const [ox,oz]=[sin(h.a)*.09,cos(h.a)*.09]
+ g.position.set(hx+ox,d.y,hz+oz);g.rotation.y=h.a;scene.add(g)
+ return {g,leaf,bar,pelita,angle:0}
+}
+function households(step){
+ homeT-=step
+ const player={x:eyes.x,z:eyes.z}
+ for(const h of homes){
+  const d=doorOf(h),near=Math.hypot(d.x-eyes.x,d.z-eyes.z)
+  if(hour>=7&&hour<8)h.state.forced=false,h.state.awake=false
+  const shut=barred(h,hour,h.state.forced)
+  h.lock.y0=shut?d.y-.1:-1e3;h.lock.y1=shut?d.y+2.1:-1e3
+  if(near>HOMES.near){if(h.view)h.view.g.visible=false;continue}
+  h.view??=makeDoor(h)
+  const v=h.view,open=!shut&&(near<HOMES.open||family.some(f=>f.home===h&&f.moving))
+  v.g.visible=true
+  v.angle+=((open?1.7:0)-v.angle)*min(1,step*4)
+  v.g.rotation.y=h.a-v.angle;v.bar.visible=shut
+  v.pelita.visible=lamplit(h,hour)
+ }
+ const inn=indoors()
+ if(inn?.occupied&&!fly&&!mission.state){
+  const r=routine(hour)
+  if(r==='home'&&!inn.state.shouted)shout(inn)
+  if(r==='sleep'&&!inn.state.shouted){
+   if(inn.state.awake||stir(inn.state,hour,false,step,crouch)==='woke')shout(inn)
+  }
+ }
+ for(const h of homes)if(h!==inn)h.state.shouted=false,h.state.noise=0
+ if(homeT>0)return
+ homeT=.5
+ const ranked=homes.filter(h=>Math.hypot(h.x-eyes.x,h.z-eyes.z)<HOMES.near).sort((a,b)=>Math.hypot(a.x-eyes.x,a.z-eyes.z)-Math.hypot(b.x-eyes.x,b.z-eyes.z))
+ const wanted=[]
+ for(const h of ranked){
+  if(!h.occupied)continue
+  const r=routine(hour),list=homeSpots(h,h.state.awake&&r==='sleep'?'home':r).slice(0,r==='day'?Math.min(h.size,1+Math.floor(h.size/2)):h.size)
+  for(const [lx,lz,y,pose,turn] of list)wanted.push({h,lx,lz,y,pose,turn})
+ }
+ while(family.length<min(wanted.length,HOMES.people)){
+  const k=family.length,rig=figure(0,0,0,k%3,['#8a4a2a','#2f5a4a','#6a3a5a','#c99a43'][k%4],['#353540','#a22e1f','#245666'][k%3],k%5===4?.75:1,0,1,false)
+  family.push({rig,home:null})
+ }
+ family.forEach((f,i)=>{
+  const w=wanted[i],b=f.rig.body
+  b.visible=!!w;f.home=w?.h??null
+  if(!w)return
+  const [x,z]=[w.h.x+cos(w.h.a)*w.lx+sin(w.h.a)*w.lz,w.h.z-sin(w.h.a)*w.lx+cos(w.h.a)*w.lz]
+  const y=standing(x,z,w.y+.6)
+  b.rotation.set(0,w.h.a+w.turn,0)
+  for(const l of f.rig.legs)l.rotation.set(0,0,0)
+  if(w.pose==='lie'){b.rotation.set(-PI/2,w.h.a+PI/2,0,'YXZ');b.position.set(x,y+.12,z)}
+  else if(w.pose==='sit'){b.position.set(x,y-.42,z);for(const l of f.rig.legs)l.rotation.x=-1.45}
+  else b.position.set(x,y,z)
+ })
+ const lit=homes.filter(h=>lamplit(h,hour)).sort((a,b)=>Math.hypot(a.x-eyes.x,a.z-eyes.z)-Math.hypot(b.x-eyes.x,b.z-eyes.z))
+ lampPool.forEach((l,i)=>{
+  const h=lit[i]
+  l.intensity=h&&Math.hypot(h.x-eyes.x,h.z-eyes.z)<70?11:0
+  if(h){const d=doorOf(h);l.position.set(d.x+sin(h.a)*1.4,d.y+1.9,d.z+cos(h.a)*1.4)}
+ })
+}
+function lampLit(x,z){return homes.some(h=>lamplit(h,hour)&&Math.hypot(doorOf(h).x-x,doorOf(h).z-z)<HOMES.lit)}
+function force(step){
+ if(!forcing)return
+ if(!holding()){forcing=null;return note(t('You leave the door be'))}
+ forcing.t+=step;forcing.beat-=step
+ if(forcing.beat<=0){forcing.beat=HOMES.forceBeat;foot(0);for(const g of foes())hear(g,eyes.x,eyes.z,HOMES.forceHear)}
+ if(forcing.t>=HOMES.force){
+  const h=forcing.home
+  h.state.forced=true;forcing=null
+  if(chance()<HOMES.wake)h.state.awake=true
+  note(t(h.state.awake?'The bar gives way · someone stirs inside':'The bar gives way'))
+ }
 }
 function simulate(dt){
  const step=$('guide').open||document.hidden?0:dt
@@ -1052,6 +1208,8 @@ function simulate(dt){
  moor()
  boats2(step)
  landFish(step)
+ households(step)
+ force(step)
  if(cast&&!reeling){
   const r=stepCast(cast,step)
   if(r==='bite')note(t('Bite! Press E'))
@@ -1257,6 +1415,8 @@ function build(){
  for(const [x,z] of [[1.8,-22.85],[-13,-7],[-16,6],[-14,20],[-2.76,1.8],[2.53,-14.41],[2.55,-6.36],[2.68,2.57],[2.48,15.28]])rect(x,z,.28,.28)
  drops=rainfall()
  splash=createSplash(scene,SWIM.surface)
+ homes=HOUSES.map((h,id)=>{const f=homeFrame(h,ground),hh={...f,id,...household(h),state:{}},d=doorOf(hh),c=cos(h.a),sn=sin(h.a);const ex=.55*Math.abs(c)+.12*Math.abs(sn),ez=.55*Math.abs(sn)+.12*Math.abs(c);hh.lock={x0:d.x-ex,x1:d.x+ex,z0:d.z-ez,z1:d.z+ez,y0:-1e3,y1:-1e3};solids.push(hh.lock);return hh})
+ for(let i=0;i<HOMES.lights;i++){const l=new PointLight(0xffa04a,0,13,1.5);l.position.set(0,-50,0);scene.add(l);lampPool.push(l)}
  seabed=createSeabed({ground,sea:(x,z)=>inland(x,z)<-1&&swimmable(x,z),surface:SWIM.surface,random:rng(1513)})
  configure();sky();go()
  if(!window.still){restore();sky();hud()}
@@ -1265,13 +1425,14 @@ function build(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.still)save(snapshot())})
  $('mapClose').onclick=()=>atlas(false)
  $('mapBtn').onclick=()=>atlas()
+ $('bagBtn').onclick=openBag
  $('shopClose').onclick=closeShop
  $('restart').onclick=()=>{wipe();location.reload()};rock(0);motion(0);draw()
  window.ready=true
  if(window.still){
   $('loading').remove()
   window.view=(...args)=>{place(...args);follow(eyes.x,eyes.z);render()}
-  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,sampans,throwStone,atlas,snapshot,stones:()=>stones,patrols:()=>patrols,fighter:()=>fighter,strike,parry,roll,fauna:()=>fauna,cast:()=>cast,render,scan,interact,aim,log,street,life:()=>townlife,weather,clock:h=>{if(h!=null){hour=h;sky()}return hour},body:()=>({feet,vy,climb,swim,riding,third,talking,offer,crouch,shop}),seabed:()=>seabed,reeling:()=>reeling,boatmen:()=>boatmen,deal,tools:()=>({tool,torches,lamp,wind,called,mine})}
+  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,sampans,throwStone,atlas,snapshot,stones:()=>stones,patrols:()=>patrols,fighter:()=>fighter,strike,parry,roll,fauna:()=>fauna,cast:()=>cast,render,scan,interact,aim,log,street,life:()=>townlife,weather,clock:h=>{if(h!=null){hour=h;sky()}return hour},body:()=>({feet,vy,climb,swim,riding,third,talking,offer,crouch,shop}),seabed:()=>seabed,reeling:()=>reeling,homes:()=>homes,door:doorOf,boatmen:()=>boatmen,deal,tools:()=>({tool,torches,lamp,wind,called,mine})}
  }else{
   $('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),650)
   requestAnimationFrame(frame)

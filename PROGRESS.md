@@ -242,6 +242,17 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - **Fishing:** eleven kinds of fish, by water: river (catfish, baung, giant prawn), sea (mackerel, scad, sea bass, stingray) and deep water from a boat (grouper, golden snapper, red snapper, Spanish mackerel). Weights vary, and heavy ones count as big fish. A bite now starts a reel: hold E (A, or the action button) to wind in, ease off when the strain bar goes red or the line snaps, and let go too long and it slips the hook. The pause panel shows the kinds you have caught and your biggest of each.
 - **Checks:** 111 Node tests and the smoke test pass. The smoke test reels in a fish from the jetty and dives to a wreck to open its chest. The market views are pixel-identical to main.
 
+## Households, lamps, saddlebags, fish and wrecks · 18 December 2026
+
+- **Households** (from the old game's homes): ten of the thirteen kampung houses have a family of one to three, always the same. By day they are out or about the front of the house; from 18:00 they sit indoors; from 21:30 they sleep. Each house has a door that swings open as you walk up. At night an occupied house is barred from inside with a palang: hold E at the door to force it (slow, and every heave can be heard by soldiers within 14 m; it may wake the family). Walk in on a family that is awake, or stand about in a sleeping house without crouching, and they cry thief and the guards nearby come. A forced door is mended by morning.
+- **Searching:** each house can be searched once (E inside) for pitis and sometimes goods: rice, betel, fruit, cloth, porcelain or gold, by the kind of house. Searching a sleeping house can wake them. You can only sleep in an empty house.
+- **Lamps:** occupied houses light a pelita by the door from dusk until the family sleeps. The three nearest lit houses cast real light (the old game's lamp pool), and anyone standing in that light at night is seen as by day.
+- **Saddlebags:** I (or hold Back, or the bag button) opens your bag. With your horse under you or beside you it shows the saddlebags too: stow goods (up to 30) to carry more than your own 20, and take them back out. Without the horse, food can be eaten from the bag.
+- **Buildings:** the stone warehouse now has steps down to the ground, so every building can be walked into.
+- **Fish** have a body, tail and fin, swim with a wagging tail, and come in five looks: silver, gold, red, brown and pale, by school.
+- **Wrecks** are solid: you can't swim through a hull, you can rest on a sunken deck, and the camera stops at the timbers. The chests sit beside the hulls.
+- **Checks:** 117 Node tests and the smoke test pass. The smoke test searches a house, forces a barred door at night and is caught inside, and stows rice in the saddlebags from horseback. The market views are pixel-identical to main.
+
 ## Open work
 
 - Measure frame times on the target hardware before adjusting the performance thresholds.

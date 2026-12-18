@@ -464,6 +464,13 @@ export const MS={
   'Force the shutters (hold)':'Pecahkan penutup kedai (tahan)',
   'Search the shop':'Geledah kedai',
   'Menara':'Menara',
+  'Hanging from a high ledge: shimmy, pull up, leap, let go':'Bergayut pada tebing tinggi: bergerak ke sisi, naik, melompat, lepas',
+  'A D   W   Space   S':'A D   W   Space   S',
+  'Crouch-walk off an edge to hang from it':'Bongkok dan berjalan dari tebing untuk bergayut padanya',
+  'C   /   Ctrl':'C   /   Ctrl',
+  'C':'C',
+  'C   /   Q':'C   /   Q',
+  'Sound captions':'Kapsyen bunyi',
   'Roll':'Golek',
   'Strike':'Serang',
   'Map (Tab)':'Peta (Tab)'

@@ -17,7 +17,7 @@ Click or press a key to start sound. For touch, drag the left stick to move and 
 | Talk, ride a horse or elephant, row a sampan, fish, get down or sleep in a house | E |
 | Third person view | O |
 | Strike, parry, roll | Click or J, right-click or K, L |
-| Crouch and sneak | Ctrl |
+| Crouch and sneak | C or Ctrl |
 | Throw a stone, pepper or a torch | X |
 | Change what you throw | Q |
 | Whistle for your horse | H |
@@ -28,7 +28,7 @@ Click or press a key to start sound. For touch, drag the left stick to move and 
 | In a shop: choose, buy, sell, leave | ↑ ↓, E, X, Escape |
 | Map | Tab or N |
 | Jump, climb, dive in, climb out | Space |
-| Dive while swimming | Ctrl or Q |
+| Dive while swimming | C or Q |
 | Walk and run | WASD and Shift |
 | Look | Drag or arrows. Click to capture the mouse and Escape to release |
 | Market, pier, overlook | 1, 2, 3 |
@@ -36,7 +36,7 @@ Click or press a key to start sound. For touch, drag the left stick to move and 
 | Skip to morning, daylight, golden hour or night | T |
 | Sound, hide interface, reset | M, U, R |
 | Frame rate and quality | P and G |
-| Sound captions on or off | C |
+| Sound captions on or off | Pause panel |
 
 On a standard gamepad, use the sticks to move and look. X starts or retries the opening and A interacts. On the ending card A plays again and B returns to the market. A also talks, rides, jumps and climbs, LB dives while swimming and clicking the right stick switches to third person. RT runs, Y toggles flight, the bumpers control height and B resets. Controller mapping depends on how the browser sees the device.
 

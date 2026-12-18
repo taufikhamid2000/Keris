@@ -99,12 +99,22 @@ with sync_playwright() as p:
      while(q.length){const [i,j,f]=q.shift();top=Math.max(top,f);for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,c=j+dj,x=cx-R+a*st,z=cz-R+c*st;if(a<0||c<0||a>=N||c>=N||!d.walkable(x,z,f))continue;const g=d.standing(x,z,f),k=key(a,c,g);if(seen.has(k))continue;seen.add(k);q.push([a,c,g])}}
      return top-f0}''')
     assert top>17, top
-    # Or up the outside: beam ends jut from the walls, alternating left and right, to the lookout rail.
-    page.evaluate('''()=>{const d=window.debug;window.view(-63.4,d.floor(-63.4,86)+1.61,86,Math.PI,0);d.simulate(.2)}''')
+    # Or up the outside, hand over hand: jump to hang from a beam end, leap up and across to the next, shimmy, pull up, let go.
+    tick2=lambda t:page.evaluate('t=>{for(let s=0;s<t;s+=1/30)window.debug.simulate(1/30)}',t)
+    page.evaluate('''()=>{const d=window.debug;window.view(-62.8,d.floor(-62.8,87.3)+1.61,87.3,Math.PI/2,0);d.simulate(.2)}''')
     ground=page.evaluate('window.debug.body().feet')
-    for k in range(9):
-        page.evaluate('k=>{window.debug.aim.y=k>=7?Math.PI/2:k%2?0:Math.PI}',k)
-        page.keyboard.press('Space');page.evaluate('(()=>{for(let t=0;t<2;t+=1/30)window.debug.simulate(1/30)})()')
+    page.keyboard.press('Space');tick2(.8)
+    assert page.evaluate('!!window.debug.body().hang')
+    for k in range(6):
+        key='a' if k%2 else 'd'
+        page.keyboard.down(key);page.keyboard.press('Space');tick2(.1);page.keyboard.up(key);tick2(.7)
+    hang=page.evaluate('window.debug.body().hang')
+    assert hang and hang['feet']-ground>14, hang
+    page.keyboard.down('a');tick2(.6);page.keyboard.up('a')
+    assert page.evaluate('window.debug.body().hang.along')>hang['along']+.3
+    page.keyboard.down('w');tick2(1.2);page.keyboard.up('w')
+    assert not page.evaluate('!!window.debug.body().hang') and page.evaluate('window.debug.body().feet')-ground>16.5
+    page.evaluate('window.debug.aim.y+=0');page.keyboard.press('Space');tick2(1)
     assert page.evaluate('window.debug.body().feet')-ground>17.5
     page.evaluate('window.debug.clock(17.5)')
     # An empty house: sleep inside until morning, then T moves the clock on.
@@ -337,11 +347,11 @@ with sync_playwright() as p:
     page.evaluate('window.debug.simulate(.05)')
     assert page.locator('#sfx').text_content()=='[Cannon fire offshore]'
     assert page.locator('#call').is_visible()
-    page.keyboard.press('c')
+    page.evaluate("document.getElementById('subtitles').click()")
     page.evaluate('window.debug.simulate(.05)')
     assert page.locator('#sfx').text_content()==''
     assert not page.evaluate("document.getElementById('subtitles').checked")
-    page.keyboard.press('c')
+    page.evaluate("document.getElementById('subtitles').click()")
     page.keyboard.press('m')
     page.keyboard.press('v')
     assert not page.locator('#fly').is_visible()

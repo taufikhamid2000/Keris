@@ -29,7 +29,7 @@ import {paint,draw as drawMap,PLACES} from './map.js'
 import {createTownLife,praying} from './townlife.js'
 import {land,onLand,floor,ground,inland,WEST,NORTH,SOUTH,SEA,PADDOCK,SHRINE,ROUTES} from './land.js'
 import {Box3} from 'three'
-import {STEP,REACH,topAt,blocked,support,ledge,climbTime,climbPose,solids,solidAt,solid} from './body.js'
+import {STEP,REACH,topAt,blocked,support,ledge,climbTime,climbPose,solids,solidAt,solid,HANG,edgeAhead,shimmy,leapTo,topRoom,dropGrip} from './body.js'
 import {SWIM,newSwim,breathe,swimSpeed,swimFeet} from './swim.js'
 import {YARDS,HOUSES,frame as homeFrame} from './kampung.js'
 import {SHOP,shopShut,HOMES,household,routine,barred,lamplit,inside as inHome,door as doorOf,spots as homeSpots,loot as lootHome,stir} from './homes.js'
@@ -62,14 +62,14 @@ bobber.visible=false;scene.add(bobber)
 let log=newLog(),street=null,townlife=null,lastPrayer=null,jobText=''
 let third=false,me=null,riding=null,herd=[],steeds=[],folk=[],talking=null,offer=null,heading=0,turned=0,lift=0
 const chance=rng(1511),tide=rng(1512)
-let shopFront=null,homes=[],homeT=0,family=[],lampPool=[],forcing=null,seabed=null,reeling=null,reelHold=false,reelPad=false,reelTouch=false,shipTiles=[],bodyPitch=0,shop=null,boatmen=[],boatRigs=[],splash=null,dive=null,stroke=0,stroking=0,lean=0,rippleT=0
+let hang=null,hangPull=0,hangPhase=0,shopFront=null,homes=[],homeT=0,family=[],lampPool=[],forcing=null,seabed=null,reeling=null,reelHold=false,reelPad=false,reelTouch=false,shipTiles=[],bodyPitch=0,shop=null,boatmen=[],boatRigs=[],splash=null,dive=null,stroke=0,stroking=0,lean=0,rippleT=0
 function note(message){
  $('note').textContent=message;$('note').style.opacity='1'
  clearTimeout(timer);timer=setTimeout(()=>$('note').style.opacity='0',1900)
 }
 function place(x,y,z,a,p=0){
  eyes.set(x,y,z);aim.set(p,a,0);pace=0
- feet=y-1.61;vy=0;climb=null;swim=null;dive=null;body.classList.remove('swimming','under')
+ feet=y-1.61;vy=0;climb=null;swim=null;dive=null;hang=null;body.classList.remove('swimming','under')
  if(riding){riding.rider=false;riding.speed=0;riding=null;lift=0}
  rowing=null;cast=null;bobber.visible=false;rollDir=null
  hush()
@@ -822,7 +822,6 @@ function configure(){
   if(e.code==='Tab'||e.code==='KeyN'){e.preventDefault();return atlas()}
   if(e.code==='Space'){e.preventDefault();return leap()}
   if(e.code==='KeyP')metrics()
- if(e.code==='KeyC')captions()
   if(e.code==='KeyG')quality()
   if(e.code==='KeyF')flyMode()
   if(e.code==='KeyH')whistle()
@@ -894,8 +893,57 @@ const ahead=d=>[eyes.x-sin(aim.y)*d,eyes.z-cos(aim.y)*d]
 function startClimb(to,out=false){
  climb={t:0,dur:climbTime(to.y-feet),from:{x:eyes.x,y:feet,z:eyes.z},to,out};vy=0
 }
+function grab(g){
+ hang={...g,leap:{t:0,from:{x:eyes.x,y:feet,z:eyes.z}},calm:.4,held:keys.has('KeyC')||keys.has('ControlLeft')||keys.has('ControlRight')||crouchPad};vy=0;crouch=false
+ aim.y=g.yaw
+ heading=turned=Math.atan2(-Math.sin(g.yaw),-Math.cos(g.yaw))
+}
+function hangInput(){
+ const pressed=k=>+keys.has(k),x=pressed('KeyD')-pressed('KeyA')+stickX,z=pressed('KeyW')-pressed('KeyS')+stickY
+ const mx=cos(aim.y)*x-sin(aim.y)*z,mz=-sin(aim.y)*x-cos(aim.y)*z
+ const [tx,tz]=hang.tan,nx=sin(hang.yaw),nz=cos(hang.yaw)
+ return {lat:mx*tx+mz*tz,into:-(mx*nx+mz*nz),any:!!(x||z)}
+}
+function hangJump(){
+ if(hang.leap)return
+ const {lat,into}=hangInput()
+ const side=abs(lat)>.3?Math.sign(lat):0
+ const g=leapTo(hang,true,side)??(side?leapTo(hang,false,side):null)
+ if(!g)return
+ hang={...g,leap:{t:0,from:{x:eyes.x,y:feet,z:eyes.z}},calm:.15,held:hang.held}
+}
+function letGo(){
+ const nx=sin(hang.yaw),nz=cos(hang.yaw)
+ eyes.x+=nx*.2;eyes.z+=nz*.2;hang=null;vy=0;feet-=.05
+}
+function hangMove(dt){
+ hangPhase+=dt
+ if(hang.leap){
+  const L=hang.leap
+  L.t+=dt
+  const k=min(1,L.t/HANG.leap)
+  eyes.x=L.from.x+(hang.x-L.from.x)*k;eyes.z=L.from.z+(hang.z-L.from.z)*k
+  feet=L.from.y+(hang.feet-L.from.y)*k+.5*sin(PI*k);eyes.y=feet+1.61
+  if(k>=1)hang.leap=null
+  return
+ }
+ const {lat,into}=hangInput(),drop=keys.has('KeyC')||keys.has('ControlLeft')||keys.has('ControlRight')||crouchPad
+ if(!drop)hang.held=false
+ if(hang.calm>0){hang.calm-=dt;eyes.x=hang.x;eyes.z=hang.z;feet=hang.feet;eyes.y=feet+1.61;return}
+ if(drop&&!hang.held||into<-.6)return letGo()
+ if(into>.6&&abs(lat)<.4){
+  hangPull+=dt
+  if(hangPull>.18){const top=topRoom(hang);if(top){hang=null;hangPull=0;return startClimb(top)}}
+ }else hangPull=0
+ if(abs(lat)>.25){
+  const next=shimmy(hang,Math.sign(lat)*HANG.speed*dt)
+  if(!blocked(next.x,next.z,next.feet,1.6)||next.b!==hang.b){hang={...next,leap:null,calm:0,held:hang.held};pace+=HANG.speed*dt}
+ }
+ eyes.x=hang.x;eyes.z=hang.z;feet=hang.feet;eyes.y=feet+1.61
+}
 function leap(){
  if(fly||climb||mission.done)return
+ if(hang)return hangJump()
  if(riding){if(vy===0&&lift===0)vy=4.4;return}
  if(swim){
   for(const d of [.6,1,1.4]){
@@ -904,6 +952,8 @@ function leap(){
   }
   return
  }
+ const high=edgeAhead(eyes.x,eyes.z,aim.y,feet)
+ if(high&&high.y-feet>HANG.min)return grab(high)
  const edge=ledge(eyes.x,eyes.z,aim.y,feet)
  if(edge)return startClimb(edge)
  const [wx,wz]=[1.1,1.9,2.7].map(ahead).find(([x,z])=>swimmable(x,z))??ahead(1.1)
@@ -1018,7 +1068,7 @@ function move(dt){
   wasRB=down(5);wasLB=down(4);wasLT=down(6)
  }
  if(mission.done)return
- crouch=!fly&&!swim&&!riding&&!rowing&&(pressed('ControlLeft')||pressed('ControlRight')||crouchPad||crouchTouch)
+ crouch=!fly&&!swim&&!riding&&!rowing&&(pressed('KeyC')||pressed('ControlLeft')||pressed('ControlRight')||crouchPad||crouchTouch)
  if(crouch)run=false
  const going=!!(x||z)
  if(riding)run=pant(riding.wind,dt,!!run&&going,going)
@@ -1035,6 +1085,7 @@ function move(dt){
  if(fly){
   eyes.x=clamp(eyes.x+dx,WEST,SEA);eyes.z=clamp(eyes.z+dz,NORTH,SOUTH);eyes.y=clamp(eyes.y+y*v,floor(eyes.x,eyes.z)>0?floor(eyes.x,eyes.z)+.5:.28,40)
  }else{
+  if(hang){hangMove(dt);space(eyes.x);return}
   if(dive){
    dive.t+=dt
    const k=min(1,dive.t/dive.dur),{from,to}=dive
@@ -1058,13 +1109,17 @@ function move(dt){
   if(cast&&(x||z)&&!rowing){if(reeling){reeling=null;$('reel').hidden=true;note(t('It slipped the hook'))}else note(t('You reel in'));cast=null;bobber.visible=false}
   if(rowing){rowBoat(dt,x,z,run);space(eyes.x);return}
   if(riding){ride(dt,dx,dz,run);space(eyes.x);return}
-  if(swim){swimMove(dt,dx,dz,run,pressed('ControlLeft')||pressed('ControlRight')||pressed('KeyQ')||!!pad?.buttons[4]?.pressed);space(eyes.x);return}
+  if(swim){swimMove(dt,dx,dz,run,pressed('KeyC')||pressed('ControlLeft')||pressed('ControlRight')||pressed('KeyQ')||!!pad?.buttons[4]?.pressed);space(eyes.x);return}
   let moved=0
   if(rollDir&&fighter.roll>0){
    const k=ROLL.speed*dt,rx=rollDir[0]*k,rz=rollDir[1]*k
    if(walkable(eyes.x+rx,eyes.z))eyes.x+=rx
    if(walkable(eyes.x,eyes.z+rz))eyes.z+=rz
   }else rollDir=null
+  if(crouch&&(dx||dz)&&vy===0){
+   const l=Math.hypot(dx,dz),ax=eyes.x+dx/l*.4,az=eyes.z+dz/l*.4
+   if(standing(ax,az,feet)<feet-1.4){const g=dropGrip(eyes.x,eyes.z,feet,dx,dz);if(g){grab(g);return}}
+  }
   if(dx&&walkable(eyes.x+dx,eyes.z)){eyes.x+=dx;moved+=dx*dx}
   if(dz&&walkable(eyes.x,eyes.z+dz)){eyes.z+=dz;moved+=dz*dz}
   if(dx||dz)heading=Math.atan2(dx,dz)
@@ -1313,6 +1368,15 @@ function poseMe(dt){
  }
  bodyPitch=0
  b.position.set(eyes.x,feet,eyes.z)
+ if(hang){
+  b.rotation.y=Math.atan2(-sin(hang.yaw),-cos(hang.yaw))
+  const k=hang.leap?1:sin(hangPhase*6)*min(1,abs(hangInput().lat)*2)
+  arms[0].rotation.set(-2.95+.25*max(0,k),0,.12);arms[1].rotation.set(-2.95+.25*max(0,-k),0,-.12)
+  for(const f of forearms)f.rotation.x=-.15
+  legs[0].rotation.x=hang.leap?-.9:.12+.25*k;legs[1].rotation.x=hang.leap?-.5:.12-.25*k
+  hips.rotation.x=hang.leap?.3:-.08
+  return
+ }
  if(climb){
   const k=min(1,climb.t/climb.dur)
   for(const a of arms)a.rotation.x=k<.5?-2.9:-2.9+(k-.5)*4.8
@@ -1457,7 +1521,7 @@ function build(){
  if(window.still){
   $('loading').remove()
   window.view=(...args)=>{place(...args);follow(eyes.x,eyes.z);render()}
-  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,sampans,throwStone,atlas,snapshot,stones:()=>stones,patrols:()=>patrols,fighter:()=>fighter,strike,parry,roll,fauna:()=>fauna,cast:()=>cast,render,scan,interact,aim,log,street,life:()=>townlife,weather,clock:h=>{if(h!=null){hour=h;sky()}return hour},body:()=>({feet,vy,climb,swim,riding,third,talking,offer,crouch,shop}),seabed:()=>seabed,reeling:()=>reeling,homes:()=>homes,door:doorOf,shop:()=>shopFront,boatmen:()=>boatmen,deal,tools:()=>({tool,torches,lamp,wind,called,mine})}
+  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,sampans,throwStone,atlas,snapshot,stones:()=>stones,patrols:()=>patrols,fighter:()=>fighter,strike,parry,roll,fauna:()=>fauna,cast:()=>cast,render,scan,interact,aim,log,street,life:()=>townlife,weather,clock:h=>{if(h!=null){hour=h;sky()}return hour},body:()=>({feet,vy,climb,swim,riding,third,talking,offer,crouch,shop,hang}),seabed:()=>seabed,reeling:()=>reeling,homes:()=>homes,door:doorOf,shop:()=>shopFront,boatmen:()=>boatmen,deal,tools:()=>({tool,torches,lamp,wind,called,mine})}
  }else{
   $('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),650)
   requestAnimationFrame(frame)

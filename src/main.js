@@ -909,7 +909,11 @@ function hangJump(){
  const {lat,into}=hangInput()
  const side=abs(lat)>.3?Math.sign(lat):0
  const g=leapTo(hang,true,side)??(side?leapTo(hang,false,side):null)
- if(!g)return
+ if(!g){
+  const top=side?null:topRoom(hang)
+  if(top){hang=null;startClimb(top)}
+  return
+ }
  hang={...g,leap:{t:0,from:{x:eyes.x,y:feet,z:eyes.z}},calm:.15,held:hang.held}
 }
 function letGo(){
@@ -1044,7 +1048,7 @@ function move(dt){
   if(down(3)&&!wasY)heldY=0
   if(down(3)){heldY+=dt;if(heldY>=.45&&heldY-dt<.45)eat()}
   if(!down(3)&&wasY&&heldY<.45)flyMode()
-  if(down(1)&&!wasB)go()
+  if(down(1)&&!wasB)hang?letGo():go()
   wasY=down(3);wasB=down(1)
  }else if(usingPad){
   inputHints(false);wasX=wasY=wasA=wasB=false

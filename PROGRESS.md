@@ -264,6 +264,7 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 
 - **Grab:** Space at a ledge more than 2.1 m above your feet now jumps up and hangs from its edge, facing the wall; lower ledges are still vaulted straight onto.
 - **While hanging:** A and D shimmy along the edge (onto the next ledge if it lines up at the same height); W pulls up if there is room on top; Space leaps to the nearest ledge up to 2.75 m above or 2.3 m to the side, toward the direction held; S or C lets go.
+- **Controller:** A (Cross) leaps the way the stick points, or pulls you up when there is nothing to leap to; B (Circle) lets go instead of returning to the market.
 - **Drop to hang:** crouch-walk off an edge and you catch it and hang.
 - **Third person:** arms up on the edge, a hand-over-hand sway while shimmying, legs tucked in a leap.
 - **The menara** can now be climbed hand over hand: hang from the first beam end, leap up and across to each next one, pull up at the top.

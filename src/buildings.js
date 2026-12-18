@@ -304,7 +304,7 @@ export function buildings(tools,houses){
   flush()
 }
 
-export const TOWER={half:2.2,lane:1.55,width:.9,core:1.05,rise:.27,run:9,flights:7}
+export const TOWER={hold:2.4,half:2.2,lane:1.55,width:.9,core:1.05,rise:.27,run:9,flights:7}
 export function towerSteps(){
   const {lane,rise,run,flights}=TOWER,c=[[-lane,-lane],[lane,-lane],[lane,lane],[-lane,lane]],out=[]
   let y=0
@@ -349,6 +349,14 @@ function menara([x,z]){
     for(const s of [-1,1]){
       box(0,top+.55,s*half,2*half,.08,.08,TRIM);box(s*half,top+.55,0,.08,.08,2*half,TRIM)
       T.block(0,s*half,2*half,.2,top,top+1.1);T.block(s*half,0,.2,2*half,top,top+1.1)
+    }
+    for(let k=1,y=TOWER.hold;y<top;k++,y+=TOWER.hold){
+      const along=k%2?.85:-.85,out=half+.375
+      for(const [nx,nz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const cx=nx*out+(nx?0:along),cz=nz*out+(nz?0:along),w=nx?.6:1.5,d=nx?1.5:.6
+        box(cx,y-.07,cz,w,.14,d,POST)
+        T.block(cx,cz,w,d,y-.14,y)
+      }
     }
     pyramid(half+.7,half+.7,top+2.8,2.2)
     cyl(0,top+.45,-half+.5,.32,.7,'#8a5a3a','plain',12);T.block(0,-half+.5,.7,.7,top,top+.8)

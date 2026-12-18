@@ -257,6 +257,7 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 
 - **Shutters:** from 19:00 to 07:00 the shop row is shuttered and barred, and Mak Limah, Tan Ah Seng and Mohan go home. Hold E at the shutters to force them (loud, like a house door); inside, the shop can be searched once for 12 to 30 pitis and often porcelain, cloth or spices. Forced shutters are mended by morning.
 - **The menara:** a wooden watchtower stands just outside the masjid's north wall, about 18 m to its lookout. A stair winds up inside around a central post, four flights to a turn, to an open, railed lookout under an attap roof with a drum. Trees within 30 m of it are cleared so the view reaches the river, the coast, the kampung and the hill; the rest of the island's trees are unchanged. It is on the map.
+- **Climbing the outside:** beam ends jut out from all four walls every 2.4 m, alternating left and right of centre. Face along the wall toward the next one up and press Space; the last one puts you on the lookout rail.
 - **Checks:** 117 Node tests and the smoke test pass. The smoke test forces the shutters at night and searches the shop, and checks the tower's stair reaches the lookout from its door. The market views are pixel-identical to main.
 
 ## Open work

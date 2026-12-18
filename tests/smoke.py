@@ -99,6 +99,13 @@ with sync_playwright() as p:
      while(q.length){const [i,j,f]=q.shift();top=Math.max(top,f);for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,c=j+dj,x=cx-R+a*st,z=cz-R+c*st;if(a<0||c<0||a>=N||c>=N||!d.walkable(x,z,f))continue;const g=d.standing(x,z,f),k=key(a,c,g);if(seen.has(k))continue;seen.add(k);q.push([a,c,g])}}
      return top-f0}''')
     assert top>17, top
+    # Or up the outside: beam ends jut from the walls, alternating left and right, to the lookout rail.
+    page.evaluate('''()=>{const d=window.debug;window.view(-63.4,d.floor(-63.4,86)+1.61,86,Math.PI,0);d.simulate(.2)}''')
+    ground=page.evaluate('window.debug.body().feet')
+    for k in range(9):
+        page.evaluate('k=>{window.debug.aim.y=k>=7?Math.PI/2:k%2?0:Math.PI}',k)
+        page.keyboard.press('Space');page.evaluate('(()=>{for(let t=0;t<2;t+=1/30)window.debug.simulate(1/30)})()')
+    assert page.evaluate('window.debug.body().feet')-ground>17.5
     page.evaluate('window.debug.clock(17.5)')
     # An empty house: sleep inside until morning, then T moves the clock on.
     page.evaluate('''()=>{const d=window.debug;window.view(-136,d.standing(-136,34.3,5)+1.61,34.3,0,0);d.simulate(.05)}''')

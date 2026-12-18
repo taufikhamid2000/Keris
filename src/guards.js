@@ -107,3 +107,13 @@ export function hitGuard(f,g){
   g.brain={state:'alert',timer:0};g.meter=Math.max(g.meter,BRAIN.alertAt)
   return 'hit'
 }
+export const STONE={speed:13,lift:.35,hear:16,carry:3,refill:20,g:20}
+export function hear(g,x,z,range=STONE.hear){
+  if(g.down||g.brain.state==='alert')return false
+  if(Math.hypot(x-g.x,z-g.z)>range)return false
+  g.brain={state:'suspicious',timer:0};g.seen={x,z};g.meter=Math.max(g.meter,.3)
+  return true
+}
+export function flight(p,v,dt){
+  p.x+=v.x*dt;p.y+=v.y*dt;p.z+=v.z*dt;v.y-=STONE.g*dt
+}

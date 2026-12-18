@@ -75,3 +75,26 @@ test('a lost boy follows you home and his mother pays once', () => {
  assert.equal(S.settle(s),S.STREET.pay.child)
  assert.equal(s.ev,null)
 })
+
+test('a stone near the toll lets the trader slip away, and he pays once', () => {
+ const s={wait:0,ev:{kind:'toll',phase:'bully',t:0,x:0,z:0}}
+ assert.ok(!S.distract(s,30,0),'too far away to notice')
+ assert.ok(S.distract(s,4,0))
+ assert.equal(S.settle(s),S.STREET.pay.toll)
+ assert.equal(S.settle(s),0)
+ const late={wait:0,ev:{kind:'toll',phase:'bully',t:0,x:0,z:0}}
+ const r=S.stepStreet(late,S.STREET.toll.time+1,{player:{x:0,z:0},day:true,random:rng(1),homes:[],spot:()=>null,ok:()=>true})
+ assert.equal(r,'paid');assert.equal(late.ev,null)
+})
+
+test('progress survives a save and a reload', async () => {
+ const store=new Map()
+ globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}
+ const {save,load,wipe}=await import('../src/save.js')
+ const log=K.newLog();talk(log,'awang')
+ save({v:1,log,hour:9.5,stones:2,pos:[1,2,3]})
+ const back=load()
+ assert.equal(back.hour,9.5);assert.equal(back.log.jobs.bilah,0);assert.deepEqual(back.pos,[1,2,3])
+ wipe();assert.equal(load(),null)
+ store.set('keris-save-v1','{broken');assert.equal(load(),null)
+})

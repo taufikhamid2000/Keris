@@ -18,6 +18,8 @@ Click or press a key to start sound. For touch, drag the left stick to move and 
 | Third person view | O |
 | Strike, parry, roll | Click or J, right-click or K, L |
 | Crouch and sneak | Ctrl |
+| Throw a stone | X |
+| Map | Tab or N |
 | Jump, climb, dive in, climb out | Space |
 | Dive while swimming | Ctrl or Q |
 | Walk and run | WASD and Shift |

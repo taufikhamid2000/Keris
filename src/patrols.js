@@ -19,7 +19,7 @@ function mark(text,color){
   const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}))
   s.scale.setScalar(.45);s.visible=false;scene.add(s);return s
 }
-function soldier(){
+export function soldier(){
   const r=figure(0,0,0,0,'#b8b2a8','#7a2a22',1,0,1,false)
   const steel='#8f9396'
   const g1=new T.Group();r.head.add(g1)

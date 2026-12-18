@@ -3,6 +3,7 @@ import {scene,box,oval,cyl,flush,PI,sin,cos,abs,min,max} from './craft.js'
 import {figure} from './life.js'
 import {PEOPLE,FIND,whereIs,wanted} from './kenalan.js'
 import {newHerd,rigs as horseRigs,pose as horsePose} from './horses.js'
+import {soldier} from './patrols.js'
 import {SHRINE,ROUTES} from './land.js'
 
 export const PRAYERS=[['Subuh',5.2],['Zohor',13.1],['Asar',16.4],['Maghrib',19.2],['Isyak',20.6]]
@@ -34,6 +35,7 @@ export function createTownLife({floor}){
   const walker=(kind,shirt,skirt,size)=>{const r=figure(0,0,0,kind,shirt,skirt,size,0,1,false);r.body.visible=false;return r}
   const thief=walker(0,'#3a2c24','#2a1d16',1),child=walker(2,'#e79025','#245666',.66),mother=figure(0,0,0,1,'#245666','#a22e1f',1,0,0,false)
   mother.body.visible=false
+  const tolls=[0,1].map(()=>{const r=soldier();r.body.visible=false;return r})
   const extras={child:{id:'child',name:'Small boy',x:Infinity,z:Infinity,p:child,lines:[]},mother:{id:'mother',name:'Mother',x:Infinity,z:Infinity,p:mother,lines:[]}}
 
   const H=9*.7,FZ=.7
@@ -109,6 +111,20 @@ export function createTownLife({floor}){
         mother.body.position.set(ev.home[0],floor(ev.home[0],ev.home[1]),ev.home[1])
         mother.body.rotation.y=Math.atan2(ev.x-ev.home[0],ev.z-ev.home[1])
       }
+      tolls.forEach((r,k)=>{
+        const on=ev?.kind==='toll'
+        r.body.visible=on&&!(ev.phase==='freed'&&ev.t>25)
+        if(!r.body.visible)return
+        if(ev.phase==='bully'){
+          const x=ev.x-1+2*k,z=ev.z+.6
+          r.body.position.set(x,floor(x,z),z);r.body.rotation.y=Math.atan2(-49-x,-9.9-z)
+          r.arms[1].rotation.x=-.4-.3*abs(sin(t*2+k));r.legs[0].rotation.x=r.legs[1].rotation.x=0
+        }else{
+          const [nx,nz]=ev.noise,px=r.body.position.x,pz=r.body.position.z,d=Math.hypot(nx-px,nz-pz)
+          if(d>1.2){const v=min(d,1.4*dt),x=px+(nx-px)/d*v,z=pz+(nz-pz)/d*v;r.body.position.set(x,floor(x,z),z);r.body.rotation.y=Math.atan2(nx-px,nz-pz);legs(r,t*7,.45)}
+          else legs(r,0,0)
+        }
+      })
       const pray=praying(hour)
       jemaah.forEach((r,i)=>{
         r.body.visible=!!pray

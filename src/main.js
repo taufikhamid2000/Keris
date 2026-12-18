@@ -11,12 +11,14 @@ import {harbour,town} from './town.js'
 import {fleet,rock,boats,dinghy} from './boats.js'
 import {BOAT,LAUNCH,FISH,row,ends,newCast,stepCast,biting} from './rowing.js'
 import {createFauna} from './fauna.js'
-import {MAX_HP,STRIKE,ROLL,SIGHT,sightRange,behind,newFighter,tickFighter,startRoll,startParry,struck,hitGuard} from './guards.js'
+import {STONE,hear,flight,MAX_HP,STRIKE,ROLL,SIGHT,sightRange,behind,newFighter,tickFighter,startRoll,startParry,struck,hitGuard} from './guards.js'
 import {createPatrols} from './patrols.js'
 import {islands,canopy} from './grove.js'
 import {sound,space,foot,plunge,cluck,shower,beduk,azan} from './sound.js'
-import {newLog,dialogue,apply as applyJob,seek,goal,part} from './kenalan.js'
-import {newStreet,stepStreet,settle} from './street.js'
+import {newLog,dialogue,apply as applyJob,seek,goal,part,current,FIND} from './kenalan.js'
+import {newStreet,stepStreet,settle,distract} from './street.js'
+import {save,load,wipe} from './save.js'
+import {paint,draw as drawMap,PLACES} from './map.js'
 import {createTownLife,praying} from './townlife.js'
 import {land,onLand,floor,ground,WEST,NORTH,SOUTH,SEA,PADDOCK,SHRINE,ROUTES} from './land.js'
 import {Box3} from 'three'
@@ -39,6 +41,8 @@ let lastPlace=views[0],timer,footstep=0,stepSide=.18,pace=0
 let feet=0,vy=0,climb=null,swim=null,hulls=[],flock=[],rigs=[]
 const lantern=new PointLight(0xffb066,0,18,1.1)
 scene.add(lantern)
+let stones=STONE.carry,stoneT=0,pebble=null,mapBase=null,saved=0
+const rock3=new Mesh(new SphereGeometry(.06,6,5),new MeshBasicMaterial({color:0x8a8070}));rock3.visible=false;scene.add(rock3)
 let patrols=null,fighter=newFighter(),crouch=false,rollDir=null,hurt=0
 let sampans=[],rowing=null,cast=null,fauna=null
 const bobber=new Mesh(new SphereGeometry(.07,8,6),new MeshBasicMaterial({color:0xc8322a}))
@@ -156,6 +160,29 @@ function roll(){
  const l=Math.hypot(x,z)||1,ix=x/l,iz=(x||z)?z/l:-1
  rollDir=[(cos(aim.y)*ix-sin(aim.y)*iz),(-sin(aim.y)*ix-cos(aim.y)*iz)]
 }
+function throwStone(){
+ if(!armed()||pebble||stones<=0)return
+ stones--;stoneT=0
+ const fx=-sin(aim.y)*cos(aim.x),fy=sin(aim.x)+STONE.lift,fz=-cos(aim.y)*cos(aim.x)
+ pebble={p:{x:eyes.x+fx*.5,y:eyes.y-.1,z:eyes.z+fz*.5},v:{x:fx*STONE.speed,y:fy*STONE.speed,z:fz*STONE.speed}}
+ rock3.visible=true
+}
+function stoneFlight(step){
+ stoneT+=step
+ if(stones<STONE.carry&&stoneT>STONE.refill){stones++;stoneT=0}
+ if(!pebble)return
+ flight(pebble.p,pebble.v,step)
+ const {x,y,z}=pebble.p
+ rock3.position.set(x,y,z)
+ const water=y<SWIM.surface&&ground(x,z)<SWIM.surface
+ if(y<=floor(x,z)||water||obstacles.some(o=>hits(x,z,0,o))&&y<3||solidAt(x,y,z)){
+  pebble=null;rock3.visible=false
+  water?plunge():foot(0)
+  const heard=foes().filter(g=>hear(g,x,z)).length
+  if(distract(street,x,z)){note('The soldiers turn toward the sound');hud()}
+  else if(heard)note(heard>1?'Soldiers go to look':'A soldier goes to look')
+ }
+}
 function beaten(){
  $('fade').style.opacity='1'
  setTimeout(()=>{
@@ -214,20 +241,24 @@ function converse(f){
   if(ev?.phase==='home'){paid(settle(street),'Boy home safe');return chat(f,['My boy! Bless you for bringing him home. Please, take this.'])}
   return chat(f,['Have you seen my son? He is only little.'])
  }
+ if(f.id==='beras'&&ev?.kind==='toll'){
+  if(ev.phase==='freed'){paid(settle(street),'The rice seller thanks you');return chat(f,['It was you who turned their heads? I saw. Take this, and look after yourself.'])}
+  return chat(f,['Keep back! They will turn on you next.'])
+ }
  if(f.id==='rempah'&&ev?.kind==='thief'&&ev.phase==='goods'){paid(settle(street),'Goods returned');return chat(f,['Thank heaven! This feeds my children. Take a little something, with my thanks.'])}
  const d=dialogue(log,f.id,f.lines)
  if(d.apply){const msg=applyJob(log,d.apply);if(msg)note(msg);hud()}
  return chat(f,d.lines,d.end??null)
 }
-const STREET_GOAL={run:'Chase the thief.',goods:'Take the goods back to the spice seller.',lost:'A boy is lost. Speak to him.',follow:'Walk the boy home to his mother. Do not get too far ahead.',home:'Speak to the boy’s mother.'}
+const STREET_GOAL={bully:'Draw the soldiers off: throw a stone (X) near them.',freed:'Find the rice seller now it is safe.',run:'Chase the thief.',goods:'Take the goods back to the spice seller.',lost:'A boy is lost. Speak to him.',follow:'Walk the boy home to his mother. Do not get too far ahead.',home:'Speak to the boy’s mother.'}
 function hud(){
  const g=goal(log),ev=street?.ev
- const name=ev?(ev.kind==='thief'?'Thief!':'A lost boy'):g?.name??''
+ const name=ev?{thief:'Thief!',child:'A lost boy',toll:'A toll'}[ev.kind]:g?.name??''
  const text=ev?STREET_GOAL[ev.phase]:g?.text??''
- const key=name+text+log.pitis
+ const key=name+text+log.pitis+stones
  if(key===jobText)return
  jobText=key
- $('jobName').textContent=name;$('jobGoal').textContent=text;$('pitis').textContent=log.pitis+' pitis'
+ $('jobName').textContent=name;$('jobGoal').textContent=text;$('pitis').textContent=log.pitis+' pitis · '+stones+(stones===1?' stone':' stones')
  $('jobName').hidden=!name;$('jobGoal').hidden=!text
 }
 function spot(p){
@@ -235,7 +266,7 @@ function spot(p){
  return null
 }
 const homes=HOUSES.map(h=>[h.x+sin(h.a)*5.5,h.z+cos(h.a)*5.5])
-const STREET_NOTE={thief:'Thief! Someone is running from the spice stall',caught:'Thief caught. Take the goods back to the spice seller',away:'The thief got away',child:'Somewhere near, a child is crying',home:'Home at last. Speak to his mother',gone:'A neighbour takes the boy home'}
+const STREET_NOTE={toll:'Soldiers are squeezing the rice seller for a toll',paid:'The soldiers took their toll and moved on',thief:'Thief! Someone is running from the spice stall',caught:'Thief caught. Take the goods back to the spice seller',away:'The thief got away',child:'Somewhere near, a child is crying',home:'Home at last. Speak to his mother',gone:'A neighbour takes the boy home'}
 function townLife(step){
  if(mission.state||!street)return
  const player={x:eyes.x,z:eyes.z}
@@ -279,6 +310,46 @@ function scan(){
  const text=o?.label??''
  if(text!==(offer?.label??'')){$('act').hidden=!o;$('actText').textContent=text}
  offer=o
+}
+function target(){
+ const c=current(log),ev=street?.ev
+ if(ev?.kind==='thief'&&ev.phase==='run')return [ev.x,ev.z]
+ if(ev?.kind==='child')return ev.phase==='follow'?ev.home:[ev.x,ev.z]
+ if(ev?.kind==='toll')return [ev.x,ev.z]
+ if(!c)return null
+ if(c.step.find)return FIND[c.step.find]
+ const who=c.step.talk??c.step.bring,f=folk.find(q=>q.id===who)
+ return f&&Number.isFinite(f.x)?[f.x,f.z]:null
+}
+function atlas(open=$('map').hidden){
+ $('map').hidden=!open
+ if(!open)return
+ if(!mapBase)mapBase=paint($('chart'))
+ const marks=[]
+ const t=target()
+ if(t)marks.push({x:t[0],z:t[1],color:'#ffd34a',r:5,text:'Goal'})
+ for(const f of folk)if(Number.isFinite(f.x)&&f.id!=='child'&&f.id!=='mother')marks.push({x:f.x,z:f.z,color:'#f1efe2',r:2.5})
+ for(const g of foes())marks.push({x:g.x,z:g.z,color:'#d23a2a',r:3})
+ drawMap($('chart'),mapBase,{player:{x:eyes.x,z:eyes.z},yaw:aim.y,marks})
+}
+function snapshot(){
+ const free=!mission.state&&!mission.done&&!fly&&!riding&&!rowing&&!swim&&!climb
+ return {v:1,log,hour,stones,pos:free?[eyes.x,eyes.z,aim.y]:null}
+}
+function keep2(step){
+ if(window.still)return
+ saved+=step
+ if(saved>10){saved=0;save(snapshot())}
+}
+function restore(){
+ const s=load()
+ if(!s)return
+ log={...newLog(),...s.log,bag:{...newLog().bag,...s.log?.bag}}
+ hour=s.hour??hour;stones=s.stones??stones
+ if(s.pos&&walkable(s.pos[0],s.pos[1],floor(s.pos[0],s.pos[1]))){
+  const [x,z,a]=s.pos;place(x,floor(x,z)+1.61,z,a,0);lastPlace=[x,floor(x,z)+1.61,z,a,0]
+ }
+ note('Welcome back')
 }
 function view(on=!third){
  third=on;$('view').setAttribute('aria-pressed',String(on))
@@ -401,6 +472,8 @@ function configure(){
   if(e.code==='KeyJ')return strike()
   if(e.code==='KeyK')return parry()
   if(e.code==='KeyL')return roll()
+  if(e.code==='KeyX')return throwStone()
+  if(e.code==='Tab'||e.code==='KeyN'){e.preventDefault();return atlas()}
   if(e.code==='Space'){e.preventDefault();return leap()}
   if(e.code==='KeyP')metrics()
  if(e.code==='KeyC')captions()
@@ -530,7 +603,7 @@ function ride(dt,dx,dz,run){
  feet=floor(h.x,h.z)+lift;eyes.x=h.x;eyes.z=h.z
  eyes.y=feet+h.spec.eye+(h.speed>4.2?.07:.025)*abs(sin(h.phase*2*PI))*min(1,h.speed/2)
 }
-let wasY=false,wasB=false,wasA=false,wasX=false,wasR=false,wasRB=false,wasLB=false,wasLT=false,crouchPad=false
+let wasY=false,wasB=false,wasA=false,wasX=false,wasR=false,wasRB=false,wasLB=false,wasLT=false,wasUp=false,wasMap=false,crouchPad=false
 function move(dt){
  if($('guide').open)return
  const pressed=k=>+keys.has(k)
@@ -562,6 +635,9 @@ function move(dt){
   if(!fly&&down(5)&&!wasRB)strike()
   if(!fly&&!swim&&down(4)&&!wasLB)parry()
   if(down(6)&&!wasLT)roll()
+  if(down(12)&&!wasUp)throwStone()
+  if(down(8)&&!wasMap)atlas()
+  wasUp=down(12);wasMap=down(8)
   crouchPad=!!down(10)
   wasRB=down(5);wasLB=down(4);wasLT=down(6)
  }
@@ -637,6 +713,8 @@ function simulate(dt){
  for(const [i,h] of herd.entries())steeds[i].g.position.y+=h.lift||0
  townLife(step)
  combat(step)
+ stoneFlight(step)
+ keep2(step)
  moor()
  if(cast){
   const r=stepCast(cast,step)
@@ -747,12 +825,17 @@ function build(){
  me=figure(0,0,0,0,'#2d4b57','#8b2f22',1,0,1,false);me.body.visible=false
  for(const [x,z] of [[1.8,-22.85],[-13,-7],[-16,6],[-14,20],[-2.76,1.8],[2.53,-14.41],[2.55,-6.36],[2.68,2.57],[2.48,15.28]])rect(x,z,.28,.28)
  drops=rainfall()
- configure();sky();go();rock(0);motion(0);draw()
+ configure();sky();go()
+ if(!window.still){restore();sky();hud()}
+ addEventListener('pagehide',()=>{if(!window.still)save(snapshot())})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.still)save(snapshot())})
+ $('mapClose').onclick=()=>atlas(false)
+ $('restart').onclick=()=>{wipe();location.reload()};rock(0);motion(0);draw()
  window.ready=true
  if(window.still){
   $('loading').remove()
   window.view=(...args)=>{place(...args);follow(eyes.x,eyes.z);render()}
-  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,sampans,patrols:()=>patrols,fighter:()=>fighter,strike,parry,roll,fauna:()=>fauna,cast:()=>cast,render,scan,interact,aim,log,street,life:()=>townlife,weather,clock:h=>{if(h!=null){hour=h;sky()}return hour},body:()=>({feet,vy,climb,swim,riding,third,talking,offer})}
+  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,sampans,throwStone,atlas,snapshot,stones:()=>stones,patrols:()=>patrols,fighter:()=>fighter,strike,parry,roll,fauna:()=>fauna,cast:()=>cast,render,scan,interact,aim,log,street,life:()=>townlife,weather,clock:h=>{if(h!=null){hour=h;sky()}return hour},body:()=>({feet,vy,climb,swim,riding,third,talking,offer})}
  }else{
   $('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),650)
   requestAnimationFrame(frame)

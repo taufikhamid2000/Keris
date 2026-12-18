@@ -133,6 +133,10 @@ export function seek(log,x,z,reach=2.5){
 }
 export const wanted=(log,thing)=>open(log).some(j=>stepOf(log,j).find===thing)
 
+export function current(log){
+  const j=open(log)[0]
+  return j?{job:j,step:stepOf(log,j)}:null
+}
 export function goal(log){
   const j=open(log)[0]
   if(!j)return null

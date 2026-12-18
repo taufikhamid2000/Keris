@@ -159,6 +159,13 @@ with sync_playwright() as p:
     for i in range(8):
         page.keyboard.press('j');tick(.5)
     assert page.evaluate('window.debug.patrols().guards[3].down')
+    page.evaluate('''()=>{const d=window.debug,q=d.patrols().guards[0];face(q.x+12,q.z,q.x+6,q.z);d.aim.x=.2}''');tick()
+    page.keyboard.press('x');tick(2)
+    assert page.evaluate('window.debug.patrols().guards[0].brain.state')!='patrol'
+    page.keyboard.press('Tab')
+    assert page.locator('#map').is_visible()
+    page.keyboard.press('Tab')
+    assert not page.locator('#map').is_visible()
     page.evaluate('window.calm=true;window.debug.patrols().reset();window.debug.clock(17.5)')
     page.evaluate('window.view(0.24,1.61,9.39,-.282,.006)')
     start=pos()

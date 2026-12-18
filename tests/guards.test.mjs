@@ -71,3 +71,14 @@ test('health comes back after a quiet spell', () => {
 test('every patrol beat is on walkable ground', () => {
  for(const b of BEATS)for(const [x,z] of b)assert.ok(onLand(x,z),x+','+z)
 })
+
+test('a stone draws an unaware guard to where it lands, but not one already fighting', () => {
+ const g=G.newGuard([[0,0]],rng(1))
+ assert.ok(G.hear(g,5,5))
+ assert.equal(g.brain.state,'suspicious');assert.deepEqual(g.seen,{x:5,z:5})
+ assert.ok(!G.hear(G.newGuard([[0,0]],rng(1)),40,0),'too far to hear')
+ g.brain={state:'alert',timer:0};assert.ok(!G.hear(g,1,1))
+ const p={x:0,y:1.5,z:0},v={x:G.STONE.speed,y:4,z:0}
+ let t=0;while(p.y>0){G.flight(p,v,1/60);t+=1/60}
+ assert.ok(p.x>8&&p.x<16,'a throw carries about ten metres')
+})

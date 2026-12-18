@@ -89,6 +89,11 @@ dialog label{display:flex;align-items:center;gap:10px}
 #use,#act{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);pointer-events:auto;white-space:nowrap;border-color:#ffe3a6;background:#271c13ef}
 #use kbd,#act kbd{color:#192320;background:#f9d594}
 #use[hidden],#act[hidden],#ending[hidden],#talk[hidden]{display:none}
+#map{position:fixed;inset:0;z-index:6;background:#0b0907d9;display:grid;place-items:center;align-content:center;gap:8px}
+#map[hidden]{display:none}
+#chart{position:static;width:auto;height:min(82vh,150vw);max-width:94vw;object-fit:contain;border:1px solid #f7ce8166;border-radius:4px}
+#map p{margin:0;color:#e8d8b8;font:12px Arial}
+#mapClose{position:absolute;top:var(--gap);right:var(--gap)}
 #hurt{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#0000 45%,#a01010 100%);z-index:4}
 #hp{display:block;color:#ff8a6a;font:14px Arial;letter-spacing:.2em;margin-top:2px}
 #fade{position:fixed;inset:0;background:#000;opacity:0;transition:opacity .7s;pointer-events:none;z-index:5}
@@ -166,6 +171,7 @@ dialog label{display:flex;align-items:center;gap:10px}
 <div id="deep"></div>
 <div id="fade"></div>
 <div id="hurt"></div>
+<div id="map" hidden><canvas id="chart"></canvas><button id="mapClose" aria-label="Close map">×</button><p>Tab or N closes the map · yellow: your goal · red: soldiers</p></div>
 <div id="hud">
 <div class="wash"></div>
 <header>
@@ -216,6 +222,8 @@ dialog label{display:flex;align-items:center;gap:10px}
 <div>Cut or take nearby <kbd>E</kbd></div>
 <div>Talk, ride a horse or get down <kbd>E</kbd></div>
 <div>Third person view <kbd>O</kbd></div>
+<div>Throw a stone <kbd>X</kbd></div>
+<div>Map <kbd>Tab &nbsp; / &nbsp; N</kbd></div>
 <div>Strike, parry, roll <kbd>Click / J &nbsp; Right-click / K &nbsp; L</kbd></div>
 <div>Crouch and sneak <kbd>Ctrl</kbd></div>
 <div>Takedown from behind <kbd>E</kbd></div>
@@ -235,6 +243,7 @@ dialog label{display:flex;align-items:center;gap:10px}
 <div><label for="counter">Frame rate (P)</label><input id="counter" type="checkbox"></div>
 <div><label for="subtitles">Sound captions (C)</label><input id="subtitles" type="checkbox" checked></div>
 <div>Return to start <kbd>R</kbd></div>
+<div><button id="restart">Start over</button> clears your saved jobs and pitis</div>
 <p>On touchscreens, move with the left stick and drag anywhere else to look. Tap the compass to fly in the peaceful market. During the volley, follow the markers and tap the action when close. Reset to leave.</p>
 <p>On a standard gamepad, use both sticks. Press X to play or retry. A talks, rides, interacts, or jumps and climbs. Click the right stick for third person. RB strikes, LB parries, LT rolls and clicking the left stick crouches. Hold LB to dive while swimming. On the ending card, A plays again. Hold RT to run, press Y to fly, use the bumpers to change height and press B to return.</p>
 </dialog>

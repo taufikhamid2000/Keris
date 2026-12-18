@@ -181,6 +181,17 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - **The Third Shot** still plays undisturbed, because soldiers stand down while it runs.
 - **Checks:** 89 Node tests and the smoke test pass. New tests cover the state machine, view cone and ranges, meter, takedown angle, wind-up, dodge and parry, the killing blow, being beaten, health regeneration and the beats. The smoke test takes down one soldier and fights another. The market views are pixel-identical to main.
 
+## Stones, the toll, saving and the map · 18 December 2026
+
+- **Stones:** X, or up on the d-pad, throws a stone in an arc. You carry three, and one comes back every 20 s. Where it lands it knocks or splashes, and any unaware soldier within 16 m goes to look. Soldiers already fighting ignore it.
+- **The toll**, the last of the old street events: by day near the stalls, two soldiers squeeze the rice seller. A stone within 16 m turns their heads and he slips away. Find him afterwards for 20 pitis. Leave it, and after 55 s they take the toll and go.
+- **Autosave:** your jobs, bag, pitis, stones, time of day and position (on foot) are saved every 10 s and when you leave the page, and come back when you return. "Start over" in the guide clears the save. Screenshots and tests never read or write it.
+- **Map** (Tab, N or the Back button): the island drawn from the terrain, with the market, beaches, paths, the river and place names. It marks you, everyone in town, the soldiers in red and your current goal in yellow: the next person for a job, a thing to find, the thief, the lost boy's home or the toll.
+- **Checks:**
+  - 92 Node tests and the smoke test pass. New tests cover a stone being heard, throw range, the toll's distraction and timeout, and save, load, clear and a corrupt save.
+  - The smoke test throws a stone at a soldier and opens and closes the map.
+  - The market views are pixel-identical to main.
+
 ## Open work
 
 - Measure frame times on the target hardware before adjusting the performance thresholds.

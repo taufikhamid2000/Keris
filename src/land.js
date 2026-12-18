@@ -1,3 +1,4 @@
+import {tree,fronds} from './rainforest.js'
 import * as T from 'three'
 import {scene,R,pick,at,box,cyl,line,oval,face,pole,rect,flush,discard,world,sin,cos,abs,max,min,PI} from './craft.js'
 import {solid} from './body.js'
@@ -57,7 +58,6 @@ export function ground(x,z){
   let h=natural(x,z)
   for(const p of PADS)h+=(p.level-h)*(1-smooth(0,p.m,max(abs(x-p.x)-p.hx,abs(z-p.z)-p.hz)))
   const s=inland(x,z)
-  if(abs(abs(z)-51)<7&&s>0)h=max(h,.3*smooth(0,3,s))
   const w=width(x),bank=smooth(2.4*w,4.6*w,abs(z-riverZ(x))),wet=(1-bank)*smooth(-214,-204,x)
   return h*(1-wet)-3.4*wet
 }
@@ -90,18 +90,18 @@ export function floor(x,z){
   return d??(town(x,z)?0:max(0,ground(x,z)))
 }
 function terrain(){
-  const x0=WEST-3,x1=SEA-30,z0=NORTH-3,z1=SOUTH+3
+  const x0=WEST-3,x1=SEA,z0=NORTH-3,z1=SOUTH+3
   const geo=new T.PlaneGeometry(x1-x0,z1-z0,Math.round((x1-x0)/1.4),Math.round((z1-z0)/1.4))
   geo.rotateX(-PI/2);geo.translate((x0+x1)/2,0,(z0+z1)/2)
   const pos=geo.attributes.position,colors=[],c=new T.Color(),forest=new T.Color('#3f5a2a'),high=new T.Color('#4d5f32')
   for(let i=0;i<pos.count;i++){
     const x=pos.getX(i),z=pos.getZ(i),h=ground(x,z),s=inland(x,z)
     pos.setY(i,h)
-    const n=.025*sin(x*.37+z*.23)+.02*cos(x*.21-z*.41)+R(-.018,.018)
+    const n=.022*sin(x*.37+z*.23)+.021*cos(x*.21-z*.41)+R(-.016,.016)+.014*sin(x*1.22+z)*sin(z*.9)
     if(h<-.4)c.set(s<0?'#8a7350':'#5b4a35')
-    else if(onPath(x,z))c.set('#a07850')
+    else if(onPath(x,z))c.set('#b48a59')
     else if(s<9&&h<1.2)c.set('#c6a46e')
-    else c.set('#57702f').lerp(forest,smooth(.5,3,h)*.5).lerp(high,smooth(8,16,h)*.6)
+    else c.set('#668537').lerp(forest,smooth(.5,3,h)*.5).lerp(high,smooth(8,16,h)*.6)
     colors.push(c.r+n,c.g+n,c.b+n*.6)
   }
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
@@ -428,7 +428,7 @@ function masjid(){
 
 const CLEAR=30
 function trees(){
-  const avoid=[...HOUSES.map(h=>[h.x,h.z,10]),...[SITES.surauPantai,SITES.surauHulu,SITES.ulama,SITES.pandai,SITES.kedai,SITES.makam,...SITES.gudang,...SITES.gerai].map(([x,z])=>[x,z,9]),[...SITES.bendahara,15],[...SITES.keramat,5],[...YARD,24],[...PADDOCK,13],[HILL[0]+3,HILL[1],22]]
+  const avoid=[...HOUSES.map(h=>[h.x,h.z,10]),...[SITES.surauPantai,SITES.surauHulu,SITES.ulama,SITES.pandai,SITES.kedai,SITES.makam,...SITES.gudang,...SITES.gerai].map(([x,z])=>[x,z,9]),[SITES.bendahara[0],SITES.bendahara[1],16],[...SITES.keramat,5],[...YARD,24],[...PADDOCK,13],[HILL[0]+3,HILL[1],22]]
   const cell=6.5,chunks=new Map()
   for(let x=WEST+2;x<SEA;x+=cell)for(let z=NORTH+2;z<SOUTH-2;z+=cell){
     const tx=x+R(0,cell),tz=z+R(0,cell),h=ground(tx,tz),s=inland(tx,tz)
@@ -449,8 +449,7 @@ function trees(){
       if(beach)palm(x,h-.05,z,R(6,10),R(-2.5,2.5),false)
       else{
         const tall=R(4.5,9.5),colour=pick(['#2f5128','#3d6030','#4a6a2e','#36502a','#43602c'])
-        cyl(x,h+tall*.4,z,.2,tall*.8,'#4a3527','oak',6)
-        for(let j=0;j<3;j++)oval(x+R(-1.2,1.2),h+tall*R(.75,.95),z+R(-1.2,1.2),R(1.6,2.8),R(1.2,2),R(1.6,2.8),colour,6,4)
+        tree(x,h,z,tall,colour,Array.from({length:18},()=>R()))
       }
       if(view){discard();continue}
       rect(x,z,.5,.5)
@@ -473,4 +472,25 @@ export function land(){
   kampung({ground,block,wallBlocks,rect})
   buildings({ground,block,wallBlocks,rect},HOUSES)
   trees()
+  for(const path of Object.values(ROUTES)){
+    for(let i=1;i<path.length;i++){
+      const [a,b]=path[i-1],[dx,dz]=[path[i][0]-a,path[i][1]-b],len=Math.hypot(dx,dz)
+      for(let j=0;j<len;j+=.57){
+        const t=j/len,k=sin(j*73.17+a)*17.6,d=(k>0?1:-1)*(1.68+1.53*abs(sin(k*4)))
+        const x=a+t*dx-d*dz/len,z=b+t*dz+d*dx/len,h=ground(x,z)
+        if(h<.06||toRoads(x,z)<1.48||deck(x,z)!=null||HOUSES.some(q=>Math.hypot(q.x-x,q.z-z)<5))continue
+        if(abs(k)>15)fronds(x,h,z,.36+.28*sin(k*5),k)
+      }
+    }
+    flush(undefined,false)
+  }
+  for(let x=-194;x<-30;x+=16){
+    for(let j=0;j<80;j++){
+      const a=j*2.4+x,z=riverZ(x)+sin(a)*(6+1.5*sin(j*7)),tx=x+8*cos(a*.34)
+      const y=ground(tx,z)
+      if(y<-.38||y>1.7||toRoads(tx,z)<2.7||JETTIES.some(b=>tx>b.x0-1&&tx<b.x1+1))continue
+      fronds(tx,y,z,.47+.32*cos(a),a)
+    }
+    flush(undefined,false)
+  }
 }

@@ -1,3 +1,4 @@
+import {dress} from './traveller.js'
 import {createMission} from './mission.js'
 import {createMonitor} from './performance.js'
 import {lamps,glow} from './lamps.js'
@@ -61,7 +62,7 @@ let sampans=[],rowing=null,cast=null,fauna=null
 const bobber=new Mesh(new SphereGeometry(.07,8,6),new MeshBasicMaterial({color:0xc8322a}))
 bobber.visible=false;scene.add(bobber)
 let log=newLog(),street=null,townlife=null,lastPrayer=null,jobText=''
-let third=false,me=null,riding=null,herd=[],steeds=[],folk=[],talking=null,offer=null,heading=0,turned=0,lift=0
+let gear,stride=0,third=false,me=null,riding=null,herd=[],steeds=[],folk=[],talking=null,offer=null,heading=0,turned=0,lift=0
 const chance=rng(1511),tide=rng(1512)
 let hang=null,hangPull=0,hangPhase=0,shopFront=null,homes=[],homeT=0,family=[],lampPool=[],forcing=null,seabed=null,reeling=null,reelHold=false,reelPad=false,reelTouch=false,shipTiles=[],bodyPitch=0,shop=null,boatmen=[],boatRigs=[],splash=null,dive=null,stroke=0,stroking=0,lean=0,rippleT=0
 function note(message){
@@ -69,7 +70,7 @@ function note(message){
  clearTimeout(timer);timer=setTimeout(()=>$('note').style.opacity='0',1900)
 }
 function place(x,y,z,a,p=0){
- eyes.set(x,y,z);aim.set(p,a,0);pace=0
+ eyes.set(x,y,z);aim.set(p,a,0);pace=0;stride=0;heading=turned=a+PI
  feet=y-1.61;vy=0;climb=null;swim=null;dive=null;hang=null;body.classList.remove('swimming','under')
  if(riding){riding.rider=false;riding.speed=0;riding=null;lift=0}
  rowing=null;cast=null;bobber.visible=false;rollDir=null
@@ -674,6 +675,7 @@ function restore(){
  note(t('Welcome back'))
 }
 function view(on=!third){
+ if(on&&!third)heading=turned=aim.y+PI
  third=on;$('view').setAttribute('aria-pressed',String(on))
  note(t(on?'Third person':'First person'))
 }
@@ -902,7 +904,7 @@ function walkable(x,z,f=feet){
 }
 function swimmable(x,z){
  if(x<WEST+1||x>44||z<NORTH+1||z>SOUTH-1||footing(x,z)||topAt(x,z,SWIM.surface+1)>SWIM.surface-1.6)return false
- if(hulls.some(o=>hits(x,z,.25,o))||abs(abs(z)-51)<6.3&&x>-58&&x<50)return false
+ if(hulls.some(o=>hits(x,z,.25,o)))return false
  return ground(x,z)<SWIM.surface-.25
 }
 const ahead=d=>[eyes.x-sin(aim.y)*d,eyes.z-cos(aim.y)*d]
@@ -1140,7 +1142,8 @@ function move(dt){
   }
   if(dx&&walkable(eyes.x+dx,eyes.z)){eyes.x+=dx;moved+=dx*dx}
   if(dz&&walkable(eyes.x,eyes.z+dz)){eyes.z+=dz;moved+=dz*dz}
-  if(dx||dz)heading=Math.atan2(dx,dz)
+  if(moved)heading=Math.atan2(dx,dz)
+  if(dt>0)stride+=(min(1,Math.sqrt(moved)/dt/2.32)-stride)*min(1,dt*14)
   pace+=Math.sqrt(moved);footstep+=Math.sqrt(moved)
   if(footstep>.89&&vy===0){foot(stepSide);stepSide*=-1;footstep=0}
   const s=standing(eyes.x,eyes.z,feet)
@@ -1338,6 +1341,9 @@ function boom(){
 }
 function poseMe(dt){
  const {body:b,hips,legs,arms,forearms,head}=me
+ gear.blade.visible=false
+ gear.ends.rotation.x=.05+.07*sin(time.value*2)+.23*stride
+ gear.ends.rotation.z=.06*sin(time.value*3)+.11*stride*sin(pace*3.4)
  b.rotation.set(0,0,0);hips.rotation.set(0,0,0);head.rotation.set(0,0,0)
  for(const l of legs)l.rotation.set(0,0,0)
  for(const a of arms)a.rotation.set(0,0,0)
@@ -1402,10 +1408,41 @@ function poseMe(dt){
   legs[0].rotation.x=k<.6?.2:-1.3*sin((k-.6)/.4*PI);legs[1].rotation.x=k<.7?.25:-.4*sin((k-.7)/.3*PI)
   return
  }
- const k=sin(pace*3.4),walking=keys.size||stickX||stickY?1:0
+ const k=sin(pace*3.4),walking=stride
+ hips.rotation.y=.13*k*walking
+ hips.rotation.x=.033+.12*walking+.018*sin(time.value*2.3)
+ head.rotation.y=-hips.rotation.y
+ forearms[0].rotation.x=forearms[1].rotation.x=-.16-.18*walking
+ if(crouch){
+  hips.rotation.x+=.74
+  head.rotation.x=-.42
+ }
+ if(fighter.roll>0){
+  const f=1-fighter.roll/ROLL.dur
+  b.rotation.x=2*PI*f
+  b.rotation.y=rollDir?Math.atan2(...rollDir):turned
+  const arc=sin(f*PI)
+  b.position.y+=.86*(1-cos(b.rotation.x))-.21*arc
+  b.position.x-=.85*sin(b.rotation.x)*sin(b.rotation.y)
+  b.position.z-=.85*sin(b.rotation.x)*cos(b.rotation.y)
+  hips.rotation.x=1.25*arc
+  for(const leg of legs)leg.rotation.x=-1.27*arc
+  for(const arm of arms)arm.rotation.x=-1.95*arc
+  return
+ }
  legs[0].rotation.x=.5*k*walking;legs[1].rotation.x=-.5*k*walking
  arms[0].rotation.x=-.35*k*walking;arms[1].rotation.x=.35*k*walking
  if(vy)for(const l of legs)l.rotation.x-=.3
+ if(fighter.strike>0||fighter.parry>0){
+  gear.blade.visible=true
+  const swing=sin(PI*(1-fighter.strike/STRIKE.cd))
+  b.rotation.y=aim.y+PI
+  hips.rotation.y=.37-.95*swing
+  arms[0].rotation.set(-1.25-.68*swing,.42-.98*swing,-.34+.71*swing)
+  forearms[0].rotation.x=-.52
+  arms[1].rotation.x=fighter.parry>0?-1.32:-.44
+  forearms[1].rotation.x=-1.1
+ }
 }
 function render(dt=0){
  const outside=third&&!fly&&!mission.state&&!mission.done
@@ -1517,7 +1554,7 @@ function build(){
  townlife=createTownLife({floor});folk.push(...townlife.folk);street=newStreet(chance)
  townlife.update({hour,log,player:{x:eyes.x,z:eyes.z},street,dt:0,t:0})
  routes(escapeRoute())
- me=figure(0,0,0,0,'#2d4b57','#8b2f22',1,0,1,false);me.body.visible=false
+ me=figure(0,0,0,0,'#2d4b57','#8b2f22',1,0,1,false);me.body.visible=false;gear=dress(me)
  for(const [x,z] of [[1.8,-22.85],[-13,-7],[-16,6],[-14,20],[-2.76,1.8],[2.53,-14.41],[2.55,-6.36],[2.68,2.57],[2.48,15.28]])rect(x,z,.28,.28)
  drops=rainfall()
  splash=createSplash(scene,SWIM.surface)

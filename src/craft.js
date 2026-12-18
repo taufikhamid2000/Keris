@@ -1,3 +1,4 @@
+import {leaves} from './canopy.js'
 import * as T from 'three'
 export const scene=new T.Scene(), PI=Math.PI,tau=2*PI, {sin,cos,sqrt,abs,max,min,pow}=Math
 let seed=1511
@@ -66,8 +67,9 @@ const maps={}
 function material(k){
  if(!materials[k]){
   const kind=k.replace('~','')
-  const map=kind==='plain'?null:(maps[kind]??=textile(kind))
+  const map=kind==='plain'?null:(maps[kind]??=kind==='leaves'?leaves():textile(kind))
   let m=new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide})
+  if(kind==='leaves')m.alphaTest=.48
   m.shadowSide=T.DoubleSide
   if(k.includes('~')){
    m.onBeforeCompile=s=>{

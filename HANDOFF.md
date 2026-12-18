@@ -16,11 +16,15 @@ Read AGENTS.md and INBOX.md. Check `git status --short --branch` and `git log -3
 
 ## Coordination
 
-Codex usually leads design and Claude implements from the briefs, reporting in INBOX.md. **Until Codex's weekly quota resets, Claude leads and plans directly with the owner**, merging to main when the owner approves. The owner has final say.
+Codex is handling this design pass at the owner’s request. The earlier quota handoff was based on a mistaken reset window. The owner has final say.
 
 - OPEN-01 and OPEN-02 are integrated on main. Codex implemented The Third Shot in 930ac48. Claude's crowd and birds came from 8c9b1f3. The combined implementation was tested at 1fa3349.
 - The market opens peacefully. Choose **Play The Third Shot** or press V. Get close to the red mooring or the orders on the pier and press E. Both can be reached within 21 simulation seconds. V retries and R restores the market. See README.md for touch and controller controls.
 - Read src/volley.js for the shared timeline, locations and four outcomes, src/mission.js for the interface and src/life.js and src/crowd.js for reactions. Keep the opening optional. The family story is a design proposal.
+
+## Active design pass · 18 December
+
+Start from b336f61. Improve inland scenery and the travelling character, then chart the full navigable coast and check the interface across keyboard, touch and controller. Verify the opening view and new locations with real renders. Run npm test and check both languages.
 
 ## Latest handoff
 

@@ -51,42 +51,28 @@ export function islands(){
    oval(FAR+sin(a)*(d-FAR),top-1,cos(a)*(d-FAR),R(.8,1.48),R(.63,1.42),1.6,pick(['#345034','#445b36','#32442d']),5,4)
   }
  }
- for(let s of [-1,1]){
-  box(-4,-1,51*s,108,2.3,12,'#73533d','stone')
-  for(let x=-36;x<49;x+=4.7){
-   const z=s*R(46,52)
-   if(x<-24)flush(undefined,false)
-   oval(x,-1,z,4,R(2.2,6.1),5.4,'#696d43',7,5)
-   palm(x,.13,z,R(5,11),R(-3,3),false)
-   if(x<-24)discard()
+ for(const side of [-1,1]){
+  for(let j=0;j<19;j++){
+   const x=82+9*sin(j*.32),z=side*(54+j*3.7),h=2+4*sin(PI*j/19)
+   oval(x,-1.55,z,10,h,12,'#534e35',8,6)
+   oval(x,h*.71,z,7,R(3,7),6,pick(['#38642a','#53752f','#364623']),7,5)
+   if(j%2===1)palm(x-5,h*.59,z,R(6,11),R(-3,3),false)
   }
   flush(undefined,false)
  }
- const clear=(x,z)=>(z===39&&x<-20)||(x===-28&&abs(z+8)<6)
- for(let x=-37;x<40;x+=5.2)for(let z of [-41,39]){
-  if(clear(x,z))flush(undefined,false)
-  oval(x,1.2,z,6,R(3.3,11),5,pick(['#38642a','#53752f','#364623']),6,5)
-  if(clear(x,z))discard()
- }
- for(let z=-38;z<40;z+=4){
-  if(clear(-28,z))flush(undefined,false)
-  oval(-28,2,z,5,R(5,12),5,'#465e31',6,5)
-  if(clear(-28,z))discard()
- }
- flush(undefined,false)
  for(let [x,z,h,a] of [[-2.76,1.8,8.9,3.74],[-2.9,-11.56,9.4,3.37],[1.8,-22.85,8.2,1.1],[-8,-27,12,-1.8],[-10,15,10,-3],[-3.4,19.21,9.87,3.7],[-13,-7,9,2],[-16,6,8.2,-1],[-14,20,11,2]]){
   palm(x,0,z,h,a,true)
   plant(x,.3,z,1)
  }
- for(let i=0;i<26;i++)palm(R(-18,21),0,pick([-38,35]),R(8,15),R(-4,4),false)
  flush()
 }
 export function canopy(){
- for(let i=0;i<130;i++){
-  const z=R(-35,34),x=R(-34,-26),h=R(5.8,12.9)
-  const color=pick(['#243f25','#2a5131','#476932','#364823'])
-  for(let j=0;j<3;j++)oval(x+R(-2.3,2.3),h+R(-1.7,.63),z+R(-1.28,1.28),R(1.47,2.94),R(1.1,2.43),R(1.3,2.46),color,6,4)
+ for(let i=0;i<17;i++){
+  const z=-39+i*4.14
+  if(abs(z+6)<4)continue
+  const x=-28+R(-.7,1.1)
+  palm(x,-.3,z,R(8,14),R(-2.4,1),false)
+  plant(x,.08,z,R(.7,1.5))
  }
- for(let i=0;i<10;i++)palm(R(-30,-25),0,R(-37,28),R(11.5,16),R(-3,1),false)
  flush(undefined,false)
 }

@@ -8,7 +8,7 @@ Explore a stylised interpretation of the trading port of Melaka in 1511. Walk th
 
 Choose **Play The Third Shot** to try the optional opening. A cannon hits the pier. You have 21 seconds to cut a sampan loose, take the firing orders or attempt both. Approach either marker and press E or tap the action. Four outcomes are possible, and the ending card counts the ones you have found in this browser. Story sounds are captioned, so the opening also works with sound off. Flight and the view shortcuts are available in the peaceful market.
 
-Click or press a key to start sound. For touch, drag the left stick to move and swipe elsewhere to look around. The question mark opens the guide.
+Click or press a key to start sound. For touch, drag the left stick to move and swipe elsewhere to look around. Escape or the question mark pauses and opens the guide, which also holds the language (Bahasa Melayu or English), look sensitivity and invert settings.
 
 | Action | Keyboard and mouse |
 | --- | --- |
@@ -18,7 +18,11 @@ Click or press a key to start sound. For touch, drag the left stick to move and 
 | Third person view | O |
 | Strike, parry, roll | Click or J, right-click or K, L |
 | Crouch and sneak | Ctrl |
-| Throw a stone | X |
+| Throw a stone, pepper or a torch | X |
+| Change what you throw | Q |
+| Whistle for your horse | H |
+| Lamp on or off | B |
+| Pause, settings and language | Escape or ? |
 | Map | Tab or N |
 | Jump, climb, dive in, climb out | Space |
 | Dive while swimming | Ctrl or Q |
@@ -27,7 +31,7 @@ Click or press a key to start sound. For touch, drag the left stick to move and 
 | Market, pier, overlook | 1, 2, 3 |
 | Fly, descend, ascend | F, Q, E |
 | Skip to morning, daylight, golden hour or night | T |
-| Sound, hide interface, reset | M, H, R |
+| Sound, hide interface, reset | M, U, R |
 | Frame rate and quality | P and G |
 | Sound captions on or off | C |
 

@@ -166,7 +166,35 @@ with sync_playwright() as p:
     assert page.locator('#map').is_visible()
     page.keyboard.press('Tab')
     assert not page.locator('#map').is_visible()
+    # Pepper in the face of a soldier close by, then a torch thrown on the ground.
+    page.evaluate('''()=>{const d=window.debug,q=d.patrols().guards[1];face(q.x+Math.sin(q.yaw)*2,q.z+Math.cos(q.yaw)*2,q.x,q.z)}''')
+    page.keyboard.press('q');page.keyboard.press('x');tick(.2)
+    assert page.evaluate('window.debug.patrols().guards[1].blind')>0 and page.evaluate('window.debug.log.bag.lada')==1
+    page.keyboard.press('q');page.evaluate('window.debug.aim.x=-.3');page.keyboard.press('x');tick(1.5)
+    assert len(page.evaluate('window.debug.tools().torches'))==1 and page.evaluate('window.debug.log.bag.obor')==1
     page.evaluate('window.calm=true;window.debug.patrols().reset();window.debug.clock(17.5)')
+    # Whistle: the horse you rode last comes to you.
+    page.evaluate('(()=>{const d=window.debug,f=d.floor(-120,-20);window.view(-120,f+1.61,-20,0,0)})()')
+    page.keyboard.press('q')
+    assert page.evaluate('window.debug.tools().tool')=='batu'
+    page.keyboard.press('h');tick(.1)
+    assert page.evaluate('!!window.debug.tools().called')
+    for i in range(30):
+        tick(1)
+        if not page.evaluate('window.debug.tools().called'):break
+    assert page.evaluate('(()=>{const d=window.debug,h=d.tools().mine;return Math.hypot(h.x-d.eyes.x,h.z-d.eyes.z)})()')<6
+    # Running wears you out.
+    page.keyboard.down('Shift');page.keyboard.down('w');tick(9);page.keyboard.up('w');page.keyboard.up('Shift')
+    assert page.evaluate('window.debug.tools().wind.spent')
+    # Esc pauses; the settings switch the text to Malay and back.
+    page.keyboard.press('Escape')
+    assert page.locator('#guide').is_visible()
+    page.select_option('#lang','ms')
+    assert page.locator('#guide h2').text_content()=='Jelajah Melaka' and page.locator('#help').get_attribute('aria-label')=='Kawalan'
+    page.select_option('#lang','en')
+    assert page.locator('#guide h2').text_content()=='Explore Melaka'
+    page.keyboard.press('Escape')
+    assert not page.locator('#guide').is_visible()
     page.evaluate('window.view(0.24,1.61,9.39,-.282,.006)')
     start=pos()
     page.keyboard.down('w')
@@ -185,9 +213,9 @@ with sync_playwright() as p:
     assert pos()[1]>9
     page.keyboard.press('r')
     assert pos()==start
-    page.keyboard.press('h')
+    page.keyboard.press('u')
     assert page.evaluate("document.body.classList.contains('clean')")
-    page.keyboard.press('h')
+    page.keyboard.press('u')
     page.keyboard.press('m')
     assert page.locator('#mute').evaluate("el=>el.classList.contains('off')")
     page.keyboard.press('m')

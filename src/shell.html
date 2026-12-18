@@ -49,6 +49,7 @@ dialog p{color:#dbd0bf;font-size:12px;margin:14px 0 0}
 @media(max-width:600px){nav{top:var(--gap);bottom:auto;gap:6px}.mobile{bottom:calc(var(--gap) + 8vh)}.hint{display:none}#fullscreen{display:none}header svg{display:none}h1{font-size:19px}}
 #metrics{position:fixed;top:calc(var(--gap) + 72px);left:var(--gap);background:#101914ce;color:#fff3cc;pointer-events:none;padding:8px 12px;border-radius:5px;white-space:pre;font:12px/1.65 monospace}
 #quality{position:static;width:92px;height:30px;font:13px Arial;border-radius:5px;color:var(--gold)}
+#restart{position:static;width:auto;white-space:nowrap;flex:none;height:30px;padding:0 12px;font:13px Arial;border-radius:5px;color:var(--gold);margin-right:10px}
 #counter{accent-color:#ffc465;width:18px;height:18px}
 dialog label{display:flex;align-items:center;gap:10px}
 #enter,#use,#act,#ending button{border-radius:4px;width:auto;height:auto;padding:11px 17px;display:flex;justify-content:center;align-items:center;gap:12px;font:600 13px Arial;letter-spacing:.035em;box-shadow:0 3px 18px #190e0938}
@@ -126,6 +127,11 @@ dialog label{display:flex;align-items:center;gap:10px}
 #breath{position:fixed;left:50%;top:calc(var(--gap) + 6px);transform:translateX(-50%);width:140px;height:5px;background:#0006;border-radius:3px;overflow:hidden}
 #breath[hidden]{display:none}
 #breath i{display:block;height:100%;background:#cfe9ef;transform-origin:left}
+#wind{position:fixed;left:50%;bottom:calc(var(--gap) + 64px);transform:translateX(-50%);width:120px;height:4px;background:#0006;border-radius:2px;overflow:hidden}
+#wind[hidden]{display:none}
+#wind i{display:block;height:100%;background:#f2d68a;transform-origin:left}
+#wind.spent i{background:#d9663f}
+#guide select,#guide input[type=range]{margin-left:12px;font:inherit}
 #leap{display:none}
 .touch #leap{display:grid;place-items:center;position:fixed;right:var(--gap);bottom:calc(var(--gap) + 168px);width:56px;height:56px;font-size:22px}
 .touch.flying #leap,.ended #leap{display:none}
@@ -203,6 +209,7 @@ dialog label{display:flex;align-items:center;gap:10px}
 <div id="stick"><div id="thumb"></div></div>
 <button id="leap" aria-label="Jump, climb or swim out">⤒</button>
 <div id="breath" hidden><i></i></div>
+<div id="wind" hidden><i></i></div>
 <div id="alt"><button id="down" aria-label="Descend">↓</button><button id="up" aria-label="Ascend">↑</button></div>
 <nav>
 <button id="home" title="Return to the market (R)" aria-label="Return to the market"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10A9 9 0 1 1 5 18"/></svg></button>
@@ -218,18 +225,25 @@ dialog label{display:flex;align-items:center;gap:10px}
 <dialog id="guide">
 <button id="close" aria-label="Close">×</button>
 <h2>Explore Melaka</h2>
+<p>Paused while this is open.</p>
+<div><label for="lang">Language</label><select id="lang"><option value="ms">Bahasa Melayu</option><option value="en">English</option></select></div>
+<div><label for="sens">Look sensitivity</label><input id="sens" type="range" min="0.4" max="2.5" step="0.1" value="1"></div>
+<div><label for="invert">Invert looking up and down</label><input id="invert" type="checkbox"></div>
 <div>Play or retry <kbd>V</kbd></div>
 <div>Cut or take nearby <kbd>E</kbd></div>
 <div>Talk, ride a horse or get down <kbd>E</kbd></div>
 <div>Third person view <kbd>O</kbd></div>
-<div>Throw a stone <kbd>X</kbd></div>
+<div>Throw a stone, pepper or a torch <kbd>X</kbd></div>
+<div>Change what you throw <kbd>Q</kbd></div>
+<div>Whistle for your horse <kbd>H</kbd></div>
+<div>Lamp on or off at night <kbd>B</kbd></div>
 <div>Map <kbd>Tab &nbsp; / &nbsp; N</kbd></div>
 <div>Strike, parry, roll <kbd>Click / J &nbsp; Right-click / K &nbsp; L</kbd></div>
 <div>Crouch and sneak <kbd>Ctrl</kbd></div>
 <div>Takedown from behind <kbd>E</kbd></div>
 <div>Jump, climb, dive in or climb out <kbd>Space</kbd></div>
 <div>Dive while swimming <kbd>Ctrl &nbsp; / &nbsp; Q</kbd></div>
-<div>Walk or run <kbd>W A S D &nbsp; / &nbsp; Shift</kbd></div>
+<div>Walk or run (running tires you) <kbd>W A S D &nbsp; / &nbsp; Shift</kbd></div>
 <div>Look around <kbd>Drag &nbsp; / &nbsp; Arrows</kbd></div>
 <div>Capture mouse <kbd>Click &nbsp; / &nbsp; Esc</kbd></div>
 <div>Free camera <kbd>F</kbd></div>
@@ -238,14 +252,15 @@ dialog label{display:flex;align-items:center;gap:10px}
 <div>Skip to morning, day, golden hour or night <kbd>T</kbd></div>
 <div>Sleep in a house <kbd>E</kbd></div>
 <div>Sound <kbd>M</kbd></div>
-<div>Hide or show controls <kbd>H</kbd></div>
+<div>Hide or show controls <kbd>U</kbd></div>
+<div>Pause and settings <kbd>Esc &nbsp; / &nbsp; ?</kbd></div>
 <div>Quality (G)<button id="quality">Auto</button></div>
 <div><label for="counter">Frame rate (P)</label><input id="counter" type="checkbox"></div>
 <div><label for="subtitles">Sound captions (C)</label><input id="subtitles" type="checkbox" checked></div>
 <div>Return to start <kbd>R</kbd></div>
 <div><button id="restart">Start over</button> clears your saved jobs and pitis</div>
 <p>On touchscreens, move with the left stick and drag anywhere else to look. Tap the compass to fly in the peaceful market. During the volley, follow the markers and tap the action when close. Reset to leave.</p>
-<p>On a standard gamepad, use both sticks. Press X to play or retry. A talks, rides, interacts, or jumps and climbs. Click the right stick for third person. RB strikes, LB parries, LT rolls and clicking the left stick crouches. Hold LB to dive while swimming. On the ending card, A plays again. Hold RT to run, press Y to fly, use the bumpers to change height and press B to return.</p>
+<p>On a standard gamepad, use both sticks. Press X to play or retry. A talks, rides, interacts, or jumps and climbs. Click the right stick for third person. RB strikes, LB parries, LT rolls and clicking the left stick crouches. On the d-pad, up throws, left changes what you throw, right whistles for your horse and down puts your lamp out. Start pauses. Hold LB to dive while swimming. On the ending card, A plays again. Hold RT to run, press Y to fly, use the bumpers to change height and press B to return.</p>
 </dialog>
 <script>window.addEventListener('error',function(e){if(!window.ready)document.getElementById('loading').textContent='Unable to load Melaka. Try a browser with WebGL 2 enabled.'})</script>
 <!--bundle-->

@@ -1,15 +1,17 @@
+import {PEPPER,TORCH} from './tools.js'
+import {t} from './words.js'
 const PI=Math.PI
 const yard=([x,z,a],side=0)=>[x+Math.sin(a)*5.5+Math.cos(a)*side,z+Math.cos(a)*5.5-Math.sin(a)*side,a]
 const SMITH=[-58,-112,PI/2],FISHER=[-120,61,PI],BETEL=[-134,63,PI]
 
 export const PEOPLE={
-  awang:{name:'Pak Awang, smith',kind:0,shirt:'#5a4a3a',skirt:'#353540',home:yard(SMITH,-1),work:[-71.6,-85,PI/2],idle:['The forge never cools these days. Everyone wants a blade.','Mind the coals. They spit.']},
+  awang:{name:'Pak Awang, smith',kind:0,shirt:'#5a4a3a',skirt:'#353540',home:yard(SMITH,-1),work:[-71.6,-85,PI/2],idle:['The forge never cools these days. Everyone wants a blade.','Mind the coals. They spit.'],sells:log=>log.bag.obor<TORCH.max?{item:'obor',price:TORCH.price,label:'Buy a torch · 2 pitis'}:null},
   budin:{name:'Budin, errand boy',kind:2,size:.72,shirt:'#c79858',skirt:'#245666',home:yard(SMITH,1),work:[-72.7,-81.6,PI/2],idle:['Pak Awang says I work the bellows better than anyone.','Have you seen the big ships? I have.']},
   dara:{name:'Mak Dara, dried-fish seller',kind:1,shirt:'#a22e1f',skirt:'#245666',home:yard(FISHER,-1),work:[-44.5,-9.9,0],idle:['Salt fish keeps for months. That matters now.','Fresh, dried or salted. What will it be?']},
   jusuh:{name:'Jusuh, fisherman',kind:2,shirt:'#487581',skirt:'#353540',home:yard(FISHER,1),work:[-17,-118,PI/2],idle:['The tide turns soon. Good for mullet.','I am glad to be back on the water.']},
   melur:{name:'Melur, betel seller',kind:1,shirt:'#3d6a3a',skirt:'#c99a43',home:yard(BETEL,-1),work:[-53.5,-9.9,0],idle:['Betel leaf, areca nut, lime. Fresh this morning.','A tepak tells you who a family is.']},
   suri:{name:'Mak Suri',kind:1,shirt:'#f1dab0',skirt:'#6a3a24',home:yard(BETEL,1),work:[-52.6,-10.3,0],idle:['My daughter folds the leaves too tight.','Sit, sit. You look tired.']},
-  rempah:{name:'Spice seller',kind:0,shirt:'#c8783a',skirt:'#3a2a20',home:null,work:[-58,-9.9,0],idle:['Pepper from the coast, cloves and nutmeg from Maluku.','Smell that. Nothing like it anywhere else.']},
+  rempah:{name:'Spice seller',kind:0,shirt:'#c8783a',skirt:'#3a2a20',home:null,work:[-58,-9.9,0],idle:['Pepper from the coast, cloves and nutmeg from Maluku.','Smell that. Nothing like it anywhere else.'],sells:log=>log.bag.lada<PEPPER.max?{item:'lada',price:PEPPER.price,label:'Buy a handful of pepper · 2 pitis'}:null},
   beras:{name:'Rice seller',kind:2,shirt:'#d8c8a0',skirt:'#245666',home:null,work:[-49,-9.9,0],idle:['Rice from Java and from Pegu.'],sells:{item:'beras',price:2,label:'Buy rice · 2 pitis'}},
   steward:{name:'Datuk Seri, the Bendahara’s steward',kind:0,shirt:'#f1efe2',skirt:'#2f3f66',home:null,work:[-72.5,9.5,PI/2],night:true,idle:['The Bendahara’s house keeps its own counsel.','Speak softly in this yard.']}
 }
@@ -58,7 +60,7 @@ export const JOBS=[
 ]
 const byId=Object.fromEntries(JOBS.map(j=>[j.id,j]))
 
-export function newLog(){return {jobs:{},pitis:START_PITIS,bag:{beras:0,ikan:0,kail:0}}}
+export function newLog(){return {jobs:{},pitis:START_PITIS,bag:{beras:0,ikan:0,kail:0,lada:2,obor:2}}}
 export const done=(log,id)=>log.jobs[id]!==undefined&&log.jobs[id]>=byId[id].steps.length
 const open=log=>JOBS.filter(j=>log.jobs[j.id]!==undefined&&!done(log,j.id))
 export function part(hour){
@@ -101,25 +103,25 @@ export function dialogue(log,id,idle=PEOPLE[id]?.idle??[]){
   if(j)return {lines:[j.ask],end:{kind:'accept',job:j.id,label:'I’ll do it'}}
   const waiting=open(log).find(j=>j.giver===id)
   if(waiting)return {lines:[waiting.wait]}
-  const sells=PEOPLE[id]?.sells??SELLERS[id]?.(log)
+  const own=PEOPLE[id]?.sells,sells=(typeof own==='function'?own(log):own)??SELLERS[id]?.(log)
   if(sells&&log.pitis>=sells.price)return {lines:idle.slice(0,1),end:{kind:'buy',item:sells.item,price:sells.price,label:sells.label}}
   return {lines:idle.length?idle:['…']}
 }
 
 export function apply(log,act){
-  if(act.kind==='accept'){log.jobs[act.job]=0;return 'Job taken: '+byId[act.job].name}
+  if(act.kind==='accept'){log.jobs[act.job]=0;return t('Job taken: {job}',{job:t(byId[act.job].name)})}
   if(act.kind==='buy'){
-    if(log.pitis<act.price)return 'Not enough pitis'
+    if(log.pitis<act.price)return t('Not enough pitis')
     log.pitis-=act.price;log.bag[act.item]=(log.bag[act.item]??0)+1
-    return 'Bought '+{beras:'a measure of rice',ikan:'a fresh fish',kail:'a hook and line'}[act.item]+' · '+log.pitis+' pitis left'
+    return t('Bought {what} · {n} pitis left',{what:t({beras:'a measure of rice',ikan:'a fresh fish',kail:'a hook and line',lada:'a handful of pepper',obor:'a torch'}[act.item]),n:log.pitis})
   }
   if(act.kind==='step'){
     const j=byId[act.job],s=stepOf(log,j)
     if(!s)return ''
     if(s.bring)log.bag[s.item]-=s.n
     log.jobs[j.id]++
-    if(done(log,j.id)){log.pitis+=j.pay;return j.name+' done · +'+j.pay+' pitis'}
-    return s.found??''
+    if(done(log,j.id)){log.pitis+=j.pay;return t('{job} done · +{n} pitis',{job:t(j.name),n:j.pay})}
+    return s.found?t(s.found):''
   }
   return ''
 }
@@ -141,7 +143,7 @@ export function goal(log){
   const j=open(log)[0]
   if(!j)return null
   const s=stepOf(log,j)
-  let text=s.goal
-  if(s.bring)text+=' You have '+(log.bag[s.item]??0)+'.'
-  return {name:j.name,text}
+  let text=t(s.goal)
+  if(s.bring)text+=' '+t('You have {n}.',{n:log.bag[s.item]??0})
+  return {name:t(j.name),text}
 }

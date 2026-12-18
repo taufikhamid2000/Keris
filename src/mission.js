@@ -7,6 +7,7 @@ import {camera, invalidateReflection} from './light.js'
 import {raidProps} from './raid-props.js'
 import {createEffects} from './raid-fx.js'
 import {hushVolley,raidSound} from './sound.js'
+import {t as tr} from './words.js'
 
 const $=id=>document.getElementById(id)
 const text=(el,value)=>{if(el.textContent!==value)el.textContent=value}
@@ -31,7 +32,7 @@ function project(goal,other){
   pin.toggleAttribute('data-edge',x!==X||y<top||y>bottom)
   pin.style.setProperty('--dir',(Math.atan2(y-Y,x-X)+Math.PI*.25)+'rad')
   pin.style.transform='translate('+Math.round(X)+'px,'+Math.round(Y)+'px) translate(-50%,-50%)'
-  text(pin.lastElementChild,(goal.key==='boat'?'Boat':'Orders')+' · '+Math.ceil(distance)+' m')
+  text(pin.lastElementChild,tr(goal.key==='boat'?'Boat · {m} m':'Orders · {m} m',{m:Math.ceil(distance)}))
   return {x:X,y:Y}
 }
 
@@ -71,11 +72,11 @@ export function createMission(sampan){
         document.exitPointerLock?.()
         const ending=outcome(state)
         const [title,body]=ending
-        text($('result'),title);text($('story'),body)
+        text($('result'),tr(title));text($('story'),tr(body))
         found=recordEnding(store,found,outcomes.indexOf(ending))
         text($('marks'),marks(found))
-        text($('count4'),'Endings found '+found.length+'/'+outcomes.length)
-        text($('tryNext'),nextHint(found))
+        text($('count4'),tr('Endings found {n}/{of}',{n:found.length,of:outcomes.length}))
+        text($('tryNext'),tr(nextHint(found)))
         document.body.classList.remove('clean')
         document.body.classList.add('ended')
         $('ending').hidden=false
@@ -92,7 +93,7 @@ export function createMission(sampan){
       const saved=state[id]!==null
       const label=$(id+'Text')
       const missed=!saved&&t>=LOCK
-      text(label,saved?goal.done:missed?(id==='boat'?'Still moored':'Orders lost'):goal.name)
+      text(label,tr(saved?goal.done:missed?(id==='boat'?'Still moored':'Orders lost'):goal.name))
       label.classList.toggle('saved',saved);label.classList.toggle('missed',missed)
       const pin=$(id+'Pin')
       pin.hidden=saved||missed||g===goal
@@ -100,14 +101,14 @@ export function createMission(sampan){
     }
     const remaining=Math.ceil(t<LOCK?LOCK-t:Math.max(0,IMPACT-t))
     text($('count'),'0:'+String(remaining).padStart(2,'0'))
-    text($('phase'),t<LOCK?'UNTIL THEY FIRE':'SHOT AWAY')
+    text($('phase'),tr(t<LOCK?'UNTIL THEY FIRE':'SHOT AWAY'))
     $('clock').classList.toggle('danger',t>=LOCK-5)
     $('timeLeft').style.transform='scaleX('+Math.max(0,(LOCK-t)/LOCK)+')'
     const said=line(state),sfx=caption(heard,t,captionsOn)
-    text($('line'),said);text($('sfx'),sfx)
+    text($('line'),tr(said));text($('sfx'),tr(sfx))
     $('call').hidden=!said&&!sfx
     $('use').hidden=!g
-    if(g)text($('action'),g.action)
+    if(g)text($('action'),tr(g.action))
     look()
   }
   function look(){

@@ -81,3 +81,6 @@ export function settle(s){
   if(ev.kind==='child'&&ev.phase==='home'){s.ev=null;return STREET.pay.child}
   return 0
 }
+export const STREET_NAME={thief:'Thief!',child:'A lost boy',toll:'A toll'}
+export const STREET_GOAL={bully:'Draw the soldiers off: throw a stone (X) near them.',freed:'Find the rice seller now it is safe.',run:'Chase the thief.',goods:'Take the goods back to the spice seller.',lost:'A boy is lost. Speak to him.',follow:'Walk the boy home to his mother. Do not get too far ahead.',home:'Speak to the boy’s mother.'}
+export const STREET_NOTE={toll:'Soldiers are squeezing the rice seller for a toll',paid:'The soldiers took their toll and moved on',thief:'Thief! Someone is running from the spice stall',caught:'Thief caught. Take the goods back to the spice seller',away:'The thief got away',child:'Somewhere near, a child is crying',home:'Home at last. Speak to his mother',gone:'A neighbour takes the boy home'}

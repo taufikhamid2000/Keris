@@ -16,8 +16,10 @@ import {createPatrols} from './patrols.js'
 import {islands,canopy} from './grove.js'
 import {sound,space,foot,plunge,cluck,shower,beduk,azan} from './sound.js'
 import {newLog,dialogue,apply as applyJob,seek,goal,part,current,FIND} from './kenalan.js'
-import {newStreet,stepStreet,settle,distract} from './street.js'
-import {save,load,wipe} from './save.js'
+import {newStreet,stepStreet,settle,distract,STREET_NAME,STREET_GOAL,STREET_NOTE} from './street.js'
+import {save,load,wipe,prefs,keepPrefs} from './save.js'
+import {t,getLang,setLang,translate} from './words.js'
+import {TOOLS,PEPPER,TORCH,CALL,nextTool,blind,newWind,WIND,breathe as pant,burning,burn,approach} from './tools.js'
 import {paint,draw as drawMap,PLACES} from './map.js'
 import {createTownLife,praying} from './townlife.js'
 import {land,onLand,floor,ground,WEST,NORTH,SOUTH,SEA,PADDOCK,SHRINE,ROUTES} from './land.js'
@@ -43,6 +45,10 @@ const lantern=new PointLight(0xffb066,0,18,1.1)
 scene.add(lantern)
 let stones=STONE.carry,stoneT=0,pebble=null,mapBase=null,saved=0
 const rock3=new Mesh(new SphereGeometry(.06,6,5),new MeshBasicMaterial({color:0x8a8070}));rock3.visible=false;scene.add(rock3)
+let tool='batu',lamp=true,mine=null,called=null,torches=[],wind=newWind(),puffT=0,settings=prefs()
+const flame=new Mesh(new SphereGeometry(.11,8,6),new MeshBasicMaterial({color:0xffa040}));flame.visible=false;scene.add(flame)
+const torchLight=new PointLight(0xff9a40,0,16,1.2);scene.add(torchLight)
+const puff=new Mesh(new SphereGeometry(1,12,8),new MeshBasicMaterial({color:0xc8823a,transparent:true,opacity:.5,depthWrite:false}));puff.visible=false;scene.add(puff)
 let patrols=null,fighter=newFighter(),crouch=false,rollDir=null,hurt=0
 let sampans=[],rowing=null,cast=null,fauna=null
 const bobber=new Mesh(new SphereGeometry(.07,8,6),new MeshBasicMaterial({color:0xc8322a}))
@@ -67,13 +73,13 @@ function hush(){
 }
 function say(){
  if(!talking)return hush()
- $('who').textContent=talking.who.name;$('said').textContent=talking.lines[talking.line];$('talk').hidden=false
+ $('who').textContent=t(talking.who.name);$('said').textContent=t(talking.lines[talking.line]);$('talk').hidden=false
 }
 function mount(h){
  hush()
- riding=h;h.rider=true;h.goal=null;eyes.x=h.x;eyes.z=h.z;feet=floor(h.x,h.z);vy=0;lift=0;climb=null
+ riding=h;h.rider=true;h.wind??=newWind('horse');if(h.spec!==GAJAH)mine=h;if(called?.h===h)called=null;h.goal=null;eyes.x=h.x;eyes.z=h.z;feet=floor(h.x,h.z);vy=0;lift=0;climb=null
  aim.y=h.a+PI
- note((h.spec===GAJAH?'On the royal elephant':'Riding')+' · Shift goes faster · E gets down')
+ note(t(h.spec===GAJAH?'On the royal elephant · Shift goes faster · E gets down':'Riding · Shift goes faster · E gets down'))
 }
 function dismount(){
  const h=riding,K=h.spec,f=floor(h.x,h.z),sx=cos(h.a),sz=-sin(h.a),fx=sin(h.a),fz=cos(h.a),w=K.side+.8,l=K.length+.9
@@ -85,11 +91,11 @@ function dismount(){
    return
   }
  }
- note('No room to get down here')
+ note(t('No room to get down here'))
 }
 function board(b){
  hush();rowing=b;b.speed=0;swim=null;climb=null;vy=0;body.classList.remove('swimming','under');$('breath').hidden=true
- aim.y=b.hd;note('Rowing · W forward, A and D turn · E steps ashore')
+ aim.y=b.hd;note(t('Rowing · W forward, A and D turn · E steps ashore'))
 }
 function shore(){
  const b=rowing
@@ -101,7 +107,7 @@ function shore(){
 }
 function ashore(){
  const at=shore()
- if(!at)return note('Row closer to the shore')
+ if(!at)return note(t('Row closer to the shore'))
  rowing.speed=0;rowing=null;cast=null;bobber.visible=false
  eyes.x=at[0];eyes.z=at[1];feet=standing(at[0],at[1],floor(at[0],at[1]));eyes.y=feet+1.61
 }
@@ -113,10 +119,10 @@ function fish(){
  if(!cast){
   const at=water()
   cast=newCast(chance,!!rowing);bobber.position.set(at[0],SWIM.surface+.03,at[1]);bobber.visible=true
-  return note('Line cast · wait for a bite')
+  return note(t('Line cast · wait for a bite'))
  }
- if(biting(cast)){log.bag.ikan++;hud();note('A fresh fish! You have '+log.bag.ikan)}
- else note('You reel in')
+ if(biting(cast)){log.bag.ikan++;hud();note(t('A fresh fish! You have {n}',{n:log.bag.ikan}))}
+ else note(t('You reel in'))
  cast=null;bobber.visible=false
 }
 function moor(){for(const b of sampans){b.g.position.set(b.x,BOAT.y+.05*sin(time.value*1.2+b.p),b.z);b.g.rotation.y=b.hd+PI/2;b.g.rotation.z=.03*sin(time.value+b.p)}}
@@ -133,7 +139,7 @@ function bitten(){
   if(footing(x,z)&&walkable(x,z,floor(x,z))){
    swim=null;body.classList.remove('swimming','under');$('breath').hidden=true
    eyes.x=x;eyes.z=z;feet=standing(x,z,floor(x,z));eyes.y=feet+1.61
-   return note('A crocodile! You scramble out of the river')
+   return note(t('A crocodile! You scramble out of the river'))
   }
  }
 }
@@ -149,38 +155,138 @@ function strike(){
  }
  hurt=Math.max(hurt,0)
  if(!best){fighter.strike=STRIKE.cd;return}
- if(behind(best,{x:eyes.x,z:eyes.z})){best.down=true;fighter.strike=STRIKE.cd;return note('Silat lock · the soldier goes down quietly')}
+ if(behind(best,{x:eyes.x,z:eyes.z})){best.down=true;fighter.strike=STRIKE.cd;return note(t('Silat lock · the soldier goes down quietly'))}
  const r=hitGuard(fighter,best)
- if(r==='down')note('The soldier falls')
+ if(r==='down')note(t('The soldier falls'))
 }
-function parry(){if(armed()&&startParry(fighter))note('Parry')}
+function parry(){if(armed()&&startParry(fighter))note(t('Parry'))}
 function roll(){
  if(!armed()||!startRoll(fighter))return
  const pressed=k=>+keys.has(k),x=pressed('KeyD')-pressed('KeyA')+stickX,z=pressed('KeyW')-pressed('KeyS')+stickY
  const l=Math.hypot(x,z)||1,ix=x/l,iz=(x||z)?z/l:-1
  rollDir=[(cos(aim.y)*ix-sin(aim.y)*iz),(-sin(aim.y)*ix-cos(aim.y)*iz)]
 }
+function launch(kind,speed){
+ const fx=-sin(aim.y)*cos(aim.x),fy=sin(aim.x)+STONE.lift,fz=-cos(aim.y)*cos(aim.x)
+ pebble={kind,p:{x:eyes.x+fx*.5,y:eyes.y-.1,z:eyes.z+fz*.5},v:{x:fx*speed,y:fy*speed,z:fz*speed}}
+ rock3.visible=kind==='batu'
+}
 function throwStone(){
  if(!armed()||pebble||stones<=0)return
- stones--;stoneT=0
- const fx=-sin(aim.y)*cos(aim.x),fy=sin(aim.x)+STONE.lift,fz=-cos(aim.y)*cos(aim.x)
- pebble={p:{x:eyes.x+fx*.5,y:eyes.y-.1,z:eyes.z+fz*.5},v:{x:fx*STONE.speed,y:fy*STONE.speed,z:fz*STONE.speed}}
- rock3.visible=true
+ stones--;stoneT=0;launch('batu',STONE.speed)
+}
+function throwTorch(){
+ if(!armed()||pebble)return
+ if(log.bag.obor<=0)return note(t('No torches left · Pak Awang the smith sells them'))
+ log.bag.obor--;hud();launch('obor',TORCH.speed)
+}
+function throwPepper(){
+ if(!armed())return
+ if(log.bag.lada<=0)return note(t('No pepper left · the spice seller has more'))
+ log.bag.lada--;hud()
+ const [x,z]=ahead(1.1)
+ puff.position.set(x,eyes.y-.35,z);puff.visible=true;puffT=PEPPER.puff
+ const n=blind(foes(),eyes.x,eyes.z)
+ note(n?t(n>1?'Pepper! {n} soldiers blinded':'Pepper! A soldier is blinded',{n}):t('Pepper thrown · nobody close enough'))
+}
+function useTool(){
+ if(tool==='batu')return throwStone()
+ if(tool==='lada')return throwPepper()
+ throwTorch()
+}
+function pickTool(){
+ tool=nextTool(tool);hud()
+ note(t(TOOL_NAME[tool]))
+}
+function lampSwitch(){
+ if(fly||mission.state)return
+ lamp=!lamp;note(t(lamp?'Lamp lit':'Lamp out · harder to see you at night'))
+}
+function clearSpot(x,z,r,h){
+ for(let d=0;d<r;d+=2)for(let k=0;k<12;k++){
+  const px=x+sin(k*PI/6)*d,pz=z+cos(k*PI/6)*d,probe={...h,x:px,z:pz}
+  if(footing(px,pz)&&hoofed(probe,px,pz))return [px,pz]
+ }
+ return null
+}
+function whistle(){
+ if(fly||mission.state||riding||rowing||swim||climb)return
+ const h=mine
+ if(!h)return note(t('You have no horse yet · ride one first'))
+ for(const g of foes())hear(g,eyes.x,eyes.z,CALL.hear)
+ const d=Math.hypot(h.x-eyes.x,h.z-eyes.z)
+ if(d<=CALL.stop+1)return note(t('Your horse is right here'))
+ if(d>CALL.far){
+  const at=clearSpot(eyes.x+sin(aim.y)*CALL.lead,eyes.z+cos(aim.y)*CALL.lead,30,h)??clearSpot(eyes.x,eyes.z,12,h)
+  if(!at)return note(t('Your horse cannot reach you here'))
+  h.x=at[0];h.z=at[1]
+ }
+ h.goal=null;h.pen=null;h.graze=Infinity;called={h,t:0,still:0}
+ note(t('You whistle for your horse'))
+}
+function stepCalled(dt){
+ const c=called
+ if(!c)return
+ const h=c.h
+ if(h.rider){called=null;return}
+ c.t+=dt
+ const go=approach(h,eyes.x,eyes.z)
+ if(!go){h.speed=0;called=null;return note(t('Your horse is here'))}
+ const [mx,mz]=steer(h,go.dx,go.dz,dt,go.run),x0=h.x,z0=h.z
+ const a0=h.a
+ for(const k of [0,.6,-.6,1.2,-1.2,1.8,-1.8]){
+  const x=mx*cos(k)+mz*sin(k),z=-mx*sin(k)+mz*cos(k)
+  h.a=a0+k
+  if(hoofed(h,h.x+x,h.z+z)){h.x+=x;h.z+=z;break}
+  h.a=a0
+ }
+ c.still=Math.hypot(h.x-x0,h.z-z0)<Math.hypot(mx,mz)*.3?c.still+dt:0
+ if(c.still>CALL.stuck||c.t>CALL.give){
+  const at=clearSpot(eyes.x+sin(aim.y)*5,eyes.z+cos(aim.y)*5,10,h)
+  if(at){h.x=at[0];h.z=at[1];h.a=Math.atan2(eyes.x-h.x,eyes.z-h.z)}
+  h.speed=0;called=null;note(t('Your horse is here'))
+ }
+}
+function flames(step){
+ torches=burn(torches,step)
+ const f=torches[0]
+ flame.visible=torchLight.visible=!!f
+ if(f){
+  const k=.85+.15*sin(time.value*23)*sin(time.value*7)
+  flame.position.set(f.x,f.y+.22,f.z);flame.scale.setScalar(k)
+  torchLight.position.set(f.x,f.y+.6,f.z);torchLight.intensity=24*k
+ }
+ if(puffT>0){
+  puffT=max(0,puffT-step)
+  const k=1-puffT/PEPPER.puff
+  puff.scale.setScalar(.6+PEPPER.reach*.6*k);puff.material.opacity=.5*(1-k);puff.visible=puffT>0
+ }
 }
 function stoneFlight(step){
  stoneT+=step
- if(stones<STONE.carry&&stoneT>STONE.refill){stones++;stoneT=0}
- if(!pebble)return
+ if(stones<STONE.carry&&stoneT>STONE.refill){stones++;stoneT=0;hud()}
+ flames(step)
+ if(!pebble){if(!torches.length)flame.visible=false;return}
  flight(pebble.p,pebble.v,step)
  const {x,y,z}=pebble.p
  rock3.position.set(x,y,z)
+ if(pebble.kind==='obor'){flame.visible=true;flame.position.set(x,y,z)}
  const water=y<SWIM.surface&&ground(x,z)<SWIM.surface
  if(y<=floor(x,z)||water||obstacles.some(o=>hits(x,z,0,o))&&y<3||solidAt(x,y,z)){
+  const kind=pebble.kind
   pebble=null;rock3.visible=false
   water?plunge():foot(0)
+  if(kind==='obor'&&!water){
+   torches=[{x,y:max(y,floor(x,z)),z,t:TORCH.burn}]
+   const seen=foes().filter(g=>hear(g,x,z,TORCH.hear)).length
+   if(distract(street,x,z)){note(t('The soldiers turn toward the sound'));hud()}
+   else note(t(seen?'The torch burns · soldiers come to look':'The torch burns on the ground'))
+   return
+  }
+  if(kind==='obor')return note(t('The torch hisses out in the water'))
   const heard=foes().filter(g=>hear(g,x,z)).length
-  if(distract(street,x,z)){note('The soldiers turn toward the sound');hud()}
-  else if(heard)note(heard>1?'Soldiers go to look':'A soldier goes to look')
+  if(distract(street,x,z)){note(t('The soldiers turn toward the sound'));hud()}
+  else if(heard)note(t(heard>1?'Soldiers go to look':'A soldier goes to look'))
  }
 }
 function beaten(){
@@ -188,25 +294,25 @@ function beaten(){
  setTimeout(()=>{
   patrols.reset();fighter=newFighter();log.pitis=Math.max(0,log.pitis-5);hud()
   place(-20,1.61,-5.5,PI/2,0);$('fade').style.opacity='0'
-  note('You come to by the market gate · 5 pitis gone')
+  note(t('You come to by the market gate · 5 pitis gone'))
  },window.still?0:900)
 }
 function combat(step){
  tickFighter(fighter,step)
  if(!patrols)return
  const p=phases(hour),night=p.night>.5,hidden=!!swim?.under
- const range=sightRange({night,lit:night&&!crouch,crouch})
+ const range=sightRange({night,lit:night&&(lamp&&!crouch||burning(torches,eyes.x,eyes.z)),crouch:crouch&&!burning(torches,eyes.x,eyes.z)})
  const moving=keys.has('KeyW')||keys.has('KeyA')||keys.has('KeyS')||keys.has('KeyD')||stickX||stickY
  const running=moving&&(keys.has('ShiftLeft')||keys.has('ShiftRight'))
  const noise=riding?14:crouch||!moving?0:running?SIGHT.hear:3
  const out=patrols.update({player:fly?null:{x:eyes.x,z:eyes.z,hidden},dt:step,range,noise,
   clear:(g,q)=>{const n=Math.ceil(Math.hypot(q.x-g.x,q.z-g.z)/.7);for(let i=1;i<n;i++){const x=g.x+(q.x-g.x)*i/n,z=g.z+(q.z-g.z)*i/n;if(obstacles.some(o=>hits(x,z,0,o))||solidAt(x,floor(x,z)+1.5,z))return false}return true},
   ok:(x,z)=>onLand(x,z)&&!obstacles.some(o=>hits(x,z,.2,o))&&!blocked(x,z,floor(x,z)),floor,t:time.value,active:!mission.state&&!window.calm})
- if(out.alerted)note('Seen! A soldier shouts')
+ if(out.alerted)note(t('Seen! A soldier shouts'))
  for(const g of out.landed){
   const r=struck(fighter,g)
-  if(r==='parried')note('Parried! Strike now')
-  if(r==='hit'){hurt=1;note('You are hit')}
+  if(r==='parried')note(t('Parried! Strike now'))
+  if(r==='hit'){hurt=1;note(t('You are hit'))}
   if(r==='beaten'){hurt=1;beaten();break}
  }
  hurt=Math.max(0,hurt-step*1.6)
@@ -216,7 +322,7 @@ function combat(step){
 function interact(){
  if(mission.state)return mission.interact()
  if(!offer)return
- if(offer.kind==='takedown'){offer.guard.down=true;return note('Silat lock · the soldier goes down quietly')}
+ if(offer.kind==='takedown'){offer.guard.down=true;return note(t('Silat lock · the soldier goes down quietly'))}
  if(offer.kind==='down')return dismount()
  if(offer.kind==='ride')return mount(offer.horse)
  if(offer.kind==='rest')return rest()
@@ -230,7 +336,7 @@ function interact(){
  }else talking=converse(offer.who)
  say()
 }
-function paid(n,text){log.pitis+=n;note(text+' · +'+n+' pitis');hud()}
+function paid(n,text){log.pitis+=n;note(t('{what} · +{n} pitis',{what:t(text),n}));hud()}
 function converse(f){
  const ev=street.ev
  if(f.id==='child'){
@@ -250,35 +356,35 @@ function converse(f){
  if(d.apply){const msg=applyJob(log,d.apply);if(msg)note(msg);hud()}
  return chat(f,d.lines,d.end??null)
 }
-const STREET_GOAL={bully:'Draw the soldiers off: throw a stone (X) near them.',freed:'Find the rice seller now it is safe.',run:'Chase the thief.',goods:'Take the goods back to the spice seller.',lost:'A boy is lost. Speak to him.',follow:'Walk the boy home to his mother. Do not get too far ahead.',home:'Speak to the boy’s mother.'}
 function hud(){
  const g=goal(log),ev=street?.ev
- const name=ev?{thief:'Thief!',child:'A lost boy',toll:'A toll'}[ev.kind]:g?.name??''
- const text=ev?STREET_GOAL[ev.phase]:g?.text??''
- const key=name+text+log.pitis+stones
+ const name=ev?t(STREET_NAME[ev.kind]):g?.name??''
+ const text=ev?t(STREET_GOAL[ev.phase]):g?.text??''
+ const count=tool==='batu'?stones:log.bag[tool]
+ const key=name+text+log.pitis+tool+count+getLang()
  if(key===jobText)return
  jobText=key
- $('jobName').textContent=name;$('jobGoal').textContent=text;$('pitis').textContent=log.pitis+' pitis · '+stones+(stones===1?' stone':' stones')
+ $('jobName').textContent=name;$('jobGoal').textContent=text;$('pitis').textContent=t('{n} pitis · {tool} {count}',{n:log.pitis,tool:t(TOOL_NAME[tool]),count})
  $('jobName').hidden=!name;$('jobGoal').hidden=!text
 }
+const TOOL_NAME={batu:'Stone',lada:'Pepper',obor:'Torch'}
 function spot(p){
  for(const r of Object.values(ROUTES))for(const [x,z] of r){const d=Math.hypot(x-p.x,z-p.z);if(d>9&&d<20)return [x,z]}
  return null
 }
 const homes=HOUSES.map(h=>[h.x+sin(h.a)*5.5,h.z+cos(h.a)*5.5])
-const STREET_NOTE={toll:'Soldiers are squeezing the rice seller for a toll',paid:'The soldiers took their toll and moved on',thief:'Thief! Someone is running from the spice stall',caught:'Thief caught. Take the goods back to the spice seller',away:'The thief got away',child:'Somewhere near, a child is crying',home:'Home at last. Speak to his mother',gone:'A neighbour takes the boy home'}
 function townLife(step){
  if(mission.state||!street)return
  const player={x:eyes.x,z:eyes.z}
  const said=stepStreet(street,step,{player,day:part(hour)==='day',random:chance,homes,spot,ok:(x,z)=>onLand(x,z)||landings.some(o=>hits(x,z,0,o))})
- if(said){note(STREET_NOTE[said]);hud()}
+ if(said){note(t(STREET_NOTE[said]));hud()}
  townlife.update({hour,log,player,street,dt:step,t:time.value})
  const found=seek(log,eyes.x,eyes.z)
  if(found){note(applyJob(log,found));hud()}
  const pr=praying(hour)
  if(pr&&pr!==lastPrayer&&!window.still){
   const v=Math.max(.12,1-Math.hypot(eyes.x-SHRINE[0],eyes.z-SHRINE[1])/260)
-  beduk(v);azan(v);note(pr[0]+' · the beduk calls to prayer')
+  beduk(v);azan(v);note(t('{prayer} · the beduk calls to prayer',{prayer:pr[0]}))
  }
  lastPrayer=pr
  hud()
@@ -286,23 +392,23 @@ function townLife(step){
 function scan(){
  let o=null
  if(!fly&&!mission.state&&!mission.done&&!climb&&(!swim||sampans.some(b=>Math.hypot(b.x-eyes.x,b.z-eyes.z)<BOAT.board))){
-  const fishing=cast?{kind:'fish',label:biting(cast)?'Strike!':'Reel in'}:null
+  const fishing=cast?{kind:'fish',label:t(biting(cast)?'Strike!':'Reel in')}:null
   const canFish=!cast&&log.bag.kail&&!riding&&!swim&&water()
   const quiet=!riding&&!rowing&&!swim&&foes().find(g=>behind(g,{x:eyes.x,z:eyes.z}))
-  if(quiet)o={kind:'takedown',guard:quiet,label:'Takedown'}
-  else if(riding)o={kind:'down',label:'Get down'}
-  else if(rowing)o=fishing??(shore()?{kind:'ashore',label:'Step ashore'}:canFish?{kind:'fish',label:'Fish here'}:null)
+  if(quiet)o={kind:'takedown',guard:quiet,label:t('Takedown')}
+  else if(riding)o={kind:'down',label:t('Get down')}
+  else if(rowing)o=fishing??(shore()?{kind:'ashore',label:t('Step ashore')}:canFish?{kind:'fish',label:t('Fish here')}:null)
   else if(fishing)o=fishing
-  else if(talking)o={kind:'talk',who:talking.who,label:talking.line+1<talking.lines.length?'Next':talking.end?.label??'Goodbye'}
+  else if(talking)o={kind:'talk',who:talking.who,label:talking.line+1<talking.lines.length?t('Next'):t(talking.end?.label??'Goodbye')}
   else{
    const f=listener(folk,eyes.x,eyes.z,aim.y)
    const h=!f&&nearest(herd,eyes.x,eyes.z)
    const boat=!f&&!h&&sampans.find(b=>Math.hypot(b.x-eyes.x,b.z-eyes.z)<BOAT.board)
-   if(f)o={kind:'talk',who:f,label:'Talk to '+f.name.split(',')[0]}
-   else if(h)o={kind:'ride',horse:h,label:h.spec===GAJAH?'Ride the elephant':'Ride the horse'}
-   else if(boat)o={kind:'board',boat,label:'Row the sampan'}
-   else if(indoors())o={kind:'rest',label:restUntil(hour)===7?'Sleep until morning':'Rest until evening'}
-   else if(canFish)o={kind:'fish',label:'Fish here'}
+   if(f)o={kind:'talk',who:f,label:t('Talk to {who}',{who:t(f.name).split(',')[0]})}
+   else if(h)o={kind:'ride',horse:h,label:t(h.spec===GAJAH?'Ride the elephant':'Ride the horse')}
+   else if(boat)o={kind:'board',boat,label:t('Row the sampan')}
+   else if(indoors())o={kind:'rest',label:t(restUntil(hour)===7?'Sleep until morning':'Rest until evening')}
+   else if(canFish)o={kind:'fish',label:t('Fish here')}
   }
  }
  if(talking&&Math.hypot(talking.who.x-eyes.x,talking.who.z-eyes.z)>TALK.leave)hush()
@@ -326,15 +432,15 @@ function atlas(open=$('map').hidden){
  if(!open)return
  if(!mapBase)mapBase=paint($('chart'))
  const marks=[]
- const t=target()
- if(t)marks.push({x:t[0],z:t[1],color:'#ffd34a',r:5,text:'Goal'})
+ const goal=target()
+ if(goal)marks.push({x:goal[0],z:goal[1],color:'#ffd34a',r:5,text:t('Goal')})
  for(const f of folk)if(Number.isFinite(f.x)&&f.id!=='child'&&f.id!=='mother')marks.push({x:f.x,z:f.z,color:'#f1efe2',r:2.5})
  for(const g of foes())marks.push({x:g.x,z:g.z,color:'#d23a2a',r:3})
  drawMap($('chart'),mapBase,{player:{x:eyes.x,z:eyes.z},yaw:aim.y,marks})
 }
 function snapshot(){
  const free=!mission.state&&!mission.done&&!fly&&!riding&&!rowing&&!swim&&!climb
- return {v:1,log,hour,stones,pos:free?[eyes.x,eyes.z,aim.y]:null}
+ return {v:1,log,hour,stones,tool,lamp,pos:free?[eyes.x,eyes.z,aim.y]:null}
 }
 function keep2(step){
  if(window.still)return
@@ -345,15 +451,15 @@ function restore(){
  const s=load()
  if(!s)return
  log={...newLog(),...s.log,bag:{...newLog().bag,...s.log?.bag}}
- hour=s.hour??hour;stones=s.stones??stones
+ hour=s.hour??hour;stones=s.stones??stones;tool=TOOLS.includes(s.tool)?s.tool:tool;lamp=s.lamp??lamp
  if(s.pos&&walkable(s.pos[0],s.pos[1],floor(s.pos[0],s.pos[1]))){
   const [x,z,a]=s.pos;place(x,floor(x,z)+1.61,z,a,0);lastPlace=[x,floor(x,z)+1.61,z,a,0]
  }
- note('Welcome back')
+ note(t('Welcome back'))
 }
 function view(on=!third){
  third=on;$('view').setAttribute('aria-pressed',String(on))
- note(on?'Third person':'First person')
+ note(t(on?'Third person':'First person'))
 }
 function mode(on){
  fly=on;$('fly').setAttribute('aria-pressed',String(on));body.classList.toggle('flying',on)
@@ -378,19 +484,19 @@ function flyMode(){
  if(mission.state)return
  if(!fly){
   lastPlace=[eyes.x,1.61,eyes.z,aim.y,aim.x]
-  mode(true);note(body.classList.contains('touch')?'Free camera · ↑ ↓ height':'Free camera · Q down · E up')
+  mode(true);note(t(body.classList.contains('touch')?'Free camera · ↑ ↓ height':'Free camera · Q down · E up'))
  }else{
-  mode(false);place(...lastPlace);note('On foot')
+  mode(false);place(...lastPlace);note(t('On foot'))
  }
 }
 function lighting(){
  const [name,at]=nextPhase(hour)
  hour=at;sky()
- note(name)
+ note(t(name))
 }
-function mute(){audio=!audio;sound(audio);$('mute').classList.toggle('off',!audio);note(audio?'Sound on':'Sound off')}
+function mute(){audio=!audio;sound(audio);$('mute').classList.toggle('off',!audio);note(t(audio?'Sound on':'Sound off'))}
 function look(dx,dy){
- aim.y-=dx;aim.x=clamp(aim.x-dy,-1.48,1.48)
+ aim.y-=dx*settings.sens;aim.x=clamp(aim.x-dy*settings.sens*(settings.invert?-1:1),-1.48,1.48)
 }
 function clearHint(){$('hint').style.opacity=0;$('touchhint').style.opacity=0}
 let usingPad=false
@@ -418,14 +524,20 @@ const monitor=createMonitor()
 function quality(){
  const name=monitor.nextMode()
  resize(monitor.scale);mission.quality(monitor.scale)
- $('quality').textContent=name
- $('metrics').textContent='Measuring…'
- note('Quality · '+name)
+ $('quality').textContent=t(name)
+ $('metrics').textContent=t('Measuring…')
+ note(t('Quality · {q}',{q:t(name)}))
+}
+function language(l){
+ setLang(l);translate(document.body);document.documentElement.lang=l
+ jobText='';mapBase=null;offer=null;$('act').hidden=true
+ $('quality').textContent=t(monitor.name)
+ hud();if(talking)say()
 }
 function captions(){
  mission.captions=!mission.captions
  $('subtitles').checked=mission.captions
- note(mission.captions?'Sound captions on':'Sound captions off')
+ note(t(mission.captions?'Sound captions on':'Sound captions off'))
 }
 function metrics(){
  $('metrics').hidden=!$('metrics').hidden
@@ -439,6 +551,12 @@ function configure(){
  $('again').onclick=startVolley
  $('leave').onclick=()=>go()
  $('quality').onclick=quality
+ $('lang').value=getLang()
+ $('lang').onchange=()=>language($('lang').value)
+ $('sens').value=settings.sens
+ $('sens').oninput=()=>{settings.sens=Number($('sens').value);keepPrefs(settings)}
+ $('invert').checked=settings.invert
+ $('invert').onchange=()=>{settings.invert=$('invert').checked;keepPrefs(settings)}
  $('counter').onchange=metrics
  $('subtitles').checked=mission.captions
  $('subtitles').onchange=captions
@@ -455,7 +573,7 @@ function configure(){
  $('close').onclick=guide
  $('fullscreen').onclick=async()=>{
   try{if(document.fullscreenElement)await document.exitFullscreen()
-   else await document.documentElement.requestFullscreen()}catch{note('Fullscreen unavailable')}
+   else await document.documentElement.requestFullscreen()}catch{note(t('Fullscreen unavailable'))}
  }
  for(const b of document.querySelectorAll('button'))b.addEventListener('click',()=>b.blur())
  addEventListener('blur',resetKeys)
@@ -463,6 +581,7 @@ function configure(){
  addEventListener('keydown',e=>{
   if(e.code.startsWith('Control')){keys.add(e.code);return}
   if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
+  if(e.code==='Escape')escape=false
   if(e.code==='Slash')return guide()
   if($('guide').open)return
   engage(e)
@@ -472,14 +591,18 @@ function configure(){
   if(e.code==='KeyJ')return strike()
   if(e.code==='KeyK')return parry()
   if(e.code==='KeyL')return roll()
-  if(e.code==='KeyX')return throwStone()
+  if(e.code==='KeyX')return useTool()
+  if(e.code==='KeyQ'&&!fly&&!swim&&!mission.state)pickTool()
+  if(e.code==='KeyB')return lampSwitch()
+  if(e.code==='Escape'){if(!$('map').hidden)return atlas(false);escape=true;return}
   if(e.code==='Tab'||e.code==='KeyN'){e.preventDefault();return atlas()}
   if(e.code==='Space'){e.preventDefault();return leap()}
   if(e.code==='KeyP')metrics()
  if(e.code==='KeyC')captions()
   if(e.code==='KeyG')quality()
   if(e.code==='KeyF')flyMode()
-  if(e.code==='KeyH')body.classList.toggle('clean')
+  if(e.code==='KeyH')whistle()
+  if(e.code==='KeyU')body.classList.toggle('clean')
   if(e.code==='KeyM')mute()
   if(e.code==='KeyT')lighting()
   if(e.code==='KeyR')go()
@@ -487,7 +610,7 @@ function configure(){
   if(e.code.startsWith('Arrow'))e.preventDefault()
   keys.add(e.code)
  })
- addEventListener('keyup',e=>keys.delete(e.code))
+ addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Escape'&&escape&&!$('guide').open)guide();if(e.code==='Escape')escape=false})
  canvas.oncontextmenu=e=>e.preventDefault()
  canvas.onpointerdown=e=>{
   if(mission.done)return
@@ -506,12 +629,12 @@ function configure(){
  canvas.onpointerup=e=>{
   if(drag?.id!==e.pointerId)return
   if(drag.d<4&&e.pointerType==='mouse'){
-   try{canvas.requestPointerLock?.()?.catch(()=>note('Drag to look around'))}catch{note('Drag to look around')}
+   try{canvas.requestPointerLock?.()?.catch(()=>note(t('Drag to look around')))}catch{note(t('Drag to look around'))}
   }
   drag=null
  }
  canvas.onlostpointercapture=()=>{drag=null}
- document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement)note('Esc to release mouse')})
+ document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement)note(t('Esc to release mouse'))})
  document.addEventListener('mousemove',e=>{if(document.pointerLockElement)look(e.movementX*.0023,e.movementY*.0023)})
  $('stick').onpointerdown=e=>{
   joy=e.pointerId;$('stick').setPointerCapture(joy);$('stick').onpointermove(e)
@@ -557,8 +680,8 @@ function leap(){
   }
   return
  }
- const t=ledge(eyes.x,eyes.z,aim.y,feet)
- if(t)return startClimb(t)
+ const edge=ledge(eyes.x,eyes.z,aim.y,feet)
+ if(edge)return startClimb(edge)
  const [wx,wz]=ahead(1.1)
  if(swimmable(wx,wz)){eyes.x=wx;eyes.z=wz;swim=newSwim();body.classList.add('swimming');plunge();return}
  if(vy===0)vy=4.6
@@ -603,8 +726,11 @@ function ride(dt,dx,dz,run){
  feet=floor(h.x,h.z)+lift;eyes.x=h.x;eyes.z=h.z
  eyes.y=feet+h.spec.eye+(h.speed>4.2?.07:.025)*abs(sin(h.phase*2*PI))*min(1,h.speed/2)
 }
-let wasY=false,wasB=false,wasA=false,wasX=false,wasR=false,wasRB=false,wasLB=false,wasLT=false,wasUp=false,wasMap=false,crouchPad=false
+let escape=false,wasStart=false,wasLeft=false,wasRight=false,wasDown=false,wasY=false,wasB=false,wasA=false,wasX=false,wasR=false,wasRB=false,wasLB=false,wasLT=false,wasUp=false,wasMap=false,crouchPad=false
 function move(dt){
+ const start=!!navigator.getGamepads?.()?.find(g=>g&&g.mapping==='standard')?.buttons[9]?.pressed
+ if(start&&!wasStart)guide()
+ wasStart=start
  if($('guide').open)return
  const pressed=k=>+keys.has(k)
  let x=pressed('KeyD')-pressed('KeyA')+stickX
@@ -635,7 +761,11 @@ function move(dt){
   if(!fly&&down(5)&&!wasRB)strike()
   if(!fly&&!swim&&down(4)&&!wasLB)parry()
   if(down(6)&&!wasLT)roll()
-  if(down(12)&&!wasUp)throwStone()
+  if(down(12)&&!wasUp)useTool()
+  if(down(14)&&!wasLeft&&!fly&&!mission.state)pickTool()
+  if(down(15)&&!wasRight)whistle()
+  if(down(13)&&!wasDown)lampSwitch()
+  wasLeft=down(14);wasRight=down(15);wasDown=down(13)
   if(down(8)&&!wasMap)atlas()
   wasUp=down(12);wasMap=down(8)
   crouchPad=!!down(10)
@@ -644,6 +774,15 @@ function move(dt){
  if(mission.done)return
  crouch=!fly&&!swim&&!riding&&!rowing&&(pressed('ControlLeft')||pressed('ControlRight')||crouchPad)
  if(crouch)run=false
+ const going=!!(x||z)
+ if(riding)run=pant(riding.wind,dt,!!run&&going,going)
+ else if(!fly&&!swim&&!rowing&&!mission.state)run=pant(wind,dt,!!run&&going,going)
+ else pant(wind,dt,false,false)
+ for(const h of herd)if(h.wind&&!h.rider)pant(h.wind,dt,false,false)
+ const w=riding?riding.wind:wind,top=WIND[w.kind].max
+ $('wind').hidden=w.v>=top-.01||fly||swim||rowing
+ $('wind').firstElementChild.style.transform='scaleX('+(w.v/top)+')'
+ $('wind').classList.toggle('spent',w.spent)
  const l=max(1,Math.hypot(x,z)),v=dt*(run?4.3:crouch?1.2:2.32)*(fly?1.77:1)/l
  const dx=(cos(aim.y)*x-sin(aim.y)*z)*v,dz=(-sin(aim.y)*x-cos(aim.y)*z)*v
  if(x||z||y)clearHint()
@@ -657,7 +796,7 @@ function move(dt){
    if(climb.t>=climb.dur){if(climb.out){swim=null;body.classList.remove('swimming','under');$('breath').hidden=true}climb=null}
    space(eyes.x);return
   }
-  if(cast&&(x||z)&&!rowing){cast=null;bobber.visible=false;note('You reel in')}
+  if(cast&&(x||z)&&!rowing){cast=null;bobber.visible=false;note(t('You reel in'))}
   if(rowing){rowBoat(dt,x,z,run);space(eyes.x);return}
   if(riding){ride(dt,dx,dz,run);space(eyes.x);return}
   if(swim){swimMove(dt,dx,dz,run,pressed('ControlLeft')||pressed('ControlRight')||pressed('KeyQ')||!!pad?.buttons[4]?.pressed);space(eyes.x);return}
@@ -689,14 +828,14 @@ function sky(){
  const p=phases(hour),lit=p.late>.6||p.night>.3
  glow(lit,time.value)
  drops?.(weather.rain);shower(weather.rain)
- lantern.intensity=p.night*30;lantern.position.set(eyes.x,eyes.y+.35,eyes.z)
+ lantern.intensity=lamp?p.night*30:0;lantern.position.set(eyes.x,eyes.y+.35,eyes.z)
  $('time').setAttribute('aria-pressed',String(lit))
 }
 function rest(){
  hush();$('fade').style.opacity='1'
  setTimeout(()=>{
   hour=restUntil(hour);weather.target=weather.rain=weather.left=0;sky()
-  $('fade').style.opacity='0';note('You rest · '+phaseName(hour))
+  $('fade').style.opacity='0';note(t('You rest · {when}',{when:t(phaseName(hour))}))
  },window.still?0:800)
 }
 function indoors(){
@@ -708,7 +847,8 @@ function simulate(dt){
  move(step)
  stepFlock(flock,step,fly?null:{x:eyes.x,z:eyes.z},(x,z)=>onLand(x,z)&&!blocked(x,z,floor(x,z))&&!obstacles.some(o=>hits(x,z,.1,o)),chance,h=>cluck(h.x-eyes.x))
  perch(rigs,flock,floor)
- for(const h of herd)roam(h,step,chance,(x,z)=>hoofed(h,x,z))
+ stepCalled(step)
+ for(const h of herd)if(called?.h!==h)roam(h,step,chance,(x,z)=>hoofed(h,x,z))
  horsePose(steeds,herd,(x,z)=>floor(x,z),time.value,step)
  for(const [i,h] of herd.entries())steeds[i].g.position.y+=h.lift||0
  townLife(step)
@@ -718,8 +858,8 @@ function simulate(dt){
  moor()
  if(cast){
   const r=stepCast(cast,step)
-  if(r==='bite')note('Bite! Press E')
-  if(r==='gone'){note('It got away');cast=null;bobber.visible=false}
+  if(r==='bite')note(t('Bite! Press E'))
+  if(r==='gone'){note(t('It got away'));cast=null;bobber.visible=false}
   else bobber.position.y=SWIM.surface+(biting(cast)?-.08+.04*sin(time.value*20):.03+.015*sin(time.value*3))
  }
  fauna.step(step,fly?null:{x:eyes.x,z:eyes.z},hour,!!swim,bitten)
@@ -788,8 +928,8 @@ function render(dt=0){
  poseMe(dt)
  keep.copy(eyes);eyes.set(...boom());draw();eyes.copy(keep)
 }
-function frame(t){
- const ms=last?t-last:0;last=t
+function frame(now){
+ const ms=last?now-last:0;last=now
  const dt=min(.075,ms*.001)
  simulate(dt)
  follow(eyes.x,eyes.z)
@@ -797,7 +937,7 @@ function frame(t){
  const report=!document.hidden&&monitor.update(ms)
  if(report){
   if(report.changed){resize(monitor.scale);mission.quality(monitor.scale)}
-  $('metrics').textContent=report.changed?'Adjusting…':
+  $('metrics').textContent=report.changed?t('Adjusting…'):
    report.fps.toFixed(1)+' FPS  ·  p95 '+report.p95.toFixed(1)+' ms\n'+
    canvas.width+'×'+canvas.height+'  ·  '+monitor.name+' '+Math.round(monitor.scale*100)+'%'
  }
@@ -835,10 +975,11 @@ function build(){
  if(window.still){
   $('loading').remove()
   window.view=(...args)=>{place(...args);follow(eyes.x,eyes.z);render()}
-  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,sampans,throwStone,atlas,snapshot,stones:()=>stones,patrols:()=>patrols,fighter:()=>fighter,strike,parry,roll,fauna:()=>fauna,cast:()=>cast,render,scan,interact,aim,log,street,life:()=>townlife,weather,clock:h=>{if(h!=null){hour=h;sky()}return hour},body:()=>({feet,vy,climb,swim,riding,third,talking,offer})}
+  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,sampans,throwStone,atlas,snapshot,stones:()=>stones,patrols:()=>patrols,fighter:()=>fighter,strike,parry,roll,fauna:()=>fauna,cast:()=>cast,render,scan,interact,aim,log,street,life:()=>townlife,weather,clock:h=>{if(h!=null){hour=h;sky()}return hour},body:()=>({feet,vy,climb,swim,riding,third,talking,offer}),tools:()=>({tool,torches,lamp,wind,called,mine})}
  }else{
   $('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),650)
   requestAnimationFrame(frame)
  }
 }
+document.documentElement.lang=getLang();translate(document.body)
 requestAnimationFrame(build)

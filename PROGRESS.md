@@ -192,6 +192,20 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
   - The smoke test throws a stone at a soldier and opens and closes the map.
   - The market views are pixel-identical to main.
 
+## Tools, stamina, pause and Malay text · 18 December 2026
+
+- **Tool belt:** X throws whatever is chosen, and Q, or left on the d-pad, switches between stone, pepper and torch. The HUD shows the tool and how many you have.
+- **Pepper (lada):** blinds every soldier within 4.5 m for 3.5 s, even mid-fight. You start with 2, carry up to 5, and the spice seller sells a handful for 2 pitis.
+- **Torch (obor):** thrown, it burns for 30 s with a flickering light. Soldiers within 16 m come to look, and anyone standing within 6 m of it at night is seen as if lit. You start with 2, carry up to 4, and Pak Awang sells them for 2 pitis.
+- **Lamp:** B, or down on the d-pad, puts the night lantern out or lights it again. With it out, soldiers see you at 9 m instead of 14.
+- **Whistle:** H, or right on the d-pad, calls the last horse you rode. A horse far off is first brought round out of sight behind you; it then gallops in, steers around posts and fences, and stops beside you. Soldiers within 15 m hear the whistle.
+- **Stamina:** running on foot lasts about 7 s, a gallop about 22 s. A bar shows it while it recovers, and it turns red when you are winded and must walk until you get your breath back. The volley mission is exempt.
+- **Pause and settings:** Escape, ?, or Start on a gamepad pauses the game and opens the guide. It now holds language, look sensitivity and invert. Hide interface moved to U.
+- **Bahasa Melayu:** every line, name, job, label, caption and control is available in Malay, written for this game. It follows the browser language at first and remembers your choice. A test fails if any visible English line lacks a Malay version.
+- **Checks:**
+  - 101 Node tests and the smoke test pass. The smoke test blinds a soldier, throws a torch, whistles a horse in, runs until winded, and switches to Malay and back.
+  - The market views are pixel-identical to main.
+
 ## Open work
 
 - Measure frame times on the target hardware before adjusting the performance thresholds.

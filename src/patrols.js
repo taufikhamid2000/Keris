@@ -60,7 +60,8 @@ export function createPatrols({random}){
           r.body.position.set(g.x,floor(g.x,g.z)+.15,g.z);r.body.rotation.x=-PI/2+.05;g.q.visible=g.bang.visible=false;continue
         }
         const was=g.brain.state
-        if(active&&player)sense(g,player,dt,{range,clear,noise})
+        g.blind=max(0,(g.blind??0)-dt)
+        if(active&&player)sense(g,g.blind>0?{...player,hidden:true}:player,dt,{range,clear,noise:g.blind>0?0:noise})
         else{g.meter=0;g.brain={state:'patrol',timer:0}}
         if(g.brain.state==='alert'&&was!=='alert'){
           out.alerted=true

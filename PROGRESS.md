@@ -271,6 +271,14 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - **Crouch on C:** C (or Ctrl) crouches and dives. Ctrl held swallowed every other key, and Ctrl+W closes the browser tab, so crouch-walking on a keyboard never worked. Sound captions are switched from the pause panel.
 - **Checks:** 117 Node tests and the smoke test pass. The smoke test hangs from the tower, leaps up six beams, shimmies, pulls up and gets onto the lookout. The market views are pixel-identical to main.
 
+## One control scheme, three ways · 18 December 2026
+
+- **The controller is the standard:** each of the 18 buttons of a DualSense in the browser's standard layout has one job: ✕ jump/climb/leap, ○ crouch/dive/let go/leave, □ interact (hold to reel or force), △ eat, L1 parry, R1 strike, L2 roll, R2 run, Create map, Options pause, L3 free camera, R3 third person, d-pad throw/lamp/change tool/whistle, PS bag, touchpad The Third Shot. Xbox pads get the same jobs by position (A, B, X, Y...).
+- **Every one has a key and a touch control** (src/controls.js is the single list; a test fails if any action loses its controller button, key or touch control). New on touch: push the stick to the edge to run, and the crouch button lets go when hanging and dives when swimming.
+- **Prompts show the right glyphs:** ✕ ○ □ △ on a PlayStation pad, A B X Y on an Xbox pad, keys otherwise. The pause panel lists every action with its key, button and touch control, and can be worked with the d-pad and ✕.
+- **Changed:** the old controller layout (A interact-or-jump, X The Third Shot, Y free camera, hold Y eat, hold Back bag, LB dive, B return to market) is replaced by the table above.
+- **Checks:** 119 Node tests and the smoke test pass; the smoke test plays The Third Shot and its ending card with a standard pad. The market views are pixel-identical to main.
+
 ## Open work
 
 - Measure frame times on the target hardware before adjusting the performance thresholds.

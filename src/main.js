@@ -24,6 +24,7 @@ import {newLog,dialogue,apply as applyJob,seek,goal,part,current,FIND} from './k
 import {newStreet,stepStreet,settle,distract,STREET_NAME,STREET_GOAL,STREET_NOTE} from './street.js'
 import {save,load,wipe,prefs,keepPrefs} from './save.js'
 import {t,getLang,setLang,translate} from './words.js'
+import {PAD,ACTIONS,KEY_LABEL,MOUSE,TOUCH_LABEL,glyphs,button as padButton} from './controls.js'
 import {TOOLS,PEPPER,TORCH,CALL,nextTool,blind,newWind,WIND,breathe as pant,burning,burn,approach} from './tools.js'
 import {paint,draw as drawMap,PLACES} from './map.js'
 import {createTownLife,praying} from './townlife.js'
@@ -715,14 +716,27 @@ function look(dx,dy){
  aim.y-=dx*settings.sens;aim.x=clamp(aim.x-dy*settings.sens*(settings.invert?-1:1),-1.48,1.48)
 }
 function clearHint(){$('hint').style.opacity=0;$('touchhint').style.opacity=0}
-let usingPad=false
-function inputHints(pad){
- if(pad===usingPad)return
- usingPad=pad
- $('actionKey').textContent=pad?'A':'E';$('actKey').textContent=pad?'A':'E'
- $('againKey').textContent=pad?'A':'V'
- $('leaveKey').textContent=pad?'B':'R'
- $('enter').querySelector('kbd').textContent=pad?'X':'V'
+let usingPad=false,padId=''
+function inputHints(on,pad){
+ const id=on?pad?.id??'':''
+ if(on===usingPad&&id===padId)return
+ usingPad=on;padId=id
+ const g=a=>padButton(a,id)
+ $('actionKey').textContent=on?g('interact'):'E';$('actKey').textContent=on?g('interact'):'E'
+ $('againKey').textContent=on?g('jump'):'V'
+ $('leaveKey').textContent=on?g('crouch'):'R'
+ $('enter').querySelector('kbd').textContent=on?g('volley'):'V'
+ controlsTable()
+}
+function controlsTable(){
+ const head=document.createElement('tr')
+ for(const h of ['Action','Keyboard','Controller','Touch']){const th=document.createElement('th');th.textContent=t(h);head.append(th)}
+ const rows=PAD.map(a=>{
+  const r=document.createElement('tr'),A=ACTIONS[a]
+  for(const v of [t(A.name),[...A.keys.map(k=>KEY_LABEL[k]),...(MOUSE[a]?[t(MOUSE[a])]:[])].join(' / '),padButton(a,padId),t(TOUCH_LABEL[A.touch])]){const td=document.createElement('td');td.textContent=v;r.append(td)}
+  return r
+ })
+ $('controlsTable').replaceChildren(head,...rows)
 }
 function engage(e){
  inputHints(false)
@@ -730,7 +744,7 @@ function engage(e){
  if(audio&&e?.target?.closest?.('#mute')==null&&e?.code!=='KeyM')sound(true)
 }
 function resetKeys(){
- keys.clear();drag=joy=null;stickX=stickY=0;$('thumb').style.transform=''
+ keys.clear();drag=joy=null;stickX=stickY=0;stickRun=false;$('thumb').style.transform=''
 }
 function guide(){
  if($('guide').open)return $('guide').close()
@@ -748,6 +762,7 @@ function language(l){
  setLang(l);translate(document.body);document.documentElement.lang=l
  jobText='';mapBase=null;offer=null;$('act').hidden=true
  $('quality').textContent=t(monitor.name)
+ controlsTable()
  hud();if(talking)say()
 }
 function captions(){
@@ -770,6 +785,7 @@ function configure(){
  $('leave').onclick=()=>go()
  $('quality').onclick=quality
  $('lang').value=getLang()
+ controlsTable()
  $('lang').onchange=()=>language($('lang').value)
  $('sens').value=settings.sens
  $('sens').oninput=()=>{settings.sens=Number($('sens').value);keepPrefs(settings)}
@@ -785,7 +801,7 @@ function configure(){
  $('home').onclick=()=>go()
  $('fly').onclick=flyMode
  $('leap').onpointerdown=e=>{e.preventDefault();leap()}
- for(const [id,fn] of [['strikeBtn',strike],['parryBtn',parry],['rollBtn',roll],['crouchBtn',()=>{crouchTouch=!crouchTouch;$('crouchBtn').setAttribute('aria-pressed',String(crouchTouch))}],['toolUse',useTool],['eatBtn',eat],['toolNext',pickTool],['whistle',whistle],['lampBtn',lampSwitch]])$(id).onpointerdown=e=>{e.preventDefault();fn()}
+ for(const [id,fn] of [['strikeBtn',strike],['parryBtn',parry],['rollBtn',roll],['crouchBtn',()=>{if(hang)return letGo();crouchTouch=!crouchTouch;$('crouchBtn').setAttribute('aria-pressed',String(crouchTouch))}],['toolUse',useTool],['eatBtn',eat],['toolNext',pickTool],['whistle',whistle],['lampBtn',lampSwitch]])$(id).onpointerdown=e=>{e.preventDefault();fn()}
  $('mute').onclick=mute
  $('time').onclick=lighting
  $('help').onclick=guide
@@ -866,9 +882,9 @@ function configure(){
   if(e.pointerId!==joy)return
   const r=$('stick').getBoundingClientRect(),x=e.clientX-r.x-r.width*.5,y=e.clientY-r.y-r.height*.5
   const d=max(38,Math.hypot(x,y))
-  stickX=x/d;stickY=-y/d;$('thumb').style.transform='translate('+stickX*32+'px,'+(-stickY*32)+'px)'
+  stickX=x/d;stickY=-y/d;stickRun=Math.hypot(x,y)>46;$('thumb').style.transform='translate('+stickX*32+'px,'+(-stickY*32)+'px)'
  }
- $('stick').onlostpointercapture=()=>{joy=null;stickX=stickY=0;$('thumb').style.transform=''}
+ $('stick').onlostpointercapture=()=>{joy=null;stickX=stickY=0;stickRun=false;$('thumb').style.transform=''}
  for(const [id,key] of [['down','KeyQ'],['up','KeyE']]){
   $(id).onpointerdown=e=>{$(id).setPointerCapture(e.pointerId);keys.add(key)}
   $(id).onlostpointercapture=()=>keys.delete(key)
@@ -1011,19 +1027,26 @@ function ride(dt,dx,dz,run){
  feet=floor(h.x,h.z)+lift;eyes.x=h.x;eyes.z=h.z
  eyes.y=feet+h.spec.eye+(h.speed>4.2?.07:.025)*abs(sin(h.phase*2*PI))*min(1,h.speed/2)
 }
-let heldBack=0,heldY=0,shopPad=[],crouchTouch=false,escape=false,wasStart=false,wasLeft=false,wasRight=false,wasDown=false,wasY=false,wasB=false,wasA=false,wasX=false,wasR=false,wasRB=false,wasLB=false,wasLT=false,wasUp=false,wasMap=false,crouchPad=false
+let padWas=[],stickRun=false,crouchTouch=false,escape=false,crouchPad=false
+const gamepad=()=>navigator.getGamepads?.()?.find(g=>g&&g.mapping==='standard')
 function move(dt){
- const start=!!navigator.getGamepads?.()?.find(g=>g&&g.mapping==='standard')?.buttons[9]?.pressed
- if(start&&!wasStart)guide()
- wasStart=start
- if($('guide').open)return
+ const pad0=gamepad(),hit=a=>!!pad0?.buttons[PAD.indexOf(a)]?.pressed&&!padWas[PAD.indexOf(a)]
+ if(hit('pause')&&!(shop&&!$('guide').open)){padWas=pad0.buttons.map(b=>b.pressed);return guide()}
+ if($('guide').open){
+  if(pad0){
+   const items=[...$('guide').querySelectorAll('button,select,input')].filter(e=>!e.hidden&&e.offsetParent)
+   const at=items.indexOf(document.activeElement)
+   if(hit('lamp')||hit('throw')){const k=hit('lamp')?1:-1;items[(at+k+items.length)%items.length]?.focus()}
+   if(hit('jump'))document.activeElement?.click?.()
+   if(hit('crouch'))guide()
+   padWas=pad0.buttons.map(b=>b.pressed)
+  }
+  return
+ }
  if(shop){
-  const pad=navigator.getGamepads?.()?.find(g=>g&&g.mapping==='standard')
-  if(pad){
-   const down=i=>!!pad.buttons[i]?.pressed,hit=i=>down(i)&&!shopPad[i]
-   for(const [i,code] of [[12,'ArrowUp'],[13,'ArrowDown'],[0,'KeyE'],[2,'KeyX'],[1,'Escape']])if(shop&&hit(i))shopKey(code)
-   shopPad=pad.buttons.map(b=>b.pressed)
-   wasA=down(0);wasX=down(2);wasB=down(1);wasUp=down(12);wasDown=down(13)
+  if(pad0){
+   for(const [a,code] of [['throw','ArrowUp'],['lamp','ArrowDown'],['jump','KeyE'],['interact','KeyE'],['eat','KeyX'],['crouch','Escape'],['bag','KeyI']])if(shop&&hit(a))shopKey(code)
+   padWas=pad0.buttons.map(b=>b.pressed)
   }
   return
  }
@@ -1033,44 +1056,35 @@ function move(dt){
  let y=pressed('KeyE')-pressed('KeyQ')
  let run=pressed('ShiftLeft')||pressed('ShiftRight')
  look((pressed('ArrowRight')-pressed('ArrowLeft'))*dt*1.85,(pressed('ArrowDown')-pressed('ArrowUp'))*dt*1.55)
- const pad=navigator.getGamepads?.()?.find(g=>g&&g.mapping==='standard')
+ const pad=gamepad()
+ run=run||stickRun
  if(pad){
   const axis=i=>Math.sign(pad.axes[i])*max(0,abs(pad.axes[i])-.165)/.835
-  const down=i=>pad.buttons[i]?.pressed
+  const down=i=>!!pad.buttons[i]?.pressed,act=a=>down(PAD.indexOf(a))&&!padWas[PAD.indexOf(a)]
   x+=axis(0);z-=axis(1);look(axis(2)*dt*2.21,axis(3)*dt*1.78)
-  y+=Number(!!down(5))-Number(!!down(4))
-  run=run||down(7)
-  if(down(2)||down(0)||down(1)||axis(0)||axis(1))inputHints(true)
-  if(down(2)&&!wasX)startVolley()
-  if(down(0)&&!wasA)mission.done?startVolley():mission.state&&!$('use').hidden?mission.interact():offer?interact():leap()
-  if(down(11)&&!wasR)view()
-  wasX=down(2);wasA=down(0);wasR=down(11)
-  if(down(3)&&!wasY)heldY=0
-  if(down(3)){heldY+=dt;if(heldY>=.45&&heldY-dt<.45)eat()}
-  if(!down(3)&&wasY&&heldY<.45)flyMode()
-  if(down(1)&&!wasB)hang?letGo():go()
-  wasY=down(3);wasB=down(1)
- }else if(usingPad){
-  inputHints(false);wasX=wasY=wasA=wasB=false
- }
- if(pad){
-  const down=i=>pad.buttons[i]?.pressed
-  if(!fly&&down(5)&&!wasRB)strike()
-  if(!fly&&!swim&&down(4)&&!wasLB)parry()
-  if(down(6)&&!wasLT)roll()
-  if(down(12)&&!wasUp)useTool()
-  if(down(14)&&!wasLeft&&!fly&&!mission.state)pickTool()
-  if(down(15)&&!wasRight)whistle()
-  if(down(13)&&!wasDown)lampSwitch()
-  reelPad=!!down(0)
-  wasLeft=down(14);wasRight=down(15);wasDown=down(13)
-  if(down(8)&&!wasMap)heldBack=0
-  if(down(8)){heldBack+=dt;if(heldBack>=.45&&heldBack-dt<.45)openBag()}
-  if(!down(8)&&wasMap&&heldBack<.45)atlas()
-  wasUp=down(12);wasMap=down(8)
-  crouchPad=!!down(10)
-  wasRB=down(5);wasLB=down(4);wasLT=down(6)
- }
+  if(fly)y+=Number(down(PAD.indexOf('strike')))-Number(down(PAD.indexOf('parry')))
+  run=run||down(PAD.indexOf('run'))
+  if(pad.buttons.some(b=>b.pressed)||axis(0)||axis(1))inputHints(true,pad)
+  if(act('volley'))startVolley()
+  if(act('jump'))mission.done?startVolley():leap()
+  if(act('interact'))mission.state&&!$('use').hidden?mission.interact():interact()
+  if(act('crouch')){if(hang)letGo();else if(mission.state)go()}
+  if(act('eat'))eat()
+  if(!fly&&act('strike'))strike()
+  if(!fly&&!swim&&act('parry'))parry()
+  if(act('roll'))roll()
+  if(act('map'))atlas()
+  if(act('fly'))flyMode()
+  if(act('view'))view()
+  if(act('throw'))useTool()
+  if(act('lamp'))lampSwitch()
+  if(act('tool')&&!fly&&!mission.state)pickTool()
+  if(act('whistle'))whistle()
+  if(act('bag'))openBag()
+  reelPad=down(PAD.indexOf('interact'))
+  crouchPad=down(PAD.indexOf('crouch'))
+  padWas=pad.buttons.map(b=>b.pressed)
+ }else if(usingPad)inputHints(false)
  if(mission.done)return
  crouch=!fly&&!swim&&!riding&&!rowing&&(pressed('KeyC')||pressed('ControlLeft')||pressed('ControlRight')||crouchPad||crouchTouch)
  if(crouch)run=false
@@ -1113,7 +1127,7 @@ function move(dt){
   if(cast&&(x||z)&&!rowing){if(reeling){reeling=null;$('reel').hidden=true;note(t('It slipped the hook'))}else note(t('You reel in'));cast=null;bobber.visible=false}
   if(rowing){rowBoat(dt,x,z,run);space(eyes.x);return}
   if(riding){ride(dt,dx,dz,run);space(eyes.x);return}
-  if(swim){swimMove(dt,dx,dz,run,pressed('KeyC')||pressed('ControlLeft')||pressed('ControlRight')||pressed('KeyQ')||!!pad?.buttons[4]?.pressed);space(eyes.x);return}
+  if(swim){swimMove(dt,dx,dz,run,pressed('KeyC')||pressed('ControlLeft')||pressed('ControlRight')||pressed('KeyQ')||crouchPad||crouchTouch);space(eyes.x);return}
   let moved=0
   if(rollDir&&fighter.roll>0){
    const k=ROLL.speed*dt,rx=rollDir[0]*k,rz=rollDir[1]*k

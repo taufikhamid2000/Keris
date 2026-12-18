@@ -452,7 +452,7 @@ with sync_playwright() as p:
     # Use the standard browser mapping without claiming a physical controller test.
     pad=page.evaluate('''()=>{
       const {mission,simulate,eyes}=window.debug
-      const controller={mapping:'standard',buttons:Array.from({length:16},()=>({pressed:false})),axes:[0,0,0,0]}
+      const controller={mapping:'standard',buttons:Array.from({length:18},()=>({pressed:false})),axes:[0,0,0,0]}
       Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[controller]})
       function press(index){
         controller.buttons[index].pressed=true
@@ -460,22 +460,22 @@ with sync_playwright() as p:
         controller.buttons[index].pressed=false
         simulate(.03)
       }
-      press(2)
+      press(17)
       const elapsed=mission.state.seconds
       eyes.set(1.4,1.61,6.1)
       simulate(.05)
       const hint=document.getElementById('actionKey').textContent
-      press(0)
+      press(2)
       const saved=mission.state.boat!==null
       press(1)
       delete navigator.getGamepads
       return {elapsed,hint,saved,calm:mission.state===null}
     }''')
-    assert pad['elapsed']>.08 and pad['hint']=='A' and pad['saved'] and pad['calm'],pad
-    # The ending card answers the controller: A plays again, B returns to the market.
+    assert pad['elapsed']>.08 and pad['hint']=='□' and pad['saved'] and pad['calm'],pad
+    # The ending card answers the controller: Cross plays again, Circle returns to the market.
     ending=page.evaluate('''()=>{
       const {mission,simulate}=window.debug
-      const controller={mapping:'standard',buttons:Array.from({length:16},()=>({pressed:false})),axes:[0,0,0,0]}
+      const controller={mapping:'standard',buttons:Array.from({length:18},()=>({pressed:false})),axes:[0,0,0,0]}
       Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[controller]})
       function press(index){
         controller.buttons[index].pressed=true
@@ -483,7 +483,7 @@ with sync_playwright() as p:
         controller.buttons[index].pressed=false
         simulate(.03)
       }
-      press(2)
+      press(17)
       while(!mission.done)simulate(1/10)
       const keys=[document.getElementById('againKey').textContent,document.getElementById('leaveKey').textContent]
       press(0)
@@ -494,7 +494,7 @@ with sync_playwright() as p:
       delete navigator.getGamepads
       return {keys,again,calm}
     }''')
-    assert ending=={'keys':['A','B'],'again':True,'calm':True},ending
+    assert ending=={'keys':['✕','○'],'again':True,'calm':True},ending
     page.keyboard.press('v')
     assert page.locator('#actionKey').text_content()=='E'
     assert page.locator('#againKey').text_content()=='V'

@@ -10,33 +10,30 @@ Choose **Play The Third Shot** to try the optional opening. A cannon hits the pi
 
 Click or press a key to start sound. For touch, drag the left stick to move and swipe elsewhere to look around. Escape or the question mark pauses and opens the guide, which also holds the language (Bahasa Melayu or English), look sensitivity and invert settings.
 
-| Action | Keyboard and mouse |
-| --- | --- |
-| Start or retry The Third Shot | V |
-| Cut the mooring or take orders | E |
-| Talk, ride a horse or elephant, row a sampan, fish, get down or sleep in a house | E |
-| Third person view | O |
-| Strike, parry, roll | Click or J, right-click or K, L |
-| Crouch and sneak | C or Ctrl |
-| Throw a stone, pepper or a torch | X |
-| Change what you throw | Q |
-| Whistle for your horse | H |
-| Lamp on or off | B |
-| Eat (heals and restores breath) | Z |
-| Bag and saddlebags | I |
-| Pause, settings and language | Escape or ? |
-| In a shop: choose, buy, sell, leave | ↑ ↓, E, X, Escape |
-| Map | Tab or N |
-| Jump, climb, dive in, climb out | Space |
-| Dive while swimming | C or Q |
-| Walk and run | WASD and Shift |
-| Look | Drag or arrows. Click to capture the mouse and Escape to release |
-| Market, pier, overlook | 1, 2, 3 |
-| Fly, descend, ascend | F, Q, E |
-| Skip to morning, daylight, golden hour or night | T |
-| Sound, hide interface, reset | M, U, R |
-| Frame rate and quality | P and G |
-| Sound captions on or off | Pause panel |
+Every action has a controller button (the 18 of a DualSense in the browser's standard layout), a key and a touch control:
+
+| Action | Keyboard | Controller (Xbox) | Touch |
+| --- | --- | --- | --- |
+| Jump, climb, leap, dive in | Space | ✕ (A) | ⤒ |
+| Crouch, dive under water, let go, go back | C / Ctrl | ○ (B) | Crouch button |
+| Talk, ride, take, trade (hold to reel in or force a door) | E | □ (X) | Action button |
+| Eat | Z | △ (Y) | ✚ |
+| Parry | K / Right-click | L1 (LB) | Shield |
+| Strike | J / Click | R1 (RB) | Blade |
+| Roll | L | L2 (LT) | Roll arrow |
+| Run | Shift | R2 (RT) | Stick to the edge |
+| Map | Tab / N | Create (View) | Map button |
+| Pause and settings | Esc / ? | Options (Menu) | ? |
+| Free camera | F | L3 (LS) | Compass |
+| Third person view | O | R3 (RS) | Figure |
+| Throw a stone, pepper or a torch | X | ↑ (↑) | Tool button |
+| Lamp on or off at night | B | ↓ (↓) | ◐ |
+| Change what you throw | Q | ← (←) | ⇄ |
+| Whistle for your horse | H | → (→) | ♪ |
+| Bag and saddlebags | I | PS (Guide) | Bag button |
+| Play The Third Shot | V | Touchpad (Share) | Play button |
+
+Also on the keyboard: walk W A S D; look with the arrows or drag, click to capture the mouse; while hanging A D shimmy, W pulls up, S lets go; in free camera Q and E fly down and up (L1 and R1 on a controller); market, pier and overlook views 1, 2, 3; time of day T; sound M; hide interface U; return to start R; frame rate P; quality G.
 
 On a standard gamepad, use the sticks to move and look. X starts or retries the opening and A interacts. On the ending card A plays again and B returns to the market. A also talks, rides, jumps and climbs, LB dives while swimming and clicking the right stick switches to third person. RT runs, Y toggles flight, the bumpers control height and B resets. Controller mapping depends on how the browser sees the device.
 

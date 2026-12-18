@@ -153,6 +153,11 @@ dialog label{display:flex;align-items:center;gap:10px}
 #reel #reelStrain{background:#f2d68a}
 #reel.strain #reelStrain{background:#e0503a}
 #guide select,#guide input[type=range]{margin-left:12px;font:inherit}
+#controlsTable{width:100%;border-collapse:collapse;margin:8px 0;font-size:12px}
+#controlsTable th{text-align:left;color:var(--gold);font:600 10px Arial;letter-spacing:.08em;text-transform:uppercase;padding:6px 4px}
+#controlsTable td{border-top:1px solid #ffe1b022;padding:6px 4px;vertical-align:top}
+#controlsTable td:not(:first-child){white-space:nowrap;color:#f7ce81}
+dialog{width:min(560px,94vw)}
 #leap{display:none}
 .touch #leap{display:grid;place-items:center;position:fixed;right:var(--gap);bottom:calc(var(--gap) + 168px);width:56px;height:56px;font-size:22px}
 .touch.flying #leap,.ended #leap{display:none}
@@ -270,44 +275,27 @@ dialog label{display:flex;align-items:center;gap:10px}
 <div><label for="lang">Language</label><select id="lang"><option value="ms">Bahasa Melayu</option><option value="en">English</option></select></div>
 <div><label for="sens">Look sensitivity</label><input id="sens" type="range" min="0.4" max="2.5" step="0.1" value="1"></div>
 <div><label for="invert">Invert looking up and down</label><input id="invert" type="checkbox"></div>
-<div>Play or retry <kbd>V</kbd></div>
-<div>Cut or take nearby <kbd>E</kbd></div>
-<div>Talk, ride a horse or get down <kbd>E</kbd></div>
-<div>Third person view <kbd>O</kbd></div>
-<div>Throw a stone, pepper or a torch <kbd>X</kbd></div>
-<div>Change what you throw <kbd>Q</kbd></div>
-<div>Whistle for your horse <kbd>H</kbd></div>
-<div>Lamp on or off at night <kbd>B</kbd></div>
-<div>Eat to heal and get your breath back <kbd>Z</kbd></div>
-<div>Bag, and your horse's saddlebags when it is beside you <kbd>I</kbd></div>
-<div>Map <kbd>Tab &nbsp; / &nbsp; N</kbd></div>
-<div>Strike, parry, roll <kbd>Click / J &nbsp; Right-click / K &nbsp; L</kbd></div>
-<div>Crouch and sneak <kbd>C &nbsp; / &nbsp; Ctrl</kbd></div>
-<div>Takedown from behind <kbd>E</kbd></div>
-<div>Jump, climb, dive in or climb out <kbd>Space</kbd></div>
-<div>Hanging from a high ledge: shimmy, pull up, leap, let go <kbd>A D &nbsp; W &nbsp; Space &nbsp; S</kbd></div>
+<table id="controlsTable"></table>
+<div>Hanging: shimmy, pull up, let go <kbd>A D &nbsp; W &nbsp; S</kbd></div>
 <div>Crouch-walk off an edge to hang from it <kbd>C</kbd></div>
-<div>Dive while swimming (hold, and look down to go deeper) <kbd>C &nbsp; / &nbsp; Q</kbd></div>
-<div>Fishing: hold to reel in, ease off when the line strains <kbd>E</kbd></div>
-<div>Walk or run (running tires you) <kbd>W A S D &nbsp; / &nbsp; Shift</kbd></div>
+<div>Dive while swimming: hold crouch, look down to go deeper <kbd>C</kbd></div>
+<div>Walk <kbd>W A S D</kbd></div>
 <div>Look around <kbd>Drag &nbsp; / &nbsp; Arrows</kbd></div>
 <div>Capture mouse <kbd>Click &nbsp; / &nbsp; Esc</kbd></div>
-<div>Free camera <kbd>F</kbd></div>
 <div>Fly down or up <kbd>Q &nbsp; / &nbsp; E</kbd></div>
 <div>Market · Pier · Overlook <kbd>1 &nbsp; 2 &nbsp; 3</kbd></div>
 <div>Skip to morning, day, golden hour or night <kbd>T</kbd></div>
 <div>Sleep in a house <kbd>E</kbd></div>
 <div>Sound <kbd>M</kbd></div>
 <div>Hide or show controls <kbd>U</kbd></div>
-<div>Pause and settings <kbd>Esc &nbsp; / &nbsp; ?</kbd></div>
 <div>Quality (G)<button id="quality">Auto</button></div>
 <div><label for="counter">Frame rate (P)</label><input id="counter" type="checkbox"></div>
 <div><label for="subtitles">Sound captions</label><input id="subtitles" type="checkbox" checked></div>
 <div>Return to start <kbd>R</kbd></div>
 <p id="catchBook"></p>
 <div><button id="restart">Start over</button> clears your saved jobs and pitis</div>
-<p>On touchscreens, move with the left stick and drag anywhere else to look. Tap the compass to fly in the peaceful market. During the volley, follow the markers and tap the action when close. Reset to leave.</p>
-<p>On a standard gamepad, use both sticks. Press X to play or retry. A talks, rides, interacts, or jumps and climbs. Click the right stick for third person. RB strikes, LB parries, LT rolls and clicking the left stick crouches. On the d-pad, up throws, left changes what you throw, right whistles for your horse and down puts your lamp out. Start pauses. Hold LB to dive while swimming. Hanging from a ledge, A (Cross) leaps the way you push or pulls you up, and B (Circle) lets go. On the ending card, A plays again. Hold RT to run, press Y to fly, hold Y to eat, hold Back for your bag, use the bumpers to change height and press B to return.</p>
+<p>On touchscreens, move with the left stick (push it to the edge to run) and drag anywhere else to look. During the volley, follow the markers and tap the action when close.</p>
+<p>On a controller, the left stick walks and the right stick looks; in this panel the d-pad moves and Cross presses.</p>
 </dialog>
 <script>window.addEventListener('error',function(e){if(!window.ready)document.getElementById('loading').textContent='Unable to load Melaka. Try a browser with WebGL 2 enabled.'})</script>
 <!--bundle-->

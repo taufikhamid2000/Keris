@@ -117,6 +117,13 @@ with sync_playwright() as p:
     assert len(set(lines))==3 and page.locator('#talk').is_visible(), lines
     page.keyboard.press('e');tick()
     assert not page.locator('#talk').is_visible()
+    # By day Pak Awang at his forge offers a job, and the job panel shows its first step.
+    page.evaluate('''()=>{const d=window.debug;d.clock(10);d.simulate(.05);const a=d.life().folk.find(f=>f.id==='awang');face(a.x+1.5,a.z,a.x,a.z);d.clock(10)}''');tick()
+    page.keyboard.press('e');tick()
+    assert page.locator('#actText').text_content()=='I’ll do it'
+    page.keyboard.press('e');tick()
+    assert page.locator('#jobName').text_content()=='Blades for the hill' and page.locator('#jobGoal').is_visible()
+    page.evaluate('window.debug.clock(17.5)')
     start=page.evaluate('(()=>{const h=window.debug.herd[4];face(h.x+1.5,h.z,h.x,h.z);return [h.x,h.z]})()')
     tick();page.keyboard.press('e');tick()
     assert page.evaluate('!!window.debug.body().riding')

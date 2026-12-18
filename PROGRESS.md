@@ -117,6 +117,31 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - **Sleep:** inside a kampung house, E sleeps until 7 in the morning, or rests until evening if it is daytime, with a fade to black.
 - **Checks:** 71 Node tests and the smoke test pass. New tests cover smooth phase changes over a full day, the T cycle, shower frequency and sleeping. The smoke test sleeps in a river house and presses T. The golden-hour market views are pixel-identical to the previous main.
 
+## Town life · 18 December 2026
+
+- **Named people**, ported from the old `kenalan.ts`:
+  - The six people: Pak Awang the smith, Budin his errand boy, Mak Dara who sells dried fish, her husband Jusuh, Melur who sells betel, and her mother Mak Suri.
+  - Each works by day, stands in their yard in the evening and sleeps at night. They only move between places when you are out of sight.
+  - A spice seller and a rice seller keep the stalls, and the Bendahara's steward keeps his yard.
+- **Jobs**, ported from the old `jobs.ts` and adapted to the new map:
+  - Seven jobs that follow on from each other: blades for the hill, fish for the drying rack, the betel box left at the well, the frightened errand boy, the fisherman ashore, Mak Suri's cough and a meal at Pak Awang's.
+  - You talk to people, bring them rice or fish, and find things left at a well and on the river bank. Each job pays pitis once.
+  - The rice seller and Tok Mat sell rice and fish.
+  - A panel under the title shows the current step and your pitis.
+- **Street events**, from the old `street.ts`:
+  - A thief runs from the spice stall. He tires after 14 s, so you can catch him on foot, and the trader rewards you for the goods.
+  - A lost boy follows you home to his mother.
+  - The toll event waits for the guards and patrols in batch 5.
+- **Prayer:** at the five prayer times the beduk sounds and a call to prayer plays, louder near the masjid. Eleven worshippers stand, bow and prostrate in rows inside it for about a minute.
+- **Silat:** two pairs practise in the Bendahara's yard in the morning and late afternoon.
+- **Riders:** two riders travel the road from the market gate over the bridge to the river village, and stop for you.
+- **Checks:**
+  - 78 Node tests and the smoke test pass.
+  - The tests play all seven jobs to the end and check the pay, show that a tired thief can be caught on foot and a fresh one gets away, walk the lost boy home, and check prayer and silat times.
+  - The smoke test takes a job from Pak Awang.
+  - The market views are pixel-identical to main.
+- **Cost:** 1448 meshes (figures that are not out yet are hidden) and 915k triangles. Software frame times are unchanged.
+
 ## Open work
 
 - Measure frame times on the target hardware before adjusting the performance thresholds.

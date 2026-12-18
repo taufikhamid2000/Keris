@@ -1,6 +1,6 @@
 # Keris Lab
 
-Explore a stylised interpretation of the trading port of Melaka in 1511. Walk the quay, slip between the shops to the back street, take the boardwalk inland to the palace hill, the mosque, the river villages, the paddies and the fishing beach, ride a horse, talk to the townsfolk, or fly out to the ships. The market starts at golden hour, and time passes: an hour every two minutes, with night, lamps and the odd rain shower.
+Explore a stylised interpretation of the trading port of Melaka in 1511. Walk the quay, slip between the shops to the back street, take the boardwalk inland to the palace hill, the mosque, the river villages, the paddies and the fishing beach, ride a horse, talk to the townsfolk, take on their jobs, or fly out to the ships. The market starts at golden hour, and time passes: an hour every two minutes, with night, lamps and the odd rain shower.
 
 ## Play
 

@@ -169,3 +169,12 @@ export function shower(level){
  }
  rainGain.gain.setTargetAtTime(enabled?level*.16:0,ac.currentTime,.4)
 }
+export function beduk(v=1){
+ if(!ac||!enabled)return
+ for(let i=0;i<6;i++){const d=i*(i<3?.62:.38);chime(86,48,.6,.3*v,0,d,'sine');chime(150,70,.18,.08*v,0,d,'triangle')}
+}
+export function azan(v=1){
+ if(!ac||!enabled)return
+ const tune=[392,440,392,349,392,466,440,392,349,392]
+ tune.forEach((f,i)=>chime(f,f*(i%3?1:.985),1.1,.035*v,0,3+i*.95,'triangle'))
+}

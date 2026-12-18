@@ -90,6 +90,12 @@ dialog label{display:flex;align-items:center;gap:10px}
 #use kbd,#act kbd{color:#192320;background:#f9d594}
 #use[hidden],#act[hidden],#ending[hidden],#talk[hidden]{display:none}
 #fade{position:fixed;inset:0;background:#000;opacity:0;transition:opacity .7s;pointer-events:none;z-index:5}
+#job{position:fixed;left:var(--gap);top:calc(var(--gap) + 74px);max-width:min(330px,60vw);color:#fff7e7;text-shadow:0 1px 3px #000c;pointer-events:none}
+#job b{display:block;font:600 11px Arial;letter-spacing:.12em;text-transform:uppercase;color:#f7ce81}
+#job p{margin:3px 0 4px;font:14px/1.35 Georgia}
+#job small{font:600 11px Arial;letter-spacing:.08em;color:#e8d8b8}
+#job [hidden]{display:none}
+.raid #job,.ended #job,.clean #job{display:none}
 #talk{position:fixed;left:50%;bottom:calc(var(--gap) + 74px);transform:translateX(-50%);width:min(560px,86vw);background:#151413de;border:1px solid #f9d59455;border-radius:4px;padding:12px 18px;color:#fff7e7;pointer-events:none}
 #talk b{display:block;font:600 11px Arial;letter-spacing:.12em;text-transform:uppercase;color:#f7ce81;margin-bottom:5px}
 #talk p{margin:0;font:17px/1.45 Georgia}
@@ -180,6 +186,7 @@ dialog label{display:flex;align-items:center;gap:10px}
   </section>
 </section>
  <button id="act" hidden><kbd class="keyhint" id="actKey">E</kbd><span id="actText"></span></button>
+<section id="job"><b id="jobName" hidden></b><p id="jobGoal" hidden></p><small id="pitis"></small></section>
 <section id="talk" hidden aria-live="polite"><b id="who"></b><p id="said"></p></section>
 <output id="metrics" aria-live="off" hidden>Measuring…</output>
 <div class="hint" id="hint"><span><kbd>W A S D</kbd> Walk</span><span><kbd>Drag</kbd> Look around</span><span><kbd>Shift</kbd> Run</span></div>

@@ -10,8 +10,11 @@ import {PointLight} from 'three'
 import {harbour,town} from './town.js'
 import {fleet,rock,boats} from './boats.js'
 import {islands,canopy} from './grove.js'
-import {sound,space,foot,plunge,cluck,shower} from './sound.js'
-import {land,onLand,floor,ground,WEST,NORTH,SOUTH,SEA,PADDOCK} from './land.js'
+import {sound,space,foot,plunge,cluck,shower,beduk,azan} from './sound.js'
+import {newLog,dialogue,apply as applyJob,seek,goal,part} from './kenalan.js'
+import {newStreet,stepStreet,settle} from './street.js'
+import {createTownLife,praying} from './townlife.js'
+import {land,onLand,floor,ground,WEST,NORTH,SOUTH,SEA,PADDOCK,SHRINE,ROUTES} from './land.js'
 import {Box3} from 'three'
 import {STEP,REACH,topAt,blocked,support,ledge,climbTime,climbPose,solids,solidAt} from './body.js'
 import {SWIM,newSwim,breathe,swimSpeed,swimFeet} from './swim.js'
@@ -32,6 +35,7 @@ let lastPlace=views[0],timer,footstep=0,stepSide=.18,pace=0
 let feet=0,vy=0,climb=null,swim=null,hulls=[],flock=[],rigs=[]
 const lantern=new PointLight(0xffb066,0,18,1.1)
 scene.add(lantern)
+let log=newLog(),street=null,townlife=null,lastPrayer=null,jobText=''
 let third=false,me=null,riding=null,herd=[],steeds=[],folk=[],talking=null,offer=null,heading=0,turned=0,lift=0
 const chance=rng(1511)
 function note(message){
@@ -50,7 +54,7 @@ function hush(){
 }
 function say(){
  if(!talking)return hush()
- $('who').textContent=talking.who.name;$('said').textContent=talking.who.lines[talking.line];$('talk').hidden=false
+ $('who').textContent=talking.who.name;$('said').textContent=talking.lines[talking.line];$('talk').hidden=false
 }
 function mount(h){
  hush()
@@ -76,14 +80,67 @@ function interact(){
  if(offer.kind==='down')return dismount()
  if(offer.kind==='ride')return mount(offer.horse)
  if(offer.kind==='rest')return rest()
- talking=talking?next(talking):chat(offer.who)
+ if(talking){
+  const after=next(talking)
+  if(!after&&talking.end){note(applyJob(log,talking.end));hud()}
+  talking=after
+ }else talking=converse(offer.who)
  say()
+}
+function paid(n,text){log.pitis+=n;note(text+' · +'+n+' pitis');hud()}
+function converse(f){
+ const ev=street.ev
+ if(f.id==='child'){
+  if(ev?.phase==='lost'){settle(street);hud();return chat(f,['I followed the crowd, and then I could not find the way. My house is over there…','Really? Do not walk too fast.'])}
+  return chat(f,['I am right behind you.'])
+ }
+ if(f.id==='mother'){
+  if(ev?.phase==='home'){paid(settle(street),'Boy home safe');return chat(f,['My boy! Bless you for bringing him home. Please, take this.'])}
+  return chat(f,['Have you seen my son? He is only little.'])
+ }
+ if(f.id==='rempah'&&ev?.kind==='thief'&&ev.phase==='goods'){paid(settle(street),'Goods returned');return chat(f,['Thank heaven! This feeds my children. Take a little something, with my thanks.'])}
+ const d=dialogue(log,f.id,f.lines)
+ if(d.apply){const msg=applyJob(log,d.apply);if(msg)note(msg);hud()}
+ return chat(f,d.lines,d.end??null)
+}
+const STREET_GOAL={run:'Chase the thief.',goods:'Take the goods back to the spice seller.',lost:'A boy is lost. Speak to him.',follow:'Walk the boy home to his mother. Do not get too far ahead.',home:'Speak to the boy’s mother.'}
+function hud(){
+ const g=goal(log),ev=street?.ev
+ const name=ev?(ev.kind==='thief'?'Thief!':'A lost boy'):g?.name??''
+ const text=ev?STREET_GOAL[ev.phase]:g?.text??''
+ const key=name+text+log.pitis
+ if(key===jobText)return
+ jobText=key
+ $('jobName').textContent=name;$('jobGoal').textContent=text;$('pitis').textContent=log.pitis+' pitis'
+ $('jobName').hidden=!name;$('jobGoal').hidden=!text
+}
+function spot(p){
+ for(const r of Object.values(ROUTES))for(const [x,z] of r){const d=Math.hypot(x-p.x,z-p.z);if(d>9&&d<20)return [x,z]}
+ return null
+}
+const homes=HOUSES.map(h=>[h.x+sin(h.a)*5.5,h.z+cos(h.a)*5.5])
+const STREET_NOTE={thief:'Thief! Someone is running from the spice stall',caught:'Thief caught. Take the goods back to the spice seller',away:'The thief got away',child:'Somewhere near, a child is crying',home:'Home at last. Speak to his mother',gone:'A neighbour takes the boy home'}
+function townLife(step){
+ if(mission.state||!street)return
+ const player={x:eyes.x,z:eyes.z}
+ const said=stepStreet(street,step,{player,day:part(hour)==='day',random:chance,homes,spot,ok:(x,z)=>onLand(x,z)||landings.some(o=>hits(x,z,0,o))})
+ if(said){note(STREET_NOTE[said]);hud()}
+ townlife.update({hour,log,player,street,dt:step,t:time.value})
+ const found=seek(log,eyes.x,eyes.z)
+ if(found){note(applyJob(log,found));hud()}
+ const pr=praying(hour)
+ if(pr&&pr!==lastPrayer&&!window.still){
+  const v=Math.max(.12,1-Math.hypot(eyes.x-SHRINE[0],eyes.z-SHRINE[1])/260)
+  beduk(v);azan(v);note(pr[0]+' · the beduk calls to prayer')
+ }
+ lastPrayer=pr
+ hud()
 }
 function scan(){
  let o=null
  if(!fly&&!mission.state&&!mission.done&&!climb&&!swim){
   if(riding)o={kind:'down',label:'Get down'}
-  else if(talking)o={kind:'talk',who:talking.who,label:talking.line+1<talking.who.lines.length?'Next':'Goodbye'}
+  else if(talking)o={kind:'talk',who:talking.who,label:talking.line+1<talking.lines.length?'Next':talking.end?.label??'Goodbye'}
   else{
    const f=listener(folk,eyes.x,eyes.z,aim.y)
    const h=!f&&nearest(herd,eyes.x,eyes.z)
@@ -431,6 +488,7 @@ function simulate(dt){
  for(const h of herd)roam(h,step,chance,(x,z)=>hoofed(h,x,z))
  horsePose(steeds,herd,(x,z)=>floor(x,z),time.value,step)
  for(const [i,h] of herd.entries())steeds[i].g.position.y+=h.lift||0
+ townLife(step)
  scan()
  rock(time.value)
  mission.tick(step)
@@ -516,6 +574,8 @@ function build(){
  herd=newHerd([[pen.x-4,pen.z-2,pen],[pen.x+3,pen.z+2,pen],[pen.x-1,pen.z+3,pen],[-80.5,-59],[-35,-19]],chance);steeds=horseRigs(herd)
  horsePose(steeds,herd,floor,0,0)
  folk=FOLK.map(f=>{const a=Math.atan2(f.look[0]-f.x,f.look[1]-f.z);const p=townsfolk(f.x,f.z,a,f.kind,f.shirt,f.skirt);p.body.position.y=floor(f.x,f.z);return {...f,a,p}})
+ townlife=createTownLife({floor});folk.push(...townlife.folk);street=newStreet(chance)
+ townlife.update({hour,log,player:{x:eyes.x,z:eyes.z},street,dt:0,t:0})
  me=figure(0,0,0,0,'#2d4b57','#8b2f22',1,0,1,false);me.body.visible=false
  for(const [x,z] of [[1.8,-22.85],[-13,-7],[-16,6],[-14,20],[-2.76,1.8],[2.53,-14.41],[2.55,-6.36],[2.68,2.57],[2.48,15.28]])rect(x,z,.28,.28)
  drops=rainfall()
@@ -524,7 +584,7 @@ function build(){
  if(window.still){
   $('loading').remove()
   window.view=(...args)=>{place(...args);follow(eyes.x,eyes.z);render()}
-  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,render,scan,interact,aim,weather,clock:h=>{if(h!=null){hour=h;sky()}return hour},body:()=>({feet,vy,climb,swim,riding,third,talking,offer})}
+  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,render,scan,interact,aim,log,street,life:()=>townlife,weather,clock:h=>{if(h!=null){hour=h;sky()}return hour},body:()=>({feet,vy,climb,swim,riding,third,talking,offer})}
  }else{
   $('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),650)
   requestAnimationFrame(frame)

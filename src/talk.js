@@ -48,6 +48,6 @@ export function listener(folk,x,z,yaw,reach=TALK.reach){
   }
   return best
 }
-export function chat(f){return {who:f,line:0}}
-export function next(c){return c.line+1<c.who.lines.length?{who:c.who,line:c.line+1}:null}
+export function chat(f,lines=f.lines,end=null){return {who:f,line:0,lines,end}}
+export function next(c){return c.line+1<c.lines.length?{...c,line:c.line+1}:null}
 export function toward(f,x,z){return Math.atan2(x-f.x,z-f.z)}

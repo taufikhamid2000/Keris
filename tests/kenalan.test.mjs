@@ -4,23 +4,24 @@ import test from 'node:test'
 globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>
  k==='createImageData'?(w,h)=>({data:new Uint8ClampedArray(w*h*4)}):()=>({addColorStop(){}})})})}
 const K=await import('../src/kenalan.js')
+const D=await import('../src/dagang.js')
 const S=await import('../src/street.js')
 const {onLand}=await import('../src/land.js')
 const {rng}=await import('../src/chickens.js')
 
 const talk=(log,id)=>{const d=K.dialogue(log,id);if(d.apply)K.apply(log,d.apply);if(d.end)K.apply(log,d.end);return d}
-const buy=(log,id,n)=>{for(let i=0;i<n;i++)talk(log,id)}
+const buy=(log,id,item,n)=>{for(let i=0;i<n;i++)assert.equal(D.buy(log,id,item),'ok')}
 
 test('all seven jobs can be finished in order and pay once', () => {
  const log=K.newLog()
  talk(log,'awang');talk(log,'guard');talk(log,'steward')
  assert.ok(K.done(log,'bilah'))
- talk(log,'dara');buy(log,'fisher',4);talk(log,'dara')
+ talk(log,'dara');buy(log,'fisher','kail',1);buy(log,'fisher','ikan',3);talk(log,'dara')
  assert.ok(K.done(log,'ikan'))
  talk(log,'melur')
  assert.ok(K.wanted(log,'tepak'))
  K.apply(log,K.seek(log,...K.FIND.tepak));talk(log,'melur')
- talk(log,'awang');buy(log,'beras',2);talk(log,'budin');talk(log,'awang')
+ talk(log,'awang');buy(log,'beras','beras',2);talk(log,'budin');talk(log,'awang')
  talk(log,'dara');talk(log,'jusuh');K.apply(log,K.seek(log,...K.FIND.kotak));talk(log,'jusuh')
  talk(log,'melur');talk(log,'rempah');talk(log,'suri')
  talk(log,'awang');talk(log,'dara');talk(log,'melur');talk(log,'awang')
@@ -37,7 +38,8 @@ test('a job waits for the one before it and for what you carry', () => {
  assert.equal(log.jobs.ikan,0)
  assert.match(K.goal(log)?.text??'',/You have 0/)
  const poor={...K.newLog(),pitis:1}
- assert.equal(K.dialogue(poor,'fisher').end,undefined)
+ assert.equal(K.dialogue(poor,'fisher').end.kind,'shop')
+ assert.equal(D.buy(poor,'fisher','kail'),'poor')
 })
 
 test('the named people keep the hours of a day, and sleep at night', () => {

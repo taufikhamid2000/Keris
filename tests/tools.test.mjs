@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 const T=await import('../src/tools.js')
 const K=await import('../src/kenalan.js')
+const D=await import('../src/dagang.js')
 
 test('the tool belt cycles stone, pepper, torch', () => {
  assert.equal(T.nextTool('batu'),'lada')
@@ -53,12 +54,12 @@ test('the spice seller sells pepper and the smith sells torches, up to what you 
  const log=K.newLog()
  assert.equal(log.bag.lada,2)
  assert.equal(log.bag.obor,2)
- const d=K.dialogue(log,'rempah')
- assert.equal(d.end.item,'lada')
- K.apply(log,d.end)
+ assert.equal(K.dialogue(log,'rempah').end.shop,'rempah')
+ assert.equal(D.buy(log,'rempah','lada'),'ok')
  assert.equal(log.bag.lada,3)
  log.bag.lada=T.PEPPER.max
- assert.equal(K.dialogue(log,'rempah').end,undefined)
+ assert.equal(D.buy(log,'rempah','lada'),'full')
  log.jobs={bilah:2,budin:2,kenduri:3}
- assert.equal(K.dialogue(log,'awang').end?.item,'obor')
+ assert.equal(K.dialogue(log,'awang').end?.shop,'awang')
+ assert.equal(D.buy(log,'awang','obor'),'ok')
 })

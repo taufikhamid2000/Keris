@@ -8,7 +8,9 @@ import {camera,draw,canvas,resize,evening,follow,daylight} from './light.js'
 import {phases,HOUR,nextPhase,phaseName,newWeather,stepWeather,restUntil,rainfall} from './weather.js'
 import {PointLight,Mesh,SphereGeometry,MeshBasicMaterial} from 'three'
 import {harbour,town} from './town.js'
-import {fleet,rock,boats,dinghy} from './boats.js'
+import {fleet,rock,boats,dinghy,trader} from './boats.js'
+import {ITEMS,rows,buy,sell} from './dagang.js'
+import {BOATMEN,NAMES as BOAT_NAMES,keep as keepBoatmen} from './boatmen.js'
 import {BOAT,LAUNCH,FISH,row,ends,newCast,stepCast,biting} from './rowing.js'
 import {createFauna} from './fauna.js'
 import {STONE,hear,flight,MAX_HP,STRIKE,ROLL,SIGHT,sightRange,behind,newFighter,tickFighter,startRoll,startParry,struck,hitGuard} from './guards.js'
@@ -55,7 +57,8 @@ const bobber=new Mesh(new SphereGeometry(.07,8,6),new MeshBasicMaterial({color:0
 bobber.visible=false;scene.add(bobber)
 let log=newLog(),street=null,townlife=null,lastPrayer=null,jobText=''
 let third=false,me=null,riding=null,herd=[],steeds=[],folk=[],talking=null,offer=null,heading=0,turned=0,lift=0
-const chance=rng(1511)
+const chance=rng(1511),tide=rng(1512)
+let shop=null,boatmen=[],boatRigs=[]
 function note(message){
  $('note').textContent=message;$('note').style.opacity='1'
  clearTimeout(timer);timer=setTimeout(()=>$('note').style.opacity='0',1900)
@@ -121,7 +124,11 @@ function fish(){
   cast=newCast(chance,!!rowing);bobber.position.set(at[0],SWIM.surface+.03,at[1]);bobber.visible=true
   return note(t('Line cast · wait for a bite'))
  }
- if(biting(cast)){log.bag.ikan++;hud();note(t('A fresh fish! You have {n}',{n:log.bag.ikan}))}
+ if(biting(cast)){
+  if(chance()<(rowing?.35:.2)){log.bag.ikan_besar=(log.bag.ikan_besar??0)+1;note(t('A big fish! You have {n}',{n:log.bag.ikan_besar}))}
+  else{log.bag.ikan++;note(t('A fresh fish! You have {n}',{n:log.bag.ikan}))}
+  hud()
+ }
  else note(t('You reel in'))
  cast=null;bobber.visible=false
 }
@@ -329,12 +336,94 @@ function interact(){
  if(offer.kind==='board')return board(offer.boat)
  if(offer.kind==='ashore')return ashore()
  if(offer.kind==='fish')return fish()
+ if(offer.kind==='hail'){offer.boat.hold=60;return openShop(offer.boat.kind,t(BOAT_NAMES[offer.boat.kind]),offer.boat)}
  if(talking){
   const after=next(talking)
+  if(!after&&talking.end?.kind==='shop'){const {who,end}=talking;hush();return openShop(end.shop,t(who.name),who)}
   if(!after&&talking.end){note(applyJob(log,talking.end));hud()}
   talking=after
  }else talking=converse(offer.who)
  say()
+}
+function openShop(id,name,who){
+ resetKeys();document.exitPointerLock?.()
+ shop={id,name,who,sel:0};$('act').hidden=true;offer=null
+ drawShop()
+}
+function closeShop(){
+ if(!shop)return
+ if(shop.who.hold!=null)shop.who.hold=4
+ shop=null;$('shop').hidden=true;hud()
+}
+const SHOP_SAYS={ok:'',none:'',full:'You cannot carry any more of that',heavy:'Your bag is full',poor:'Not enough pitis',empty:'You have none to sell'}
+function deal(i,selling){
+ const r=rows(log,shop.id)[i]
+ if(!r)return
+ shop.sel=i
+ const out=selling?sell(log,shop.id,r.item):buy(log,shop.id,r.item)
+ if(out==='ok')note(t(selling?'Sold {what} · +{n} pitis':'Bought {what} · −{n} pitis',{what:t(ITEMS[r.item].name).toLowerCase(),n:selling?r.sell:r.buy}))
+ else if(SHOP_SAYS[out])note(t(SHOP_SAYS[out]))
+ drawShop();hud()
+}
+function drawShop(){
+ if(!shop)return
+ const list=rows(log,shop.id)
+ shop.sel=clamp(shop.sel,0,list.length-1)
+ $('shopName').textContent=shop.name
+ $('shopPurse').textContent=t('{n} pitis',{n:log.pitis})
+ $('wares').replaceChildren(...list.map((r,i)=>{
+  const li=document.createElement('li'),name=document.createElement('span'),have=document.createElement('small')
+  li.className=i===shop.sel?'on':''
+  name.textContent=t(ITEMS[r.item].name)
+  have.textContent=r.have?t('you have {n}',{n:r.have}):''
+  li.append(name,have)
+  for(const [price,selling] of [[r.buy,false],[r.sell,true]]){
+   const b=document.createElement('button')
+   b.textContent=price==null?'':t(selling?'Sell {n}':'Buy {n}',{n:price})
+   b.disabled=price==null||selling&&!r.have
+   b.onclick=()=>deal(i,selling)
+   li.append(b)
+  }
+  return li
+ }))
+ $('shop').hidden=false
+}
+function shopKey(code){
+ const n=rows(log,shop.id).length
+ if(code==='ArrowUp'||code==='KeyW'){shop.sel=(shop.sel+n-1)%n;drawShop()}
+ else if(code==='ArrowDown'||code==='KeyS'){shop.sel=(shop.sel+1)%n;drawShop()}
+ else if(code==='KeyE'||code==='Enter')deal(shop.sel,false)
+ else if(code==='KeyX')deal(shop.sel,true)
+ else if(code==='Escape'||code==='Tab'||code==='KeyQ'||code==='Backspace')closeShop()
+}
+function boats2(step){
+ if(mission.state||fly){for(const r of boatRigs){r.g.visible=r.man.body.visible=false;if(r.rider)r.rider.body.visible=false}return}
+ const night=phases(hour).night>.5
+ const blockers=[{x:eyes.x,z:eyes.z},...sampans]
+ boatmen=keepBoatmen(boatmen,step,{x:eyes.x,z:eyes.z},night?BOATMEN.night:BOATMEN.max,{fits:(x,z,hd)=>ends({hd},x,z).every(([px,pz])=>swimmable(px,pz)),random:tide,blockers})
+ for(const r of boatRigs)r.used=false
+ for(const b of boatmen){
+  let r=boatRigs.find(q=>q.id===b.id)??boatRigs.find(q=>!q.id&&q.kind===b.kind)
+  if(!r){r=rigBoat(b.kind);boatRigs.push(r)}
+  r.id=b.id;r.used=true
+  const y=BOAT.y+.05*sin(time.value*1.2+b.p),fx=-sin(b.hd),fz=-cos(b.hd),k=r.size
+  r.g.visible=true;r.g.position.set(b.x,y,b.z);r.g.rotation.y=b.hd+PI/2;r.g.rotation.z=.03*sin(time.value+b.p)
+  const m=r.man
+  m.body.visible=true;m.body.position.set(b.x+fx*r.seat*k,y+.32*k,b.z+fz*r.seat*k);m.body.rotation.y=b.hd+PI
+  m.legs[0].rotation.x=m.legs[1].rotation.x=-1.45
+  const w=sin(time.value*2.2+b.p)*Math.min(1,b.speed)
+  for(const a of m.arms)a.rotation.x=-1.1-.5*w
+  if(r.rider){r.rider.body.visible=true;r.rider.body.position.set(b.x+fx*.2*k,y+.32*k,b.z+fz*.2*k);r.rider.body.rotation.y=b.hd;r.rider.legs[0].rotation.x=r.rider.legs[1].rotation.x=-1.45}
+ }
+ for(const r of boatRigs)if(!r.used){r.id=0;r.g.visible=r.man.body.visible=false;if(r.rider)r.rider.body.visible=false}
+ if(shop&&shop.who.hold!=null&&!boatmen.includes(shop.who))closeShop()
+}
+function rigBoat(kind){
+ const size=kind==='saudagar'?1.45:kind==='tambang'?1.15:1
+ const g=trader(kind==='saudagar',size,kind==='saudagar')
+ const man=figure(0,0,0,2,kind==='saudagar'?'#2f3f66':'#487581','#353540',1,0,1,false)
+ const rider=kind==='tambang'?figure(0,0,0,1,'#e79025','#a22e1f',1,0,1,false):null
+ return {kind,g,man,rider,size,id:0,seat:{nelayan:-.9,tambang:-1.5,saudagar:1.75}[kind]}
 }
 function paid(n,text){log.pitis+=n;note(t('{what} · +{n} pitis',{what:t(text),n}));hud()}
 function converse(f){
@@ -392,13 +481,16 @@ function townLife(step){
 }
 function scan(){
  let o=null
- if(!fly&&!mission.state&&!mission.done&&!climb&&(!swim||sampans.some(b=>Math.hypot(b.x-eyes.x,b.z-eyes.z)<BOAT.board))){
+ const hail=!shop&&!riding&&boatmen.find(b=>Math.hypot(b.x-eyes.x,b.z-eyes.z)<BOATMEN.talk)
+ const hailing=hail?{kind:'hail',boat:hail,label:t('Trade with the {who}',{who:t(BOAT_NAMES[hail.kind]).toLowerCase()})}:null
+ if(shop)o=null
+ else if(!fly&&!mission.state&&!mission.done&&!climb&&(!swim||hail||sampans.some(b=>Math.hypot(b.x-eyes.x,b.z-eyes.z)<BOAT.board))){
   const fishing=cast?{kind:'fish',label:t(biting(cast)?'Strike!':'Reel in')}:null
   const canFish=!cast&&log.bag.kail&&!riding&&!swim&&water()
   const quiet=!riding&&!rowing&&!swim&&foes().find(g=>behind(g,{x:eyes.x,z:eyes.z}))
   if(quiet)o={kind:'takedown',guard:quiet,label:t('Takedown')}
   else if(riding)o={kind:'down',label:t('Get down')}
-  else if(rowing)o=fishing??(shore()?{kind:'ashore',label:t('Step ashore')}:canFish?{kind:'fish',label:t('Fish here')}:null)
+  else if(rowing)o=fishing??hailing??(shore()?{kind:'ashore',label:t('Step ashore')}:canFish?{kind:'fish',label:t('Fish here')}:null)
   else if(fishing)o=fishing
   else if(talking)o={kind:'talk',who:talking.who,label:talking.line+1<talking.lines.length?t('Next'):t(talking.end?.label??'Goodbye')}
   else{
@@ -406,6 +498,7 @@ function scan(){
    const h=!f&&nearest(herd,eyes.x,eyes.z)
    const boat=!f&&!h&&sampans.find(b=>Math.hypot(b.x-eyes.x,b.z-eyes.z)<BOAT.board)
    if(f)o={kind:'talk',who:f,label:t('Talk to {who}',{who:t(f.name).split(',')[0]})}
+   else if(hailing)o=hailing
    else if(h)o={kind:'ride',horse:h,label:t(h.spec===GAJAH?'Ride the elephant':'Ride the horse')}
    else if(boat)o={kind:'board',boat,label:t('Row the sampan')}
    else if(indoors())o={kind:'rest',label:t(restUntil(hour)===7?'Sleep until morning':'Rest until evening')}
@@ -413,6 +506,7 @@ function scan(){
   }
  }
  if(talking&&Math.hypot(talking.who.x-eyes.x,talking.who.z-eyes.z)>TALK.leave)hush()
+ if(shop&&Math.hypot(shop.who.x-eyes.x,shop.who.z-eyes.z)>(shop.who.hold!=null?BOATMEN.talk+2:TALK.leave))closeShop()
  if(talking)talking.who.p.talk=toward(talking.who,eyes.x,eyes.z)
  const text=o?.label??''
  if(text!==(offer?.label??'')){$('act').hidden=!o;$('actText').textContent=text}
@@ -587,6 +681,7 @@ function configure(){
   if(e.code==='Slash')return guide()
   if($('guide').open)return
   engage(e)
+  if(shop){e.preventDefault();return shopKey(e.code)}
   if(e.code==='KeyV')return startVolley()
   if(e.code==='KeyE'&&!fly)return interact()
   if(e.code==='KeyO')return view()
@@ -728,12 +823,22 @@ function ride(dt,dx,dz,run){
  feet=floor(h.x,h.z)+lift;eyes.x=h.x;eyes.z=h.z
  eyes.y=feet+h.spec.eye+(h.speed>4.2?.07:.025)*abs(sin(h.phase*2*PI))*min(1,h.speed/2)
 }
-let crouchTouch=false,escape=false,wasStart=false,wasLeft=false,wasRight=false,wasDown=false,wasY=false,wasB=false,wasA=false,wasX=false,wasR=false,wasRB=false,wasLB=false,wasLT=false,wasUp=false,wasMap=false,crouchPad=false
+let shopPad=[],crouchTouch=false,escape=false,wasStart=false,wasLeft=false,wasRight=false,wasDown=false,wasY=false,wasB=false,wasA=false,wasX=false,wasR=false,wasRB=false,wasLB=false,wasLT=false,wasUp=false,wasMap=false,crouchPad=false
 function move(dt){
  const start=!!navigator.getGamepads?.()?.find(g=>g&&g.mapping==='standard')?.buttons[9]?.pressed
  if(start&&!wasStart)guide()
  wasStart=start
  if($('guide').open)return
+ if(shop){
+  const pad=navigator.getGamepads?.()?.find(g=>g&&g.mapping==='standard')
+  if(pad){
+   const down=i=>!!pad.buttons[i]?.pressed,hit=i=>down(i)&&!shopPad[i]
+   for(const [i,code] of [[12,'ArrowUp'],[13,'ArrowDown'],[0,'KeyE'],[2,'KeyX'],[1,'Escape']])if(shop&&hit(i))shopKey(code)
+   shopPad=pad.buttons.map(b=>b.pressed)
+   wasA=down(0);wasX=down(2);wasB=down(1);wasUp=down(12);wasDown=down(13)
+  }
+  return
+ }
  const pressed=k=>+keys.has(k)
  let x=pressed('KeyD')-pressed('KeyA')+stickX
  let z=pressed('KeyW')-pressed('KeyS')+stickY
@@ -858,6 +963,7 @@ function simulate(dt){
  stoneFlight(step)
  keep2(step)
  moor()
+ boats2(step)
  if(cast){
   const r=stepCast(cast,step)
   if(r==='bite')note(t('Bite! Press E'))
@@ -1025,12 +1131,13 @@ function build(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.still)save(snapshot())})
  $('mapClose').onclick=()=>atlas(false)
  $('mapBtn').onclick=()=>atlas()
+ $('shopClose').onclick=closeShop
  $('restart').onclick=()=>{wipe();location.reload()};rock(0);motion(0);draw()
  window.ready=true
  if(window.still){
   $('loading').remove()
   window.view=(...args)=>{place(...args);follow(eyes.x,eyes.z);render()}
-  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,sampans,throwStone,atlas,snapshot,stones:()=>stones,patrols:()=>patrols,fighter:()=>fighter,strike,parry,roll,fauna:()=>fauna,cast:()=>cast,render,scan,interact,aim,log,street,life:()=>townlife,weather,clock:h=>{if(h!=null){hour=h;sky()}return hour},body:()=>({feet,vy,climb,swim,riding,third,talking,offer,crouch}),tools:()=>({tool,torches,lamp,wind,called,mine})}
+  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,sampans,throwStone,atlas,snapshot,stones:()=>stones,patrols:()=>patrols,fighter:()=>fighter,strike,parry,roll,fauna:()=>fauna,cast:()=>cast,render,scan,interact,aim,log,street,life:()=>townlife,weather,clock:h=>{if(h!=null){hour=h;sky()}return hour},body:()=>({feet,vy,climb,swim,riding,third,talking,offer,crouch,shop}),boatmen:()=>boatmen,deal,tools:()=>({tool,torches,lamp,wind,called,mine})}
  }else{
   $('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),650)
   requestAnimationFrame(frame)

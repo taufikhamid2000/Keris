@@ -23,6 +23,7 @@ Click or press a key to start sound. For touch, drag the left stick to move and 
 | Whistle for your horse | H |
 | Lamp on or off | B |
 | Pause, settings and language | Escape or ? |
+| In a shop: choose, buy, sell, leave | ↑ ↓, E, X, Escape |
 | Map | Tab or N |
 | Jump, climb, dive in, climb out | Space |
 | Dive while swimming | Ctrl or Q |

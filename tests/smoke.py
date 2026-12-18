@@ -148,6 +148,19 @@ with sync_playwright() as p:
     assert page.locator('#actText').text_content()=='Step ashore'
     page.keyboard.press('e');tick()
     assert abs(page.evaluate('window.debug.body().feet')-.45)<.01
+    # Trade from the jetty with a passing fisherman: buy a fish, sell him rice.
+    tick(1)
+    page.evaluate('''()=>{const d=window.debug,b=d.boatmen()[0];b.kind='nelayan';b.hold=30;b.x=d.eyes.x+2.5;b.z=d.eyes.z;d.log.bag.beras=1}''');tick()
+    assert page.locator('#actText').text_content()=='Trade with the fisherman'
+    page.keyboard.press('e');tick()
+    assert page.locator('#shop').is_visible()
+    purse=page.evaluate('window.debug.log.pitis')
+    page.keyboard.press('e')
+    assert page.evaluate('window.debug.log.pitis')==purse-2
+    page.keyboard.press('ArrowDown');page.keyboard.press('ArrowDown');page.keyboard.press('x')
+    assert page.evaluate('window.debug.log.pitis')==purse+1 and page.evaluate('window.debug.log.bag.beras')==0
+    page.keyboard.press('Escape');tick()
+    assert not page.locator('#shop').is_visible() and not page.locator('#guide').is_visible()
     # Soldiers: a quiet takedown from behind, then a fight with the one who sees you.
     page.evaluate('window.calm=false;window.debug.clock(10)')
     page.evaluate('''()=>{const d=window.debug,q=d.patrols().guards[2];face(q.x-Math.sin(q.yaw)*1.2,q.z-Math.cos(q.yaw)*1.2,q.x,q.z);d.clock(10)}''');tick()

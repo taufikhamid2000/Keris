@@ -213,6 +213,15 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - Routes are found once on a 1 m grid from each person's spot to the market gate, then follow the istana road. When the volley ends everyone is back in place.
 - The calm market is unchanged and pixel-identical to main.
 
+## Trade: selling, real stalls and boatmen · 18 December 2026
+
+- **Shop panel:** anyone who trades now opens a panel after their greeting, listing what they sell and what they buy, with prices and how many you carry. ↑/↓ or W/S chooses, E buys, X sells, Esc leaves. On a gamepad, the d-pad chooses, A buys, X sells and B leaves. On touch, tap Buy or Sell. You stand still while the panel is open, and it closes if you walk off.
+- **Selling fish:** a catch is sometimes a big fish (1 in 5 from the bank, about 1 in 3 from a sampan). Mak Dara buys fresh fish for 2 and big fish for 6; the ferryman and the prahu merchant pay 10 and 11 for a big one.
+- **The stalls:** Mak Dara (dried fish, hooks), the rice seller, Melur (betel) and the spice seller (pepper, spices) each keep a shop at their gerai. The shop row has three keepers: Mak Limah (fruit), Tan Ah Seng (porcelain) and Mohan of Gujarat (cloth). Pak Awang sells torches and Tok Mat sells hooks and fish.
+- **Boatmen:** up to three boats paddle the water around you (one at night): a fisherman in a sampan, a ferryman with a passenger, and a merchant on a covered prahu loaded with cargo. They steer clear of banks, jetties and other boats. From a bank, a jetty, the water or your own sampan, walk or row close and press E to trade. A boat waits while you trade.
+- **Goods to carry:** rice, fish, fruit, betel, spices, cloth and porcelain, 20 in all, plus your pepper, torches and hook. Prices differ by shop, so buying spices off the prahu and selling them to Tan Ah Seng makes a few pitis. No shop buys anything back for more than it sells it for.
+- **Checks:** 107 Node tests and the smoke test pass. The smoke test hails a passing fisherman from the jetty, buys from him and sells him rice. The market views are pixel-identical to main.
+
 ## Open work
 
 - Measure frame times on the target hardware before adjusting the performance thresholds.

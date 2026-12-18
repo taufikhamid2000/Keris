@@ -124,3 +124,11 @@ export function rock(t){
   g.position.y=y+.053*sin(t*1.22+p);g.rotation.x=r*cos(t+p);g.rotation.z=.61*r*sin(t*.86+p)
  }
 }
+export function trader(roof,size,cargo=false){
+ const g=new T.Group()
+ sampan(roof)
+ if(cargo){box(.55,.42,0,.7,.38,.55,'#8a6a4a');box(-.25,.4,.05,.55,.32,.5,'#c9a46a');cyl(.05,.5,-.3,.16,.4,'#a8b8c0','plain',10)}
+ flush(g,false);g.scale.setScalar(size);scene.add(g)
+ g.rotation.order='YXZ'
+ return g
+}

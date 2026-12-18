@@ -28,6 +28,15 @@ export const FOLK=[
     'Mind the hens. They are faster than they look.',
     'Upriver the water is sweet. Down at the harbour it tastes of tar.',
     'The men have gone to the bridge. We wait, and we cook.']},
+  {id:'buah',name:'Mak Limah, fruit seller',x:-47,z:-3.4,look:[-47,-8],kind:1,shirt:'#3d6a3a',skirt:'#a22e1f',lines:[
+    'Rambutan, mangosteen, langsat. Sweet as anything this week.',
+    'Taste one first. Go on.']},
+  {id:'tembikar',name:'Tan Ah Seng, porcelain dealer',x:-51,z:-3.4,look:[-51,-8],kind:0,shirt:'#2f3f66',skirt:'#353540',lines:[
+    'Bowls from Fujian, glazed blue. Each one has crossed the sea.',
+    'Handle it gently. It has come further than you have.']},
+  {id:'kain',name:'Mohan, cloth merchant from Gujarat',x:-55,z:-3.4,look:[-55,-8],kind:0,shirt:'#f1efe2',skirt:'#c8783a',lines:[
+    'Cotton from Cambay, and silk from further still.',
+    'The monsoon brings us here, and the monsoon takes us home.']},
   {id:'sawah',name:'Mak Teh, rice farmer',x:-137.5,z:-2,look:[-150,-2],kind:1,shirt:'#245666',skirt:'#d3882e',lines:[
     'Rice does not care who owns the river. It wants water and patience.',
     'When the drums sound from the masjid, we leave the field.']}

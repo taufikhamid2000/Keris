@@ -13,6 +13,7 @@ with sync_playwright() as p:
     page.on('request',lambda e:errors.append(e.url))
     page.set_content(html.replace('<body>', '<body><script>window.still=true</script>'),timeout=90000)
     page.wait_for_function('window.ready',timeout=90000)
+    page.evaluate('window.calm=true')
     result=page.evaluate('''()=>{
       const {walkable,standing,eyes,move}=window.debug
       const visited=new Set(),points=[[1,47,0]]
@@ -147,6 +148,18 @@ with sync_playwright() as p:
     assert page.locator('#actText').text_content()=='Step ashore'
     page.keyboard.press('e');tick()
     assert abs(page.evaluate('window.debug.body().feet')-.45)<.01
+    # Soldiers: a quiet takedown from behind, then a fight with the one who sees you.
+    page.evaluate('window.calm=false;window.debug.clock(10)')
+    page.evaluate('''()=>{const d=window.debug,q=d.patrols().guards[2];face(q.x-Math.sin(q.yaw)*1.2,q.z-Math.cos(q.yaw)*1.2,q.x,q.z);d.clock(10)}''');tick()
+    assert page.locator('#actText').text_content()=='Takedown'
+    page.keyboard.press('e');tick()
+    assert page.evaluate('window.debug.patrols().guards[2].down')
+    page.evaluate('''()=>{const d=window.debug,q=d.patrols().guards[3];face(q.x+Math.sin(q.yaw)*8,q.z+Math.cos(q.yaw)*8,q.x,q.z);d.clock(10)}''');tick(3)
+    assert page.evaluate('window.debug.patrols().guards[3].brain.state')=='alert'
+    for i in range(8):
+        page.keyboard.press('j');tick(.5)
+    assert page.evaluate('window.debug.patrols().guards[3].down')
+    page.evaluate('window.calm=true;window.debug.patrols().reset();window.debug.clock(17.5)')
     page.evaluate('window.view(0.24,1.61,9.39,-.282,.006)')
     start=pos()
     page.keyboard.down('w')

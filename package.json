@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "python3 -m http.server 3000 --directory dist",
-    "test": "npm run build && node --test tests/performance.test.mjs tests/crowd.test.mjs tests/volley.test.mjs tests/gaze.test.mjs tests/raid.test.mjs tests/captions.test.mjs tests/endings.test.mjs tests/comments.test.mjs tests/land.test.mjs tests/horses.test.mjs tests/talk.test.mjs tests/buildings.test.mjs tests/weather.test.mjs tests/kenalan.test.mjs tests/townlife.test.mjs tests/rowing.test.mjs tests/body.test.mjs tests/swim.test.mjs tests/chickens.test.mjs && python tests/smoke.py"
+    "test": "npm run build && node --test tests/performance.test.mjs tests/crowd.test.mjs tests/volley.test.mjs tests/gaze.test.mjs tests/raid.test.mjs tests/captions.test.mjs tests/endings.test.mjs tests/comments.test.mjs tests/land.test.mjs tests/horses.test.mjs tests/talk.test.mjs tests/buildings.test.mjs tests/weather.test.mjs tests/kenalan.test.mjs tests/townlife.test.mjs tests/rowing.test.mjs tests/guards.test.mjs tests/body.test.mjs tests/swim.test.mjs tests/chickens.test.mjs && python tests/smoke.py"
   },
   "keywords": [],
   "license": "UNLICENSED",

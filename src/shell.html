@@ -89,6 +89,8 @@ dialog label{display:flex;align-items:center;gap:10px}
 #use,#act{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);pointer-events:auto;white-space:nowrap;border-color:#ffe3a6;background:#271c13ef}
 #use kbd,#act kbd{color:#192320;background:#f9d594}
 #use[hidden],#act[hidden],#ending[hidden],#talk[hidden]{display:none}
+#hurt{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#0000 45%,#a01010 100%);z-index:4}
+#hp{display:block;color:#ff8a6a;font:14px Arial;letter-spacing:.2em;margin-top:2px}
 #fade{position:fixed;inset:0;background:#000;opacity:0;transition:opacity .7s;pointer-events:none;z-index:5}
 #job{position:fixed;left:var(--gap);top:calc(var(--gap) + 74px);max-width:min(330px,60vw);color:#fff7e7;text-shadow:0 1px 3px #000c;pointer-events:none}
 #job b{display:block;font:600 11px Arial;letter-spacing:.12em;text-transform:uppercase;color:#f7ce81}
@@ -163,6 +165,7 @@ dialog label{display:flex;align-items:center;gap:10px}
 <div id="loading">KERIS<small>Preparing Melaka…</small></div>
 <div id="deep"></div>
 <div id="fade"></div>
+<div id="hurt"></div>
 <div id="hud">
 <div class="wash"></div>
 <header>
@@ -186,7 +189,7 @@ dialog label{display:flex;align-items:center;gap:10px}
   </section>
 </section>
  <button id="act" hidden><kbd class="keyhint" id="actKey">E</kbd><span id="actText"></span></button>
-<section id="job"><b id="jobName" hidden></b><p id="jobGoal" hidden></p><small id="pitis"></small></section>
+<section id="job"><b id="jobName" hidden></b><p id="jobGoal" hidden></p><small id="pitis"></small><span id="hp" hidden></span></section>
 <section id="talk" hidden aria-live="polite"><b id="who"></b><p id="said"></p></section>
 <output id="metrics" aria-live="off" hidden>Measuring…</output>
 <div class="hint" id="hint"><span><kbd>W A S D</kbd> Walk</span><span><kbd>Drag</kbd> Look around</span><span><kbd>Shift</kbd> Run</span></div>
@@ -213,6 +216,9 @@ dialog label{display:flex;align-items:center;gap:10px}
 <div>Cut or take nearby <kbd>E</kbd></div>
 <div>Talk, ride a horse or get down <kbd>E</kbd></div>
 <div>Third person view <kbd>O</kbd></div>
+<div>Strike, parry, roll <kbd>Click / J &nbsp; Right-click / K &nbsp; L</kbd></div>
+<div>Crouch and sneak <kbd>Ctrl</kbd></div>
+<div>Takedown from behind <kbd>E</kbd></div>
 <div>Jump, climb, dive in or climb out <kbd>Space</kbd></div>
 <div>Dive while swimming <kbd>Ctrl &nbsp; / &nbsp; Q</kbd></div>
 <div>Walk or run <kbd>W A S D &nbsp; / &nbsp; Shift</kbd></div>
@@ -230,7 +236,7 @@ dialog label{display:flex;align-items:center;gap:10px}
 <div><label for="subtitles">Sound captions (C)</label><input id="subtitles" type="checkbox" checked></div>
 <div>Return to start <kbd>R</kbd></div>
 <p>On touchscreens, move with the left stick and drag anywhere else to look. Tap the compass to fly in the peaceful market. During the volley, follow the markers and tap the action when close. Reset to leave.</p>
-<p>On a standard gamepad, use both sticks. Press X to play or retry. A talks, rides, interacts, or jumps and climbs. Click the right stick for third person. Hold LB to dive while swimming. On the ending card, A plays again. Hold RT to run, press Y to fly, use the bumpers to change height and press B to return.</p>
+<p>On a standard gamepad, use both sticks. Press X to play or retry. A talks, rides, interacts, or jumps and climbs. Click the right stick for third person. RB strikes, LB parries, LT rolls and clicking the left stick crouches. Hold LB to dive while swimming. On the ending card, A plays again. Hold RT to run, press Y to fly, use the bumpers to change height and press B to return.</p>
 </dialog>
 <script>window.addEventListener('error',function(e){if(!window.ready)document.getElementById('loading').textContent='Unable to load Melaka. Try a browser with WebGL 2 enabled.'})</script>
 <!--bundle-->

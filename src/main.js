@@ -11,6 +11,8 @@ import {harbour,town} from './town.js'
 import {fleet,rock,boats,dinghy} from './boats.js'
 import {BOAT,LAUNCH,FISH,row,ends,newCast,stepCast,biting} from './rowing.js'
 import {createFauna} from './fauna.js'
+import {MAX_HP,STRIKE,ROLL,SIGHT,sightRange,behind,newFighter,tickFighter,startRoll,startParry,struck,hitGuard} from './guards.js'
+import {createPatrols} from './patrols.js'
 import {islands,canopy} from './grove.js'
 import {sound,space,foot,plunge,cluck,shower,beduk,azan} from './sound.js'
 import {newLog,dialogue,apply as applyJob,seek,goal,part} from './kenalan.js'
@@ -37,6 +39,7 @@ let lastPlace=views[0],timer,footstep=0,stepSide=.18,pace=0
 let feet=0,vy=0,climb=null,swim=null,hulls=[],flock=[],rigs=[]
 const lantern=new PointLight(0xffb066,0,18,1.1)
 scene.add(lantern)
+let patrols=null,fighter=newFighter(),crouch=false,rollDir=null,hurt=0
 let sampans=[],rowing=null,cast=null,fauna=null
 const bobber=new Mesh(new SphereGeometry(.07,8,6),new MeshBasicMaterial({color:0xc8322a}))
 bobber.visible=false;scene.add(bobber)
@@ -51,7 +54,7 @@ function place(x,y,z,a,p=0){
  eyes.set(x,y,z);aim.set(p,a,0);pace=0
  feet=y-1.61;vy=0;climb=null;swim=null;body.classList.remove('swimming','under')
  if(riding){riding.rider=false;riding.speed=0;riding=null;lift=0}
- rowing=null;cast=null;bobber.visible=false
+ rowing=null;cast=null;bobber.visible=false;rollDir=null
  hush()
 }
 function hush(){
@@ -130,9 +133,63 @@ function bitten(){
   }
  }
 }
+function foes(){return patrols?.guards.filter(g=>!g.down)??[]}
+function fighting(){return foes().some(g=>g.brain.state==='alert'&&Math.hypot(g.x-eyes.x,g.z-eyes.z)<25)}
+function armed(){return !fly&&!mission.state&&!mission.done&&!riding&&!rowing&&!swim&&!climb}
+function strike(){
+ if(!armed()||fighter.strike>0)return
+ let best=null,bd=STRIKE.reach
+ for(const g of foes()){
+  const d=Math.hypot(g.x-eyes.x,g.z-eyes.z),dot=d?(-sin(aim.y)*(g.x-eyes.x)-cos(aim.y)*(g.z-eyes.z))/d:1
+  if(d<bd&&dot>cos(STRIKE.arc)){best=g;bd=d}
+ }
+ hurt=Math.max(hurt,0)
+ if(!best){fighter.strike=STRIKE.cd;return}
+ if(behind(best,{x:eyes.x,z:eyes.z})){best.down=true;fighter.strike=STRIKE.cd;return note('Silat lock · the soldier goes down quietly')}
+ const r=hitGuard(fighter,best)
+ if(r==='down')note('The soldier falls')
+}
+function parry(){if(armed()&&startParry(fighter))note('Parry')}
+function roll(){
+ if(!armed()||!startRoll(fighter))return
+ const pressed=k=>+keys.has(k),x=pressed('KeyD')-pressed('KeyA')+stickX,z=pressed('KeyW')-pressed('KeyS')+stickY
+ const l=Math.hypot(x,z)||1,ix=x/l,iz=(x||z)?z/l:-1
+ rollDir=[(cos(aim.y)*ix-sin(aim.y)*iz),(-sin(aim.y)*ix-cos(aim.y)*iz)]
+}
+function beaten(){
+ $('fade').style.opacity='1'
+ setTimeout(()=>{
+  patrols.reset();fighter=newFighter();log.pitis=Math.max(0,log.pitis-5);hud()
+  place(-20,1.61,-5.5,PI/2,0);$('fade').style.opacity='0'
+  note('You come to by the market gate · 5 pitis gone')
+ },window.still?0:900)
+}
+function combat(step){
+ tickFighter(fighter,step)
+ if(!patrols)return
+ const p=phases(hour),night=p.night>.5,hidden=!!swim?.under
+ const range=sightRange({night,lit:night&&!crouch,crouch})
+ const moving=keys.has('KeyW')||keys.has('KeyA')||keys.has('KeyS')||keys.has('KeyD')||stickX||stickY
+ const running=moving&&(keys.has('ShiftLeft')||keys.has('ShiftRight'))
+ const noise=riding?14:crouch||!moving?0:running?SIGHT.hear:3
+ const out=patrols.update({player:fly?null:{x:eyes.x,z:eyes.z,hidden},dt:step,range,noise,
+  clear:(g,q)=>{const n=Math.ceil(Math.hypot(q.x-g.x,q.z-g.z)/.7);for(let i=1;i<n;i++){const x=g.x+(q.x-g.x)*i/n,z=g.z+(q.z-g.z)*i/n;if(obstacles.some(o=>hits(x,z,0,o))||solidAt(x,floor(x,z)+1.5,z))return false}return true},
+  ok:(x,z)=>onLand(x,z)&&!obstacles.some(o=>hits(x,z,.2,o))&&!blocked(x,z,floor(x,z)),floor,t:time.value,active:!mission.state&&!window.calm})
+ if(out.alerted)note('Seen! A soldier shouts')
+ for(const g of out.landed){
+  const r=struck(fighter,g)
+  if(r==='parried')note('Parried! Strike now')
+  if(r==='hit'){hurt=1;note('You are hit')}
+  if(r==='beaten'){hurt=1;beaten();break}
+ }
+ hurt=Math.max(0,hurt-step*1.6)
+ $('hurt').style.opacity=String(hurt*.55)
+ const hp=$('hp');hp.textContent='◆'.repeat(fighter.hp)+'◇'.repeat(MAX_HP-fighter.hp);hp.hidden=fighter.hp===MAX_HP&&fighter.since>=4&&!fighting()
+}
 function interact(){
  if(mission.state)return mission.interact()
  if(!offer)return
+ if(offer.kind==='takedown'){offer.guard.down=true;return note('Silat lock · the soldier goes down quietly')}
  if(offer.kind==='down')return dismount()
  if(offer.kind==='ride')return mount(offer.horse)
  if(offer.kind==='rest')return rest()
@@ -200,7 +257,9 @@ function scan(){
  if(!fly&&!mission.state&&!mission.done&&!climb&&(!swim||sampans.some(b=>Math.hypot(b.x-eyes.x,b.z-eyes.z)<BOAT.board))){
   const fishing=cast?{kind:'fish',label:biting(cast)?'Strike!':'Reel in'}:null
   const canFish=!cast&&log.bag.kail&&!riding&&!swim&&water()
-  if(riding)o={kind:'down',label:'Get down'}
+  const quiet=!riding&&!rowing&&!swim&&foes().find(g=>behind(g,{x:eyes.x,z:eyes.z}))
+  if(quiet)o={kind:'takedown',guard:quiet,label:'Takedown'}
+  else if(riding)o={kind:'down',label:'Get down'}
   else if(rowing)o=fishing??(shore()?{kind:'ashore',label:'Step ashore'}:canFish?{kind:'fish',label:'Fish here'}:null)
   else if(fishing)o=fishing
   else if(talking)o={kind:'talk',who:talking.who,label:talking.line+1<talking.lines.length?'Next':talking.end?.label??'Goodbye'}
@@ -339,6 +398,9 @@ function configure(){
   if(e.code==='KeyV')return startVolley()
   if(e.code==='KeyE'&&!fly)return interact()
   if(e.code==='KeyO')return view()
+  if(e.code==='KeyJ')return strike()
+  if(e.code==='KeyK')return parry()
+  if(e.code==='KeyL')return roll()
   if(e.code==='Space'){e.preventDefault();return leap()}
   if(e.code==='KeyP')metrics()
  if(e.code==='KeyC')captions()
@@ -353,9 +415,11 @@ function configure(){
   keys.add(e.code)
  })
  addEventListener('keyup',e=>keys.delete(e.code))
+ canvas.oncontextmenu=e=>e.preventDefault()
  canvas.onpointerdown=e=>{
   if(mission.done)return
-  if(document.pointerLockElement||drag||e.button!==0)return
+  if(document.pointerLockElement){if(e.button===0)strike();if(e.button===2)parry();return}
+  if(drag||e.button!==0)return
   canvas.setPointerCapture(e.pointerId)
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,d:0}
  }
@@ -466,7 +530,7 @@ function ride(dt,dx,dz,run){
  feet=floor(h.x,h.z)+lift;eyes.x=h.x;eyes.z=h.z
  eyes.y=feet+h.spec.eye+(h.speed>4.2?.07:.025)*abs(sin(h.phase*2*PI))*min(1,h.speed/2)
 }
-let wasY=false,wasB=false,wasA=false,wasX=false,wasR=false
+let wasY=false,wasB=false,wasA=false,wasX=false,wasR=false,wasRB=false,wasLB=false,wasLT=false,crouchPad=false
 function move(dt){
  if($('guide').open)return
  const pressed=k=>+keys.has(k)
@@ -493,8 +557,18 @@ function move(dt){
  }else if(usingPad){
   inputHints(false);wasX=wasY=wasA=wasB=false
  }
+ if(pad){
+  const down=i=>pad.buttons[i]?.pressed
+  if(!fly&&down(5)&&!wasRB)strike()
+  if(!fly&&!swim&&down(4)&&!wasLB)parry()
+  if(down(6)&&!wasLT)roll()
+  crouchPad=!!down(10)
+  wasRB=down(5);wasLB=down(4);wasLT=down(6)
+ }
  if(mission.done)return
- const l=max(1,Math.hypot(x,z)),v=dt*(run?4.3:2.32)*(fly?1.77:1)/l
+ crouch=!fly&&!swim&&!riding&&!rowing&&(pressed('ControlLeft')||pressed('ControlRight')||crouchPad)
+ if(crouch)run=false
+ const l=max(1,Math.hypot(x,z)),v=dt*(run?4.3:crouch?1.2:2.32)*(fly?1.77:1)/l
  const dx=(cos(aim.y)*x-sin(aim.y)*z)*v,dz=(-sin(aim.y)*x-cos(aim.y)*z)*v
  if(x||z||y)clearHint()
  if(fly){
@@ -512,6 +586,11 @@ function move(dt){
   if(riding){ride(dt,dx,dz,run);space(eyes.x);return}
   if(swim){swimMove(dt,dx,dz,run,pressed('ControlLeft')||pressed('ControlRight')||pressed('KeyQ')||!!pad?.buttons[4]?.pressed);space(eyes.x);return}
   let moved=0
+  if(rollDir&&fighter.roll>0){
+   const k=ROLL.speed*dt,rx=rollDir[0]*k,rz=rollDir[1]*k
+   if(walkable(eyes.x+rx,eyes.z))eyes.x+=rx
+   if(walkable(eyes.x,eyes.z+rz))eyes.z+=rz
+  }else rollDir=null
   if(dx&&walkable(eyes.x+dx,eyes.z)){eyes.x+=dx;moved+=dx*dx}
   if(dz&&walkable(eyes.x,eyes.z+dz)){eyes.z+=dz;moved+=dz*dz}
   if(dx||dz)heading=Math.atan2(dx,dz)
@@ -523,7 +602,7 @@ function move(dt){
    if(feet<=s){feet=s;vy=0}
    if(s===-Infinity&&feet<=SWIM.surface+SWIM.float+.4){swim=newSwim();body.classList.add('swimming');plunge()}
   }else{feet=s;vy=0}
-  const target=feet+1.61+(moved?.026*sin(pace*7.06):0)
+  const target=feet+(crouch?1.05:fighter.roll>0?.9:1.61)+(moved?.026*sin(pace*7.06):0)
   eyes.y=abs(target-eyes.y)>.6?target:eyes.y+(target-eyes.y)*min(1,dt*15)
  }
  space(eyes.x)
@@ -557,6 +636,7 @@ function simulate(dt){
  horsePose(steeds,herd,(x,z)=>floor(x,z),time.value,step)
  for(const [i,h] of herd.entries())steeds[i].g.position.y+=h.lift||0
  townLife(step)
+ combat(step)
  moor()
  if(cast){
   const r=stepCast(cast,step)
@@ -660,6 +740,8 @@ function build(){
  sampans=LAUNCH.map(([x,z,hd])=>({g:dinghy(),x,z,hd,speed:0,p:chance()*6}))
  fauna=createFauna({ok:(x,z)=>onLand(x,z)&&!obstacles.some(o=>hits(x,z,.1,o)),floor,random:chance})
  moor();fauna.step(0,null,hour,false)
+ patrols=createPatrols({random:chance})
+ patrols.update({player:null,dt:0,range:0,noise:0,clear:()=>true,ok:()=>true,floor,t:0,active:false})
  townlife=createTownLife({floor});folk.push(...townlife.folk);street=newStreet(chance)
  townlife.update({hour,log,player:{x:eyes.x,z:eyes.z},street,dt:0,t:0})
  me=figure(0,0,0,0,'#2d4b57','#8b2f22',1,0,1,false);me.body.visible=false
@@ -670,7 +752,7 @@ function build(){
  if(window.still){
   $('loading').remove()
   window.view=(...args)=>{place(...args);follow(eyes.x,eyes.z);render()}
-  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,sampans,fauna:()=>fauna,cast:()=>cast,render,scan,interact,aim,log,street,life:()=>townlife,weather,clock:h=>{if(h!=null){hour=h;sky()}return hour},body:()=>({feet,vy,climb,swim,riding,third,talking,offer})}
+  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,sampans,patrols:()=>patrols,fighter:()=>fighter,strike,parry,roll,fauna:()=>fauna,cast:()=>cast,render,scan,interact,aim,log,street,life:()=>townlife,weather,clock:h=>{if(h!=null){hour=h;sky()}return hour},body:()=>({feet,vy,climb,swim,riding,third,talking,offer})}
  }else{
   $('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),650)
   requestAnimationFrame(frame)

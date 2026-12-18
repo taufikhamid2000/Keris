@@ -16,6 +16,8 @@ Click or press a key to start sound. For touch, drag the left stick to move and 
 | Cut the mooring or take orders | E |
 | Talk, ride a horse or elephant, row a sampan, fish, get down or sleep in a house | E |
 | Third person view | O |
+| Strike, parry, roll | Click or J, right-click or K, L |
+| Crouch and sneak | Ctrl |
 | Jump, climb, dive in, climb out | Space |
 | Dive while swimming | Ctrl or Q |
 | Walk and run | WASD and Shift |

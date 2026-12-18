@@ -161,6 +161,26 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
   - Before the first frame, the market views are pixel-identical to main. This also caught a sampan and a buffalo sitting at the origin.
 - **Cost:** 1732 meshes and 934k triangles. Software frame times are unchanged.
 
+## Soldiers, stealth and combat · 18 December 2026
+
+- **Patrols:** five Portuguese soldiers, in morion helmets and breastplates and carrying halberds, walk beats at the market bridge, the fishing beach, the paddy bridge and the river village.
+- **Senses**, ported from the old `logic.ts`:
+  - Each soldier has a 100° view cone with a line-of-sight check against walls and trees.
+  - A meter fills while he can see you. The patrol, suspicious, alert, search state machine is the old one, with a ? or ! over his head.
+  - He sees 20 m by day and 9 m at night. Your lantern raises that to 14 m unless you crouch.
+  - Crouching (Ctrl, or clicking the left stick) slows you, lowers you, halves how far you can be seen and makes no sound. Running can be heard from 9 m. Swimming underwater hides you.
+  - An alerted soldier shouts, and everyone within 22 m joins in.
+- **Combat**, with the old numbers:
+  - You have 3 health, which comes back one point every 3 s after 5 s without being hit. Soldiers have 3 health.
+  - Strike with a click while the mouse is captured, J or RB, at 1.9 m reach with a 0.45 s cooldown.
+  - Parry with a right-click, K or LB, live for 0.3 s. It staggers the soldier for 1.8 s, and one blow then fells him.
+  - Roll with L or LT. It moves you 7.5 m/s for 0.55 s and can't be hit for the first 0.4 s.
+  - Soldiers wind up for 0.65 s before they strike, so you can see it coming.
+  - Losing all health fades to black. You wake at the market gate with 5 pitis gone and the soldiers back on their beats.
+- **Takedowns:** behind a soldier who is not fighting you, E or a strike puts him down quietly.
+- **The Third Shot** still plays undisturbed, because soldiers stand down while it runs.
+- **Checks:** 89 Node tests and the smoke test pass. New tests cover the state machine, view cone and ranges, meter, takedown angle, wind-up, dodge and parry, the killing blow, being beaten, health regeneration and the beats. The smoke test takes down one soldier and fights another. The market views are pixel-identical to main.
+
 ## Open work
 
 - Measure frame times on the target hardware before adjusting the performance thresholds.

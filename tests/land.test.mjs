@@ -74,3 +74,12 @@ test('chart landmarks and wrecks fit the chart and a tap selects the right desti
  }
  assert.deepEqual(bearing({x:0,z:0},-Math.PI/2,{x:10,z:0}),{angle:0,distance:10})
 })
+
+test('the river bed is a channel inland and never raises the sea floor offshore', () => {
+ for(const x of [-30,-45,-60,-110,-160,-190])assert.ok(ground(x,riverZ(x))<=-3.4+1e-9,'river bed at '+x)
+ for(const x of [0,10,20,30,40,44,60]){
+  const z=riverZ(x),beside=Math.min(ground(x,z-20),ground(x,z+20))
+  assert.ok(ground(x,z)<=-3.4,'channel at '+x)
+  assert.ok(ground(x,z)<=beside+.5,'no ridge along the river line at '+x+': '+ground(x,z).toFixed(2)+' vs '+beside.toFixed(2))
+ }
+})

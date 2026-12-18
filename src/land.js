@@ -59,7 +59,7 @@ export function ground(x,z){
   for(const p of PADS)h+=(p.level-h)*(1-smooth(0,p.m,max(abs(x-p.x)-p.hx,abs(z-p.z)-p.hz)))
   const s=inland(x,z)
   const w=width(x),bank=smooth(2.4*w,4.6*w,abs(z-riverZ(x))),wet=(1-bank)*smooth(-214,-204,x)
-  return h*(1-wet)-3.4*wet
+  return h*(1-wet)+min(h,-3.4)*wet
 }
 const BRIDGES=[{x:BRIDGE,half:5.2},{x:FORD,half:7.4}]
 function span(b){

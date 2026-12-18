@@ -92,6 +92,23 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - **Cost:** 957 meshes and 771k triangles, up from 629 and 543k. Software frame times stay the same in the market (912 ms vs 982 ms) and are lower inland (about 560 ms).
 - **Unverified:** how riding and third person feel on a controller and on touch.
 
+## Old buildings and furniture ported · 18 December 2026
+
+- **Furniture**, from the old `perabot.py`: every kampung house now has mats, pillows, a rolled sleeping mat, a chest, a shelf with pots, an oil lamp and a sarong line. Serambi houses add a dais with bolsters, a betel set and spears. The teratak is a kitchen with a hearth, pot, jar and dish rack.
+- **Istana hall**, from `balairung.py`: a carpeted aisle, raised side platforms for the chiefs, a stepped throne dais with cushions, white umbrellas, a hanging cloth and brass lamps. The platforms and dais steps can be walked on.
+- **New buildings**, rebuilt in code from the old Blender scripts:
+  - Two surau: a small one with a pyramid roof in the fishing village and a gabled river one upstream. Both have bar windows, a mihrab, mats, book rests and a beduk.
+  - Two godowns by the masjid road: a timber one on stilts and a laterite one with barred vents, both stacked with crates and sacks and with loading steps.
+  - A blacksmith's forge by the paddock, with a glowing hearth, bellows, an anvil, a quench trough and blades.
+  - A shop street off the istana road: a row of three shops (fruit, porcelain and pots) facing four market stalls (dried fish, rice, betel and spices).
+  - A keramat tree on a knoll and an old grave under a shingled shelter.
+  - The Bendahara's compound: a large house inside a palisade with a roofed gate, white umbrellas, spears and a two-tier balai.
+  - A scholar's house with a teaching pavilion and a well.
+  - Jetties you can walk out on, in the river village and at the fishing beach.
+  - Mango, rambutan and durian trees in every house yard.
+- **Checks:** 66 Node tests and the smoke test pass. The new placement test keeps every building on gentle dry ground, off the paths, clear of the river and apart from the other buildings.
+- **Cost:** 971 meshes and 827k triangles. Software frame times are unchanged.
+
 ## Open work
 
 - Measure frame times on the target hardware before adjusting the performance thresholds.

@@ -4,6 +4,8 @@ import {solid} from './body.js'
 import {kampung,HOUSES} from './kampung.js'
 import {post,dark,brown,gold} from './town.js'
 import {palm} from './grove.js'
+import {throne} from './perabot.js'
+import {buildings,SITES,JETTIES} from './buildings.js'
 
 export const WEST=-240,EAST=-22,NORTH=-170,SOUTH=170,SEA=60
 export const HILL=[-100,-52],SHRINE=[-70,66],BRIDGE=-40,FORD=-150,PADDOCK=[-58,-80]
@@ -25,7 +27,9 @@ export const ROUTES={
   hulu:[[-44,52],[-70,46],[-100,44],[-130,47],[-160,51],[-192,51]],
   ford:[[-150,49],[-150,FORD_N()],[-150,FORD_S()],[-146,4],[-130,-16],[-110,-26],[-94,-33],[-86.5,-48]],
   pantai:[[-40,-14],[-36,-40],[-40,-70],[-45,-95],[-45,-140]],
-  paddock:[[-41.6,-78],[-48,-80]]
+  paddock:[[-41.6,-78],[-48,-80]],
+  pekan:[[-41,-12],[-43,-7.5],[-60,-7.5]],
+  bendahara:[[-55,-24],[-64,-8],[-69.5,6]]
 }
 function FORD_N(){return riverZ(FORD)+9}
 function FORD_S(){return riverZ(FORD)-9}
@@ -47,7 +51,7 @@ function natural(x,z){
   const roll=.35*sin(x*.13)*cos(z*.11)*smooth(8,18,s)+.9*(1+sin(x*.029+1.3)*cos(z*.034-.4))*smooth(25,60,s)
   return -2.2-2.4*smooth(0,-14,s)+2.45*smooth(0,8,s)+roll*(1-top)+hill+(knolls+ridge)*smooth(10,40,s)
 }
-const PADS=[[...YARD,15.5,15.5,7],[(SAWAH.x0+SAWAH.x1)/2,(SAWAH.z0+SAWAH.z1)/2,(SAWAH.x1-SAWAH.x0)/2+1,(SAWAH.z1-SAWAH.z0)/2+1,7],[...PADDOCK,11,8,14]]
+const PADS=[[...YARD,15.5,15.5,7],[(SAWAH.x0+SAWAH.x1)/2,(SAWAH.z0+SAWAH.z1)/2,(SAWAH.x1-SAWAH.x0)/2+1,(SAWAH.z1-SAWAH.z0)/2+1,7],[...PADDOCK,11,8,14],[-51,-5.5,9,6,9],[-80,6,11,10,10]]
   .map(([x,z,hx,hz,m])=>({x,z,hx,hz,m,level:max(.4,natural(x,z))}))
 export function ground(x,z){
   let h=natural(x,z)
@@ -68,6 +72,7 @@ export function deck(x,z){
     return a+(c-a)*(z-z0+half)/(2*half)
   }
   if(abs(z+5.5)<1&&x<=-18.2&&x>-27.5)return 0
+  for(const j of JETTIES)if(x>=j.x0&&x<=j.x1&&z>=j.z0&&z<=j.z1)return j.y
   return null
 }
 export function steep(x,z){
@@ -283,6 +288,10 @@ function istana(){
     for(const s of [-1,1])at(s*((MID+HALF)/2+.36),0,0,0,()=>tiers(wl,HD,EW,[32,44],s<0?[true,false]:[false,true]))
     crown(tiers(2*MID+1.2,HD,EM,[40,50,58],[true,true],{gap:.66})-.18,1)
     block(0,0,2*HALF+.24,2*HD+.24,FLOOR-.15,FLOOR)
+    throne(-HD+.8,FLOOR,2*MID)
+    block(0,-HD+1.5,3.6,1.4,FLOOR,FLOOR+.3)
+    block(0,-HD+.8,2.4,1.2,FLOOR,FLOOR+.54)
+    for(const sx of [-1,1])block(sx*2.6,-HD+3.4,1.8,5.2,FLOOR,FLOOR+.24)
     block(0,(SZ+HD)/2+.06,2*HALF+.24,SZ-HD+.12,LOW-.12,LOW)
     block(0,(A0+A1)/2,6.24,A1-A0+.24,LOW-.12,LOW)
     for(let k=0;k<14;k++)block(0,A1+.11+k*.23,2.76,.23,-3,LOW-k*.12)
@@ -418,7 +427,7 @@ function masjid(){
 }
 
 function trees(){
-  const avoid=[...HOUSES.map(h=>[h.x,h.z,10]),[...YARD,24],[...PADDOCK,13],[HILL[0]+3,HILL[1],22]]
+  const avoid=[...HOUSES.map(h=>[h.x,h.z,10]),...[SITES.surauPantai,SITES.surauHulu,SITES.ulama,SITES.pandai,SITES.kedai,SITES.makam,...SITES.gudang,...SITES.gerai].map(([x,z])=>[x,z,9]),[...SITES.bendahara,15],[...SITES.keramat,5],[...YARD,24],[...PADDOCK,13],[HILL[0]+3,HILL[1],22]]
   const cell=6.5,chunks=new Map()
   for(let x=WEST+2;x<SEA;x+=cell)for(let z=NORTH+2;z<SOUTH-2;z+=cell){
     const tx=x+R(0,cell),tz=z+R(0,cell),h=ground(tx,tz),s=inland(tx,tz)
@@ -458,5 +467,6 @@ export function land(){
   masjid()
   flush()
   kampung({ground,block,wallBlocks,rect})
+  buildings({ground,block,wallBlocks,rect},HOUSES)
   trees()
 }

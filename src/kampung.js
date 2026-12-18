@@ -1,4 +1,5 @@
 import {at,box,cyl,line,oval,face,flush,world,R,PI} from './craft.js'
+import {bilik,dapur} from './perabot.js'
 
 const ATAP='#7a5a38',PLANK='#7d5233',POST='#47301f',FLOORING='#6e4a2e',TRIM='#a8794a',VOID='#1d1410',CLAY='#9c5a36',BAMBOO='#a08a4e',DARK='#3a2618'
 const rad=d=>d*PI/180
@@ -11,7 +12,7 @@ export const HOUSES=[
 ].map(([kind,x,z,a])=>({kind,x,z,a}))
 export const YARDS=HOUSES.map(h=>[h.x+6*Math.sin(h.a),h.z+6*Math.cos(h.a)])
 
-function gable(L,hw,y0,pitch,ov=.7,horns=true){
+export function gable(L,hw,y0,pitch,ov=.7,horns=true){
   const tn=Math.tan(rad(pitch)),a=hw+ov,yr=y0+hw*tn,ye=y0-ov*tn
   for(const s of [-1,1]){
     face('reed',[[-L/2,ye,s*a],[L/2,ye,s*a],[L/2,yr,0],[-L/2,yr,0]],ATAP)
@@ -24,17 +25,21 @@ function gable(L,hw,y0,pitch,ov=.7,horns=true){
     if(horns)for(const sz of [-1,1])line([s*L/2,yr-.4*tn,sz*.4],[s*L/2,yr+.42,-sz*.36],.045,DARK)
   }
 }
-function hipped(w,d,y0,h){
+export function hipped(w,d,y0,h,c=ATAP){
   const lo=[[-w,-d],[w,-d],[w,d],[-w,d]],ridge=[[-w*.35,0],[w*.35,0],[w*.35,0],[-w*.35,0]]
   for(let i=0;i<4;i++){
     const j=(i+1)%4
-    face('reed',[[lo[i][0],y0,lo[i][1]],[lo[j][0],y0,lo[j][1]],[ridge[j][0],y0+h,ridge[j][1]],[ridge[i][0],y0+h,ridge[i][1]]],ATAP)
+    face('reed',[[lo[i][0],y0,lo[i][1]],[lo[j][0],y0,lo[j][1]],[ridge[j][0],y0+h,ridge[j][1]],[ridge[i][0],y0+h,ridge[i][1]]],c)
   }
 }
 
-export function kampung({ground,block,wallBlocks,rect}){
-  for(const {kind,x,z,a} of HOUSES){
-    const spec={bujang:{W:6,D:4.6,F:1.6,H:2.3},serambi:{W:8,D:6,F:1.8,H:2.4},teratak:{W:4.4,D:3.6,F:.6,H:1.9}}[kind]
+export function kampung(tools){
+  for(const h of HOUSES)rumah(h,tools)
+  flush()
+}
+export function rumah({kind,x,z,a},{ground,block,wallBlocks}){
+  {
+    const spec={bujang:{W:6,D:4.6,F:1.6,H:2.3},serambi:{W:8,D:6,F:1.8,H:2.4},besar:{W:11,D:7,F:2.1,H:2.7},teratak:{W:4.4,D:3.6,F:.6,H:1.9}}[kind]
     const {W,D,H}=spec,foot=[]
     for(const sx of [-1,1])for(const sz of [-1,1.8])foot.push(ground(x+sx*W/2*Math.cos(a)+sz*D/2*Math.sin(a),z-sx*W/2*Math.sin(a)+sz*D/2*Math.cos(a)))
     const base=Math.max(...foot),F=spec.F
@@ -83,21 +88,23 @@ export function kampung({ground,block,wallBlocks,rect}){
       if(kind==='bujang'){
         stilts(-W/2,W/2,-D/2,D/2,F)
         floor(-W/2,W/2,-D/2,D/2,F)
+        bilik(-W/2+.1,W/2-.1,-D/2+.1,D/2-.1,F)
         walls(F,H,PLANK,1)
         gable(W+1.2,D/2,F+H,42)
         floor(-.65,.65,D/2,D/2+.8,F)
         const zb=stair(0,D/2+.8,F)
         jar(.9,zb+.2)
         for(let i=0;i<5;i++)line([W/2+.4,.08+i*.1+local(W/2+.4,.8),.2],[W/2+.4,.08+i*.1+local(W/2+.4,.8),1.4],.05,'#6b4a2c')
-      }else if(kind==='serambi'){
+      }else if(kind==='serambi'||kind==='besar'){
         const FS=F-.35,SD=2.6
         stilts(-W/2,W/2,-D/2,D/2,F)
         stilts(-W/2,W/2,D/2+1.3,D/2+SD,FS)
         floor(-W/2,W/2,-D/2,D/2,F)
+        bilik(-W/2+.1,W/2-.1,-D/2+.1,D/2-.1,F,{rich:true})
         floor(-W/2,W/2,D/2,D/2+SD,FS)
         walls(F,H,PLANK,2)
         gable(W+1.4,D/2,F+H,42)
-        for(let i=0;i<9;i++){const px=-W/2+i;if(abs(px)>.6)box(px,FS+.35,D/2+SD,.05,.7,.05,TRIM)}
+        for(let i=0;i<=W;i++){const px=-W/2+i;if(abs(px)>.6)box(px,FS+.35,D/2+SD,.05,.7,.05,TRIM)}
         for(const s of [-1,1]){
           box(s*(W/4+.3),FS+.72,D/2+SD,W/2-.6,.08,.08,TRIM)
           box(s*W/2,FS+.72,D/2+SD/2,.08,.08,SD,TRIM)
@@ -112,6 +119,7 @@ export function kampung({ground,block,wallBlocks,rect}){
       }else{
         stilts(-W/2,W/2,-D/2,D/2,F,2.2,.08)
         floor(-W/2,W/2,-D/2,D/2,F)
+        dapur(-W/2+.1,W/2-.1,-D/2+.1,D/2-.1,F)
         walls(F,H,BAMBOO,1)
         hipped(W/2+.5,D/2+.5,F+H,1.6)
         const zb=stair(0,D/2,F,.8)
@@ -119,6 +127,5 @@ export function kampung({ground,block,wallBlocks,rect}){
       }
     })
   }
-  flush()
 }
 const abs=Math.abs

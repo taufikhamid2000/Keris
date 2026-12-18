@@ -1616,7 +1616,7 @@ function build(){
  homes=HOUSES.map((h,id)=>{const f=homeFrame(h,ground),hh={...f,id,...household(h),state:{}},d=doorOf(hh),c=cos(h.a),sn=sin(h.a);const ex=.55*Math.abs(c)+.12*Math.abs(sn),ez=.55*Math.abs(sn)+.12*Math.abs(c);hh.lock={x0:d.x-ex,x1:d.x+ex,z0:d.z-ez,z1:d.z+ez,y0:-1e3,y1:-1e3};solids.push(hh.lock);return hh})
  shopFront=makeShutters()
  for(let i=0;i<HOMES.lights;i++){const l=new PointLight(0xffa04a,0,13,1.5);l.position.set(0,-50,0);scene.add(l);lampPool.push(l)}
- seabed=createSeabed({ground,sea:(x,z)=>inland(x,z)<-1&&swimmable(x,z),surface:SWIM.surface,random:rng(1513)})
+ seabed=createSeabed({ground,SEA,NORTH,SOUTH,sea:(x,z)=>inland(x,z)<-1&&swimmable(x,z),surface:SWIM.surface,random:rng(1513)})
  configure();sky();go()
  if(!window.still){restore();sky();hud()}
  seabed.shut(log.wrecks??[])

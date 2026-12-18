@@ -44,12 +44,12 @@ function sway(material){
   return material
 }
 
-export function createSeabed({ground,sea,surface,random}){
+export function createSeabed({ground,sea,surface,random,SEA,NORTH,SOUTH}){
   const root=new T.Group();root.visible=false;scene.add(root)
-  const far=new T.PlaneGeometry(130,400,33,100).rotateX(-Math.PI/2).translate(91,0,0),fp=far.attributes.position
-  for(let i=0;i<fp.count;i++)fp.setY(i,ground(fp.getX(i),fp.getZ(i))-.05)
+  const z0=NORTH-3,z1=SOUTH+3,far=new T.PlaneGeometry(156-SEA,z1-z0,Math.round((156-SEA)/1.4),Math.round((z1-z0)/1.4)).rotateX(-Math.PI/2).translate((SEA+156)/2,0,(z0+z1)/2),fp=far.attributes.position
+  for(let i=0;i<fp.count;i++)fp.setY(i,ground(fp.getX(i),fp.getZ(i)))
   far.computeVertexNormals()
-  root.add(new T.Mesh(far,new T.MeshStandardMaterial({color:0x8c7f62,roughness:1})))
+  root.add(new T.Mesh(far,new T.MeshLambertMaterial({color:0x8a7350})))
   const spots=[]
   for(let i=0;i<900&&spots.length<240;i++){
     const x=-60+random()*104,z=-165+random()*330,g=ground(x,z)

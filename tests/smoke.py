@@ -85,6 +85,20 @@ with sync_playwright() as p:
     assert page.evaluate('window.debug.homes()[9].state.forced')
     page.evaluate('''()=>{const d=window.debug,h=d.homes()[9];window.view(h.x,h.base+h.F+1.61,h.z,h.a,0);d.simulate(2.5)}''')
     assert page.evaluate('window.debug.homes()[9].state.shouted')
+    # The shop row is shuttered at night and its keepers have gone home; force the shutters and search the shop.
+    page.evaluate('''()=>{const d=window.debug;d.clock(22);window.view(-51,d.standing(-51,-5,2)+1.61,-5,0,0);d.simulate(.6)}''')
+    assert page.locator('#actText').text_content()=='Force the shutters (hold)' and not page.evaluate("window.debug.folk.find(f=>f.id==='kain').p.body.visible")
+    page.keyboard.down('e');page.evaluate('(()=>{for(let t=0;t<3;t+=1/30)window.debug.simulate(1/30)})()');page.keyboard.up('e')
+    page.evaluate('''()=>{const d=window.debug,y=d.shop().y;window.view(-51,y+1.61,-2.6,0,0);d.simulate(.1)}''')
+    assert page.locator('#actText').text_content()=='Search the shop'
+    page.keyboard.press('e');page.evaluate('window.debug.simulate(.05)')
+    assert 'kedai' in page.evaluate('window.debug.log.searched')
+    # The tower beside the masjid: its stair reaches the lookout from the door.
+    top=page.evaluate('''()=>{const d=window.debug,cx=-66,cz=86.5,R=5,st=.12,N=Math.ceil(2*R/st),seen=new Set(),key=(i,j,f)=>i+','+j+','+Math.round(f*10)
+     const sx=cx-4.5,sz=cz-1.35,f0=d.standing(sx,sz,d.floor(sx,sz)+.3),q=[[Math.round((sx-cx+R)/st),Math.round((sz-cz+R)/st),f0]];let top=f0
+     while(q.length){const [i,j,f]=q.shift();top=Math.max(top,f);for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,c=j+dj,x=cx-R+a*st,z=cz-R+c*st;if(a<0||c<0||a>=N||c>=N||!d.walkable(x,z,f))continue;const g=d.standing(x,z,f),k=key(a,c,g);if(seen.has(k))continue;seen.add(k);q.push([a,c,g])}}
+     return top-f0}''')
+    assert top>17, top
     page.evaluate('window.debug.clock(17.5)')
     # An empty house: sleep inside until morning, then T moves the clock on.
     page.evaluate('''()=>{const d=window.debug;window.view(-136,d.standing(-136,34.3,5)+1.61,34.3,0,0);d.simulate(.05)}''')

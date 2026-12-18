@@ -1,5 +1,7 @@
 export const HOMES={near:42,people:12,occupied:.75,open:1.7,force:2.6,forceHear:14,forceBeat:.7,wake:.4,noise:1.6,shout:20,lights:3,lit:6.5}
-export const LOOT={bujang:[[2,9],['beras','sirih','buah'],.6],serambi:[[6,18],['kain','tembikar','nasi'],.8],besar:[[10,24],['kain','tembikar','emas'],.9],teratak:[[0,4],['buah','ikan_kering'],.4]}
+export const SHOP={x:-51,z:-1.5,half:6,front:-4.02,depth:4.6,open:7,shut:19}
+export const shopShut=(hour,forced)=>{const t=((hour%24)+24)%24;return (t>=SHOP.shut||t<SHOP.open)&&!forced}
+export const LOOT={kedai:[[12,30],['tembikar','kain','rempah'],.85],bujang:[[2,9],['beras','sirih','buah'],.6],serambi:[[6,18],['kain','tembikar','nasi'],.8],besar:[[10,24],['kain','tembikar','emas'],.9],teratak:[[0,4],['buah','ikan_kering'],.4]}
 
 export function hash(x,z){
   const v=Math.sin(x*12.9898+z*78.233)*43758.5453

@@ -461,6 +461,9 @@ export const MS={
   'saddle {n}':'pelana {n}',
   'Stow':'Simpan',
   'Take':'Ambil',
+  'Force the shutters (hold)':'Pecahkan penutup kedai (tahan)',
+  'Search the shop':'Geledah kedai',
+  'Menara':'Menara',
   'Roll':'Golek',
   'Strike':'Serang',
   'Map (Tab)':'Peta (Tab)'

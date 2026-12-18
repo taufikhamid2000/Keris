@@ -1,6 +1,6 @@
 import {ground,onPath,inland,WEST,NORTH,SOUTH} from './land.js'
 export const MAP={x0:WEST,x1:24,z0:NORTH,z1:SOUTH,px:.75}
-export const PLACES=[['Pasar',-5,0],['Istana',-100,-52],['Masjid',-70,66],['Kampung Hulu',-150,58],['Kampung Pantai',-60,-118],['Sawah',-162,-6],['Bendahara',-84,-2],['Gudang',-50,27],['Pandai besi',-80,-90],['Kandang kuda',-52,-72]]
+export const PLACES=[['Pasar',-5,0],['Istana',-100,-52],['Masjid',-70,66],['Kampung Hulu',-150,58],['Kampung Pantai',-60,-118],['Sawah',-162,-6],['Bendahara',-84,-2],['Gudang',-50,27],['Pandai besi',-80,-90],['Kandang kuda',-52,-72],['Menara',-66,92]]
 export const toMap=(x,z)=>[(x-MAP.x0)/MAP.px,(z-MAP.z0)/MAP.px]
 
 export function paint(canvas){

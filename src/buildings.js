@@ -8,7 +8,7 @@ export const SITES={
   surauPantai:[-67,-121,PI/2],surauHulu:[-190,66,PI],ulama:[-100,60,PI],
   gudang:[[-52,10,PI/2,'kayu'],[-52,21.5,PI/2,'batu']],pandai:[-72,-84,PI/2],
   kedai:[-51,-1.5,PI],gerai:[[-44.5,-9.5,0,'ikan'],[-49,-9.5,0,'beras'],[-53.5,-9.5,0,'sirih'],[-58,-9.5,0,'rempah']],
-  keramat:[-118,97],makam:[-92,78,0],bendahara:[-80,6,PI/2]
+  keramat:[-118,97],makam:[-92,78,0],bendahara:[-80,6,PI/2],menara:[-66,86.5]
 }
 export const JETTIES=[{x0:-140.8,x1:-139.2,z0:21.5,z1:30,y:.35},{x0:-37,x1:-15,z0:-118.8,z1:-117.2,y:.45}]
 
@@ -300,4 +300,57 @@ export function buildings(tools,houses){
     fruit(h.x+sx*side*7.5,h.z+sz*side*7.5,kinds[(i+1)%3])
   })
   flush()
+  menara(SITES.menara)
+  flush()
+}
+
+export const TOWER={half:2.2,lane:1.55,width:.9,core:1.05,rise:.27,run:9,flights:7}
+export function towerSteps(){
+  const {lane,rise,run,flights}=TOWER,c=[[-lane,-lane],[lane,-lane],[lane,lane],[-lane,lane]],out=[]
+  let y=0
+  for(let f=0;f<flights;f++){
+    const [ax,az]=c[f%4],[bx,bz]=c[(f+1)%4]
+    for(let k=0;k<run;k++){
+      y+=rise
+      const u=(k+.5)/run
+      out.push({x:ax+(bx-ax)*u,z:az+(bz-az)*u,y,along:ax===bx?'z':'x',f})
+    }
+    out.push({x:bx,z:bz,y,along:'corner',f})
+  }
+  return out
+}
+function menara([x,z]){
+  const {half,lane,width,core,flights}=TOWER,steps=towerSteps(),top=steps.at(-1).y,b=base(x,z,2*half+1,2*half+1,0)
+  at(x,b,z,0,()=>{
+    box(0,-.2,0,2*half+.6,.5,2*half+.6,LATERITE,'stone')
+    T.block(0,0,2*half+.6,2*half+.6,-1,.05)
+    for(const sx of [-1,1])for(const sz of [-1,1])cyl(sx*half,top/2+1.4,sz*half,.16,top+2.8,POST,'oak',8)
+    for(let y=2.4;y<top;y+=2.4)for(const s of [-1,1]){
+      box(0,y,s*half,2*half,.12,.12,TRIM);box(s*half,y,0,.12,.12,2*half,TRIM)
+      line([-half,y-2.4,s*half],[half,y,s*half],.04,POST);line([s*half,y-2.4,-half],[s*half,y,half],.04,POST)
+    }
+    box(0,top/2,0,2*core,top,2*core,POST)
+    T.block(0,0,2*core,2*core,0,top-.15)
+    for(const q of steps){
+      const w=q.along==='corner'?width:q.along==='x'?2*lane/TOWER.run+.02:width,d=q.along==='corner'?width:q.along==='z'?2*lane/TOWER.run+.02:width
+      box(q.x,q.y-.04,q.z,w,.08,d,FLOORING)
+      T.block(q.x,q.z,w,d,q.y-.3,q.y)
+    }
+    const doorSide=-half
+    T.wallBlocks(-half,half,doorSide,.05,top,[[-lane+.2,1.1]],true,.15)
+    for(const s of [-1,1])T.wallBlocks(-half,half,s*half,.05,top,[],false,.15)
+    T.wallBlocks(-half,half,half,.05,top,[],true,.15)
+    const last=steps.at(-1).f%4,hatch=([x,z])=>[z<-1.05&&x<1.1,x>1.05&&z<1.1,z>1.05&&x>-1.1,x<-1.05&&z>-1.1][last]
+    for(let px=-1.98;px<2;px+=.44)for(let pz=-1.98;pz<2;pz+=.44){
+      if(hatch([px,pz]))continue
+      box(px,top-.05,pz,.46,.1,.46,FLOORING)
+      T.block(px,pz,.46,.46,top-.2,top)
+    }
+    for(const s of [-1,1]){
+      box(0,top+.55,s*half,2*half,.08,.08,TRIM);box(s*half,top+.55,0,.08,.08,2*half,TRIM)
+      T.block(0,s*half,2*half,.2,top,top+1.1);T.block(s*half,0,.2,2*half,top,top+1.1)
+    }
+    pyramid(half+.7,half+.7,top+2.8,2.2)
+    cyl(0,top+.45,-half+.5,.32,.7,'#8a5a3a','plain',12);T.block(0,-half+.5,.7,.7,top,top+.8)
+  })
 }

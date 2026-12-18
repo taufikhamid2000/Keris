@@ -253,6 +253,12 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - **Wrecks** are solid: you can't swim through a hull, you can rest on a sunken deck, and the camera stops at the timbers. The chests sit beside the hulls.
 - **Checks:** 117 Node tests and the smoke test pass. The smoke test searches a house, forces a barred door at night and is caught inside, and stows rice in the saddlebags from horseback. The market views are pixel-identical to main.
 
+## Shop shutters and the menara · 18 December 2026
+
+- **Shutters:** from 19:00 to 07:00 the shop row is shuttered and barred, and Mak Limah, Tan Ah Seng and Mohan go home. Hold E at the shutters to force them (loud, like a house door); inside, the shop can be searched once for 12 to 30 pitis and often porcelain, cloth or spices. Forced shutters are mended by morning.
+- **The menara:** a wooden watchtower stands just outside the masjid's north wall, about 18 m to its lookout. A stair winds up inside around a central post, four flights to a turn, to an open, railed lookout under an attap roof with a drum. Trees within 30 m of it are cleared so the view reaches the river, the coast, the kampung and the hill; the rest of the island's trees are unchanged. It is on the map.
+- **Checks:** 117 Node tests and the smoke test pass. The smoke test forces the shutters at night and searches the shop, and checks the tower's stair reaches the lookout from its door. The market views are pixel-identical to main.
+
 ## Open work
 
 - Measure frame times on the target hardware before adjusting the performance thresholds.

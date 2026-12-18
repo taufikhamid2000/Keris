@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {scene,R,pick,at,box,cyl,line,oval,face,pole,rect,flush,world,sin,cos,abs,max,min,PI} from './craft.js'
+import {scene,R,pick,at,box,cyl,line,oval,face,pole,rect,flush,discard,world,sin,cos,abs,max,min,PI} from './craft.js'
 import {solid} from './body.js'
 import {kampung,HOUSES} from './kampung.js'
 import {post,dark,brown,gold} from './town.js'
@@ -426,6 +426,7 @@ function masjid(){
   })
 }
 
+const CLEAR=30
 function trees(){
   const avoid=[...HOUSES.map(h=>[h.x,h.z,10]),...[SITES.surauPantai,SITES.surauHulu,SITES.ulama,SITES.pandai,SITES.kedai,SITES.makam,...SITES.gudang,...SITES.gerai].map(([x,z])=>[x,z,9]),[...SITES.bendahara,15],[...SITES.keramat,5],[...YARD,24],[...PADDOCK,13],[HILL[0]+3,HILL[1],22]]
   const cell=6.5,chunks=new Map()
@@ -443,12 +444,15 @@ function trees(){
   }
   for(const list of chunks.values()){
     for(const [x,z,h,beach] of list){
+      const view=Math.hypot(x-SITES.menara[0],z-SITES.menara[1])<CLEAR
+      if(view)flush()
       if(beach)palm(x,h-.05,z,R(6,10),R(-2.5,2.5),false)
       else{
         const tall=R(4.5,9.5),colour=pick(['#2f5128','#3d6030','#4a6a2e','#36502a','#43602c'])
         cyl(x,h+tall*.4,z,.2,tall*.8,'#4a3527','oak',6)
         for(let j=0;j<3;j++)oval(x+R(-1.2,1.2),h+tall*R(.75,.95),z+R(-1.2,1.2),R(1.6,2.8),R(1.2,2),R(1.6,2.8),colour,6,4)
       }
+      if(view){discard();continue}
       rect(x,z,.5,.5)
     }
     flush()

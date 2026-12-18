@@ -14,7 +14,7 @@ export const PEOPLE={
   steward:{name:'Datuk Seri, the Bendahara’s steward',kind:0,shirt:'#f1efe2',skirt:'#2f3f66',home:null,work:[-72.5,9.5,PI/2],night:true,idle:['The Bendahara’s house keeps its own counsel.','Speak softly in this yard.']}
 }
 
-export const SELLERS={fisher:{item:'ikan',price:3,label:'Buy a fish · 3 pitis'}}
+export const SELLERS={fisher:log=>log.bag.kail?{item:'ikan',price:3,label:'Buy a fish · 3 pitis'}:{item:'kail',price:5,label:'Buy hook and line · 5 pitis'}}
 export const FIND={tepak:[-98.5,67.2],kotak:[-116,27]}
 export const START_PITIS=10
 
@@ -58,7 +58,7 @@ export const JOBS=[
 ]
 const byId=Object.fromEntries(JOBS.map(j=>[j.id,j]))
 
-export function newLog(){return {jobs:{},pitis:START_PITIS,bag:{beras:0,ikan:0}}}
+export function newLog(){return {jobs:{},pitis:START_PITIS,bag:{beras:0,ikan:0,kail:0}}}
 export const done=(log,id)=>log.jobs[id]!==undefined&&log.jobs[id]>=byId[id].steps.length
 const open=log=>JOBS.filter(j=>log.jobs[j.id]!==undefined&&!done(log,j.id))
 export function part(hour){
@@ -101,7 +101,7 @@ export function dialogue(log,id,idle=PEOPLE[id]?.idle??[]){
   if(j)return {lines:[j.ask],end:{kind:'accept',job:j.id,label:'I’ll do it'}}
   const waiting=open(log).find(j=>j.giver===id)
   if(waiting)return {lines:[waiting.wait]}
-  const sells=PEOPLE[id]?.sells??SELLERS[id]
+  const sells=PEOPLE[id]?.sells??SELLERS[id]?.(log)
   if(sells&&log.pitis>=sells.price)return {lines:idle.slice(0,1),end:{kind:'buy',item:sells.item,price:sells.price,label:sells.label}}
   return {lines:idle.length?idle:['…']}
 }
@@ -111,7 +111,7 @@ export function apply(log,act){
   if(act.kind==='buy'){
     if(log.pitis<act.price)return 'Not enough pitis'
     log.pitis-=act.price;log.bag[act.item]=(log.bag[act.item]??0)+1
-    return 'Bought '+(act.item==='beras'?'a measure of rice':'a fresh fish')+' · '+log.pitis+' pitis left'
+    return 'Bought '+{beras:'a measure of rice',ikan:'a fresh fish',kail:'a hook and line'}[act.item]+' · '+log.pitis+' pitis left'
   }
   if(act.kind==='step'){
     const j=byId[act.job],s=stepOf(log,j)

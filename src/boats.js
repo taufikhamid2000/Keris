@@ -97,6 +97,13 @@ function boat(x,z,a,s,kind){
  boats.push([group,R(0,6),kind===2?.008:.033,kind===2?-2.15:-1.34])
  return group
 }
+export function dinghy(){
+ const group=new T.Group()
+ sampan(false)
+ flush(group,false);scene.add(group)
+ group.rotation.order='YXZ'
+ return group
+}
 export function fleet(){
  boat(20,-13.3,.19,1.01,2)
  boat(40,-33.6,-.4,.74,2)

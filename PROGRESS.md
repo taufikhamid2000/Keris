@@ -142,6 +142,25 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
   - The market views are pixel-identical to main.
 - **Cost:** 1448 meshes (figures that are not out yet are hidden) and 915k triangles. Software frame times are unchanged.
 
+## Boats, fishing and wildlife · 18 December 2026
+
+- **Rowing:** three sampans you can row, one each by the river village, the fishing jetty and the market bridge. E boards from a jetty, the shore or the water. W and S row, A and D turn, Shift rows harder. The hull stays on deep water and stops against boats and the shore. E steps ashore when there is a bank or deck within reach. In third person you are seated at the oars.
+- **Fishing:** Tok Mat sells a hook and line for 5 pitis. Then E facing water, from a jetty, a bank or a sampan, casts a float. After 4 to 14 s, sooner from a boat, a fish bites and you have 1.3 s to strike with E. Fish go in your bag, so Mak Dara's job can be done with your own catch. Walking away reels in.
+- **The royal elephants:** two stand below the istana, ported from the old `GAJAH_RIDE`, each with a howdah and white tusks. E rides one, high above the trees, at 1.9 m/s or 4.6 with Shift.
+- **Wildlife**, after the old `fauna.ts`:
+  - Goats in three yards.
+  - Water buffalo wallowing in the paddies. They do not run.
+  - Macaque troops on the forest edges, and mouse-deer that dart off from far away.
+  - Egrets on the paddies and the river bank that take off when you come close.
+  - Two crocodiles patrolling the river. They go for a swimmer within 14 m, and a bite sends you scrambling onto the nearest bank.
+  - Bats over the river village at dusk, and fireflies along the river at night.
+- **Checks:**
+  - 82 Node tests and the smoke test pass.
+  - The tests cover rowing speed and turning, launch depth, fish bite timing, and that animals stay on dry land.
+  - The smoke test boards the jetty sampan, rows out and back, and steps onto the jetty.
+  - Before the first frame, the market views are pixel-identical to main. This also caught a sampan and a buffalo sitting at the origin.
+- **Cost:** 1732 meshes and 934k triangles. Software frame times are unchanged.
+
 ## Open work
 
 - Measure frame times on the target hardware before adjusting the performance thresholds.

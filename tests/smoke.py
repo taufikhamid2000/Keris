@@ -136,6 +136,17 @@ with sync_playwright() as p:
     page.keyboard.press('e');tick()
     assert not page.evaluate('!!window.debug.body().riding')
     page.keyboard.press('o');tick()
+    # Board the sampan at the fishing jetty, row out, and step back onto the jetty.
+    page.evaluate('(()=>{const s=window.debug.sampans[1];face(s.x+.3,-118.7,s.x,s.z)})()');tick()
+    page.keyboard.press('e');tick()
+    start=pos()
+    page.keyboard.down('w');tick(2.5);page.keyboard.up('w')
+    here=pos()
+    assert here[0]-start[0]>3 and here[1]<.5, (start,here)
+    page.keyboard.down('s');tick(3);page.keyboard.up('s');tick(1)
+    assert page.locator('#actText').text_content()=='Step ashore'
+    page.keyboard.press('e');tick()
+    assert abs(page.evaluate('window.debug.body().feet')-.45)<.01
     page.evaluate('window.view(0.24,1.61,9.39,-.282,.006)')
     start=pos()
     page.keyboard.down('w')

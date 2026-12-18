@@ -6,11 +6,11 @@ export const HEN={walk:.5,run:3.2,shy:2.6,roam:5,flee:1.4}
 export function rng(seed){
   return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 }
-export function newFlock(yards,perYard,random){
+export function newFlock(yards,perYard,random,k=HEN){
   const flock=[]
   for(const [hx,hz] of yards)for(let i=0;i<perYard;i++){
     const a=random()*6.283,r=random()*2.5
-    flock.push({hx,hz,x:hx+Math.cos(a)*r,z:hz+Math.sin(a)*r,yaw:random()*6.283,act:'peck',t:random()*2,tx:hx,tz:hz,phase:random()*6.283,fled:0})
+    flock.push({k,hx,hz,x:hx+Math.cos(a)*r,z:hz+Math.sin(a)*r,yaw:random()*6.283,act:'peck',t:random()*2,tx:hx,tz:hz,phase:random()*6.283,fled:0})
   }
   return flock
 }
@@ -18,11 +18,12 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 
 export function stepFlock(flock,dt,player,ok,random,onFlee){
   for(const h of flock){
+    const K=h.k??HEN
     h.phase+=dt
     h.fled=Math.max(0,h.fled-dt)
     const d=player?Math.hypot(h.x-player.x,h.z-player.z):Infinity
-    if(d<HEN.shy&&h.act!=='run'){
-      h.act='run';h.t=HEN.flee+random()*.6
+    if(d<K.shy&&h.act!=='run'){
+      h.act='run';h.t=K.flee+random()*.6
       h.yaw=Math.atan2(h.x-player.x,h.z-player.z)+(random()-.5)*.8
       if(h.fled===0)onFlee?.(h)
       h.fled=3
@@ -30,7 +31,7 @@ export function stepFlock(flock,dt,player,ok,random,onFlee){
     h.t-=dt
     if(h.t<=0){
       if(random()<.55){
-        const a=random()*6.283,r=random()*HEN.roam
+        const a=random()*6.283,r=random()*K.roam
         h.tx=h.hx+Math.cos(a)*r;h.tz=h.hz+Math.sin(a)*r;h.act='walk';h.t=2+random()*3
       }else{h.act='peck';h.t=1.5+random()*2.5}
     }
@@ -40,9 +41,9 @@ export function stepFlock(flock,dt,player,ok,random,onFlee){
       if(Math.hypot(h.tx-h.x,h.tz-h.z)<.3){h.act='peck';h.t=1+random()*2}
     }
     if(h.act==='walk'||h.act==='run'){
-      const v=(h.act==='run'?HEN.run:HEN.walk)*dt
+      const v=(h.act==='run'?K.run:K.walk)*dt
       const nx=h.x+Math.sin(h.yaw)*v,nz=h.z+Math.cos(h.yaw)*v
-      if(ok(nx,nz)&&Math.hypot(nx-h.hx,nz-h.hz)<HEN.roam+3){h.x=nx;h.z=nz}
+      if(ok(nx,nz)&&Math.hypot(nx-h.hx,nz-h.hz)<K.roam+(h.act==='run'?K.roam+3:3)){h.x=nx;h.z=nz}
       else{h.yaw+=PI2*(.3+random()*.4);if(h.act==='walk')h.act='peck'}
     }
   }

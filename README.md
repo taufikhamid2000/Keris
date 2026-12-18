@@ -14,7 +14,7 @@ Click or press a key to start sound. For touch, drag the left stick to move and 
 | --- | --- |
 | Start or retry The Third Shot | V |
 | Cut the mooring or take orders | E |
-| Talk, ride a horse, get down or sleep in a house | E |
+| Talk, ride a horse or elephant, row a sampan, fish, get down or sleep in a house | E |
 | Third person view | O |
 | Jump, climb, dive in, climb out | Space |
 | Dive while swimming | Ctrl or Q |

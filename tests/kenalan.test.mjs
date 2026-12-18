@@ -15,7 +15,7 @@ test('all seven jobs can be finished in order and pay once', () => {
  const log=K.newLog()
  talk(log,'awang');talk(log,'guard');talk(log,'steward')
  assert.ok(K.done(log,'bilah'))
- talk(log,'dara');buy(log,'fisher',3);talk(log,'dara')
+ talk(log,'dara');buy(log,'fisher',4);talk(log,'dara')
  assert.ok(K.done(log,'ikan'))
  talk(log,'melur')
  assert.ok(K.wanted(log,'tepak'))
@@ -25,7 +25,7 @@ test('all seven jobs can be finished in order and pay once', () => {
  talk(log,'melur');talk(log,'rempah');talk(log,'suri')
  talk(log,'awang');talk(log,'dara');talk(log,'melur');talk(log,'awang')
  for(const j of K.JOBS)assert.ok(K.done(log,j.id),j.id)
- assert.equal(log.pitis,K.START_PITIS+K.JOBS.reduce((s,j)=>s+j.pay,0)-3*3-2*2)
+ assert.equal(log.pitis,K.START_PITIS+K.JOBS.reduce((s,j)=>s+j.pay,0)-5-3*3-2*2)
  assert.equal(K.goal(log),null)
 })
 

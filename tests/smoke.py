@@ -161,6 +161,23 @@ with sync_playwright() as p:
     assert page.evaluate('window.debug.log.pitis')==purse+1 and page.evaluate('window.debug.log.bag.beras')==0
     page.keyboard.press('Escape');tick()
     assert not page.locator('#shop').is_visible() and not page.locator('#guide').is_visible()
+    # Fish from the end of the jetty: strike on the bite and reel it in.
+    page.evaluate('''()=>{const d=window.debug;for(const b of d.boatmen()){b.hold=0;b.x+=400};d.log.bag.kail=1;window.view(-16.4,.45+1.61,-118,-Math.PI/2,-.1)}''');tick()
+    assert page.locator('#actText').text_content()=='Fish here', page.evaluate('[document.getElementById("actText").textContent,window.debug.body().feet,window.debug.eyes.x,window.debug.walkable(-16.4,-118,.45)]')
+    page.keyboard.press('e');tick()
+    page.evaluate('window.debug.cast().t=window.debug.cast().bite+.1');tick(.05)
+    page.keyboard.down('e');tick(.05)
+    assert page.locator('#reel').is_visible()
+    page.evaluate('window.debug.reeling().fish.pull=.2');tick(5);page.keyboard.up('e');tick(.1)
+    assert len(page.evaluate('Object.keys(window.debug.log.catches)'))==1 and not page.locator('#reel').is_visible()
+    # Dive to the first wreck and open its chest.
+    page.evaluate('''()=>{const w=window.debug.seabed().wrecks[0];window.view(w.x+.8,.6,w.z,0,-.4)}''');tick(1.2)
+    purse=page.evaluate('window.debug.log.pitis')
+    page.keyboard.down('Control');tick(7);page.keyboard.up('Control')
+    assert page.locator('#actText').text_content()=='Open the chest', page.evaluate('[window.debug.body().feet,window.debug.seabed().wrecks[0].y]')
+    page.keyboard.press('e');tick(.1)
+    assert page.evaluate('window.debug.log.wrecks')==['jong'] and page.evaluate('window.debug.log.pitis')==purse+30
+    tick(8)
     # Eat: fruit heals one.
     page.evaluate('window.debug.fighter().hp=1;window.debug.log.bag.buah=1')
     page.keyboard.press('z')

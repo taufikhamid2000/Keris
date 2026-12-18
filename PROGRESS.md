@@ -232,6 +232,16 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - **Harbour sampans:** the moored sampans in the market harbour can now be rowed, as well as the three at the jetties. The covered sampan from The Third Shot stays put. Starting The Third Shot puts them all back.
 - **Checks:** 107 Node tests and the smoke test pass. The smoke test eats, swims out to a junk, climbs aboard, dives off and rows a harbour sampan. The market views are pixel-identical to main.
 
+## The deep sea, wrecks and real fishing · 18 December 2026
+
+- **Deeper sea:** the seabed now falls away to about 10 m offshore (it was 4.6). The shallows near the shore are unchanged, and from above the water looks the same.
+- **Diving:** hold Ctrl, Q or LB to keep going down, all the way to the bottom; look down while swimming to dive faster, let go to float up. Breath lasts 15 s.
+- **Underwater:** below the surface the water turns murky teal, light dims, the sky is replaced by the surface seen from below, and the seabed continues past the old edge. The third-person camera follows you down.
+- **On the seabed:** about 2,400 strands of swaying seaweed (rumpai laut) in patches, rocks and coral, and 26 schools of fish that circle and scatter when you swim close.
+- **Shipwrecks:** three sunken ships lie in deep water: off the south harbour, the north harbour, and the southern beach. Each has a chest; swim down and press E to open it for pitis and porcelain, gold or cloth. Gold sells to Tan Ah Seng or the prahu merchant. Tok Mat drops a hint. Opened chests stay open.
+- **Fishing:** eleven kinds of fish, by water: river (catfish, baung, giant prawn), sea (mackerel, scad, sea bass, stingray) and deep water from a boat (grouper, golden snapper, red snapper, Spanish mackerel). Weights vary, and heavy ones count as big fish. A bite now starts a reel: hold E (A, or the action button) to wind in, ease off when the strain bar goes red or the line snaps, and let go too long and it slips the hook. The pause panel shows the kinds you have caught and your biggest of each.
+- **Checks:** 111 Node tests and the smoke test pass. The smoke test reels in a fish from the jetty and dives to a wreck to open its chest. The market views are pixel-identical to main.
+
 ## Open work
 
 - Measure frame times on the target hardware before adjusting the performance thresholds.

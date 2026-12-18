@@ -11,6 +11,7 @@ export const ITEMS={
   rempah:{name:'Spices',price:10},
   kain:{name:'Cloth',price:12},
   tembikar:{name:'Porcelain',price:18},
+  emas:{name:'Gold',price:40},
   kail:{name:'Hook and line',price:5,max:1},
   lada:{name:'Pepper',price:2,max:PEPPER.max},
   obor:{name:'Torch',price:2,max:TORCH.max}
@@ -25,11 +26,11 @@ export const SHOPS={
   awang:{sells:{obor:2},buys:{}},
   fisher:{sells:{kail:5,ikan:3},buys:{ikan_besar:5}},
   buah:{sells:{buah:1,nasi:3},buys:{sirih:1,ikan:2}},
-  tembikar:{sells:{tembikar:18},buys:{tembikar:12,rempah:12}},
+  tembikar:{sells:{tembikar:18},buys:{tembikar:12,rempah:12,emas:30}},
   kain:{sells:{kain:12},buys:{kain:8,tembikar:17}},
   nelayan:{sells:{ikan:2,ikan_kering:2},buys:{beras:3,sirih:2}},
   tambang:{sells:{buah:1,sirih:1,nasi:3},buys:{ikan_besar:10,kain:14}},
-  saudagar:{sells:{kain:10,tembikar:15,rempah:8},buys:{ikan_besar:11,beras:3,buah:2}}
+  saudagar:{sells:{kain:10,tembikar:15,rempah:8},buys:{ikan_besar:11,beras:3,buah:2,emas:34}}
 }
 
 export const bulky=item=>!ITEMS[item].max

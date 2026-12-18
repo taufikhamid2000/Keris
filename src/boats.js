@@ -145,3 +145,15 @@ export function trader(roof,size,cargo=false){
  g.rotation.order='YXZ'
  return g
 }
+export function hulk(x,y,z,a,tilt){
+ const g=new T.Group()
+ hull(16,4.25,2.35,'#4a3a2e',true)
+ at(0,2.35,0,0,()=>{
+  box(-4.47,.5,0,3.6,.9,2.84,'#3e3026')
+  pole([-1.2,0,0],[3.5,-.4,4.2],.13,'#2c241e','oak',8,.1)
+  for(let i=0;i<5;i++)box(-2+i*1.3,.05,(i%2?1:-1)*.6,1.1,.06,.25,'#5a4634')
+ })
+ flush(g,false);scene.add(g)
+ g.position.set(x,y,z);g.rotation.order='YXZ';g.rotation.set(.05,a,tilt)
+ return g
+}

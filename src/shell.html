@@ -137,7 +137,7 @@ dialog label{display:flex;align-items:center;gap:10px}
 #found span{display:block}
 #marks{color:#e8c589;letter-spacing:.25em;font-size:14px}
 #tryNext{display:block;color:#bfb39f;margin-top:2px}
-#deep{position:fixed;inset:0;pointer-events:none;background:radial-gradient(#1d5d6a66,#0b2a33d9);display:none}
+#deep{position:fixed;inset:0;pointer-events:none;background:radial-gradient(#1d5d6a1a,#0b2a3399);display:none}
 .under #deep{display:block}
 #breath{position:fixed;left:50%;top:calc(var(--gap) + 6px);transform:translateX(-50%);width:140px;height:5px;background:#0006;border-radius:3px;overflow:hidden}
 #breath[hidden]{display:none}
@@ -146,6 +146,12 @@ dialog label{display:flex;align-items:center;gap:10px}
 #wind[hidden]{display:none}
 #wind i{display:block;height:100%;background:#f2d68a;transform-origin:left}
 #wind.spent i{background:#d9663f}
+#reel{position:fixed;left:50%;bottom:calc(var(--gap) + 150px);transform:translateX(-50%);display:grid;grid-template-columns:auto 180px;gap:5px 10px;align-items:center;background:#151413cc;border-radius:4px;padding:8px 12px;font:600 10px Arial;letter-spacing:.1em;text-transform:uppercase;color:#f7ce81}
+#reel[hidden]{display:none}
+#reel i{display:block;height:6px;background:#0007;border-radius:3px;overflow:hidden}
+#reel b{display:block;height:100%;transform-origin:left;transform:scaleX(0);background:#cfe9ef}
+#reel #reelStrain{background:#f2d68a}
+#reel.strain #reelStrain{background:#e0503a}
 #guide select,#guide input[type=range]{margin-left:12px;font:inherit}
 #leap{display:none}
 .touch #leap{display:grid;place-items:center;position:fixed;right:var(--gap);bottom:calc(var(--gap) + 168px);width:56px;height:56px;font-size:22px}
@@ -242,6 +248,7 @@ dialog label{display:flex;align-items:center;gap:10px}
 <div id="tools"><button id="eatBtn" aria-label="Eat">✚</button><button id="lampBtn" aria-label="Lamp on or off at night" aria-pressed="true">◐</button><button id="whistle" aria-label="Whistle for your horse">♪</button><button id="toolNext" aria-label="Change what you throw">⇄</button><button id="toolUse" aria-label="Throw a stone, pepper or a torch"></button></div>
 <div id="breath" hidden><i></i></div>
 <div id="wind" hidden><i></i></div>
+<div id="reel" hidden><small>Line</small><i><b id="reelLine"></b></i><small>Strain</small><i><b id="reelStrain"></b></i></div>
 <div id="alt"><button id="down" aria-label="Descend">↓</button><button id="up" aria-label="Ascend">↑</button></div>
 <nav>
 <button id="home" title="Return to the market (R)" aria-label="Return to the market"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10A9 9 0 1 1 5 18"/></svg></button>
@@ -276,7 +283,8 @@ dialog label{display:flex;align-items:center;gap:10px}
 <div>Crouch and sneak <kbd>Ctrl</kbd></div>
 <div>Takedown from behind <kbd>E</kbd></div>
 <div>Jump, climb, dive in or climb out <kbd>Space</kbd></div>
-<div>Dive while swimming <kbd>Ctrl &nbsp; / &nbsp; Q</kbd></div>
+<div>Dive while swimming (hold, and look down to go deeper) <kbd>Ctrl &nbsp; / &nbsp; Q</kbd></div>
+<div>Fishing: hold to reel in, ease off when the line strains <kbd>E</kbd></div>
 <div>Walk or run (running tires you) <kbd>W A S D &nbsp; / &nbsp; Shift</kbd></div>
 <div>Look around <kbd>Drag &nbsp; / &nbsp; Arrows</kbd></div>
 <div>Capture mouse <kbd>Click &nbsp; / &nbsp; Esc</kbd></div>
@@ -292,6 +300,7 @@ dialog label{display:flex;align-items:center;gap:10px}
 <div><label for="counter">Frame rate (P)</label><input id="counter" type="checkbox"></div>
 <div><label for="subtitles">Sound captions (C)</label><input id="subtitles" type="checkbox" checked></div>
 <div>Return to start <kbd>R</kbd></div>
+<p id="catchBook"></p>
 <div><button id="restart">Start over</button> clears your saved jobs and pitis</div>
 <p>On touchscreens, move with the left stick and drag anywhere else to look. Tap the compass to fly in the peaceful market. During the volley, follow the markers and tap the action when close. Reset to leave.</p>
 <p>On a standard gamepad, use both sticks. Press X to play or retry. A talks, rides, interacts, or jumps and climbs. Click the right stick for third person. RB strikes, LB parries, LT rolls and clicking the left stick crouches. On the d-pad, up throws, left changes what you throw, right whistles for your horse and down puts your lamp out. Start pauses. Hold LB to dive while swimming. On the ending card, A plays again. Hold RT to run, press Y to fly, hold Y to eat, use the bumpers to change height and press B to return.</p>

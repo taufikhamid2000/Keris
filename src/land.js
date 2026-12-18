@@ -49,7 +49,7 @@ function natural(x,z){
   const knolls=KNOLLS.reduce((h,[kx,kz,kh,kr])=>h+kh*Math.exp(-((x-kx)**2+(z-kz)**2)/(2*kr*kr)),0)
   const ridge=16*smooth(-198,-236,x)+9*smooth(110,140,abs(z))
   const roll=.35*sin(x*.13)*cos(z*.11)*smooth(8,18,s)+.9*(1+sin(x*.029+1.3)*cos(z*.034-.4))*smooth(25,60,s)
-  return -2.2-2.4*smooth(0,-14,s)+2.45*smooth(0,8,s)+roll*(1-top)+hill+(knolls+ridge)*smooth(10,40,s)
+  return -2.2-2.4*smooth(0,-14,s)-6*smooth(-12,-46,s)+2.45*smooth(0,8,s)+roll*(1-top)+hill+(knolls+ridge)*smooth(10,40,s)
 }
 const PADS=[[...YARD,15.5,15.5,7],[(SAWAH.x0+SAWAH.x1)/2,(SAWAH.z0+SAWAH.z1)/2,(SAWAH.x1-SAWAH.x0)/2+1,(SAWAH.z1-SAWAH.z0)/2+1,7],[...PADDOCK,11,8,14],[-51,-5.5,9,6,9],[-80,6,11,10,10]]
   .map(([x,z,hx,hz,m])=>({x,z,hx,hz,m,level:max(.4,natural(x,z))}))

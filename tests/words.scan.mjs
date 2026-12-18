@@ -15,7 +15,7 @@ export function literals(){
   }
   return out
 }
-export const SINGLE=new Set(['Takedown','Next','Goodbye','Goal','Parry','Boat','Orders','Morning','Daylight','Night','Auto','High','Balanced','Low','Stone','Pepper','Torch','Mother','Rice','Fruit','Spices','Cloth','Porcelain','Fisherman','Ferryman','Trade','Eat','Measuring…','Adjusting…'])
+export const SINGLE=new Set(['Takedown','Next','Goodbye','Goal','Parry','Boat','Orders','Morning','Daylight','Night','Auto','High','Balanced','Low','Stone','Pepper','Torch','Mother','Rice','Fruit','Spices','Cloth','Porcelain','Fisherman','Ferryman','Trade','Eat','Catfish','Mackerel','Scad','Stingray','Grouper','Gold','Line','Strain','Measuring…','Adjusting…'])
 export function page(){
   const s=readFileSync(new URL('shell.html',src),'utf8').replace(/<style>[\s\S]*?<\/style>|<script>[\s\S]*?<\/script>|<svg[\s\S]*?<\/svg>/g,'')
   const out=new Set()

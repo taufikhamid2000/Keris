@@ -23,7 +23,8 @@ export const FOLK=[
   {id:'fisher',name:'Tok Mat, fisherman',x:-38.5,z:-110,look:[-30,-110],kind:2,shirt:'#487581',skirt:'#353540',lines:[
     'The sea feeds anyone. The ships out there only give smoke.',
     'My boat stays on the sand until this ends. Your sister took hers to the harbour, didn’t she?',
-    'Swim if you like. Hold Ctrl to dive, and watch your breath.']},
+    'Swim if you like. Hold Ctrl to dive, and watch your breath.',
+    'Three wrecks lie on the bottom out past the shallows. Old ships, older than me. Divers say one still has its chest.']},
   {id:'hulu',name:'Mak Som',x:-127,z:41,look:[-127,46],kind:1,shirt:'#e79025',skirt:'#a22e1f',lines:[
     'Mind the hens. They are faster than they look.',
     'Upriver the water is sweet. Down at the harbour it tastes of tar.',

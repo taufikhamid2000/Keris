@@ -59,7 +59,7 @@ export const JOBS=[
 ]
 const byId=Object.fromEntries(JOBS.map(j=>[j.id,j]))
 
-export function newLog(){return {jobs:{},pitis:START_PITIS,bag:{beras:0,ikan:0,kail:0,lada:2,obor:2,ikan_besar:0}}}
+export function newLog(){return {jobs:{},pitis:START_PITIS,bag:{beras:0,ikan:0,kail:0,lada:2,obor:2,ikan_besar:0},wrecks:[],catches:{}}}
 export const done=(log,id)=>log.jobs[id]!==undefined&&log.jobs[id]>=byId[id].steps.length
 const open=log=>JOBS.filter(j=>log.jobs[j.id]!==undefined&&!done(log,j.id))
 export function part(hour){

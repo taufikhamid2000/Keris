@@ -14,6 +14,8 @@ import {BOATMEN,NAMES as BOAT_NAMES,keep as keepBoatmen} from './boatmen.js'
 import {BOAT,LAUNCH,FISH,row,ends,newCast,stepCast,biting} from './rowing.js'
 import {createFauna} from './fauna.js'
 import {createSplash} from './splash.js'
+import {createSeabed,WRECKS} from './seabed.js'
+import {SPECIES,waterAt,hook,newReel,reel,record} from './ikan.js'
 import {STONE,hear,flight,MAX_HP,STRIKE,ROLL,SIGHT,sightRange,behind,newFighter,tickFighter,startRoll,startParry,struck,hitGuard} from './guards.js'
 import {createPatrols} from './patrols.js'
 import {islands,canopy} from './grove.js'
@@ -25,7 +27,7 @@ import {t,getLang,setLang,translate} from './words.js'
 import {TOOLS,PEPPER,TORCH,CALL,nextTool,blind,newWind,WIND,breathe as pant,burning,burn,approach} from './tools.js'
 import {paint,draw as drawMap,PLACES} from './map.js'
 import {createTownLife,praying} from './townlife.js'
-import {land,onLand,floor,ground,WEST,NORTH,SOUTH,SEA,PADDOCK,SHRINE,ROUTES} from './land.js'
+import {land,onLand,floor,ground,inland,WEST,NORTH,SOUTH,SEA,PADDOCK,SHRINE,ROUTES} from './land.js'
 import {Box3} from 'three'
 import {STEP,REACH,topAt,blocked,support,ledge,climbTime,climbPose,solids,solidAt,solid} from './body.js'
 import {SWIM,newSwim,breathe,swimSpeed,swimFeet} from './swim.js'
@@ -59,7 +61,7 @@ bobber.visible=false;scene.add(bobber)
 let log=newLog(),street=null,townlife=null,lastPrayer=null,jobText=''
 let third=false,me=null,riding=null,herd=[],steeds=[],folk=[],talking=null,offer=null,heading=0,turned=0,lift=0
 const chance=rng(1511),tide=rng(1512)
-let shipTiles=[],bodyPitch=0,shop=null,boatmen=[],boatRigs=[],splash=null,dive=null,stroke=0,stroking=0,lean=0,rippleT=0
+let seabed=null,reeling=null,reelHold=false,reelPad=false,reelTouch=false,shipTiles=[],bodyPitch=0,shop=null,boatmen=[],boatRigs=[],splash=null,dive=null,stroke=0,stroking=0,lean=0,rippleT=0
 function note(message){
  $('note').textContent=message;$('note').style.opacity='1'
  clearTimeout(timer);timer=setTimeout(()=>$('note').style.opacity='0',1900)
@@ -126,18 +128,41 @@ function water(){
  return swimmable(x,z)?[x,z]:null
 }
 function fish(){
+ if(reeling)return
  if(!cast){
   const at=water()
-  cast=newCast(chance,!!rowing);bobber.position.set(at[0],SWIM.surface+.03,at[1]);bobber.visible=true
+  cast=newCast(chance,!!rowing);cast.at=at;bobber.position.set(at[0],SWIM.surface+.03,at[1]);bobber.visible=true
   return note(t('Line cast · wait for a bite'))
  }
  if(biting(cast)){
-  if(chance()<(rowing?.35:.2)){log.bag.ikan_besar=(log.bag.ikan_besar??0)+1;note(t('A big fish! You have {n}',{n:log.bag.ikan_besar}))}
-  else{log.bag.ikan++;note(t('A fresh fish! You have {n}',{n:log.bag.ikan}))}
-  hud()
+  const [x,z]=cast.at
+  reeling=newReel(hook(waterAt(inland(x,z)<0,ground(x,z)),chance),chance);reelHold=true
+  $('reel').hidden=false
+  return note(t('Fish on! Hold E to reel in · ease off when the line strains'))
  }
- else note(t('You reel in'))
+ note(t('You reel in'))
  cast=null;bobber.visible=false
+}
+function landFish(dt){
+ if(!reeling)return
+ const out=reel(reeling,dt,reelHold||reelPad||reelTouch)
+ $('reelLine').style.transform='scaleX('+clamp(reeling.p,0,1)+')'
+ $('reelStrain').style.transform='scaleX('+clamp(reeling.tension,0,1)+')'
+ $('reel').classList.toggle('strain',reeling.tension>.7)
+ const [bx,bz]=cast.at,k=1-clamp(reeling.p,0,1),[ox,oz]=[eyes.x,eyes.z]
+ bobber.position.set(ox+(bx-ox)*k,SWIM.surface-.05+.05*sin(time.value*25),oz+(bz-oz)*k)
+ if(!out)return
+ const f=reeling.fish
+ if(out==='landed'){
+  if(f.big)log.bag.ikan_besar=(log.bag.ikan_besar??0)+1;else log.bag.ikan++
+  const first=record(log.catches??={},f)
+  note(t(first?'{fish}, {kg} kg · a new kind!':'{fish}, {kg} kg',{fish:t(f.name),kg:f.kg.toFixed(1)}))
+ }else note(t(out==='snap'?'The line snaps!':'It slipped the hook'))
+ reeling=null;cast=null;bobber.visible=false;$('reel').hidden=true;hud()
+}
+function catchBook(){
+ const book=log.catches??{},kinds=SPECIES.filter(s=>s.id in book)
+ $('catchBook').textContent=t('Fish caught: {n} of {of} kinds',{n:kinds.length,of:SPECIES.length})+(kinds.length?' · '+kinds.map(s=>t(s.name)+' '+book[s.id].toFixed(1)+' kg').join(', '):'')
 }
 function moor(){for(const b of sampans){if(b.harbour&&!b.loose)continue;b.g.position.set(b.x,BOAT.y+.05*sin(time.value*1.2+b.p),b.z);b.g.rotation.y=b.hd+PI/2;b.g.rotation.z=.03*sin(time.value+b.p)}}
 function rowBoat(dt,turn,push,run){
@@ -352,6 +377,12 @@ function interact(){
  if(offer.kind==='board')return board(offer.boat)
  if(offer.kind==='ashore')return ashore()
  if(offer.kind==='fish')return fish()
+ if(offer.kind==='chest'){
+  const w=offer.wreck
+  log.wrecks=[...(log.wrecks??[]),w.id];log.pitis+=w.pitis;log.bag[w.item]=(log.bag[w.item]??0)+1
+  seabed.open(w);hud()
+  return note(t('Treasure! {n} pitis and {what}',{n:w.pitis,what:t(ITEMS[w.item].name).toLowerCase()}))
+ }
  if(offer.kind==='aboard'){
   const q=offer.tile
   if(rowing){rowing.speed=0;rowing=null;cast=null;bobber.visible=false}
@@ -504,14 +535,16 @@ function scan(){
  let o=null
  const hail=!shop&&!riding&&boatmen.find(b=>Math.hypot(b.x-eyes.x,b.z-eyes.z)<BOATMEN.talk)
  const deckNear=!shop&&(swim||rowing)&&shipTiles.find(q=>q.top<feet+4.6&&Math.hypot(q.x-eyes.x,q.z-eyes.z)<q.w/2+(rowing?2.6:2.2))
+ const chest=!shop&&swim&&eyes.y<SWIM.surface&&seabed?.chestNear(eyes.x,feet,eyes.z,log.wrecks??[])
  const aboard=deckNear?{kind:'aboard',tile:deckNear,label:t('Climb aboard')}:null
  const hailing=hail?{kind:'hail',boat:hail,label:t('Trade with the {who}',{who:t(BOAT_NAMES[hail.kind]).toLowerCase()})}:null
  if(shop)o=null
- else if(!fly&&!mission.state&&!mission.done&&!climb&&(!swim||hail||deckNear||sampans.some(b=>Math.hypot(b.x-eyes.x,b.z-eyes.z)<BOAT.board))){
-  const fishing=cast?{kind:'fish',label:t(biting(cast)?'Strike!':'Reel in')}:null
+ else if(!fly&&!mission.state&&!mission.done&&!climb&&(!swim||hail||deckNear||chest||sampans.some(b=>Math.hypot(b.x-eyes.x,b.z-eyes.z)<BOAT.board))){
+  const fishing=reeling?{kind:'fish',label:t('Hold to reel in')}:cast?{kind:'fish',label:t(biting(cast)?'Strike!':'Reel in')}:null
   const canFish=!cast&&log.bag.kail&&!riding&&!swim&&water()
   const quiet=!riding&&!rowing&&!swim&&foes().find(g=>behind(g,{x:eyes.x,z:eyes.z}))
-  if(quiet)o={kind:'takedown',guard:quiet,label:t('Takedown')}
+  if(chest)o={kind:'chest',wreck:chest,label:t('Open the chest')}
+  else if(quiet)o={kind:'takedown',guard:quiet,label:t('Takedown')}
   else if(riding)o={kind:'down',label:t('Get down')}
   else if(rowing)o=fishing??hailing??aboard??(shore()?{kind:'ashore',label:t('Step ashore')}:canFish?{kind:'fish',label:t('Fish here')}:null)
   else if(fishing)o=fishing
@@ -638,7 +671,7 @@ function resetKeys(){
 }
 function guide(){
  if($('guide').open)return $('guide').close()
- document.exitPointerLock?.();resetKeys();$('guide').showModal()
+ document.exitPointerLock?.();resetKeys();catchBook();$('guide').showModal()
 }
 const monitor=createMonitor()
 function quality(){
@@ -667,6 +700,8 @@ function configure(){
  $('enter').onclick=startVolley
  $('use').onclick=mission.interact
  $('act').onclick=interact
+ $('act').addEventListener('pointerdown',()=>{if(reeling)reelTouch=true})
+ for(const ev of ['pointerup','pointercancel','pointerleave'])$('act').addEventListener(ev,()=>{reelTouch=false})
  $('view').onclick=()=>view()
  $('again').onclick=startVolley
  $('leave').onclick=()=>go()
@@ -708,6 +743,7 @@ function configure(){
   engage(e)
   if(shop){e.preventDefault();return shopKey(e.code)}
   if(e.code==='KeyV')return startVolley()
+  if(e.code==='KeyE'&&reeling){reelHold=true;return}
   if(e.code==='KeyE'&&!fly)return interact()
   if(e.code==='KeyO')return view()
   if(e.code==='KeyJ')return strike()
@@ -733,7 +769,7 @@ function configure(){
   if(e.code.startsWith('Arrow'))e.preventDefault()
   keys.add(e.code)
  })
- addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Escape'&&escape&&!$('guide').open)guide();if(e.code==='Escape')escape=false})
+ addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyE')reelHold=false;if(e.code==='Escape'&&escape&&!$('guide').open)guide();if(e.code==='Escape')escape=false})
  canvas.oncontextmenu=e=>e.preventDefault()
  canvas.onpointerdown=e=>{
   if(mission.done)return
@@ -823,7 +859,7 @@ function swimMove(dt,dx,dz,run,dive){
  }
  if(moved)heading=Math.atan2(dx,dz)
  const was=feet
- feet=swimFeet(swim,feet,dt)
+ feet=swimFeet(swim,feet,dt,ground(eyes.x,eyes.z)+.15,moved&&swim.under?sin(aim.x)*SWIM.dive*1.4:0)
  feet=max(feet,ground(eyes.x,eyes.z)+.05)
  pace+=Math.sqrt(moved)
  stroking+=((moved?1:0)-stroking)*min(1,dt*5)
@@ -907,6 +943,7 @@ function move(dt){
   if(down(14)&&!wasLeft&&!fly&&!mission.state)pickTool()
   if(down(15)&&!wasRight)whistle()
   if(down(13)&&!wasDown)lampSwitch()
+  reelPad=!!down(0)
   wasLeft=down(14);wasRight=down(15);wasDown=down(13)
   if(down(8)&&!wasMap)atlas()
   wasUp=down(12);wasMap=down(8)
@@ -935,7 +972,7 @@ function move(dt){
    dive.t+=dt
    const k=min(1,dive.t/dive.dur),{from,to}=dive
    eyes.x=from.x+(to.x-from.x)*k;eyes.z=from.z+(to.z-from.z)*k
-   const low=SWIM.surface-2.3
+   const low=max(SWIM.surface-2.3,ground(eyes.x,eyes.z)+.3)
    feet=from.y+(low-from.y)*k*k+1.1*4*k*(1-k)*(1-k*.5)
    eyes.y=feet+1.61
    if(!dive.wet&&feet+.8<SWIM.surface){dive.wet=true;plunge();splash.burst(eyes.x,eyes.z,1.2)}
@@ -951,7 +988,7 @@ function move(dt){
    if(climb.t>=climb.dur){if(climb.out){swim=null;body.classList.remove('swimming','under');$('breath').hidden=true}climb=null}
    space(eyes.x);return
   }
-  if(cast&&(x||z)&&!rowing){cast=null;bobber.visible=false;note(t('You reel in'))}
+  if(cast&&(x||z)&&!rowing){if(reeling){reeling=null;$('reel').hidden=true;note(t('It slipped the hook'))}else note(t('You reel in'));cast=null;bobber.visible=false}
   if(rowing){rowBoat(dt,x,z,run);space(eyes.x);return}
   if(riding){ride(dt,dx,dz,run);space(eyes.x);return}
   if(swim){swimMove(dt,dx,dz,run,pressed('ControlLeft')||pressed('ControlRight')||pressed('KeyQ')||!!pad?.buttons[4]?.pressed);space(eyes.x);return}
@@ -1010,10 +1047,12 @@ function simulate(dt){
  combat(step)
  stoneFlight(step)
  splash?.step(step)
+ seabed?.step(step,swim?{x:eyes.x,z:eyes.z}:null,!!(swim||dive))
  keep2(step)
  moor()
  boats2(step)
- if(cast){
+ landFish(step)
+ if(cast&&!reeling){
   const r=stepCast(cast,step)
   if(r==='bite')note(t('Bite! Press E'))
   if(r==='gone'){note(t('It got away'));cast=null;bobber.visible=false}
@@ -1107,9 +1146,11 @@ function poseMe(dt){
 function render(dt=0){
  const outside=third&&!fly&&!mission.state&&!mission.done
  me.body.visible=outside
- if(!outside)return draw()
+ if(!outside){body.classList.toggle('under',eyes.y<SWIM.surface);return draw()}
  poseMe(dt)
- keep.copy(eyes);eyes.set(...boom());draw();eyes.copy(keep)
+ const at=boom()
+ body.classList.toggle('under',at[1]<SWIM.surface)
+ keep.copy(eyes);eyes.set(...at);draw();eyes.copy(keep)
 }
 function frame(now){
  const ms=last?now-last:0;last=now
@@ -1216,8 +1257,10 @@ function build(){
  for(const [x,z] of [[1.8,-22.85],[-13,-7],[-16,6],[-14,20],[-2.76,1.8],[2.53,-14.41],[2.55,-6.36],[2.68,2.57],[2.48,15.28]])rect(x,z,.28,.28)
  drops=rainfall()
  splash=createSplash(scene,SWIM.surface)
+ seabed=createSeabed({ground,sea:(x,z)=>inland(x,z)<-1&&swimmable(x,z),surface:SWIM.surface,random:rng(1513)})
  configure();sky();go()
  if(!window.still){restore();sky();hud()}
+ seabed.shut(log.wrecks??[])
  addEventListener('pagehide',()=>{if(!window.still)save(snapshot())})
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.still)save(snapshot())})
  $('mapClose').onclick=()=>atlas(false)
@@ -1228,7 +1271,7 @@ function build(){
  if(window.still){
   $('loading').remove()
   window.view=(...args)=>{place(...args);follow(eyes.x,eyes.z);render()}
-  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,sampans,throwStone,atlas,snapshot,stones:()=>stones,patrols:()=>patrols,fighter:()=>fighter,strike,parry,roll,fauna:()=>fauna,cast:()=>cast,render,scan,interact,aim,log,street,life:()=>townlife,weather,clock:h=>{if(h!=null){hour=h;sky()}return hour},body:()=>({feet,vy,climb,swim,riding,third,talking,offer,crouch,shop}),boatmen:()=>boatmen,deal,tools:()=>({tool,torches,lamp,wind,called,mine})}
+  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,sampans,throwStone,atlas,snapshot,stones:()=>stones,patrols:()=>patrols,fighter:()=>fighter,strike,parry,roll,fauna:()=>fauna,cast:()=>cast,render,scan,interact,aim,log,street,life:()=>townlife,weather,clock:h=>{if(h!=null){hour=h;sky()}return hour},body:()=>({feet,vy,climb,swim,riding,third,talking,offer,crouch,shop}),seabed:()=>seabed,reeling:()=>reeling,boatmen:()=>boatmen,deal,tools:()=>({tool,torches,lamp,wind,called,mine})}
  }else{
   $('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),650)
   requestAnimationFrame(frame)

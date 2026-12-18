@@ -115,6 +115,9 @@ const ocean=new T.Mesh(new T.PlaneGeometry(520,520),new T.ShaderMaterial({
  }`
 }))
 ocean.rotation.x=-PI/2;ocean.position.y=surface;scene.add(ocean)
+const underside=new T.Mesh(new T.PlaneGeometry(520,520),new T.MeshBasicMaterial({color:0x5fb4b4,side:T.BackSide}))
+underside.rotation.x=-PI/2;underside.position.y=surface;underside.visible=false;scene.add(underside)
+const deepFog=new T.Color(0x0c4650),keptFog=new T.Color(),deepBack=new T.Color()
 function reflection(){
  mirror.copy(camera)
  mirror.layers.set(0)
@@ -239,12 +242,23 @@ export function draw(){
  camera.updateMatrixWorld()
  const s=sunUV.value.copy(sun).multiplyScalar(180).add(camera.position).project(camera)
  s.set(s.x*.5+.5,s.y*.5+.5,s.z<1?1:-1)
- if(!camera.matrixWorld.equals(lastView)||time.value-lastReflection>=1/15){
+ const below=camera.position.y<surface-.02
+ if(!below&&(!camera.matrixWorld.equals(lastView)||time.value-lastReflection>=1/15)){
   reflection()
   lastView.copy(camera.matrixWorld)
   lastReflection=time.value
  }
+ const keptDensity=scene.fog.density
+ if(below){
+  keptFog.copy(scene.fog.color)
+  scene.fog.color.copy(deepFog).multiplyScalar(1-.75*night.value);scene.fog.density=.1
+  sky.visible=false;scene.background=deepBack.copy(scene.fog.color)
+  light.intensity*=.3;hemi.intensity*=.7
+  underside.material.color.setHex(0x5fb4b4).multiplyScalar(1-.8*night.value)
+  underside.visible=true
+ }
  renderer.setRenderTarget(target);renderer.render(scene,camera)
+ if(below){scene.fog.color.copy(keptFog);scene.fog.density=keptDensity;underside.visible=false;sky.visible=true;scene.background=null;light.intensity/=.3;hemi.intensity/=.7}
  renderer.setRenderTarget(null);renderer.render(screen,ortho)
 }
 addEventListener('resize',()=>resize())

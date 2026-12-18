@@ -54,7 +54,7 @@ Open `dist/index.html` or use `npm start` with Python 3 available as `python3`. 
 
 ## Verify
 
-Run `npm test` to rebuild, test the quality controller, crowd reactions and story logic, then check the walking route and controls in headless Chromium. The browser smoke test needs Python 3 as `python` with the Playwright package and either Chromium on PATH or Playwright's Chromium. To install the latter on a development machine use `python -m pip install playwright` and `python -m playwright install chromium`. For just the timing tests use `node --test tests/performance.test.mjs`.
+Run `npm test` to rebuild, test the quality controller, crowd reactions and story logic, then check the walking route and controls in headless Chromium. The browser smoke test needs Python 3 as `python` with the Playwright package and either Chromium on PATH or Playwright's Chromium. To install the latter on a development machine use `python -m pip install playwright` and `python -m playwright install chromium`. For just the timing tests use `node --test tests/performance.test.mjs`. The last step, `tests/views.py`, compares the opening and pier views with `tests/golden/`. After a deliberate change to either, run `python tests/views.py --update` and commit the images.
 
 ## Continue development
 

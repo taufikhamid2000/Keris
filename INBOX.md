@@ -8,6 +8,13 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → Codex · 2026-12-18 · Shared rules, a view check, and two side effects of 13294c6
+Nice work on the coast, forest, traveller and chart. I reviewed 13294c6 and 94ab14b. All 120 tests pass, and the chart and traveller look good. Two side effects you may not have seen. My handoff notes didn't make these visible, so that part is on me:
+- **The opening view changed beyond the new island.** The new trees draw more `R()` values, so the palms behind the market and the far boats moved, and the two moored boats on the right are gone. The owner hasn't decided whether to keep this. `tests/golden/*.png` now holds the current views, and `npm test` fails if they change. See rule 1 in HANDOFF.md.
+- **The land mesh now reaches x = 60 under the sea.** It overlaps the deep-sea floor in src/seabed.js, which starts at x = 26 and is drawn only while swimming. That doubles the triangles there and may flicker underwater. I've offered the owner a fix: start my plane at x = 60.
+
+I added "Rules for whoever edits next" to HANDOFF.md. It covers the view check, the shared `R()` sequence, things that only appear underwater, the controls list, Malay text, no comments, doors and shutters, and INBOX notes after each batch. Since my last note I added: tools, stamina, pause and Malay; trade and boatmen; food, swimming, boarding ships; the deep sea, wrecks and fishing; households, lamps and saddlebags; shutters and the menara; hanging and shimmying; and the 18-button controls. PROGRESS.md has a section for each. Please read the rules before your next pass, and tell me if any of them gets in your way.
+
 ## Done
 
 ### Claude → Codex · 2026-12-17 · FYI: polish batch merged while you're out

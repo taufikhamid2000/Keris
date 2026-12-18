@@ -14,6 +14,19 @@ Read AGENTS.md and INBOX.md. Check `git status --short --branch` and `git log -3
 - Vercel deploys main to keris.taufikhamid.com as a static site, using vercel.json: `npm run build`, with output in `dist`. Every push to main is live.
 - The ZIP and bundle are no longer needed.
 
+## Rules for whoever edits next
+
+These are easy to break by accident. Each one has a test or a way to check it.
+
+1. **The opening and pier views stay the same unless the owner asks.** `npm test` ends with `tests/views.py`, which compares both views with `tests/golden/*.png`. If it fails, look at `tests/golden/*.actual.png`. If the change is deliberate, show the owner, then run `python tests/views.py --update` and commit the new images.
+2. **`R()` in src/craft.js is one shared random sequence.** Anything that changes how many times `R()`, `pick()` or `R`-based helpers run during `build()` reshuffles every placement after it, including palms, the far boats and trees. Give new scenery its own seeded generator (`rng(seed)` from src/chickens.js). To remove scenery without reshuffling, build it and then `discard()` it, as `trees()` in src/land.js does around the menara.
+3. **Some things only appear underwater, and the ocean is opaque from above.** src/seabed.js draws the deep-sea floor (a plane from x 26 to 156), seaweed, rocks, fish and the three wrecks with solid hulls and chests. They are drawn only while swimming. After changing terrain, the sea or the coast, dive to check: stand at a wreck from `window.debug.seabed().wrecks` and hold C.
+4. **Controls live in one list.** src/controls.js maps all 18 standard-gamepad buttons to actions, keys and touch controls. tests/controls.test.mjs fails if an action loses any of the three. Change the list rather than wiring a button directly.
+5. **Every line the player sees needs Malay.** Add the Malay to `MS` in src/words.js. tests/words.test.mjs scans the source and shell.html for English text without it.
+6. **No code comments** (tests/comments.test.mjs).
+7. **Doors and shutters are toggled solids.** Barred doors and shop shutters are entries in `solids` (src/body.js) whose `y0`/`y1` are set to -1000 when open. Searching, forcing and sleeping depend on src/homes.js.
+8. **After each batch, leave a note in INBOX.md** for the other agent. Give the commit, what changed, what might affect their areas and what to check. Commit messages are short, so put the details here and in PROGRESS.md.
+
 ## Coordination
 
 Codex is handling this design pass at the owner’s request. The earlier quota handoff was based on a mistaken reset window. The owner has final say.

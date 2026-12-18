@@ -201,7 +201,7 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - **Whistle:** H, or right on the d-pad, calls the last horse you rode. A horse far off is first brought round out of sight behind you; it then gallops in, steers around posts and fences, and stops beside you. Soldiers within 15 m hear the whistle.
 - **Stamina:** running on foot lasts about 7 s, a gallop about 22 s. A bar shows it while it recovers, and it turns red when you are winded and must walk until you get your breath back. The volley mission is exempt.
 - **Pause and settings:** Escape, ?, or Start on a gamepad pauses the game and opens the guide. It now holds language, look sensitivity and invert. Hide interface moved to U.
-- **Touch:** a row of buttons beside the jump button puts the lamp out, whistles, changes tool and throws. The throw button shows the tool and how many are left. The buttons hide while flying and during the volley.
+- **Touch:** a row of buttons beside the jump button puts the lamp out, whistles, changes tool and throws. The throw button shows the tool and how many are left. The buttons hide while flying and during the volley. Within 35 m of a soldier a second row appears: crouch (a toggle), roll, parry and a larger strike button. The map has its own button in the top bar.
 - **Bahasa Melayu:** every line, name, job, label, caption and control is available in Malay, written for this game. It follows the browser language at first and remembers your choice. A test fails if any visible English line lacks a Malay version.
 - **Checks:**
   - 101 Node tests and the smoke test pass. The smoke test blinds a soldier, throws a torch, whistles a horse in, runs until winded, and switches to Malay and back.

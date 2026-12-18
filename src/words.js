@@ -370,7 +370,10 @@ export const MS={
   'Fullscreen':'Skrin penuh',
   'Controls (?)':'Kawalan (?)',
   'Controls':'Kawalan',
-  'Close':'Tutup'
+  'Close':'Tutup',
+  'Roll':'Golek',
+  'Strike':'Serang',
+  'Map (Tab)':'Peta (Tab)'
 }
 
 const KEY='keris-lang'

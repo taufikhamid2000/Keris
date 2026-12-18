@@ -441,6 +441,21 @@ with sync_playwright() as p:
     assert not mp.evaluate('window.debug.tools().lamp') and mp.locator('#lampBtn').get_attribute('aria-pressed')=='false'
     mp.locator('#whistle').tap()
     assert 'horse' in mp.locator('#note').text_content()
+    # Touch: combat buttons appear near soldiers, and the map opens from the bar.
+    assert not mp.locator('#fight').is_visible()
+    mp.evaluate('''()=>{const d=window.debug,g=d.patrols().guards[2];window.view(g.x+4,d.floor(g.x+4,g.z)+1.61,g.z-6,-2.5,-.05);d.simulate(1/30)}''')
+    assert mp.locator('#fight').is_visible()
+    fb=mp.locator('#fight').bounding_box();tb=mp.locator('#tools').bounding_box()
+    assert fb['y']>=tb['y']+tb['height'] and fb['x']>=0, (fb,tb)
+    mp.locator('#crouchBtn').tap();mp.evaluate('window.debug.simulate(1/30)')
+    assert mp.evaluate('window.debug.body().crouch')
+    mp.locator('#crouchBtn').tap()
+    mp.locator('#strikeBtn').tap()
+    assert mp.evaluate('window.debug.fighter().strike')>0
+    mp.locator('#mapBtn').tap()
+    assert mp.locator('#map').is_visible()
+    mp.locator('#mapClose').tap()
+    assert not mp.locator('#map').is_visible()
     phone.close()
     print('Inputs tested. Errors and remote requests:',errors,flush=True)
     assert not errors

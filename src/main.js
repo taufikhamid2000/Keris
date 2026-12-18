@@ -300,6 +300,7 @@ function beaten(){
 function combat(step){
  tickFighter(fighter,step)
  if(!patrols)return
+ body.classList.toggle('near',!fly&&!mission.state&&foes().some(g=>Math.hypot(g.x-eyes.x,g.z-eyes.z)<35))
  const p=phases(hour),night=p.night>.5,hidden=!!swim?.under
  const range=sightRange({night,lit:night&&(lamp&&!crouch||burning(torches,eyes.x,eyes.z)),crouch:crouch&&!burning(torches,eyes.x,eyes.z)})
  const moving=keys.has('KeyW')||keys.has('KeyA')||keys.has('KeyS')||keys.has('KeyD')||stickX||stickY
@@ -568,7 +569,7 @@ function configure(){
  $('home').onclick=()=>go()
  $('fly').onclick=flyMode
  $('leap').onpointerdown=e=>{e.preventDefault();leap()}
- for(const [id,fn] of [['toolUse',useTool],['toolNext',pickTool],['whistle',whistle],['lampBtn',lampSwitch]])$(id).onpointerdown=e=>{e.preventDefault();fn()}
+ for(const [id,fn] of [['strikeBtn',strike],['parryBtn',parry],['rollBtn',roll],['crouchBtn',()=>{crouchTouch=!crouchTouch;$('crouchBtn').setAttribute('aria-pressed',String(crouchTouch))}],['toolUse',useTool],['toolNext',pickTool],['whistle',whistle],['lampBtn',lampSwitch]])$(id).onpointerdown=e=>{e.preventDefault();fn()}
  $('mute').onclick=mute
  $('time').onclick=lighting
  $('help').onclick=guide
@@ -728,7 +729,7 @@ function ride(dt,dx,dz,run){
  feet=floor(h.x,h.z)+lift;eyes.x=h.x;eyes.z=h.z
  eyes.y=feet+h.spec.eye+(h.speed>4.2?.07:.025)*abs(sin(h.phase*2*PI))*min(1,h.speed/2)
 }
-let escape=false,wasStart=false,wasLeft=false,wasRight=false,wasDown=false,wasY=false,wasB=false,wasA=false,wasX=false,wasR=false,wasRB=false,wasLB=false,wasLT=false,wasUp=false,wasMap=false,crouchPad=false
+let crouchTouch=false,escape=false,wasStart=false,wasLeft=false,wasRight=false,wasDown=false,wasY=false,wasB=false,wasA=false,wasX=false,wasR=false,wasRB=false,wasLB=false,wasLT=false,wasUp=false,wasMap=false,crouchPad=false
 function move(dt){
  const start=!!navigator.getGamepads?.()?.find(g=>g&&g.mapping==='standard')?.buttons[9]?.pressed
  if(start&&!wasStart)guide()
@@ -774,7 +775,7 @@ function move(dt){
   wasRB=down(5);wasLB=down(4);wasLT=down(6)
  }
  if(mission.done)return
- crouch=!fly&&!swim&&!riding&&!rowing&&(pressed('ControlLeft')||pressed('ControlRight')||crouchPad)
+ crouch=!fly&&!swim&&!riding&&!rowing&&(pressed('ControlLeft')||pressed('ControlRight')||crouchPad||crouchTouch)
  if(crouch)run=false
  const going=!!(x||z)
  if(riding)run=pant(riding.wind,dt,!!run&&going,going)
@@ -972,12 +973,13 @@ function build(){
  addEventListener('pagehide',()=>{if(!window.still)save(snapshot())})
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.still)save(snapshot())})
  $('mapClose').onclick=()=>atlas(false)
+ $('mapBtn').onclick=()=>atlas()
  $('restart').onclick=()=>{wipe();location.reload()};rock(0);motion(0);draw()
  window.ready=true
  if(window.still){
   $('loading').remove()
   window.view=(...args)=>{place(...args);follow(eyes.x,eyes.z);render()}
-  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,sampans,throwStone,atlas,snapshot,stones:()=>stones,patrols:()=>patrols,fighter:()=>fighter,strike,parry,roll,fauna:()=>fauna,cast:()=>cast,render,scan,interact,aim,log,street,life:()=>townlife,weather,clock:h=>{if(h!=null){hour=h;sky()}return hour},body:()=>({feet,vy,climb,swim,riding,third,talking,offer}),tools:()=>({tool,torches,lamp,wind,called,mine})}
+  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,sampans,throwStone,atlas,snapshot,stones:()=>stones,patrols:()=>patrols,fighter:()=>fighter,strike,parry,roll,fauna:()=>fauna,cast:()=>cast,render,scan,interact,aim,log,street,life:()=>townlife,weather,clock:h=>{if(h!=null){hour=h;sky()}return hour},body:()=>({feet,vy,climb,swim,riding,third,talking,offer,crouch}),tools:()=>({tool,torches,lamp,wind,called,mine})}
  }else{
   $('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),650)
   requestAnimationFrame(frame)

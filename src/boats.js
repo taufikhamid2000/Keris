@@ -95,7 +95,20 @@ function boat(x,z,a,s,kind){
  flush(group,false);scene.add(group)
  group.position.set(x,-1.34,z);group.rotation.order='YXZ';group.rotation.y=a;group.scale.setScalar(s)
  boats.push([group,R(0,6),kind===2?.008:.033,kind===2?-2.15:-1.34])
+ crafts.push({g:group,x,z,a,s,kind})
  return group
+}
+export const crafts=[]
+export function deckTiles({x,z,a,s}){
+ const out=[],c=cos(a),n=sin(a),top=-2.15+2.35*s
+ for(let lx=-7;lx<=7;lx++){
+  const half=2*Math.sqrt(Math.max(0,1-(lx/8.2)**2))
+  for(let lz=-half+.5;lz<=half-.4;lz+=1){
+   const cabin=lx<=-3&&lx>=-6
+   out.push({x:x+(c*lx+n*lz)*s,z:z+(-n*lx+c*lz)*s,w:1.12*s,top:cabin?top+1.45:top})
+  }
+ }
+ return out
 }
 export function dinghy(){
  const group=new T.Group()

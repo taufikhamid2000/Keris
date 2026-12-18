@@ -4,8 +4,9 @@ export const ITEMS={
   beras:{name:'Rice',price:2},
   ikan:{name:'Fresh fish',price:3},
   ikan_besar:{name:'Big fish',price:8},
-  ikan_kering:{name:'Dried fish',price:3},
-  buah:{name:'Fruit',price:1},
+  ikan_kering:{name:'Dried fish',price:3,heal:1},
+  buah:{name:'Fruit',price:1,heal:1},
+  nasi:{name:'Rice parcel',price:3,heal:2},
   sirih:{name:'Betel leaf',price:1},
   rempah:{name:'Spices',price:10},
   kain:{name:'Cloth',price:12},
@@ -23,11 +24,11 @@ export const SHOPS={
   rempah:{sells:{lada:2,rempah:10},buys:{rempah:7}},
   awang:{sells:{obor:2},buys:{}},
   fisher:{sells:{kail:5,ikan:3},buys:{ikan_besar:5}},
-  buah:{sells:{buah:1},buys:{sirih:1,ikan:2}},
+  buah:{sells:{buah:1,nasi:3},buys:{sirih:1,ikan:2}},
   tembikar:{sells:{tembikar:18},buys:{tembikar:12,rempah:12}},
   kain:{sells:{kain:12},buys:{kain:8,tembikar:17}},
   nelayan:{sells:{ikan:2,ikan_kering:2},buys:{beras:3,sirih:2}},
-  tambang:{sells:{buah:1,sirih:1},buys:{ikan_besar:10,kain:14}},
+  tambang:{sells:{buah:1,sirih:1,nasi:3},buys:{ikan_besar:10,kain:14}},
   saudagar:{sells:{kain:10,tembikar:15,rempah:8},buys:{ikan_besar:11,beras:3,buah:2}}
 }
 
@@ -56,4 +57,11 @@ export function sell(log,shop,item){
   if(!(log.bag[item]>0))return 'empty'
   log.pitis+=price;log.bag[item]--
   return 'ok'
+}
+
+export const FOOD=Object.keys(ITEMS).filter(k=>ITEMS[k].heal)
+export function meal(bag,missing){
+  const have=FOOD.filter(k=>bag[k]>0).sort((a,b)=>ITEMS[a].heal-ITEMS[b].heal||ITEMS[a].price-ITEMS[b].price)
+  if(!have.length)return null
+  return missing>=2?have.find(k=>ITEMS[k].heal>=2)??have.at(-1):have[0]
 }

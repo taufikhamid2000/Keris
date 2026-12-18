@@ -161,6 +161,25 @@ with sync_playwright() as p:
     assert page.evaluate('window.debug.log.pitis')==purse+1 and page.evaluate('window.debug.log.bag.beras')==0
     page.keyboard.press('Escape');tick()
     assert not page.locator('#shop').is_visible() and not page.locator('#guide').is_visible()
+    # Eat: fruit heals one.
+    page.evaluate('window.debug.fighter().hp=1;window.debug.log.bag.buah=1')
+    page.keyboard.press('z')
+    assert page.evaluate('window.debug.fighter().hp')==2 and page.evaluate('window.debug.log.bag.buah')==0
+    # Swim to a junk in the harbour, climb aboard, and dive off the far side.
+    page.evaluate('''()=>{const a=.19,x=20+Math.sin(a)*3.6,z=-13.3+Math.cos(a)*3.6;window.view(x,.6,z,Math.atan2(-(20-x),-(-13.3-z)),-.1)}''');tick(1.5)
+    assert page.evaluate('!!window.debug.body().swim') and page.locator('#actText').text_content()=='Climb aboard'
+    page.keyboard.press('e');tick(1.2)
+    assert abs(page.evaluate('window.debug.body().feet')-.22)<.05 and not page.evaluate('!!window.debug.body().swim')
+    page.evaluate('window.debug.aim.y+=Math.PI');page.keyboard.press('Space');tick(1.5)
+    assert page.evaluate('!!window.debug.body().swim')
+    # Row one of the harbour sampans away from its mooring.
+    page.evaluate('''()=>{const d=window.debug,b=d.sampans.find(s=>s.harbour&&Math.abs(s.x-10.08)<.1);window.view(b.x+1.2,.6,b.z+1.6,0,0)}''');tick(1)
+    assert page.locator('#actText').text_content()=='Row the sampan'
+    page.keyboard.press('e');tick()
+    home=page.evaluate('(()=>{const b=window.debug.sampans.find(s=>s.harbour&&Math.abs(s.harbour.x-10.08)<.1);return [b.x,b.z]})()')
+    page.keyboard.down('w');tick(2);page.keyboard.up('w')
+    moved=page.evaluate('(()=>{const b=window.debug.sampans.find(s=>s.harbour&&Math.abs(s.harbour.x-10.08)<.1);return [b.x,b.z,b.loose]})()')
+    assert moved[2] and ((moved[0]-home[0])**2+(moved[1]-home[1])**2)**.5>2, (home,moved)
     # Soldiers: a quiet takedown from behind, then a fight with the one who sees you.
     page.evaluate('window.calm=false;window.debug.clock(10)')
     page.evaluate('''()=>{const d=window.debug,q=d.patrols().guards[2];face(q.x-Math.sin(q.yaw)*1.2,q.z-Math.cos(q.yaw)*1.2,q.x,q.z);d.clock(10)}''');tick()

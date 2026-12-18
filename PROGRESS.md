@@ -222,6 +222,16 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - **Goods to carry:** rice, fish, fruit, betel, spices, cloth and porcelain, 20 in all, plus your pepper, torches and hook. Prices differ by shop, so buying spices off the prahu and selling them to Tan Ah Seng makes a few pitis. No shop buys anything back for more than it sells it for.
 - **Checks:** 107 Node tests and the smoke test pass. The smoke test hails a passing fisherman from the jetty, buys from him and sells him rice. The market views are pixel-identical to main.
 
+## Food, swimming and boarding · 18 December 2026
+
+- **Food heals:** Z (hold Y on a gamepad, or the ✚ touch button) eats the best thing in your bag: fruit or dried fish heal one, a rice parcel heals two. Eating also gives you your breath back. Rice parcels are sold by Mak Limah and the ferryman for 3 pitis.
+- **Diving in:** Space at the water's edge now dives in an arc, from jetties, banks and ship decks, with a splash, and you surface after a moment underwater.
+- **Swimming:** in third person the swimmer lies in the water and does a crawl when moving, treads water with head and shoulders out when still, and breaststrokes underwater, tilting down as you dive and up as you rise. Ripples spread behind you. The third-person camera no longer jams into the swimmer's head.
+- **Getting out:** walking out onto a beach or bank is a short wade and climb rather than a jump.
+- **Ships:** the five junks in the harbour have decks you can walk on. Swim or row alongside and press E to climb aboard, or Space up from the water. Walk off or dive off the side.
+- **Harbour sampans:** the moored sampans in the market harbour can now be rowed, as well as the three at the jetties. The covered sampan from The Third Shot stays put. Starting The Third Shot puts them all back.
+- **Checks:** 107 Node tests and the smoke test pass. The smoke test eats, swims out to a junk, climbs aboard, dives off and rows a harbour sampan. The market views are pixel-identical to main.
+
 ## Open work
 
 - Measure frame times on the target hardware before adjusting the performance thresholds.

@@ -158,3 +158,14 @@ export function raidSound(id,variant){
       break
   }
 }
+let rainGain
+export function shower(level){
+ if(!ac||!hiss)return
+ if(!rainGain){
+  rainGain=ac.createGain();rainGain.gain.value=0
+  const src=ac.createBufferSource(),f=ac.createBiquadFilter()
+  src.buffer=hiss;src.loop=true;f.type='highpass';f.frequency.value=900
+  src.connect(f);f.connect(rainGain);rainGain.connect(out);src.start()
+ }
+ rainGain.gain.setTargetAtTime(enabled?level*.16:0,ac.currentTime,.4)
+}

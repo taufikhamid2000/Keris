@@ -89,6 +89,7 @@ dialog label{display:flex;align-items:center;gap:10px}
 #use,#act{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);pointer-events:auto;white-space:nowrap;border-color:#ffe3a6;background:#271c13ef}
 #use kbd,#act kbd{color:#192320;background:#f9d594}
 #use[hidden],#act[hidden],#ending[hidden],#talk[hidden]{display:none}
+#fade{position:fixed;inset:0;background:#000;opacity:0;transition:opacity .7s;pointer-events:none;z-index:5}
 #talk{position:fixed;left:50%;bottom:calc(var(--gap) + 74px);transform:translateX(-50%);width:min(560px,86vw);background:#151413de;border:1px solid #f9d59455;border-radius:4px;padding:12px 18px;color:#fff7e7;pointer-events:none}
 #talk b{display:block;font:600 11px Arial;letter-spacing:.12em;text-transform:uppercase;color:#f7ce81;margin-bottom:5px}
 #talk p{margin:0;font:17px/1.45 Georgia}
@@ -155,6 +156,7 @@ dialog label{display:flex;align-items:center;gap:10px}
 <body>
 <div id="loading">KERIS<small>Preparing Melaka…</small></div>
 <div id="deep"></div>
+<div id="fade"></div>
 <div id="hud">
 <div class="wash"></div>
 <header>
@@ -190,7 +192,7 @@ dialog label{display:flex;align-items:center;gap:10px}
 <button id="home" title="Return to the market (R)" aria-label="Return to the market"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10A9 9 0 1 1 5 18"/></svg></button>
 <button id="fly" title="Free camera (F)" aria-label="Free camera" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 20l4-9L21 3l-8 14-10 3ZM7 11l6 6m-6-6L21 3"/></svg></button>
 <button id="view" title="Third person (O)" aria-label="Third person" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><path d="M6 21v-5a6 6 0 0 1 12 0v5"/></svg></button>
-<button id="time" title="Change light (T)" aria-label="Golden hour" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+<button id="time" title="Time of day (T)" aria-label="Golden hour" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
 <button id="mute" title="Sound (M)" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="wave" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="cross" d="m16 9 6 6m-6 0 6-6"/></svg></button>
 <button id="fullscreen" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></svg></button>
 <button id="help" title="Controls (?)" aria-label="Controls"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5q-2 1-2 3m0 4v.2"/></svg></button>
@@ -212,7 +214,8 @@ dialog label{display:flex;align-items:center;gap:10px}
 <div>Free camera <kbd>F</kbd></div>
 <div>Fly down or up <kbd>Q &nbsp; / &nbsp; E</kbd></div>
 <div>Market · Pier · Overlook <kbd>1 &nbsp; 2 &nbsp; 3</kbd></div>
-<div>Daylight or golden hour <kbd>T</kbd></div>
+<div>Skip to morning, day, golden hour or night <kbd>T</kbd></div>
+<div>Sleep in a house <kbd>E</kbd></div>
 <div>Sound <kbd>M</kbd></div>
 <div>Hide or show controls <kbd>H</kbd></div>
 <div>Quality (G)<button id="quality">Auto</button></div>

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {scene,time,vec,R,min,max,PI} from './craft.js'
+import {phases} from './weather.js'
 export const camera=new T.PerspectiveCamera(65,1,.055,420)
 const surface=-1.05, sun=vec([.91,.61,-.42]).normalize()
 const renderer=new T.WebGLRenderer({powerPreference:'high-performance',antialias:false})
@@ -25,11 +26,13 @@ scene.add(fill)
 scene.fog=new T.FogExp2(0xdfd9c8,.0091)
 const noise=new T.DataTexture(new Uint8Array(256*256*4).map(()=>R(0,256)),256,256)
 noise.wrapS=noise.wrapT=T.RepeatWrapping;noise.magFilter=noise.minFilter=T.LinearFilter;noise.needsUpdate=true
-const late={value:0},sunUV={value:new T.Vector3()}
-const common={late,sun:{value:sun},clock:time,noiseTex:{value:noise}}
+const late={value:0},night={value:0},wet={value:0},sunUV={value:new T.Vector3()}
+const common={late,night,wet,sun:{value:sun},clock:time,noiseTex:{value:noise}}
 const clouds=`
 uniform vec3 sun;
 uniform float late;
+uniform float night;
+uniform float wet;
 uniform float clock;
 uniform sampler2D noiseTex;
 float n(vec2 p){vec2 t=fract(p);return texture2D(noiseTex,(floor(p)+t*t*(3.-2.*t)+.5)/256.).r;}
@@ -57,7 +60,13 @@ const sky=new T.Mesh(new T.SphereGeometry(335,40,24),new T.ShaderMaterial({
   gold=mix(gold,vec3(.08,.052,.102)+cl*vec3(.49,.175,.042),cover*.93);
   gold+=vec3(1.,.46,.16)*(.23*pow(l,6.)+.41*pow(l,14.)+1.06*pow(l,86.)+6.*pow(l,1220.));
   gold+=12.*vec3(1.,.82,.47)*smoothstep(.99950,.99966,l);
-  gl_FragColor=vec4(mix(col,gold,late),1.);
+  vec3 sky=mix(col,gold,late);
+  float star=step(.93,texture2D(noiseTex,d.xz/(h+.35)*1.7).r)*step(.9,texture2D(noiseTex,d.xz/(h+.35)*.83+.5).g)*smoothstep(.05,.4,h)*(1.-cover);
+  vec3 moon=vec3(.75,.82,1.)*(.12*pow(l,8.)+3.*smoothstep(.9994,.9997,l));
+  vec3 dark=mix(vec3(.05,.07,.13),vec3(.008,.014,.035),smoothstep(0.,.6,h))+cl*cover*.05+vec3(.9,.92,1.)*star+moon;
+  sky=mix(sky,dark,night);
+  sky=mix(sky,mix(vec3(.46,.48,.5),vec3(.04,.05,.07),night),wet*.8);
+  gl_FragColor=vec4(sky,1.);
  }`
 }))
 sky.frustumCulled=false;sky.renderOrder=-5;scene.add(sky)
@@ -96,10 +105,13 @@ const ocean=new T.Mesh(new T.PlaneGeometry(520,520),new T.ShaderMaterial({
   float shore=smoothstep(2.2,5.,p.x+surf*.7);
   float pier=smoothstep(.0,2.,abs(p.y+4.)-1.7+surf*.73)+step(13.,p.x);
   base*=(.26+.74*min(shore,pier))*(1.-late*.67);
-  float spec=max(0.,dot(reflect(d,N),sun));
+  float spec=max(0.,dot(reflect(d,N),sun))*(1.-wet);
   vec3 water=mix(base,view,fr)+vec3(1.,.8,.45)*(2.*pow(spec,180.)+7.*pow(spec,1200.));
   water+=vec3(.37,.61,.53)*smoothstep(.74,.88,surf+w.x)*.35;
-  gl_FragColor=vec4(mix(water,mix(vec3(.55,.677,.663),vec3(.69,.33,.18),late),1.-exp(-.00009*dist*dist)),1.);
+  vec3 haze=mix(mix(vec3(.55,.677,.663),vec3(.69,.33,.18),late),vec3(.03,.04,.07),night);
+  water*=1.-.72*night;
+  haze=mix(haze,mix(vec3(.4,.42,.44),vec3(.03,.04,.06),night),wet*.8);
+  gl_FragColor=vec4(mix(water,haze,1.-exp(-.00009*dist*dist)),1.);
  }`
 }))
 ocean.rotation.x=-PI/2;ocean.position.y=surface;scene.add(ocean)
@@ -123,11 +135,11 @@ const target=new T.WebGLRenderTarget(1,1,{...options,samples:maxSamples,depthTex
 const screen=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
 const pixel={value:new T.Vector2()}
 const post=new T.ShaderMaterial({
- uniforms:{late,sunUV,colorTex:{value:target.texture},zbuf:{value:target.depthTexture},pixel},
+ uniforms:{late,night,sunUV,colorTex:{value:target.texture},zbuf:{value:target.depthTexture},pixel},
  vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
  fragmentShader:`
  uniform sampler2D colorTex,zbuf;
- uniform vec2 pixel;uniform float late;uniform vec3 sunUV;
+ uniform vec2 pixel;uniform float late;uniform float night;uniform vec3 sunUV;
  varying vec2 v;
  float readZ(vec2 uv){return .055/(1.000131-texture2D(zbuf,uv).r);}
  vec3 sampleAt(vec2 uv){return texture2D(colorTex,uv).rgb;}
@@ -155,7 +167,7 @@ const post=new T.ShaderMaterial({
      dir=mat2(-.737,.676,-.676,-.737)*dir;
    }
    col*=max(.43,1.-.075*occ*(1.-smoothstep(25.,66.,z)));
-   if(late>.01&&sunUV.z>0.){
+   if(late>.01&&night<.5&&sunUV.z>0.){
     vec2 delta=sunUV.xy-v;
     float radius=length(delta*vec2(pixel.y/pixel.x,1.));
     float rays=0.;
@@ -163,9 +175,10 @@ const post=new T.ShaderMaterial({
       vec2 s=v+delta*(float(j)+.35)*.047;
       rays+=smoothstep(.9994,1.,texture2D(zbuf,clamp(s,.0,1.)).r);
     }
-    col+=late*vec3(1.,.47,.12)*(.035*rays+.078)*exp(-2.9*radius);
+    col+=late*(1.-night)*vec3(1.,.47,.12)*(.035*rays+.078)*exp(-2.9*radius);
    }
    col+=glow*(.017+.012*late);
+   col=mix(col,col*vec3(.78,.9,1.2),night);
    col=film(col*.84);
    col=mix(col,vec3(.018,.034,.047),.29*pow(max(0.,1.-dot(col,vec3(.3,.6,.1))),4.));
    col*=1.-.49*dot(v-.5,v-.5);
@@ -186,18 +199,33 @@ export function resize(s=scale){
  renderer.setSize(w,h,false);target.setSize(w,h)
  reflect.setSize(Math.ceil(w*.53),Math.ceil(h*.53));pixel.value.set(1/w,1/h)
 }
-export function evening(on){
- lastReflection=-Infinity
- late.value=on?1:0
- sun.set(...(on?[.89,.284,-.685]:[.91,.61,-.42])).normalize()
+const DAY={sun:[.91,.61,-.42],light:0xffe2af,li:4.84,hemi:0xdcecfe,hi:1.05,fill:.55,fog:0xdfd9c8,fd:.0091}
+const GOLD={sun:[.89,.284,-.685],light:0xffb465,li:4.37,hemi:0xadb6f1,hi:.94,fill:.37,fog:0xf19a64,fd:.0105}
+const NIGHT={sun:[-.45,.72,.5],light:0x8aa2e0,li:.95,hemi:0x3a4878,hi:.5,fill:.1,fog:0x182030,fd:.0115}
+const RAIN={light:0x9aa4b0,hemi:0x8a929c,fog:0x7c838a}
+const ease=(a,b,x)=>{const t=min(1,max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
+const ca=new T.Color(),cb=new T.Color(),cc=new T.Color()
+const shade=(k,f,n,r)=>ca.set(DAY[k]).lerp(cb.set(GOLD[k]),f).lerp(cc.set(NIGHT[k]),n)
+const tone=(k,f,n)=>DAY[k]+(GOLD[k]-DAY[k])*f+(NIGHT[k]-(DAY[k]+(GOLD[k]-DAY[k])*f))*n
+const lastSun=new T.Vector3()
+let lastHour=NaN,lastRain=NaN
+export function daylight(hour,rain=0){
+ if(Math.abs(hour-lastHour)<.005&&Math.abs(rain-lastRain)<.005)return
+ lastHour=hour;lastRain=rain
+ const {late:f,night:n}=phases(hour)
+ late.value=f;night.value=n;wet.value=rain
+ const day=new T.Vector3(...DAY.sun).normalize().lerp(new T.Vector3(...GOLD.sun).normalize(),f).normalize()
+ sun.copy(day.lerp(new T.Vector3(...NIGHT.sun).normalize(),ease(.35,.65,n))).normalize()
  light.position.copy(sun).multiplyScalar(69).add(light.target.position)
- light.color.set(on?0xffb465:0xffe2af);light.intensity=on?4.37:4.84
- hemi.color.set(on?0xadb6f1:0xdcecfe);hemi.intensity=on?.94:1.05
- fill.intensity=on?.37:.55
- scene.fog.color.set(on?0xf19a64:0xdfd9c8)
- scene.fog.density=on?.0105:.0091
- renderer.shadowMap.needsUpdate=true
+ light.color.copy(shade('light',f,n)).lerp(cb.set(RAIN.light),rain*.6);light.intensity=tone('li',f,n)*(1-.62*rain)
+ hemi.color.copy(shade('hemi',f,n)).lerp(cb.set(RAIN.hemi),rain*.5*(1-n));hemi.intensity=tone('hi',f,n)*(1-.2*rain)
+ fill.intensity=tone('fill',f,n)
+ scene.fog.color.copy(shade('fog',f,n)).lerp(cb.set(RAIN.fog).multiplyScalar(1-.85*n),rain*.75)
+ scene.fog.density=tone('fd',f,n)+.007*rain
+ lastReflection=-Infinity
+ if(lastSun.distanceTo(sun)>.015||!lastSun.lengthSq()){lastSun.copy(sun);renderer.shadowMap.needsUpdate=true}
 }
+export function evening(on){daylight(on?17.5:11)}
 export function follow(x,z){
  const near=Math.hypot(x+2,z+4)<26,tx=near?-2:Math.round(x/18)*18,tz=near?-4:Math.round(z/18)*18
  if(tx===light.target.position.x&&tz===light.target.position.z)return

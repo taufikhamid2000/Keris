@@ -71,6 +71,14 @@ with sync_playwright() as p:
     hold('w',4.5)
     here=state()
     assert here['z']<37.5 and here['feet']>page.evaluate('window.debug.floor(-124,36)')+1.3, here
+    # Sleep inside the house until morning, then T moves the clock on.
+    page.evaluate('window.debug.simulate(.05)')
+    assert page.locator('#actText').text_content()=='Sleep until morning'
+    page.keyboard.press('e');page.wait_for_timeout(50);page.evaluate('window.debug.simulate(.05)')
+    assert page.evaluate('window.debug.clock()')==7
+    page.keyboard.press('t')
+    assert page.evaluate('window.debug.clock()')==7.5
+    page.evaluate('window.debug.clock(17.5)')
     # Climb the masjid's front wall.
     page.evaluate('face(-46,72,-56,72)')
     hold('w',3)

@@ -4,16 +4,18 @@ import {lamps,glow} from './lamps.js'
 import {life,motion,figure,townsfolk} from './life.js'
 import {market} from './market.js'
 import {time,scene,obstacles,landings,rect,PI,sin,cos,min,max,abs} from './craft.js'
-import {camera,draw,canvas,resize,evening,follow} from './light.js'
+import {camera,draw,canvas,resize,evening,follow,daylight} from './light.js'
+import {phases,HOUR,nextPhase,phaseName,newWeather,stepWeather,restUntil,rainfall} from './weather.js'
+import {PointLight} from 'three'
 import {harbour,town} from './town.js'
 import {fleet,rock,boats} from './boats.js'
 import {islands,canopy} from './grove.js'
-import {sound,space,foot,plunge,cluck} from './sound.js'
+import {sound,space,foot,plunge,cluck,shower} from './sound.js'
 import {land,onLand,floor,ground,WEST,NORTH,SOUTH,SEA,PADDOCK} from './land.js'
 import {Box3} from 'three'
 import {STEP,REACH,topAt,blocked,support,ledge,climbTime,climbPose,solids,solidAt} from './body.js'
 import {SWIM,newSwim,breathe,swimSpeed,swimFeet} from './swim.js'
-import {YARDS} from './kampung.js'
+import {YARDS,HOUSES} from './kampung.js'
 import {rng,newFlock,stepFlock,hens,place as perch} from './chickens.js'
 import {HORSE,newHerd,steer,roam,footprint,nearest,rigs as horseRigs,pose as horsePose} from './horses.js'
 import {FOLK,TALK,listener,chat,next,toward} from './talk.js'
@@ -25,9 +27,11 @@ const eyes=camera.position,aim=camera.rotation
 aim.order='YXZ'
 const views=[[.24,1.61,9.39,-.282,.006],[10.31,1.61,-4.19,-.888,-.035],[17.2,10.51,17.38,.68,-.306]]
 let mission
-let late=true,fly=false,audio=true,drag=null,joy=null,stickX=0,stickY=0
+let hour=17.5,weather=newWeather(),drops=null,fly=false,audio=true,drag=null,joy=null,stickX=0,stickY=0
 let lastPlace=views[0],timer,footstep=0,stepSide=.18,pace=0
 let feet=0,vy=0,climb=null,swim=null,hulls=[],flock=[],rigs=[]
+const lantern=new PointLight(0xffb066,0,18,1.1)
+scene.add(lantern)
 let third=false,me=null,riding=null,herd=[],steeds=[],folk=[],talking=null,offer=null,heading=0,turned=0,lift=0
 const chance=rng(1511)
 function note(message){
@@ -71,6 +75,7 @@ function interact(){
  if(!offer)return
  if(offer.kind==='down')return dismount()
  if(offer.kind==='ride')return mount(offer.horse)
+ if(offer.kind==='rest')return rest()
  talking=talking?next(talking):chat(offer.who)
  say()
 }
@@ -84,6 +89,7 @@ function scan(){
    const h=!f&&nearest(herd,eyes.x,eyes.z)
    if(f)o={kind:'talk',who:f,label:'Talk to '+f.name.split(',')[0]}
    else if(h)o={kind:'ride',horse:h,label:'Ride the horse'}
+   else if(indoors())o={kind:'rest',label:restUntil(hour)===7?'Sleep until morning':'Rest until evening'}
   }
  }
  if(talking&&Math.hypot(talking.who.x-eyes.x,talking.who.z-eyes.z)>TALK.leave)hush()
@@ -104,6 +110,7 @@ function startVolley(){
  mode(false)
  clearHint()
  third=false;$('view').setAttribute('aria-pressed','false')
+ hour=17.5;weather.target=weather.rain=weather.left=0;sky()
  $('note').style.opacity='0'
  place(.24,1.61,9.39,innerWidth<innerHeight?-.607:-.49,-.047)
  mission.reset(true)
@@ -124,8 +131,9 @@ function flyMode(){
  }
 }
 function lighting(){
- late=!late;evening(late);glow(late,time.value);$('time').setAttribute('aria-pressed',String(late))
- note(late?'Golden hour':'Daylight')
+ const [name,at]=nextPhase(hour)
+ hour=at;sky()
+ note(name)
 }
 function mute(){audio=!audio;sound(audio);$('mute').classList.toggle('off',!audio);note(audio?'Sound on':'Sound off')}
 function look(dx,dy){
@@ -396,6 +404,24 @@ function move(dt){
  space(eyes.x)
 }
 let last=0
+function sky(){
+ daylight(hour,weather.rain)
+ const p=phases(hour),lit=p.late>.6||p.night>.3
+ glow(lit,time.value)
+ drops?.(weather.rain);shower(weather.rain)
+ lantern.intensity=p.night*30;lantern.position.set(eyes.x,eyes.y+.35,eyes.z)
+ $('time').setAttribute('aria-pressed',String(lit))
+}
+function rest(){
+ hush();$('fade').style.opacity='1'
+ setTimeout(()=>{
+  hour=restUntil(hour);weather.target=weather.rain=weather.left=0;sky()
+  $('fade').style.opacity='0';note('You rest · '+phaseName(hour))
+ },window.still?0:800)
+}
+function indoors(){
+ return HOUSES.some(h=>Math.hypot(h.x-eyes.x,h.z-eyes.z)<2.8)&&feet>ground(eyes.x,eyes.z)+.8
+}
 function simulate(dt){
  const step=$('guide').open||document.hidden?0:dt
  time.value+=step
@@ -410,7 +436,8 @@ function simulate(dt){
  mission.tick(step)
  const raid=mission.state?.seconds??null
  motion(raid??time.value,raid)
- glow(late,time.value)
+ if(!mission.state&&!window.still){hour=(hour+step/HOUR)%24;stepWeather(weather,step/HOUR,chance)}
+ sky()
 }
 const keep=eyes.clone()
 function boom(){
@@ -491,12 +518,13 @@ function build(){
  folk=FOLK.map(f=>{const a=Math.atan2(f.look[0]-f.x,f.look[1]-f.z);const p=townsfolk(f.x,f.z,a,f.kind,f.shirt,f.skirt);p.body.position.y=floor(f.x,f.z);return {...f,a,p}})
  me=figure(0,0,0,0,'#2d4b57','#8b2f22',1,0,1,false);me.body.visible=false
  for(const [x,z] of [[1.8,-22.85],[-13,-7],[-16,6],[-14,20],[-2.76,1.8],[2.53,-14.41],[2.55,-6.36],[2.68,2.57],[2.48,15.28]])rect(x,z,.28,.28)
- configure();evening(late);glow(late,0);go();rock(0);motion(0);draw()
+ drops=rainfall()
+ configure();sky();go();rock(0);motion(0);draw()
  window.ready=true
  if(window.still){
   $('loading').remove()
   window.view=(...args)=>{place(...args);follow(eyes.x,eyes.z);render()}
-  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,render,scan,interact,aim,body:()=>({feet,vy,climb,swim,riding,third,talking,offer})}
+  window.debug={mission,sampan,simulate,evening,move,eyes,walkable,go,frame,canvas,draw,scene,floor,standing,leap,swimmable,flock,solids,herd,folk,render,scan,interact,aim,weather,clock:h=>{if(h!=null){hour=h;sky()}return hour},body:()=>({feet,vy,climb,swim,riding,third,talking,offer})}
  }else{
   $('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),650)
   requestAnimationFrame(frame)

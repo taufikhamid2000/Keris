@@ -109,6 +109,14 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - **Checks:** 66 Node tests and the smoke test pass. The new placement test keeps every building on gentle dry ground, off the paths, clear of the river and apart from the other buildings.
 - **Cost:** 971 meshes and 827k triangles. Software frame times are unchanged.
 
+## Day, night and weather · 18 December 2026
+
+- **Clock:** time passes at one game hour every two real minutes, through dawn, daylight, golden hour, dusk and night. T jumps to the next of morning, daylight, golden hour or night. The Third Shot always plays at golden hour with the clock stopped, and the still mode used for screenshots and tests stays at golden hour too.
+- **Sky:** the sky, sea, fog, sun and shadows blend continuously between the old daylight and golden-hour presets and a new moonlit night with stars and a moon. Market lamps light from golden hour through the night, and a warm lantern lights the ground around you after dark. Shadows refresh when the sun moves.
+- **Rain:** showers arrive at random, about one in seven game hours, and last 25 to 80 game minutes. Rain streaks fall around you, the sky greys, fog thickens, sun glints leave the sea and a rain hiss plays.
+- **Sleep:** inside a kampung house, E sleeps until 7 in the morning, or rests until evening if it is daytime, with a fade to black.
+- **Checks:** 71 Node tests and the smoke test pass. New tests cover smooth phase changes over a full day, the T cycle, shower frequency and sleeping. The smoke test sleeps in a river house and presses T. The golden-hour market views are pixel-identical to the previous main.
+
 ## Open work
 
 - Measure frame times on the target hardware before adjusting the performance thresholds.

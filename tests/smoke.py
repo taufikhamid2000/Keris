@@ -202,6 +202,7 @@ with sync_playwright() as p:
     assert not page.locator('#shop').is_visible()
     page.keyboard.press('e');tick()
     assert not page.evaluate('!!window.debug.body().riding')
+    assert page.evaluate('window.debug.snapshot().horse')==4
     page.keyboard.press('o');tick()
     # Board the sampan at the fishing jetty, row out, and step back onto the jetty.
     page.evaluate('(()=>{const s=window.debug.sampans[1];face(s.x+.3,-118.7,s.x,s.z)})()');tick()

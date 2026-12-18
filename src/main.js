@@ -701,7 +701,7 @@ function mapPad(pad){
 }
 function snapshot(){
  const free=!mission.state&&!mission.done&&!fly&&!riding&&!rowing&&!swim&&!climb
- return {v:1,log,hour,stones,tool,lamp,pos:free?[eyes.x,eyes.z,aim.y]:null}
+ return {v:1,log,hour,stones,tool,lamp,horse:mine?herd.indexOf(mine):-1,pos:free?[eyes.x,eyes.z,aim.y]:null}
 }
 function keep2(step){
  if(window.still)return
@@ -712,6 +712,7 @@ function restore(){
  const s=load()
  if(!s)return
  log={...newLog(),...s.log,bag:{...newLog().bag,...s.log?.bag}}
+ if(herd[s.horse]?.spec===HORSE)mine=herd[s.horse]
  hour=s.hour??hour;stones=s.stones??stones;tool=TOOLS.includes(s.tool)?s.tool:tool;lamp=s.lamp??lamp;$('lampBtn').setAttribute('aria-pressed',String(lamp))
  if(s.pos&&walkable(s.pos[0],s.pos[1],floor(s.pos[0],s.pos[1]))){
   const [x,z,a]=s.pos;place(x,floor(x,z)+1.61,z,a,0);lastPlace=[x,floor(x,z)+1.61,z,a,0]
@@ -1090,7 +1091,10 @@ function move(dt){
    const items=[...$('guide').querySelectorAll('button,select,input')].filter(e=>!e.hidden&&e.offsetParent)
    const at=items.indexOf(document.activeElement)
    if(hit('lamp')||hit('throw')){const k=hit('lamp')?1:-1;items[(at+k+items.length)%items.length]?.focus()}
-   if(hit('jump'))document.activeElement?.click?.()
+   const el=document.activeElement,turn=hit('whistle')?1:hit('tool')?-1:0
+   if(turn&&el?.type==='range'){const v=clamp(Number(el.value)+turn*Number(el.step||1),Number(el.min),Number(el.max));el.value=String(v);el.dispatchEvent(new Event('input'))}
+   if(turn&&el?.options){el.selectedIndex=(el.selectedIndex+turn+el.options.length)%el.options.length;el.dispatchEvent(new Event('change'))}
+   if(hit('jump'))el?.click?.()
    if(hit('crouch'))guide()
    padWas=pad0.buttons.map(b=>b.pressed)
   }

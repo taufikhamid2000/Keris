@@ -253,12 +253,12 @@ export function draw(){
   keptFog.copy(scene.fog.color)
   scene.fog.color.copy(deepFog).multiplyScalar(1-.75*night.value);scene.fog.density=.1
   sky.visible=false;scene.background=deepBack.copy(scene.fog.color)
-  light.intensity*=.3;hemi.intensity*=.7
+  light.intensity*=.3;hemi.intensity*=.7;light.castShadow=false
   underside.material.color.setHex(0x5fb4b4).multiplyScalar(1-.8*night.value)
   underside.visible=true
  }
  renderer.setRenderTarget(target);renderer.render(scene,camera)
- if(below){scene.fog.color.copy(keptFog);scene.fog.density=keptDensity;underside.visible=false;sky.visible=true;scene.background=null;light.intensity/=.3;hemi.intensity/=.7}
+ if(below){scene.fog.color.copy(keptFog);scene.fog.density=keptDensity;underside.visible=false;sky.visible=true;scene.background=null;light.intensity/=.3;hemi.intensity/=.7;light.castShadow=true}
  renderer.setRenderTarget(null);renderer.render(screen,ortho)
 }
 addEventListener('resize',()=>resize())

@@ -49,7 +49,11 @@ export function createSeabed({ground,sea,surface,random,SEA,NORTH,SOUTH}){
   const z0=NORTH-3,z1=SOUTH+3,far=new T.PlaneGeometry(156-SEA,z1-z0,Math.round((156-SEA)/1.4),Math.round((z1-z0)/1.4)).rotateX(-Math.PI/2).translate((SEA+156)/2,0,(z0+z1)/2),fp=far.attributes.position
   for(let i=0;i<fp.count;i++)fp.setY(i,ground(fp.getX(i),fp.getZ(i)))
   far.computeVertexNormals()
-  root.add(new T.Mesh(far,new T.MeshLambertMaterial({color:0x8a7350})))
+  const tint=[],sand=new T.Color('#8a7350')
+  for(let i=0;i<fp.count;i++){const x=fp.getX(i),z=fp.getZ(i),n=.022*Math.sin(x*.37+z*.23)+.021*Math.cos(x*.21-z*.41)+.014*Math.sin(x*1.22+z)*Math.sin(z*.9);tint.push(sand.r+n,sand.g+n,sand.b+n*.6)}
+  far.setAttribute('color',new T.Float32BufferAttribute(tint,3))
+  const floorMesh=new T.Mesh(far,new T.MeshLambertMaterial({vertexColors:true}));floorMesh.receiveShadow=true
+  root.add(floorMesh)
   const spots=[]
   for(let i=0;i<900&&spots.length<240;i++){
     const x=-60+random()*104,z=-165+random()*330,g=ground(x,z)

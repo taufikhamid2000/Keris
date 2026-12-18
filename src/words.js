@@ -507,7 +507,7 @@ export const MS={
   'Hanging: shimmy, pull up, let go':'Bergayut: ke sisi, naik, lepas',
   'Dive while swimming: hold crouch, look down to go deeper':'Menyelam semasa berenang: tahan bongkok, pandang ke bawah untuk lebih dalam',
   'On touchscreens, move with the left stick (push it to the edge to run) and drag anywhere else to look. During the volley, follow the markers and tap the action when close.':'Pada skrin sentuh, bergerak dengan kayu kiri (tolak ke tepi untuk berlari) dan seret di tempat lain untuk melihat. Semasa tembakan, ikut penanda dan ketik tindakan apabila dekat.',
-  'On a controller, the left stick walks and the right stick looks; in this panel the d-pad moves and Cross presses.':'Pada alat kawalan, kayu kiri untuk berjalan dan kayu kanan untuk melihat; dalam panel ini d-pad bergerak dan Cross menekan.',
+  'On a controller, the left stick walks and the right stick looks; in this panel the d-pad up and down moves, left and right changes a setting, and Cross presses.':'Pada alat kawalan, kayu kiri untuk berjalan dan kayu kanan untuk melihat; dalam panel ini d-pad atas dan bawah bergerak, kiri dan kanan menukar tetapan, dan Cross menekan.',
   'Roll':'Golek',
   'Strike':'Serang',
   'Map (Tab)':'Peta (Tab)'

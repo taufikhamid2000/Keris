@@ -428,6 +428,19 @@ with sync_playwright() as p:
     assert not mp.locator('#againKey').is_visible()
     again.tap()
     assert mp.evaluate('window.debug.mission.state.seconds')==0
+    # Touch: the tool buttons switch, throw, whistle and put the lamp out, clear of the jump button.
+    mp.locator('#home').tap();mp.evaluate('window.debug.simulate(1/30)')
+    assert mp.locator('#tools').is_visible() and mp.locator('#toolUse').text_content()=='Stone 3'
+    tb=mp.locator('#tools').bounding_box();lb=mp.locator('#leap').bounding_box()
+    assert tb['x']>=0 and tb['x']+tb['width']<=lb['x'], (tb,lb)
+    mp.locator('#toolNext').tap()
+    assert mp.evaluate('window.debug.tools().tool')=='lada' and mp.locator('#toolUse').text_content()=='Pepper 2'
+    mp.locator('#toolUse').tap()
+    assert mp.evaluate('window.debug.log.bag.lada')==1
+    mp.locator('#lampBtn').tap()
+    assert not mp.evaluate('window.debug.tools().lamp') and mp.locator('#lampBtn').get_attribute('aria-pressed')=='false'
+    mp.locator('#whistle').tap()
+    assert 'horse' in mp.locator('#note').text_content()
     phone.close()
     print('Inputs tested. Errors and remote requests:',errors,flush=True)
     assert not errors

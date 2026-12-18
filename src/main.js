@@ -200,7 +200,7 @@ function pickTool(){
 }
 function lampSwitch(){
  if(fly||mission.state)return
- lamp=!lamp;note(t(lamp?'Lamp lit':'Lamp out · harder to see you at night'))
+ lamp=!lamp;$('lampBtn').setAttribute('aria-pressed',String(lamp));note(t(lamp?'Lamp lit':'Lamp out · harder to see you at night'))
 }
 function clearSpot(x,z,r,h){
  for(let d=0;d<r;d+=2)for(let k=0;k<12;k++){
@@ -365,6 +365,7 @@ function hud(){
  if(key===jobText)return
  jobText=key
  $('jobName').textContent=name;$('jobGoal').textContent=text;$('pitis').textContent=t('{n} pitis · {tool} {count}',{n:log.pitis,tool:t(TOOL_NAME[tool]),count})
+ $('toolUse').textContent=t(TOOL_NAME[tool])+' '+count
  $('jobName').hidden=!name;$('jobGoal').hidden=!text
 }
 const TOOL_NAME={batu:'Stone',lada:'Pepper',obor:'Torch'}
@@ -451,7 +452,7 @@ function restore(){
  const s=load()
  if(!s)return
  log={...newLog(),...s.log,bag:{...newLog().bag,...s.log?.bag}}
- hour=s.hour??hour;stones=s.stones??stones;tool=TOOLS.includes(s.tool)?s.tool:tool;lamp=s.lamp??lamp
+ hour=s.hour??hour;stones=s.stones??stones;tool=TOOLS.includes(s.tool)?s.tool:tool;lamp=s.lamp??lamp;$('lampBtn').setAttribute('aria-pressed',String(lamp))
  if(s.pos&&walkable(s.pos[0],s.pos[1],floor(s.pos[0],s.pos[1]))){
   const [x,z,a]=s.pos;place(x,floor(x,z)+1.61,z,a,0);lastPlace=[x,floor(x,z)+1.61,z,a,0]
  }
@@ -567,6 +568,7 @@ function configure(){
  $('home').onclick=()=>go()
  $('fly').onclick=flyMode
  $('leap').onpointerdown=e=>{e.preventDefault();leap()}
+ for(const [id,fn] of [['toolUse',useTool],['toolNext',pickTool],['whistle',whistle],['lampBtn',lampSwitch]])$(id).onpointerdown=e=>{e.preventDefault();fn()}
  $('mute').onclick=mute
  $('time').onclick=lighting
  $('help').onclick=guide

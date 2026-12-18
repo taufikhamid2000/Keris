@@ -135,6 +135,12 @@ dialog label{display:flex;align-items:center;gap:10px}
 #leap{display:none}
 .touch #leap{display:grid;place-items:center;position:fixed;right:var(--gap);bottom:calc(var(--gap) + 168px);width:56px;height:56px;font-size:22px}
 .touch.flying #leap,.ended #leap{display:none}
+#tools{display:none}
+.touch #tools{display:flex;position:fixed;right:calc(var(--gap) + 66px);bottom:calc(var(--gap) + 168px);gap:8px;align-items:center}
+.touch.flying #tools,.touch.raid #tools,.ended #tools{display:none}
+#tools button{height:46px;width:46px;font-size:18px;display:grid;place-items:center}
+#tools #toolUse{font-size:12px;padding:0 14px;white-space:nowrap;width:auto;border-radius:23px}
+#tools #lampBtn[aria-pressed=false]{opacity:.55}
 #lookCue{position:fixed;top:0;left:0;width:46px;height:46px;border-radius:50%;color:#ffe3a6;background:radial-gradient(#1b120d9e 35%,transparent 70%);will-change:transform}
 #lookCue i,#lookCue i::after{position:absolute;width:13px;height:13px;border-top:3.5px solid;border-right:3.5px solid;transform:rotate(45deg)}
 #lookCue i{left:10px;top:16px;animation:nudge 1.5s ease-in-out infinite}
@@ -208,6 +214,7 @@ dialog label{display:flex;align-items:center;gap:10px}
 <div class="mobile" id="touchhint">Drag to look around</div>
 <div id="stick"><div id="thumb"></div></div>
 <button id="leap" aria-label="Jump, climb or swim out">⤒</button>
+<div id="tools"><button id="lampBtn" aria-label="Lamp on or off at night" aria-pressed="true">◐</button><button id="whistle" aria-label="Whistle for your horse">♪</button><button id="toolNext" aria-label="Change what you throw">⇄</button><button id="toolUse" aria-label="Throw a stone, pepper or a torch"></button></div>
 <div id="breath" hidden><i></i></div>
 <div id="wind" hidden><i></i></div>
 <div id="alt"><button id="down" aria-label="Descend">↓</button><button id="up" aria-label="Ascend">↑</button></div>

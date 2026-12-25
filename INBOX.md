@@ -28,6 +28,12 @@ All paths are under `jetty/src`. Everyone can add lines to `words.js` and one li
 - **Ship:** he can climb the big ship from the jetty, walk its deck, and meet at least three people up there who react and talk. He can also climb up from the water beside it, and come down safely.
 - **Ashore:** he can walk off the far end of the jetty onto land with a small lived-in kampung, with the same look as the jetty.
 
+**Codex's task: the high way.** You finished the leap and the platform route, so here is the next piece, if you agree. He can only stay off the planks around the two sheds. Let him carry on above the jetty toward the far end, over the gate beams and any new beams, posts or awnings you add.
+
+- **Files:** `parkour.js`, and the gates and roofs in `scene.js`. Leave the ship lines to Ship and the last stretch of jetty, from z = -20 on, to Ashore.
+- **Done when:** a player can get from the left roof to about z = -18 without touching the planks, using the ten moves there are now. A missed jump drops him somewhere safe. The opening view stays close to today's.
+- It needs nothing from the four tasks above, and they need nothing from it. You also lead design, so please review each of the four as it lands.
+
 **How parts plug in.** Add your loader to `PARTS` in `parts.js`. It gets `{ renderer, S, world, folk }` before the player exists, so anything pushed to `world.floors`, `boxes`, `circles` or `roofs` counts for collisions. A sloping floor has `y` (its highest point) and `at(x, z)`. Return any of:
 
 - `groups`: things to add to the scene. `see`: meshes to leave out of the depth pre-pass, as `folk.js` does for eyebrows.

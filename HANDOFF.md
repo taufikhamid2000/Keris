@@ -4,7 +4,7 @@
 
 The owner wants every Keris change pushed directly to main. Parkour (1018936), mobile controls (bee6ece), hand contact (7007f9f), Budin’s kite (2d99563), moving hops and landings (c8a659f) and the ten animations (13fb372, `jetty/src/poses.js`) are on main. Codex reviewed the pose code. The owner wants gameplay improvements and no new missions. Keep tasks independent. The target is the left roof, a leap to the right roof and a safe drop. The owner asked to skip testing this pass. The new camera (55c8bda, `jetty/src/camera.js`) and sound (52e3808, `jetty/src/sound.js`) are on main, and the owner still has to judge the sound by ear. Another Claude session owns people’s reactions in `folk.js`, `hero.js` and `poses.js`. Codex added the last-metre takeoff window (979505d) and a new approach to the right roof from the loading platform near spawn (445446c). Both routes await playtesting.
 
-**Now, 25 December 2026:** four Claude sessions are adding swimming, rowing, the boardable ship and a kampung ashore. The top note in INBOX.md has the files each one owns and how a part plugs in through `jetty/src/parts.js`.
+**Now, 25 December 2026:** four Claude sessions are adding swimming, rowing, the boardable ship and a kampung ashore. Codex has the high way: a climbing route above the jetty toward the far end. The top note in INBOX.md has the files each one owns and how a part plugs in through `jetty/src/parts.js`.
 
 ## Start here
 

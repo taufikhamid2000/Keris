@@ -5,8 +5,8 @@ import { GB, mat4 } from "./kit.js";
 import { along } from "./shapes.js";
 import { G, patch } from "./shading.js";
 const { sin, max, hypot, atan2 } = Math;
-const LOW = [[[10.9, -61], [13, -61.4], [17, -62.6], [24, -63.6], [61, -64.5]], [[-85, -61.9], [-38, -61.9]]];
-const HIGH = [[[61, -64.5], [61, -187.5], [-83, -187.5], [-83, -61.9], [-85.5, -61.9], [-85.5, -26]]];
+const LOW = [[[10.9, -61], [13, -61.4], [17, -62.6], [24, -63.6], [61, -64.5]], [[-85, -62.5], [-38, -62.5]]];
+const HIGH = [[[61, -64.5], [61, -189.4], [-83, -189.4], [-83, -61.9], [-85.5, -61.9], [-85.5, -26]]];
 const WEIR = [[-85.5, -27], [-82, -6], [-45, 20], [0, 32], [40, 24], [61, -5], [62, -64.5]];
 
 function boulder(seed) {
@@ -41,19 +41,20 @@ export async function loadRocks({ S, world }) {
     if (!spots.has(key)) spots.set(key, [[], [], []]);
     spots.get(key)[k].push(mat4([x + (r() - 0.5) * 0.5, y, z + (r() - 0.5) * 0.7], r() * 6.3, [s * (0.9 + r() * 0.4), s * (0.8 + r() * 0.4), s * (0.9 + r() * 0.4)], (r() - 0.5) * 0.6, (r() - 0.5) * 0.6));
   };
+  const shore = (x, z) => max(dry(x, max(z, -187.8)), -2);
   let j = 0;
   for (const line of LOW) along(line, 1.25, ([a, b], [c, d]) => {
-    const t = r() * 0.6, x = a + (c - a) * t, z = b + (d - b) * t, y = max(dry(x, z), -1.6);
+    const t = r() * 0.6, x = a + (c - a) * t, z = b + (d - b) * t, y = max(dry(x, z), dry(x, z + 1.3), -1.6);
     stone(x, y + 0.25 + r() * 0.45, z, 1.05 + r() * 0.55, j++ % 2);
-    if (y === -1.6) stone(x, -3.3 + r() * 0.5, z, 1.7 + r() * 0.5, j % 2);
+    for (let low = y - 1.4; low > -4 && dry(x, z) < low; low -= 1.7) stone(x, low, z, 1.6 + r() * 0.5, j % 2);
   });
-  for (const line of LOW) along(line, 5, (p, q) => block(p, q, 0.8, -9, max(dry((p[0] + q[0]) / 2, (p[1] + q[1]) / 2), -1.6) + 1.4));
+  for (const line of LOW) along(line, 5, (p, q) => block(p, q, 0.8, -9, max(...[0, 1.3].map((d) => dry((p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + d)), -1.6) + 1.4));
   for (const line of HIGH) along(line, 2.3, ([a, b], [c, d]) => {
-    const y = max(dry(a, b), -2);
+    const y = shore(a, b);
     stone(a, y + 0.8, b, 2.3 + r() * 0.5, j++ % 2);
     stone((a + c) / 2, y + 3.1, (b + d) / 2, 1.9 + r() * 0.5, j % 2);
   });
-  for (const line of HIGH) along(line, 7, (p, q) => block(p, q, 1.7, -9, max(dry(...p), dry(...q), -2) + 4.6, true));
+  for (const line of HIGH) along(line, 7, (p, q) => block(p, q, 1.7, -9, max(shore(...p), shore(...q)) + 4.6, true));
   const slats = new GB();
   for (let i = 0; i < 15; i++) {
     const h = 4.6 + r() * 0.35, g = 0.6 + r() * 0.5;

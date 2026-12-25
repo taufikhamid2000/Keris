@@ -1,5 +1,11 @@
 # Progress
 
+## Falling and climbing · 25 December 2026
+
+- He can jump or walk off any edge, land, roll, splash or dive, and climb back up onto the jetty from sand or water.
+- He climbs walls, posts, palms, roofs and the ship's hull, rigging and masts up to the crow's nests. The masjid is the exception.
+- See `jetty/src/parkour.js`, `climb.js`, `hull.js` and the ship's shapes in `ship.js`. Not tried on a real phone, controller or graphics card.
+
 ## Hands and sleep · 25 December 2026
 
 - He picks up stones, coconuts, fruit, fish and pots, carries them in his hand, puts them down and throws them. They bounce, break or splash. People who are hit complain, and guards go to look at a noise. See `jetty/src/hands.js` and `goods.js`.

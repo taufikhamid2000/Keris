@@ -316,3 +316,8 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - Added tests/parkour.test.mjs for the roof crossing, contacts, obstacles, releases and seeded inputs. The owner asked to skip the build and tests. Body animations are with Claude.
 - Mobile controls landed at bee6ece on codex/parkour. Choose Play on this phone for the thumbstick, Jump or Talk and Drop. No build or device test ran.
 - On main at 7007f9f, the player passes the edge to the five poses that use hand contact. Pose review awaits Claude.
+
+
+## Budin’s kite · 25 December 2026
+
+- Optional errand on the jetty at 2d99563. Find the kite near x 3.45, z 0.6 on the right roof, with or without Budin’s hint. Talk to him to send it up above the lamps. Progress lasts until reload. English and Malay. No build or playtest.

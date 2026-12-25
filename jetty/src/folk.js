@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { loadHero } from "./hero.js";
-import { file } from "./load.js";
+import { file, picture } from "./load.js";
 import { reacting } from "./poses.js";
 import { height, into, out } from "./ship.js";
 import { lang, say } from "./words.js";
@@ -12,6 +12,9 @@ const CREW = [
   { who: "beras", at: [-10.3, -0.8], to: [-6, 1], skin: [0.72, 0.64, 0.58], cloth: [0.62, 0.7, 0.55], name: "Tok Man, helmsman", lines: ["From here I can feel every plank of her.", "Steer by the stars, and by your stomach."] },
   { who: "rempah", at: [12.4, 1.9], to: [24, 3], skin: [1.12, 1.04, 0.98], cloth: [0.85, 0.74, 0.5], name: "Jamal, lookout", lines: ["I saw you on the jetty long before you saw me.", "In this mist you hear a ship before you see it."] }
 ];
+const RAJA = { who: "mendeliar", at: [0.82, -10.2, -72, 0], skin: [0.86, 0.78, 0.72], cloth: [1, 1, 1], map: picture("people/mendeliar/cloth_color.webp", false), name: "Raja Mendeliar, merchant", lines: ["Good day, my friend. Tell me, what do people say in the kampung?", "Kitol owes me a kati of gold. I never raise my voice about it. I only count the days.", "I pay well for news. A ship’s cargo can sink, but what a man knows keeps its price.", "Si Kitol, by the lock-up, hears everything. Bring me what he tells you."] };
+RAJA.map.colorSpace = THREE.SRGBColorSpace;
+const FEE = 5, GOSSIP = ["Kitol told you that? How interesting. Here, %1 pitis, and we never spoke.", "I make no promises, my friend. I only listen. Take %1 pitis."];
 const HAILS = ["Oi, someone’s coming aboard!", "Come up, come up! Watch your step!"];
 const CALLS = ["Hoi! Get down from there!", "Careful, that thatch is slippery!", "Look, he’s on the roof!", "Mind you don’t fall!"], AIR = new Set(["jump", "leap", "fall"]);
 const SORE = ["Hey! Watch where you’re going!", "Oi! No shoving!", "Mind my toes!", "Slow down, will you!"];
@@ -60,18 +63,19 @@ async function loadFolk(renderer, world) {
     const [x, y, z] = out(...c.at, height(...c.at)), to = out(...c.to);
     return [c.who, x, z, atan2(to[0] - x, to[2] - z) / D, y, c];
   });
-  const list = await Promise.all([...SPOTS, ...crew].map(async ([who, x, z, a, y, c]) => {
+  const list = await Promise.all([...SPOTS, ...crew, ["awang", RAJA.at[0], RAJA.at[1], RAJA.at[2], RAJA.at[3], RAJA]].map(async ([who, x, z, a, y, c]) => {
     const m = await loadHero(renderer, { dir: `people/${who}/`, ...WOMEN.has(who) ? { skin: "people/skin_f", bumps: 0.25 } : {} });
     const words = await talk;
     if (c) {
       m.mats.skin.color.multiply(new THREE.Color(...c.skin));
       m.mats.cloth.color.setRGB(...c.cloth);
+      if (c.map) m.mats.cloth.map = c.map;
     }
     m.group.position.set(x, y, z);
     m.group.rotation.y = a * D;
     const circle = { x, z, r: 0.24, y0: y, y1: y + 1.6, person: true };
     world.circles.push(circle);
-    return { who: c ? "crew" : who, crew: !!c, m, x, z, y, circle, home: { x, z }, body: reacting(m.group, m.bone), flinch: 0, dodge: 0, point: 0, away: new THREE.Vector3(0, 0, 1), step: null, flinchUntil: 0, dodgeUntil: 0, lookFrom: 0, lookUntil: 0, a: a * D, look: 0, dy: 0, dp: 0, n: 0, tall: who === "budin" ? 1.2 : 1.5, name: c ? say(c.name) : words[who].name[MS ? 1 : 0], lines: c ? c.lines.map(say) : words[who].lines.map((l) => l[MS ? 1 : 0]) };
+    return { who: c ? c.who === RAJA.who ? RAJA.who : "crew" : who, crew: !!c && c !== RAJA, m, x, z, y, circle, home: { x, z }, body: reacting(m.group, m.bone), flinch: 0, dodge: 0, point: 0, away: new THREE.Vector3(0, 0, 1), step: null, flinchUntil: 0, dodgeUntil: 0, lookFrom: 0, lookUntil: 0, a: a * D, look: 0, dy: 0, dp: 0, n: 0, tall: who === "budin" ? 1.2 : 1.5, name: c ? say(c.name) : words[who].name[MS ? 1 : 0], lines: c ? c.lines.map(say) : words[who].lines.map((l) => l[MS ? 1 : 0]) };
   }));
   const box = document.createElement("div");
   box.id = "dialog";
@@ -104,12 +108,16 @@ async function loadFolk(renderer, world) {
     } else if (near.who === "budin" && kiteState === "roof" && !asked) {
       asked = true;
       near.said = say("My red kite’s stuck on the high roof. Can you jump across from the low one?");
+    } else if (near.who === RAJA.who && gossip && !gossip.paid) {
+      gossip.paid = true;
+      world.pitis = (world.pitis ?? 0) + FEE;
+      near.said = say(GOSSIP[fees++ % GOSSIP.length]).replace("%1", FEE);
     } else near.said = near.lines[near.n++ % near.lines.length];
   };
   addEventListener("keydown", (e) => {
     if (e.code === "KeyE" && !e.repeat) speak();
   });
-  let shown = say("Jump"), top = 0, flying = false, perch = null, call = null, calls = 0, aboard = false, hails = 0, hard = 0, sore = 0, shout = null;
+  let shown = say("Jump"), top = 0, flying = false, perch = null, call = null, calls = 0, aboard = false, hails = 0, hard = 0, sore = 0, gossip = null, fees = 0, shout = null;
   const self = { busy: false, onBarge: null, hail: (name, said, seconds = 3) => shout = { name, said, until: clock + seconds } };
   const aim = new THREE.Vector3();
   const go = (p, x, z) => {
@@ -195,6 +203,8 @@ async function loadFolk(renderer, world) {
   };
   const update = (hero, cam, dt) => {
     clock += dt;
+    const rumour = hero.parts.find((o) => o.kitol)?.kitol.rumour();
+    if (rumour?.told) gossip = rumour;
     if (first) {
       const roof = world.roofs.find(r => r.x0 > 0);
       kite.position.set(3.45, roof.h(3.45) + 0.13, 0.6);

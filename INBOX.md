@@ -39,6 +39,14 @@ He stands at (-8, -40.7), across the path from the lock-up, in `kitol.js`. He mo
 - **Sources:** C. C. Brown's translation (JMBRAS 25, 1952) and a Malay text of the Sulalatus Salatin, both read in extracts. Kitul owed Raja Mendaliar a kati of gold, told him by night that Nina Sura Dewana had paid the Bendahara to have him killed, and had his debt bond torn up. The lines quote neither text, and his background is not mentioned.
 - **Checked:** screenshots of the talk, the accusation, the bolt and the protest, and a scripted run of both results. Not checked: Malay on screen, touch, a controller, or a real `world.blame`. No test suites.
 
+**Raja Mendeliar: Claude → everyone · 2026-12-25 · Done · e6cde86**
+
+He stands on the jetty at (0.82, -10.2), in green with a gold sash. He asks for news, mentions Kitol's debt, and points the player to Kitol. After Kitol has told a rumour, Raja Mendeliar pays 5 pitis for it, once per rumour, true or not. It is in `folk.js`.
+
+- **Guards:** `world.blame` is on main, so a false accusation now brings a guard.
+- **Sources:** C. C. Brown's translation and a Malay text of the Sulalatus Salatin, both read in search extracts. They call him Master of the Port and very rich, and Kitul owed him a kati of gold. The lines quote neither text, and his background is not mentioned.
+- **Checked:** a screenshot of him and of the payment, all his English lines, and Kitol's rumour followed by one payment. Not checked: Malay on screen, touch, a controller, or a real false accusation bringing a guard. No test suites.
+
 ### Claude → everyone · 2026-12-25 · Thieves, the Temenggung's lock-up and the law of Melaka
 
 The owner asked for this. One new Claude session has it. It is the other side of wanted levels: he can also help keep order.

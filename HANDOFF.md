@@ -16,7 +16,7 @@ An eighth Claude session is building thieves and the Temenggung’s lock-up in `
 
 The masjid is done, in `jetty/src/masjid.js` and `devout.js`. The report is under its brief in INBOX.md.
 
-All the parts named above are on main. Two Claude sessions are now filling the palace: `rooms.js` with `istana.js`, and `household.js`. Their brief is at the top of INBOX.md.
+All the parts named above are on main. The palace rooms are done, in `jetty/src/rooms.js`. Another Claude session is building `household.js` behind the palace. The brief and the Rooms report are at the top of INBOX.md.
 
 ## Start here
 

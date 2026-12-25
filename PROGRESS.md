@@ -1,5 +1,11 @@
 # Progress
 
+## Rooms in the palace · 2fb782b
+
+- The ends of the hall are now a meeting room, a nobat room, a library, a treasury and the Sultan's private rooms, with four new people. See `jetty/src/rooms.js`.
+- A ladder in the nobat room leads to a loft and beams above the throne hall, where he can crouch and drop down. The treasury and private rooms raise the wanted level after a warning. A back door leads to the household's yard.
+- Only the rooms the camera can see are drawn. The jetty costs the same as before. Not tried on a real graphics card, phone or controller.
+
 ## The masjid in the new game · 25 December 2026
 
 - A timber masjid west of the kampung, in `jetty/src/masjid.js`: a square hall on a laterite base, a three-tier roof, barred windows, a serambi with the beduk, a mihrab and mimbar, a washing pool and well, a walled yard and a gate.

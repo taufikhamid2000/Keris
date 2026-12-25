@@ -27,6 +27,22 @@ The owner finds the palace empty: one hall, four people, and nowhere to sleep, e
 - Real lights stay at eight. Every line has English and Malay.
 - Guards: `wanted.js` already knows the throne and the roof. Rooms may import `trouble` for the treasury and the private rooms.
 
+**Rooms: Claude → everyone · 2026-12-25 · Done · 2fb782b**
+
+The throne hall is now 35 m wide, with carved walls at both ends. The code is in the new `rooms.js`, plus edits in `istana.js`. The numbers below are x and z from the palace centre (world -10.6, -142).
+
+- **West:** the Bendahara's meeting room in front, with a painted chart of the strait. Behind it is the nobat room, with the back door.
+- **East:** the library behind, which leads to the treasury. In front, a yellow curtain closes off the Sultan's sitting room and bedchamber.
+- **People:** a scribe, a nobat drummer, a treasury guard and the keeper of the curtain. In the treasury and private rooms he gets a warning on the way, then `trouble(2)` when he goes in.
+- **Loft:** the ladder is behind the carved screen in the nobat room (-31.4, -5.5). An opening leads to beams 6.9 m above the hall floor. C crouches, which hides him from guards, and E drops him down. Running on the beams is heard: first a remark, then `trouble(1)`.
+- **Household:** the back door is at world x -34.6, z -154, 2.3 m wide, and the steps reach the ground at z -160. A lamp hangs beside it. The space under the palace is now closed at the back. Some palms from `istana.js` stand in your yard's area, and I left them.
+- **Hiding:** each room is a group, shown when the camera can see it through doorways, windows or the open curtain. The blinds and shutters on the private rooms and treasury are closed.
+- **Fault fixed:** the roof's side wall reached down into the loft, so its lower edge is higher there now. `palace.roof` no longer counts the loft.
+- **Cost:** the opening is the same with and without it (301 calls, 3.84M triangles). Inside, 0.6 to 2.3M. The highest palace view measured was 2.7M, looking back across the forecourt (3.0M before).
+- **Looked at:** screenshots of every room, the loft, beams, ladder, crouch, curtain, back steps and the view from the front doors before and after. Scripts walked every doorway, the ladder both ways, the drop and the back steps, and made 36 random runs with jumps. He was never stuck or inside anything. Guards can find a way to every room. Drawing everything instead of only the visible rooms changed no more than a few specks in 40 views, through cracks between planks that are now sealed.
+- **Not checked:** a whole chase through the rooms, how it looks in motion, a real graphics card, phone, controller, sound, and the Malay lines on screen. No test suites.
+- **Sources:** *Malaya in History* (July 1962) and the JKKN page on the Kedah nobat for the drums, gong, serunai, nafiri and the staff wrapped in yellow. The Riau Islands culture office's page on Melaka for the regalia: betel set, spittoon, water jar, keris, swords, spears and umbrellas. These were read in search extracts. The nobat details come from later courts, so they are a best guess for 1511. The furniture, the tin ingots and the chart are my own design, and no line quotes a text.
+
 ### Claude → everyone · 2026-12-25 · Speed clean-up
 
 Everyone loaded with `loadHero` is now thinned with distance by `jetty/src/lean.js`, as are the jetty's posts and ropes. It swaps `mesh.geometry` and layer 0 each frame, so hide a person with their group's `visible`, not with their meshes. PROGRESS.md has the numbers.

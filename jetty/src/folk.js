@@ -1,0 +1,110 @@
+import * as THREE from "three";
+import { loadHero } from "./hero.js";
+import { file } from "./load.js";
+import { lang, say } from "./words.js";
+const D = Math.PI / 180, { min, max, abs, atan2, hypot, PI } = Math, wrap = (a) => atan2(Math.sin(a), Math.cos(a)), MS = lang === "ms";
+const SPOTS = [["dara", 0.74, 1.6, -58, 0], ["jusuh", -0.72, 0.98, 64, 0], ["awang", -1.3, -2.1, 72, 0.135], ["budin", -0.74, -4.25, 48, 0], ["melur", 1.12, -4.42, -48, 0], ["suri", 1.62, -4.98, -62, 0], ["beras", -0.8, -7.9, 58, 0], ["rempah", 0.76, -12.8, -72, 0], ["steward", -0.66, -13.35, 74, 0]], WOMEN = new Set(["dara", "melur", "suri"]);
+const v = new THREE.Vector3(), f = new THREE.Vector3(), qp = new THREE.Quaternion(), qd = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), side = new THREE.Vector3();
+const twist = (b, axis, a) => {
+  b.parent.getWorldQuaternion(qp);
+  qd.setFromAxisAngle(axis, a);
+  b.quaternion.premultiply(qp).premultiply(qd).premultiply(qp.invert());
+};
+async function loadFolk(renderer, world) {
+  const talk = file("people/lines.json").then((b) => JSON.parse(new TextDecoder().decode(b)));
+  const list = await Promise.all(SPOTS.map(async ([who, x, z, a, y]) => {
+    const m = await loadHero(renderer, { dir: `people/${who}/`, ...WOMEN.has(who) ? { skin: "people/skin_f", bumps: 0.25 } : {} });
+    const words = await talk;
+    m.group.position.set(x, y, z);
+    m.group.rotation.y = a * D;
+    world.circles.push({ x, z, r: 0.24, y0: 0, y1: 1.6 });
+    return { who, m, x, z, y, a: a * D, look: 0, dy: 0, dp: 0, n: 0, tall: who === "budin" ? 1.2 : 1.5, name: words[who].name[MS ? 1 : 0], lines: words[who].lines.map((l) => l[MS ? 1 : 0]) };
+  }));
+  const box = document.createElement("div");
+  box.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);max-width:min(620px,86vw);padding:10px 16px;border-radius:8px;background:rgba(8,12,14,.66);color:#e8e2d4;font:17px/1.45 "Segoe UI",system-ui,sans-serif;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none';
+  document.body.append(box);
+  const show = (h) => {
+    if (h === null) {
+      box.style.opacity = 0;
+      return;
+    }
+    if (box.dataset.h !== h) {
+      box.dataset.h = h;
+      box.innerHTML = h;
+    }
+    box.style.opacity = 1;
+  };
+  let near = null, saying = null, until = 0, clock = 0, first = true, was = false;
+  const speak = () => {
+    if (!near) return;
+    saying = near;
+    until = clock + 6;
+    near.said = near.lines[near.n++ % near.lines.length];
+  };
+  addEventListener("keydown", (e) => {
+    if (e.code === "KeyE" && !e.repeat) speak();
+  });
+  const update = (hero, cam, dt) => {
+    clock += dt;
+    const pad = navigator.getGamepads?.()?.find?.((g) => g && g.mapping === "standard"), a = !!pad?.buttons[0]?.pressed;
+    if (a && !was) speak();
+    was = a;
+    near = null;
+    let best = 1.95;
+    cam.updateMatrixWorld();
+    for (const p of list) {
+      const d = hypot(hero.x - p.x, hero.z - p.z);
+      p.d = d;
+      if (d < best) {
+        best = d;
+        near = p;
+      }
+    }
+    if (saying && (saying.d > 2.8 || clock > until)) saying = null;
+    list.forEach((p, i) => {
+      const g = p.m.group;
+      v.set(p.x, p.y + 0.9, p.z).applyMatrix4(cam.matrixWorldInverse);
+      const t = Math.tan(cam.fov * PI / 360) * cam.aspect;
+      g.visible = first || v.z < 0.6 && v.z > -17 && abs(v.x) < -v.z * t + 1.1;
+      if (!g.visible) return;
+      p.m.move(0, dt);
+      const want = p === saying ? 1 : p.d < 2.6 ? 0.8 : 0;
+      p.look += (want - p.look) * min(1, dt * 3.5);
+      if (p.look < 0.02) {
+        p.dy *= 0.9;
+        p.dp *= 0.9;
+        return;
+      }
+      const b = p.m.bone;
+      g.updateMatrixWorld(true);
+      b.head.getWorldPosition(v);
+      b.head.getWorldQuaternion(qp);
+      f.set(0, 0, 1).applyQuaternion(qp);
+      const tx = hero.x - v.x, tz = hero.z - v.z, ty = hero.feet + 1.5 - v.y;
+      let dy = wrap(atan2(tx, tz) - atan2(f.x, f.z));
+      const all = wrap(atan2(tx, tz) - g.rotation.y);
+      if (p === saying && abs(all) > 1) g.rotation.y += Math.sign(all) * min(abs(all) - 0.9, dt * 1.6);
+      dy = max(-1.15, min(1.15, dy));
+      const dp = max(-0.35, min(0.35, atan2(ty, hypot(tx, tz)) - Math.asin(max(-1, min(1, f.y)))));
+      p.dy += (dy - p.dy) * min(1, dt * 5);
+      p.dp += (dp - p.dp) * min(1, dt * 5);
+      const k = p.look;
+      twist(b.spine_03, UP, p.dy * k * 0.2);
+      b.spine_03.updateMatrixWorld(true);
+      twist(b.neck_01, UP, p.dy * k * 0.35);
+      b.neck_01.updateMatrixWorld(true);
+      twist(b.head, UP, p.dy * k * 0.45);
+      b.head.updateMatrixWorld(true);
+      side.set(tz, 0, -tx).normalize();
+      twist(b.head, side, -p.dp * k * 0.8);
+    });
+    first = false;
+    show(saying ? `<b style="color:#ffd79a;font-weight:600">${saying.name}</b><br>${saying.said}` : near ? `<b style="color:#ffd79a;font-weight:600">E</b>&nbsp; ${say("Talk to")} ${near.name}` : null);
+  };
+  return { list, update, groups: list.map((p) => p.m.group), meshes: list.flatMap((p) => p.m.meshes), see: list.flatMap((p) => p.m.see), speak, tris: list.reduce((a, p) => a + p.m.tris, 0) };
+}
+export {
+  SPOTS,
+  WOMEN,
+  loadFolk
+};

@@ -81,8 +81,14 @@ export const light = async (id) => {
   t.flipY = true;
   return t;
 };
-export const pictures = (renderer) => Promise.all(waiting.map(async ([t, p]) => {
-  t.image = await p;
-  t.needsUpdate = true;
-  renderer.initTexture(t);
-}));
+export const pictures = async (renderer) => {
+  for (let n = 0; n < waiting.length; ) {
+    const some = waiting.slice(n);
+    n = waiting.length;
+    await Promise.all(some.map(async ([t, p]) => {
+      t.image = await p;
+      t.needsUpdate = true;
+      renderer.initTexture(t);
+    }));
+  }
+};

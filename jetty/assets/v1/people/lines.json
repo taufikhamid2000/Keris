@@ -1,0 +1,142 @@
+{
+ "awang": {
+  "name": [
+   "Pak Awang, smith",
+   "Pak Awang, pandai besi"
+  ],
+  "lines": [
+   [
+    "The forge never cools these days. Everyone wants a blade.",
+    "Relau tidak pernah sejuk sekarang. Semua orang mahukan bilah."
+   ],
+   [
+    "Mind the coals. They spit.",
+    "Jaga-jaga bara itu. Ia memercik."
+   ]
+  ]
+ },
+ "budin": {
+  "name": [
+   "Budin, errand boy",
+   "Budin, budak suruhan"
+  ],
+  "lines": [
+   [
+    "Pak Awang says I work the bellows better than anyone.",
+    "Kata Pak Awang, sayalah yang paling pandai mengepam puputan."
+   ],
+   [
+    "Have you seen the big ships? I have.",
+    "Sudah nampak kapal-kapal besar itu? Saya sudah."
+   ]
+  ]
+ },
+ "dara": {
+  "name": [
+   "Mak Dara, dried-fish seller",
+   "Mak Dara, penjual ikan kering"
+  ],
+  "lines": [
+   [
+    "Salt fish keeps for months. That matters now.",
+    "Ikan masin tahan berbulan-bulan. Itu penting sekarang."
+   ],
+   [
+    "Fresh, dried or salted. What will it be?",
+    "Segar, kering atau masin. Mahu yang mana?"
+   ]
+  ]
+ },
+ "jusuh": {
+  "name": [
+   "Jusuh, fisherman",
+   "Jusuh, nelayan"
+  ],
+  "lines": [
+   [
+    "The tide turns soon. Good for mullet.",
+    "Air akan pasang tidak lama lagi. Elok untuk ikan belanak."
+   ],
+   [
+    "I am glad to be back on the water.",
+    "Saya gembira dapat turun ke laut semula."
+   ]
+  ]
+ },
+ "melur": {
+  "name": [
+   "Melur, betel seller",
+   "Melur, penjual sirih"
+  ],
+  "lines": [
+   [
+    "Betel leaf, areca nut, lime. Fresh this morning.",
+    "Daun sirih, pinang, kapur. Segar pagi tadi."
+   ],
+   [
+    "A tepak tells you who a family is.",
+    "Tepak sirih menunjukkan siapa sesebuah keluarga."
+   ]
+  ]
+ },
+ "suri": {
+  "name": [
+   "Mak Suri",
+   "Mak Suri"
+  ],
+  "lines": [
+   [
+    "My daughter folds the leaves too tight.",
+    "Anak saya melipat daun sirih terlalu ketat."
+   ],
+   [
+    "Sit, sit. You look tired.",
+    "Duduklah, duduk. Anda nampak penat."
+   ]
+  ]
+ },
+ "rempah": {
+  "name": [
+   "Spice seller",
+   "Penjual rempah"
+  ],
+  "lines": [
+   [
+    "Pepper from the coast, cloves and nutmeg from Maluku.",
+    "Lada dari pesisir, cengkih dan pala dari Maluku."
+   ],
+   [
+    "Smell that. Nothing like it anywhere else.",
+    "Ciumlah. Tiada yang seharum ini di tempat lain."
+   ]
+  ]
+ },
+ "beras": {
+  "name": [
+   "Rice seller",
+   "Penjual beras"
+  ],
+  "lines": [
+   [
+    "Rice from Java and from Pegu.",
+    "Beras dari Jawa dan dari Pegu."
+   ]
+  ]
+ },
+ "steward": {
+  "name": [
+   "Datuk Seri, the Bendahara’s steward",
+   "Datuk Seri, pengurus rumah Bendahara"
+  ],
+  "lines": [
+   [
+    "The Bendahara’s house keeps its own counsel.",
+    "Rumah Bendahara menyimpan rahsianya sendiri."
+   ],
+   [
+    "Speak softly in this yard.",
+    "Bercakaplah perlahan di halaman ini."
+   ]
+  ]
+ }
+}

@@ -28,7 +28,12 @@ test('the hero and the licence for his movements ship with the page', () => {
   const have=new Set(files('jetty/assets/v1/hero/'))
   for(const f of ['hero.glb.gz','pose.json','moves.json','cloth_color.webp','cloth_normal.webp','cloth_orm.webp','skin_color.webp','skin_normal.webp','skin_orm.webp','eye.webp','brow.webp'])assert.ok(have.has(f),f)
   const people=new Set(files('jetty/assets/v1/people/'))
-  for(const [,who] of read('jetty/src/main.js').matchAll(/\["([a-z]+)", -?[\d.]+, -?[\d.]+, -?\d+/g))for(const f of ['hero.glb.gz','pose.json','moves.json','cloth_color.webp','cloth_normal.webp','cloth_orm.webp'])assert.ok(people.has(who+'/'+f),who+' '+f)
+  const spots=[...read('jetty/src/folk.js').matchAll(/\["([a-z]+)", -?[\d.]+, -?[\d.]+/g)].map(m=>m[1]),lines=JSON.parse(read('jetty/assets/v1/people/lines.json'))
+  assert.equal(spots.length,9)
+  for(const who of spots){
+    for(const f of ['hero.glb.gz','pose.json','moves.json','cloth_color.webp','cloth_normal.webp','cloth_orm.webp'])assert.ok(people.has(who+'/'+f),who+' '+f)
+    for(const said of [lines[who].name,...lines[who].lines])assert.ok(said.length===2&&said.every(s=>s.trim()),who)
+  }
   assert.ok(read('dist/index.html').includes(read('jetty/MOVES-LICENSE.txt').trim()))
 })
 
@@ -36,7 +41,7 @@ test('jetty files stay small enough for any free static host', () => {
   const sizes=files('jetty/assets/').map(f=>[f,statSync(new URL('jetty/assets/'+f,root)).size])
   for(const [f,size] of sizes)assert.ok(size<25*1024*1024,f)
   const total=sizes.reduce((a,[,size])=>a+size,0)/1e6
-  assert.ok(total<38,`${total.toFixed(1)} MB`)
+  assert.ok(total<45,`${total.toFixed(1)} MB`)
 })
 
 test('every line on the jetty page has a Malay version', () => {

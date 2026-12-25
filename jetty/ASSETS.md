@@ -52,4 +52,4 @@ The files in `assets/v1` are smaller copies of the originals, saved as WebP. Sha
 | [MakeHuman](https://github.com/makehumancommunity/makehuman) body, eyes and skins, [MPFB2](https://github.com/makehumancommunity/mpfb2) bones | bodies and faces | CC0 |
 | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) idle, walk and run | their movements | MIT, notice in MOVES-LICENSE.txt and in the page |
 
-Their clothes, hats, hair and the keris were made by code. Jusuh, Mak Dara and Pak Awang come from the older game: names, trades and clothes colours.
+Their clothes, hats, hair and the keris were made by code. The nine people come from the older game: names, trades, spoken lines and clothes colours.

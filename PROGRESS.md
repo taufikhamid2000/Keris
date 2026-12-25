@@ -4,7 +4,7 @@
 
 - Four of the Sultan's guards patrol the jetty and the kampung. Repeated barging, the palace roof and the throne raise a wanted level of 1 to 3, shown as small keris. He escapes by getting out of sight or out of reach. See `jetty/src/wanted.js` and `guards.js`.
 - Raja Mendeliar, a merchant on the jetty, pays for the rumours Si Kitol tells. See `jetty/src/folk.js`.
-- The horse and elephant triggers wait for `ride.js`. Not tried on a real graphics card, phone or controller.
+- Taking the horse brings a warning and then a chase. Taking the elephant brings all the guards, and two block the ways out. A rider is caught when he stops. Not tried on a real graphics card, phone or controller.
 
 ## The Istana Melaka · 023e72e
 

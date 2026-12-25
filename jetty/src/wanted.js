@@ -6,9 +6,10 @@ const { abs, hypot, max, min } = Math, NAME = "Palace guard";
 const WARN = {
   shove: ["You there! Stop shoving people about.", "Enough! Keep your hands to yourself."],
   roof: ["You on the roof! Get down from there!", "That is the Sultan’s roof, not a hill. Come down."],
+  horse: ["That is not your horse. Get down!"],
   blame: ["You there! People are complaining about you."]
 };
-const THRONE = ["Away from the throne!"], CHASE = ["Stop! In the Sultan’s name!", "After him!"];
+const THRONE = ["Away from the throne!"], HORSE = ["Come back with that horse!"], ELEPHANT = ["He has taken the Sultan’s elephant! Block the way out!"], CHASE = ["Stop! In the Sultan’s name!", "After him!"];
 const OUT = { swim: ["Get out of that water!", "He has to come out sometime."], row: ["Bring that sampan back!"], high: ["Come down from there!", "We can wait all night."] };
 const LOST = ["Where did he go?", "He can’t be far. Look around."];
 const COOL = 9, HOUSE = { x: -14.8, z: -42, yaw: -1.6 }, PATH = { x: -7.2, z: -48.5, yaw: 3.1 }, JETTY = { x: 0, z: 5.2, yaw: 0 };
@@ -40,6 +41,12 @@ export async function loadWanted({ renderer, world, folk }) {
   black.style.cssText = "position:fixed;inset:0;background:#05080a;opacity:0;pointer-events:none;transition:opacity .4s";
   document.body.append(black);
   let level = 0, hunted = false, hits = [], strikes = 0, warned = 0, cool = 0, clock = 0, hard = 0, quiet = 0, grab = 0, lines = 0, lost = false;
+  let ridden = null;
+  const mount = (hero) => {
+    if (hero.mode?.name !== "ride") return null;
+    const herd = hero.parts.find((p) => p.herd)?.herd.filter((h) => h.steed) ?? [], far = (h) => hypot(h.steed.x - hero.x, h.steed.z - hero.z);
+    return herd.reduce((a, b) => a && far(a) < far(b) ? a : b, null);
+  };
   const speak = (list, seconds = 2.6, wait = 5) => {
     if (clock < quiet) return;
     quiet = clock + wait;
@@ -68,7 +75,7 @@ export async function loadWanted({ renderer, world, folk }) {
     hunted = folk.busy = true;
     g.pointing = 1.2;
     quiet = 0;
-    speak(cause === "throne" ? THRONE : CHASE);
+    speak(ridden ? ridden.name === "horse" ? HORSE : ELEPHANT : cause === "throne" ? THRONE : CHASE);
     cause = "blame";
   };
   const answer = (hero) => {
@@ -123,13 +130,15 @@ export async function loadWanted({ renderer, world, folk }) {
   };
   const reached = (hero) => guards.list.some((g) => {
     if (g.brain.state !== "alert" || hero.mode?.under) return false;
+    if (ridden) return abs(ridden.steed.speed) < 1.5 && abs(ridden.steed.y - g.y) < 1 && g.d < (ridden.name === "horse" ? 1.7 : 2.6);
     const mode = hero.mode?.name, up = abs(hero.feet - g.y);
     return mode === "row" ? g.d < 1.35 && up < 1.4 : mode === "swim" ? g.d < 0.95 && up < 1.6 : g.d < 0.95 && up < 1;
   });
 
   const update = (hero, cam, dt) => {
     clock += dt;
-    guards.update(hero, cam, dt, hunted, level > 2);
+    ridden = mount(hero);
+    guards.update(hero, cam, dt, hunted, level > 2, ridden ? ridden.name === "horse" ? 1 : 1.8 : 0.3);
     if (dt <= 0) return;
     safe = !!world.sanctuary?.some((s) => hero.x > s.x0 && hero.x < s.x1 && hero.z > s.z0 && hero.z < s.z1);
     if (palace.roof(hero)) {
@@ -151,7 +160,7 @@ export async function loadWanted({ renderer, world, folk }) {
     if (hero.mode === held) grab = 0;
     else if (hunted) {
       grab = !safe && reached(hero) ? grab + dt : min(grab + dt, max(0, grab - dt));
-      if (grab > (hero.mode?.name === "row" ? 1.2 : 0.22)) seize(hero);
+      if (grab > (hero.mode?.name === "row" ? 1.2 : ridden ? 0.6 : 0.22)) seize(hero);
       else if (seen.length && !out && !safe) {
         if (level < 2) chase(hero, 2);
         cool = 0;
@@ -177,11 +186,14 @@ export async function loadWanted({ renderer, world, folk }) {
         warned = clock;
         g.pointing = 2.4;
         quiet = 0;
-        speak(WARN[cause] ?? WARN.blame, 3.6);
+        speak((ridden ? WARN.horse : WARN[cause]) ?? WARN.blame, 3.6);
       }
-      if (g && (warned && clock - warned > 3.6 || g.task.t > 25)) guards.home(g);
+      if (g && (warned && clock - warned > 3.6 || g.task.t > 25)) {
+        if (warned && ridden) chase(hero, 2);
+        else guards.home(g);
+      }
       cool += dt;
-      if (cool > (warned ? 14 : 28)) calm();
+      if (!hunted && cool > (warned ? 14 : 28)) calm();
     }
     show(level, cool > 1.5 && hunted, clock);
   };

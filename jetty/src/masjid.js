@@ -39,7 +39,7 @@ const PEOPLE = [
   { who: "jusuh", tone: [1.05, 0.98, 0.92], cloth: [0.55, 0.8, 0.62], at: [4.7, -1], face: PI + 0.2, pose: "read", via: [[4.7, 0.4], [1.6, 0.4], [1.4, -1.5]], row: [0.42, -5.15], name: "Haji Salim", lines: ["I come early to read. It is quieter than my house.", "The lamps burn coconut oil. I trim them myself."] },
   { who: "awang", tone: [0.8, 0.74, 0.7], cloth: [1.1, 1.9, 2.8], at: [3.5, 9.7], face: 1.35, pose: "rest", via: [[3, 8.7], [0, 8.7], [0, 0]], row: [1.26, -5.15], name: "Ismail, carpenter", lines: ["There isn’t an iron nail in this roof. Knock out the pegs and you could carry it away.", "We were just talking about the rain. It always finds the one loose palm leaf."] },
   { who: "jusuh", tone: [1.02, 0.95, 0.9], cloth: [0.6, 0.55, 0.85], at: [4.75, 9.9], face: -1.5, pose: "rest", via: [[3.6, 8.7], [0, 8.7], [0, 0]], row: [-1.26, -5.15], name: "Mahmud, trader from Pasai", lines: ["We have a mosque with a roof like this at home in Pasai.", "I trade all day. Here nobody asks me the price of anything."] },
-  { who: "beras", tone: [0.78, 0.7, 0.66], cloth: [1.15, 0.8, 0.6], at: [-5.2, 15.4], face: 0.9, pose: "sweep", via: [[-1.2, 14.6], [0, 13.6], [0, 9], [0, 0]], row: [-0.42, -3.35], name: "Pak Deris", lines: ["The frangipani drops its flowers, and I sweep them up. Tomorrow it drops some more.", "Wash at the pool before you go in. Mind, the stones are slippery."] },
+  { who: "beras", tone: [0.78, 0.7, 0.66], cloth: [0.7, 1, 1.45], at: [-5.2, 15.4], face: 0.9, pose: "sweep", via: [[-1.2, 14.6], [0, 13.6], [0, 9], [0, 0]], row: [-0.42, -3.35], name: "Pak Deris", lines: ["The frangipani drops its flowers, and I sweep them up. Tomorrow it drops some more.", "Wash at the pool before you go in. Mind, the stones are slippery."] },
   { who: "awang", tone: [1.05, 1, 0.96], cloth: [2.3, 2.6, 2.2], at: [-3.4, 3.3], face: 2.6, pose: "rest", via: [[-1.2, 1.8], [-0.4, 0]], row: [0.42, -3.35], name: "Tok Jenal", lines: ["My father helped to raise these posts. I carried the water.", "Sit a while. The mist will still be there when you go out."] }
 ];
 
@@ -344,7 +344,7 @@ export async function loadMasjid({ renderer, S, world, folk }) {
     lathe(A.stone, s * (STEP + 0.2), F + 0.7 - F / 2, FRONT + 1.2, 0.5, [[0, 0], [0.26, 0], [0.3, 0.12], [0.16, 0.3], [0.24, 0.46], [0.12, 0.66], [0, 0.8]], [0.42, 0.34, 0.28], 12);
     wallBox(s * (STEP + 0.2), FRONT - 0.05, s * (STEP + 0.2), FRONT + RUN, 0.36, -1, F + 0.25);
   }
-  wallBox(-SX, (BACK + FRONT) / 2, SX, (BACK + FRONT) / 2, FRONT - BACK, -1, F);
+  wallBox(-SX, (BACK + FRONT) / 2 - 0.13, SX, (BACK + FRONT) / 2 - 0.13, FRONT - BACK - 0.26, -1, F);
   pad(-SX, SX, BACK, FRONT, F);
   pad(-STEP, STEP, FRONT, FRONT + RUN, F, (x, z) => F * (1 - (z - FRONT) / RUN));
   const boards = new GB(), floorOf = (x0, x1, z0, z1, y, w, gb = boards) => {
@@ -539,7 +539,7 @@ export async function loadMasjid({ renderer, S, world, folk }) {
     post(KX + s * 1.62, z, 0.09, -0.5, 2.3);
   }
   for (const s of [-1, 1]) {
-    courses(A.roof, (u, t) => [KX + s * mix(2.35, 0, t), mix(2.05, 3.15, t), 7.1 + s * -u * 3], 6, 8);
+    courses(A.roof, (u, t) => [KX + s * mix(2.35, 0, t), mix(2.05, 3.15, t), 7.1 + s * -u * 3], 6, 8, 0.045);
     beam(A.wood, [KX + s * 1.62, 2.34, 4.3], [KX + s * 1.62, 2.34, 9.9], 0.12, 0.14, POST);
     strip(A.wood, 1, (t) => [KX + mix(-1.7, 1.7, t), 7.1 + s * 2.6], () => 2.34, (x) => 3.1 - abs(x - KX) * 0.47, POST);
   }
@@ -623,9 +623,9 @@ export async function loadMasjid({ renderer, S, world, folk }) {
     for (let j = 0; j < 4; j++) for (let s = 0; s < 4; s++) {
       const y = 0.2 + j * 2.25, a = spin(s, -TH - 0.06, TH + 0.06, TX, TZ), b = spin(s, TH + 0.06, TH + 0.06, TX, TZ);
       beam(T, [a[0], y + 2.2, a[1]], [b[0], y + 2.2, b[1]], 0.14, 0.18, DARK);
-      if (j || s !== 3) for (const [p, q] of [[a, b], [b, a]]) beam(T, [p[0], y, p[1]], [q[0], y + 2.1, q[1]], 0.07, 0.09, POST);
+      if (j || s !== 3) beam(T, [a[0], y, a[1]], [b[0], y + 2.1, b[1]], 0.06, 0.08, POST);
     }
-    const open = TX - TH, plate = [[-LOOK, LOOK, -LOOK, -TH], [-LOOK, -TH, -TH, LOOK], [-TH, LOOK, TH, LOOK], [TH, LOOK, -TH, TH], [-TI, 0.1, -TH, TH], [0.1, TH, -TI, TH], [-TH, -TI, TI, TH]];
+    const plate = [[-LOOK, LOOK, -LOOK, -TH], [-LOOK, -TH, -TH, LOOK], [-TH, LOOK, TH, LOOK], [TH, LOOK, -TH, TH], [-TI, 0.6, -TI, TH], [0.6, TH, -TH, TH], [-TH, -TI, TI, TH]];
     for (const [x0, x1, z0, z1] of plate) {
       floorOf(TX + x0, TX + x1, TZ + z0, TZ + z1, TOP, 0.24, T);
       box(T, TX + (x0 + x1) / 2, TOP - 0.09, TZ + (z0 + z1) / 2, x1 - x0, 0.14, z1 - z0, DARK);
@@ -644,9 +644,9 @@ export async function loadMasjid({ renderer, S, world, folk }) {
     rail(-E, E, -E, -E);
     rail(-TH, -TH, -TH, TI);
     rail(-TI, -TI, -TI, TI);
-    rail(-TI, -TI, 0.1, -TI);
-    rail(0.1, -TI, 0.1, -TH);
-    rail(0.1, -TH, -TH, -TH);
+    rail(-TI, -TI, 0.6, -TI);
+    rail(0.6, -TI, 0.6, -TH);
+    rail(0.6, -TH, -TH, -TH);
     for (const [sx, sz] of SPOKE) beam(T, [TX + sx * TH, TOP - 1.1, TZ + sz * TH], [TX + sx * (LOOK - 0.1), TOP - 0.15, TZ + sz * (LOOK - 0.1)], 0.13, 0.15, POST);
     for (let s = 0; s < 4; s++) {
       const a = spin(s, -TH - 0.3, TH, TX, TZ), b = spin(s, TH + 0.3, TH, TX, TZ);

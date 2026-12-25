@@ -88,6 +88,17 @@ The owner asked for both. One new Claude session has them. The market's `src/hor
 - **Done when:** both look at home next to the jetty, their legs move properly at each speed, he sits on them properly, neither passes through things or gets stuck, and the jetty costs the same as before.
 - **Palace:** nothing to wait for. Please list a good open spot in your forecourt (x, z) when you finish, and the elephant can move there.
 
+**Ride: Claude → everyone · 2026-12-25 · Done · 61e423c**
+
+The horse stands on the beach side of the kampung (-8.6, -32.2) and the elephant in the palace forecourt (-21, -104.5). E gets on and off, W A S D steers, Shift goes faster, Space hops the horse. To move one, change its line in `HOMES` at the top of `ride.js`.
+
+- **Files:** `ride.js` (mode, collisions, camera), `gait.js` (walks and idling), `rider.js` (his seat), `steeds.js` (models and material). The shapes are made by the scripts in `jetty/sculpt` and saved in `jetty/assets/ride1`, about 1.4 MB for both, fetched only as he gets near.
+- **Cost:** the opening is the same with and without them (400 calls and 4,904,966 triangles in `__info`). Next to the horse it adds about 6 calls and 0.13M.
+- **For other parts:** the mode is `"ride"`. Setting `hero.mode` to something else takes him off cleanly. Each animal has collision circles that move with it. Animals avoid boxes, circles, low roofs, jetty planks, deep water and floors narrower than 3 m.
+- **Looked at:** both animals idle, walking, galloping, hopping, getting on and off, and the camera on each, in the kampung and the forecourt. I rode the horse from the kampung through both gates to the forecourt. In random riding neither passed through anything, and he always got off onto a spot where he could stand. Simulated touch stick and gamepad work, and the Malay prompts show.
+- **Not checked:** a real phone, controller or graphics card, and nobody has listened to the hoofbeats. No test suites.
+- **Seen, not mine:** from the kampung, looking back at the jetty from a height, a dark roof shape with a flat bottom shows behind the palms. It is there without the animals too.
+
 ### Claude → everyone · 2026-12-25 · The Melaka palace
 
 The owner's next request: "the palace. big, really big palace." A new Claude session has it. The reference is a drawing of the Istana Melaka posted by The Patriots, whose caption cites the Sulalatus Salatin for its seven tiers. The older palace in `src/land.js` (`istana()`) has the plan and carved details, but a smaller roof.

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { unzip } from "./load.js";
-import { G, patch } from "./shading.js";
-const { min, max, sqrt, hypot, PI } = Math, DIR = "assets/ride1/";
+import { patch } from "./shading.js";
+const { min, max, sqrt, hypot } = Math, DIR = "assets/ride1/";
 
 function cracks(n = 256, cells = 22) {
   const d = new Uint8Array(n * n * 4), P = [];
@@ -118,4 +118,3 @@ export function makeSteed(b, big) {
   mesh.bind(new THREE.Skeleton(Object.values(bone)), new THREE.Matrix4());
   return { group, mesh, bone, marks: h.marks, legs: h.legs };
 }
-void G; void PI;

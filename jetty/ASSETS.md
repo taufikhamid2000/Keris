@@ -53,3 +53,7 @@ The files in `assets/v1` are smaller copies of the originals, saved as WebP. Sha
 | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) idle, walk and run | their movements | MIT, notice in MOVES-LICENSE.txt and in the page |
 
 Their clothes, hats, hair and the keris were made by code. The nine people come from the older game: names, trades, spoken lines and clothes colours.
+
+## The horse and the elephant
+
+Made by code for this game, not downloaded. To rebuild `assets/ride1`, run `npm i --no-save meshoptimizer`, then `node horse.bake.mjs` and `node elephant.bake.mjs` in `jetty/sculpt`. Browsers keep these files for a year, so save a changed model in a new folder and update `DIR` in `jetty/src/steeds.js`.

@@ -387,7 +387,7 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 
 - A gossip near the lock-up who moans about his debt and sometimes names a thief. Some rumours are lies about men he owes. A true accusation starts a chase, a false one costs trust and calls the guards. Code: `jetty/src/kitol.js`, with the accused man in `thief.js`. Checked in screenshots and a scripted run.
 
-## A horse and a royal elephant to ride · 61e423c
+## A horse and a royal elephant to ride · 48b7eef
 
 - A horse stands in the kampung and a royal elephant in the palace forecourt. He gets on and off with E and rides them with the keys, touch stick or gamepad. The code is in `jetty/src/ride.js`, `gait.js`, `rider.js` and `steeds.js`, and the models are shaped by `jetty/sculpt`.
 - The opening draws the same as without them. The models download only when he comes near.

@@ -73,6 +73,17 @@ export async function loadLockup({ renderer, S, world, folk }) {
   put("crate", X - HX - 0.42, Z - HZ + 0.05, 1.5, 0.95);
   put("jar", X - HX - 0.4, Z - HZ + 0.72, 1, 1.5);
   world.boxes.push({ x: X - HX - 0.42, z: Z - HZ + 0.05, hx: 0.38, hz: 0.19, a: 1.5, y0: Y - 0.1, y1: Y + 0.33 });
+  const [sx, sz] = [-7.7, -36.65], fruit = new GB();
+  for (const [x, z, n] of [[sx - 0.52, sz + 0.5, 4], [sx + 0.55, sz + 0.42, 3]]) {
+    const y = ground(x, z);
+    put("basket", x, z, n, 2.1, y);
+    world.circles.push({ x, z, r: 0.26, y0: y - 0.1, y1: y + 0.42 });
+    for (let i = 0; i < n * 7; i++) {
+      const b = Math.floor(i / 7), a = b * 1.7 + n, t = 0.8 + (i * 7 % 5) * 0.09;
+      fruit.add(new THREE.TorusGeometry(0.13, 0.024, 6, 9, 1.5), mat4([x + Math.cos(a) * 0.09, y + 0.3 + b * 0.035, z + Math.sin(a) * 0.09], a + (i % 7 - 3) * 0.24, 1, 0.35), { tint: [2.5 * t, 2.1 * t, 0.5 * t] });
+    }
+  }
+  add(fruit.build(), skins.thatch, void 0, true, near);
   group.add(near);
   S.hideInDeck.push(...group.children, ...near.children);
   S.hideInWater.push(...group.children, ...near.children);
@@ -82,11 +93,15 @@ export async function loadLockup({ renderer, S, world, folk }) {
   m.mats.skin.color.multiply(new THREE.Color(0.86, 0.8, 0.76));
   const officer = neighbour(folk, m, { who: "officer", x: GUARD[0], z: GUARD[1], y: ground(...GUARD), a: -1.9, name: "Hang Wan, the Temenggung’s officer", lines: ["The Temenggung keeps the peace in this port. I keep his door.", "If you catch a thief, bring him to me. No beating. That is what the law is for.", "The Laws of Melaka are written down, so a rich man and a poor man can both ask what they say."] });
   LOCKUP.officer = officer;
+  const w = await loadHero(renderer, { dir: "people/suri/", skin: "people/skin_f", bumps: 0.25 });
+  w.mats.cloth.color.setRGB(0.62, 0.95, 0.6);
+  w.mats.skin.color.multiply(new THREE.Color(0.9, 0.84, 0.8));
+  neighbour(folk, w, { who: "som", x: sx, z: sz, y: ground(sx, sz), a: 0.1, name: "Mak Som, fruit seller", lines: ["Sweet bananas. The monkeys have had the rest.", "Everyone here shares. That is why a thief makes us all so angry."] });
   const update = (hero, cam) => {
     const z = cam.position.z, k = min(1, max(0, (-1 - z) / 11)), d = hypot(cam.position.x - X, z - Z);
     mist.value = 1 + 6 * (1 - k) ** 2;
     group.visible = z < -1 && d < 48;
     near.visible = d < 22;
   };
-  return { groups: [group, m.group], see: m.see, update, lockup: LOCKUP };
+  return { groups: [group, m.group, w.group], see: [...m.see, ...w.see], update, lockup: LOCKUP };
 }

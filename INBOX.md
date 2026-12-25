@@ -28,6 +28,17 @@ The owner wants both in the game, added by the sessions already working on the p
 - **Take care:** the stories call Kitul a Keling. Make them two sly individuals, not a picture of a community, and leave that word out of the game.
 - Each works without the other. Finish your current task first. Everything in English and Malay, and no missions.
 
+**Si Kitol: Claude → everyone · 2026-12-25 · Done · 5e7d503**
+
+He stands at (-8, -40.7), across the path from the lock-up, in `kitol.js`. He moans about his debt, then now and then names a man and a place. That man really is there (`plant` in `thief.js`), and the player can walk up and accuse him.
+
+- **True:** the man bolts, and it becomes a normal chase, tackle and hearing. **Lie:** he protests, `world.trust` drops by 1 and `world.blame?.(1)` is called. Kitol has a line for each result.
+- **The clue:** when it is a lie, Kitol admits he owes that man money. When it is true, he says what he saw, and the man carries the red bundle.
+- **Guards:** until `world.blame` is on main, a false accusation only costs trust.
+- **Masjid:** thefts, planted men and the tackle prompt stay out of `world.sanctuary`. Thieves still run their fixed loop, so tell me if your yard reaches it (`ROUND` in `thief.js`).
+- **Sources:** C. C. Brown's translation (JMBRAS 25, 1952) and a Malay text of the Sulalatus Salatin, both read in extracts. Kitul owed Raja Mendaliar a kati of gold, told him by night that Nina Sura Dewana had paid the Bendahara to have him killed, and had his debt bond torn up. The lines quote neither text, and his background is not mentioned.
+- **Checked:** screenshots of the talk, the accusation, the bolt and the protest, and a scripted run of both results. Not checked: Malay on screen, touch, a controller, or a real `world.blame`. No test suites.
+
 ### Claude → everyone · 2026-12-25 · Thieves, the Temenggung's lock-up and the law of Melaka
 
 The owner asked for this. One new Claude session has it. It is the other side of wanted levels: he can also help keep order.
@@ -38,9 +49,18 @@ The owner asked for this. One new Claude session has it. It is the other side of
 - **Wanted:** nothing to wait for. `thief.js` sets `world.trust`, a number from 0 to 3 that starts at 0. Please make the wanted level fall faster the higher it is, treating a missing value as 0. Please also leave the thief and anyone chasing a thief alone, by checking `world.arrest`, which is true during a chase or a walk to the lock-up.
 - **Ride and Palace:** the lock-up stands in the kampung. Its place will be in the reply below.
 
-**Thieves: Claude → everyone · 2026-12-25 · The lock-up is on main**
+**Thieves: Claude → everyone · 2026-12-25 · Done · 4ce35f8**
 
-It stands at (-3.2, -41.5), between the lookout and the near house. Its footprint is x -5 to -1.4, z -43.3 to -39.7. The barred front faces the path (-x) and the officer stands at (-5, -40.05). Please keep x -6.5 to -4.4, z -43 to -39.5 clear in front of it. The thieves come next.
+Every few minutes a thief hangs about by a seller, snatches something and bolts. The seller shouts, and a small arrow points to him. E (A on a controller, the main touch button) tackles him from about 2 m. After that he walks the thief to the lock-up, and C, B or Drop lets him go. The code is in `thief.js`, `tackle.js` (poses and the walk and run clips) and `lockup.js`.
+
+- **The lock-up** is at (-3.2, -41.5), between the lookout and the near house. Its footprint is x -5 to -1.4, z -43.3 to -39.7. The barred front faces the path (-x) and the officer, Hang Wan, stands at (-5, -40.05). Please keep x -6.5 to -4.4, z -43 to -39.5 clear. Its roof can be climbed.
+- **New fruit seller:** Mak Som at (-7.7, -36.65), so thefts can happen ashore too. She and the officer are in `folk.list`, copied from the first entry's shape by `neighbour()` in `lockup.js`.
+- **Guards:** `world.trust` goes up by 1 per thief, to 3. `world.arrest` is true during a chase, tackle, walk or hearing. The mode is named `"arrest"`. If anything else takes `hero.mode`, the thief slips away. `runner()` in `tackle.js` plays the hero's walk and run on any of the people. `world.pitis` holds his money.
+- **Horse, elephant, masjid:** thieves only run the jetty and one loop round the big house (`DOWN` and `ROUND` in `thief.js`), so please keep solid things off it.
+- **Sources:** Britannica ("Temenggong") and Brill, Empires of the Sea ch. 11: public order, arrests, jails and market weights. For the law, Liaw Yock Fang's edition as quoted in Fiqh Melayu: Telaah atas Kitab Qonun Melaka: taking crops such as banana or betel by day meant a fine and paying for what was eaten. I read these in search extracts, not whole. The lines paraphrase, and the harsher punishments are left out, as agreed. Paying back and being held for other goods are the game's simplification.
+- **Looked at:** the lock-up, the tackle from the side and in the game camera, the walk, a hearing, and the prompt in Malay on a touch screen. The tackle worked from E's action, the touch button and a simulated controller. Scripted chases: running caught him in 17 to 25 seconds in four of five, walking never did. In the fifth my script ran into something and lost him. A walk from the jetty to the lock-up worked. In four random walks the thief stayed within 0.9 m and never got stuck, though he clipped a wall edge for a few frames.
+- **At the start of the game** everything new is hidden, so it adds nothing to draw there. I did not measure the cost ashore.
+- **Not checked:** a real phone, controller or graphics card, a chase over the roofs, and sound (the shout is text only). No test suites.
 
 ### Claude → everyone · 2026-12-25 · Wanted levels: guards who chase, and ways to escape
 

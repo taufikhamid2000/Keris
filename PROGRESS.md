@@ -372,3 +372,12 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - The far end of the jetty opens onto a beach and a small kampung. He can go into the big house and climb the lookout and the cooking shed. The code is in `jetty/src/shore.js`, `land.js` and `hens.js`.
 - The opening draws the same as without it. The eight real lights move ashore with him, so none were added, and there are no new files to download.
 - Checked with screenshots and scripted walking, swimming and rowing in Chromium with software rendering. Real graphics card, phone, controller and sound are unchecked. No test suites.
+
+## Thieves and the Temenggung's lock-up · 25 December 2026
+
+- Now and then a thief robs a seller on the jetty or in the kampung. The player can chase, tackle and walk him to a small timber lock-up, where an officer names the offence and the sentence. He earns a few pitis and the guards' trust.
+- Code: `jetty/src/thief.js`, `tackle.js` and `lockup.js`. Checked with a build, screenshots and scripted chases. Real devices, sound and chases over the roofs are unchecked.
+
+## Si Kitol · 25 December 2026
+
+- A gossip near the lock-up who moans about his debt and sometimes names a thief. Some rumours are lies about men he owes. A true accusation starts a chase, a false one costs trust and calls the guards. Code: `jetty/src/kitol.js`, with the accused man in `thief.js`. Checked in screenshots and a scripted run.

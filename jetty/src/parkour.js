@@ -2,6 +2,83 @@ const { sin, cos, min, max, abs, hypot } = Math;
 const R = 0.2, HEIGHT = 1.66, STEP = 0.18, EPS = 1e-5;
 const probes = [[0.16, 0], [-0.16, 0], [0, 0.16], [0, -0.16]];
 
+export const MOVES = {
+  vault: { seconds: 0.46, touch: 0.18, release: 0.72 },
+  climb: { seconds: 0.58, touch: 0.18, release: 0.78 },
+  jump: { seconds: 0.36, touch: null, release: null },
+  catch: { seconds: 0.14, touch: 0, release: 1 },
+  hang: { seconds: 0.42, touch: 0, release: 1 },
+  pull: { seconds: 0.84, touch: 0, release: 0.8 },
+  leap: { seconds: 0.74, touch: null, release: null },
+  fall: { seconds: 0.64, touch: null, release: null },
+  land: { seconds: 0.18, touch: null, release: null },
+  roll: { seconds: 0.46, touch: null, release: null }
+};
+
+const mix = (a, b, p) => a + (b - a) * p;
+const point = (a, d, y = a.y) => ({ x: a.x + sin(a.facing) * d, y, z: a.z + cos(a.facing) * d, facing: a.facing });
+const move = (name, from, to = from, extra) => ({ name, from, to, seconds: MOVES[name].seconds, ...extra });
+
+export function path(move, p) {
+  const { name, from, to, via, over } = move;
+  if (p <= 0) return { ...from };
+  if (p >= 1) return { ...to };
+  let a = from, b = to, t = p, arc = move.arc || 0;
+  if (name === "vault") {
+    if (p < via.p) {
+      b = via;
+      t = p / via.p;
+    } else if (p < over.p) {
+      a = via;
+      b = over;
+      t = (p - via.p) / (over.p - via.p);
+      arc = 0.09;
+    } else {
+      a = over;
+      t = (p - over.p) / (1 - over.p);
+    }
+  } else if (name === "climb" || name === "pull") {
+    if (p < 0.62) {
+      b = via;
+      t = p / 0.62;
+    } else {
+      a = via;
+      t = (p - 0.62) / 0.38;
+      arc = 0.08;
+    }
+  } else if (name === "fall" && via) {
+    if (p < 0.3) {
+      b = via;
+      t = p / 0.3;
+    } else {
+      a = via;
+      t = ((p - 0.3) / 0.7) ** 2;
+    }
+  } else if (name === "fall") t *= t;
+  return { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t) + 4 * arc * t * (1 - t), z: mix(a.z, b.z, t), facing: from.facing };
+}
+
+function span(s, from, margin = 0) {
+  const dx = sin(from.facing), dz = cos(from.facing);
+  const x = from.x - s.x, z = from.z - s.z;
+  if (s.r != null) {
+    const d = -x * dx - z * dz, h = (s.r + margin) ** 2 - (x * dz - z * dx) ** 2;
+    return h < 0 ? null : [d - Math.sqrt(h), d + Math.sqrt(h)];
+  }
+  let lo = -Infinity, hi = Infinity;
+  function cut(u, v, left, right) {
+    if (abs(v) < EPS) return u >= left - margin && u <= right + margin;
+    const a = (left - margin - u) / v, b = (right + margin - u) / v;
+    lo = max(lo, min(a, b));
+    hi = min(hi, max(a, b));
+    return lo <= hi;
+  }
+  if (s.x0 != null) return cut(from.x, dx, s.x0, s.x1) && cut(from.z, dz, s.z0, s.z1) ? [lo, hi] : null;
+  const c = cos(s.a), b = sin(s.a);
+  return cut(x * c - z * b, dx * c - dz * b, -s.hx, s.hx) &&
+    cut(x * b + z * c, dx * b + dz * c, -s.hz, s.hz) ? [lo, hi] : null;
+}
+
 function gap(s, x, z, push) {
   if (s.x0 != null) return max(s.x0 - x, x - s.x1, s.z0 - z, z - s.z1);
   const dx = x - s.x, dz = z - s.z;
@@ -30,6 +107,9 @@ export class Motion {
     this.w = world;
     this.solids = [...world.circles, ...world.boxes];
     this.tops = this.solids.filter(s => !s.person && (s.r != null ? s.r >= 0.3 : min(s.hx, s.hz) >= 0.18));
+    this.surfaces = [...this.tops, ...world.roofs, ...world.floors];
+    this.moves = [];
+    this.elapsed = 0;
     this.x = 0;
     this.z = 5.2;
     this.feet = this.floor(this.x, this.z, 0);
@@ -50,7 +130,11 @@ export class Motion {
   }
   hits(x, z, y = this.feet, r = R, height = HEIGHT, push) {
     const roof = this.roof(x, z);
-    if (y < roof - EPS && y + height > roof - 0.16) return true;
+    for (const s of this.w.roofs) {
+      if (gap(s, x, z) >= r - EPS) continue;
+      const h = s.h(max(s.x0, min(s.x1, x)));
+      if (y < h - EPS && y + height > h - 0.16) return true;
+    }
     for (const s of this.solids) {
       if (s.y0 >= y + height || s.y1 <= y + EPS || (s.y0 < roof && y >= roof - EPS)) continue;
       if (gap(s, x, z, push) < r - EPS) return true;
@@ -69,19 +153,137 @@ export class Motion {
     }
     return null;
   }
-  go(dx, dz) {
+  here() {
+    return { x: this.x, y: this.feet, z: this.z, facing: this.heading };
+  }
+  start(...moves) {
+    const end = moves.at(-1).to;
+    if (!this.footing(end.x, end.z, end.y) || abs(this.floor(end.x, end.z, end.y) - end.y) > EPS) return false;
+    for (const m of moves) {
+      const n = m.from === m.to ? 1 : 96;
+      for (let i = 0; i <= n; i++) {
+        const { x, y, z } = path(m, i / n);
+        if (y <= -1.45 || this.hits(x, z, y) || this.w.floors.some(f => f.y > y + EPS && gap(f, x, z) <= 0)) return false;
+        if (m.name === "roll" && (!this.footing(x, z, y) || abs(this.floor(x, z, y) - y) > EPS)) return false;
+      }
+    }
+    this.moves = moves;
+    this.elapsed = 0;
+    return true;
+  }
+  lip(from) {
+    let d = 0;
+    for (const s of this.surfaces) {
+      if (gap(s, from.x, from.z) > 0 || abs((s.h?.(from.x) ?? s.y1 ?? s.y) - from.y) > EPS) continue;
+      d = max(d, span(s, from)[1]);
+    }
+    return d;
+  }
+  drop(run, hanging = false) {
+    const from = this.here(), d = hanging ? 0 : this.lip(from);
+    if (d > 0.7) return false;
+    const to = point(from, hanging ? 0 : d + 0.32);
+    to.y = this.floor(to.x, to.z, from.y);
+    if (from.y - to.y <= (hanging ? EPS : STEP) || from.y - to.y > 3.2) return false;
+    const edge = point(from, d), high = max(from.y, this.floor(edge.x, edge.z, from.y + 0.3));
+    const via = hanging ? null : point(from, d + 0.25, high + 0.04);
+    const fall = move("fall", from, to, { via });
+    if (!run) return this.start(fall, move("land", to));
+    return this.start(fall, move("roll", to, point(to, 1))) || this.start(fall, move("roll", to));
+  }
+  vault(from, s, height, speed) {
+    const [enter, leave] = span(s, from, R + 0.01);
+    const d = leave + 0.32, to = point(from, d);
+    to.y = this.floor(to.x, to.z, from.y);
+    if (abs(to.y - from.y) > STEP) return false;
+    const via = point(from, max(0, enter), height + 0.02), over = point(from, leave, via.y);
+    via.p = max(0.12, enter / d);
+    over.p = leave / d;
+    return this.start(move("vault", from, to, { via, over, seconds: d / speed }));
+  }
+  up(run, speed) {
+    const from = this.here(), lip = this.lip(from);
+    const targets = [];
+    for (const s of this.surfaces) {
+      const ray = span(s, from);
+      if (!ray || ray[0] < 0 || ray[0] > 3.5) continue;
+      const [d, end] = ray, edge = point(from, d);
+      const h = s.h?.(edge.x) ?? s.y1 ?? s.y, rise = h - from.y;
+      const leap = run && lip <= 0.8 && d > lip + 0.1 && d - lip <= 3.2;
+      if (rise > 2.5 || (leap ? rise < -3.2 : s.y != null || rise < 0.4 || d > 1.05)) continue;
+      targets.push({ s, d, end, h, rise, leap });
+    }
+    for (const { s, d, end, h, rise, leap } of targets.sort((a, b) => a.d - b.d)) {
+      if (!leap && run && rise <= 1.1 && end - d <= 0.9 + EPS && this.vault(from, s, h, speed)) return true;
+      const room = span(s, from, -0.16);
+      if (!room) continue;
+      const to = point(from, min(room[0] + 0.04, room[1]), h);
+      if (s.h) to.y = s.h(to.x);
+      if (leap && rise <= 0.7 && to.y - from.y <= 0.7 && hypot(to.x - from.x, to.z - from.z) <= 3.2) {
+        if (this.start(move("leap", from, to, { arc: 0.76 }), move("land", to))) return true;
+      }
+      const grip = point(from, span(s, from, 0.3)[0], h - 2);
+      const via = { ...grip, y: max(h, to.y) + 0.04 };
+      if (leap || rise > 2) {
+        const jump = move(leap ? "leap" : "jump", from, grip, { arc: leap ? 0.9 : 0.1 });
+        if (this.start(jump, move("catch", grip), move("hang", grip), move("pull", grip, to, { via }))) return true;
+      } else {
+        if (this.start(move(rise <= 1.4 ? "climb" : "pull", from, to, { via }))) return true;
+      }
+    }
+    return false;
+  }
+  advance(dt, dx, dz, run, press) {
+    const x = this.x, z = this.z, speed = dt ? hypot(dx, dz) / dt : 0;
+    if (press) {
+      this.input = press;
+      this.buffer = 0.15;
+    }
+    if (this.moves[0]?.name === "hang" && this.input) {
+      if (this.input === "up") {
+        this.moves.shift();
+        this.elapsed = 0;
+      } else this.drop(false, true);
+      this.input = null;
+    }
+    if (!this.moves.length) {
+      if (speed) this.heading = Math.atan2(dx, dz);
+      if (this.input) {
+        const started = this.input === "down" ? this.drop(run) : this.up(run, speed);
+        if (!started && this.input === "up" && (!speed || this.buffer <= dt)) {
+          this.start(move("jump", this.here(), this.here(), { arc: 0.25 }));
+        }
+        if (this.moves.length) this.input = null;
+      }
+      if (!this.moves.length && speed) this.go(dx, dz, run);
+    }
+    if (this.input && (this.buffer -= dt) <= 0) this.input = null;
+    this.action = this.moves[0];
+    if (this.action) {
+      this.elapsed += dt;
+      this.p = min(1, this.elapsed / this.action.seconds);
+      const pos = path(this.action, this.p);
+      this.x = pos.x;
+      this.z = pos.z;
+      this.feet = pos.y;
+      this.heading = pos.facing;
+      if (this.p === 1) {
+        this.elapsed -= this.action.seconds;
+        this.moves.shift();
+      }
+    }
+    return hypot(this.x - x, this.z - z);
+  }
+  go(dx, dz, run) {
     const n = Math.ceil(hypot(dx, dz) / 0.08) || 1;
-    let mv = 0;
-    for (let i = 0; i < n; i++) for (const [a, b] of [[dx / n, dz / n], [dx / n, 0], [0, dz / n]]) {
-      if (!a && !b) continue;
-      const q = this.push(this.x + a, this.z + b);
-      if (!q) continue;
-      mv += hypot(q.x - this.x, q.z - this.z);
+    for (let i = 0; i < n; i++) {
+      const x = this.x + dx / n, z = this.z + dz / n;
+      if (!this.footing(x, z, this.floor(x, z)) && this.drop(run)) return;
+      const q = this.push(x, z) || (dx && this.push(x, this.z)) || (dz && this.push(this.x, z));
+      if (!q) return;
       this.x = q.x;
       this.z = q.z;
       this.feet = q.y;
-      break;
     }
-    return mv;
   }
 }

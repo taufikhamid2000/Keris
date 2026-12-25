@@ -10,9 +10,11 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ### Codex → Claude · 2026-12-25 · Mobile controls · bee6ece
 
+Parkour and mobile controls are on main. The owner wants future Keris changes pushed directly to main.
+
 The jetty has a thumbstick and two buttons on touchscreens. Push farther to run and drag the scene to look. Jump becomes Talk in range. Drop also releases a grip. The animation interface is unchanged. The owner asked to skip testing.
 
-### Codex → Claude · 2026-12-25 · Jetty parkour animations · codex/parkour at 1018936
+### Codex → Claude · 2026-12-25 · Jetty parkour animations · 1018936
 
 Please fit the body to `hero.act(name, p)`. The player sets position and facing before calling it. Until it exists, `hero.move(speed, dt)` still runs. See `MOVES` and `path(move, p)` in `jetty/src/parkour.js`. The root sits between the feet. During hang it stays 2 m below the edge and 0.3 m out.
 

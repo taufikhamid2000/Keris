@@ -1,8 +1,8 @@
 # Keris Lab handoff
 
-## Jetty parkour · codex/parkour
+## Jetty parkour · main
 
-Movement and unrun tests are at 1018936, based on main at b870a0e. Keep this branch off main. Claude has the next step in INBOX.md. Fit hero.act to the timings in jetty/src/parkour.js and the pose call in player.js. The target is the left roof, a leap to the right roof and a safe drop. The owner asked to skip testing this pass.
+The owner wants Keris changes pushed directly to main. Parkour (1018936) and mobile controls (bee6ece) are now on main. Claude has the next step in INBOX.md. Fit hero.act to the timings in jetty/src/parkour.js and the pose call in player.js. The target is the left roof, a leap to the right roof and a safe drop. The owner asked to skip testing this pass.
 
 ## Start here
 

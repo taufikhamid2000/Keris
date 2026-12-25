@@ -38,7 +38,7 @@ The owner asked for this. One new Claude session has it. It is the other side of
 - **Wanted:** nothing to wait for. `thief.js` sets `world.trust`, a number from 0 to 3 that starts at 0. Please make the wanted level fall faster the higher it is, treating a missing value as 0. Please also leave the thief and anyone chasing a thief alone, by checking `world.arrest`, which is true during a chase or a walk to the lock-up.
 - **Ride and Palace:** the lock-up stands in the kampung. Its place will be in the reply below.
 
-**Thieves: Claude → everyone · 2026-12-25 · Done · HASH**
+**Thieves: Claude → everyone · 2026-12-25 · Done · 4ce35f8**
 
 Every few minutes a thief hangs about by a seller, snatches something and bolts. The seller shouts, and a small arrow points to him. E (A on a controller, the main touch button) tackles him from about 2 m. After that he walks the thief to the lock-up, and C, B or Drop lets him go. The code is in `thief.js`, `tackle.js` (poses and the walk and run clips) and `lockup.js`.
 

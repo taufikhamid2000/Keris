@@ -99,7 +99,7 @@ function paths(hero, own) {
     return { way, gap };
   };
   const clear = (g, hero) => {
-    const mode = hero.mode?.name, top = mode === "swim" ? WATER + 0.1 : mode === "row" ? WATER + 0.9 : hero.feet + 1.3, y0 = g.y + 1.5, n = ceil(hypot(hero.x - g.x, hero.z - g.z) / 0.3) + 1;
+    const mode = hero.mode?.name, top = mode === "swim" ? WATER + 0.1 : mode === "row" ? WATER + 0.9 : hero.feet + (mode === "ride" ? 2.1 : 1.3), y0 = g.y + 1.5, n = ceil(hypot(hero.x - g.x, hero.z - g.z) / 0.3) + 1;
     const over = [];
     for (let i = 0; i <= n; i++) {
       const t = i / n, x = g.x + (hero.x - g.x) * t, z = g.z + (hero.z - g.z) * t, y = y0 + (top - y0) * t;
@@ -284,7 +284,7 @@ export async function loadGuards(renderer, world) {
     }
   };
 
-  const think = (g, hero, dt, hunted, shut) => {
+  const think = (g, hero, dt, hunted, shut, room) => {
     const d = hypot(hero.x - g.x, hero.z - g.z), mode = hero.mode?.name, range = mode === "swim" ? 9 : mode === "row" ? 13 : 17, state = g.brain.state;
     g.d = d;
     g.pointing = max(0, g.pointing - dt);
@@ -317,10 +317,10 @@ export async function loadGuards(renderer, world) {
       return;
     }
     if (g.task) {
-      const there = go(g, hero, SPEED.warn, dt, hero, 1.9) !== "going";
+      const there = go(g, hero, SPEED.warn, dt, hero, 1.6 + room) !== "going";
       g.task.t += dt;
       g.task.there = there;
-      if (there || d < 1.9) {
+      if (there || d < 1.6 + room) {
         g.v *= max(0, 1 - dt * 8);
         face(g, hero.x, hero.z, dt);
       }
@@ -333,7 +333,12 @@ export async function loadGuards(renderer, world) {
       g.v *= max(0, 1 - dt * 8);
       face(g, hero.x, hero.z, dt);
     } else if (g.brain.state === "alert") {
-      g.out = go(g, g.seen, SPEED.alert, dt, hero, 0.6) === "there" && g.sees && g.gap > 0.9 || g.sees && (mode === "swim" || mode === "row" || abs(hero.feet - g.y) > 1.2);
+      const there = go(g, g.seen, SPEED.alert, dt, hero, 0.3 + room) === "there";
+      if (there) {
+        g.v *= max(0, 1 - dt * 8);
+        face(g, hero.x, hero.z, dt);
+      }
+      g.out = there && g.sees && g.gap > 0.9 || g.sees && (mode === "swim" || mode === "row" || abs(hero.feet - g.y) > 1.2);
       if (g.out) {
         if (g.gap > 0.9 && g.way?.length > 1) return;
         g.v *= max(0, 1 - dt * 8);
@@ -380,12 +385,12 @@ export async function loadGuards(renderer, world) {
   };
 
   let first = true;
-  const update = (hero, cam, dt, hunted, shut) => {
+  const update = (hero, cam, dt, hunted, shut, room = 0.3) => {
     if (first) start(hero);
     haze.value = 1 - 0.85 * ss(-60, -76, hero.z);
     const wide = Math.tan(cam.fov * PI / 360) * cam.aspect;
     for (const g of list) {
-      if (dt > 0) think(g, hero, dt, hunted, shut);
+      if (dt > 0) think(g, hero, dt, hunted, shut, room);
       const post = g.beat.court && (hero.z < -66 ? g.beat.court : hero.z > -58 ? g.beat.at : g.at) || g.at;
       if (post !== g.at && !hunted && !g.task && g.d > 27 && post.every(([x, z]) => hypot(x - hero.x, z - hero.z) > 24)) {
         g.at = post;

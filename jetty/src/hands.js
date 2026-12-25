@@ -77,16 +77,13 @@ export async function loadHands({ S, world, folk }) {
     if (o.geometry.type !== "RingGeometry") o.scale.setScalar(0.5);
   }
 
-  const items = [], hint = document.createElement("div");
-  hint.className = "talkKey";
-  hint.style.cssText = "position:fixed;right:18px;bottom:52px;padding:6px 12px;border-radius:8px;background:rgba(8,12,14,.62);color:#e8e2d4;opacity:0;transition:opacity .25s;pointer-events:none";
-  document.body.append(hint);
+  const items = [];
   const make = (kind, x, y, z, more) => {
     const o = { kind, x, y: y + KINDS[kind].mid, z, q: new THREE.Quaternion().setFromAxisAngle(UP, x * 7 + z * 3), v: new V3(), w: new V3(), state: "rest", size: 1, ...more };
     items.push(o);
     return o;
   };
-  let who = null, self = null, held = null, act = null, clock = 0, spot = null, sold = 0, spite = -99, stolen = 0, lines = 0, shown = "", cup = false, padWas = [];
+  let who = null, self = null, held = null, act = null, clock = 0, spot = null, sold = 0, spite = -99, stolen = 0, lines = 0, cup = false;
   const any = (list) => say(list[lines++ % list.length]), named = (k) => say(KINDS[k].name);
   const level = () => who.parts.find((p) => p.guards)?.level ?? 0;
   const stock = (all) => {
@@ -131,11 +128,11 @@ export async function loadHands({ S, world, folk }) {
   const buy = (o) => {
     const p = seller(o);
     if (!ready() || !p) return;
-    if (world.pitis < o.price) return folk.hail(p.name, any(POOR), 2.6);
+    if (world.pitis < o.price) return folk.hail(p.name, any(POOR), 2.6, p);
     world.pitis -= o.price;
     refill(o);
     take(o);
-    if (sold++ % 2 === 0) folk.hail(p.name, any(THANKS), 2.4);
+    if (sold++ % 2 === 0) folk.hail(p.name, any(THANKS), 2.4, p);
   };
   const steal = (o) => {
     const p = seller(o);
@@ -143,7 +140,7 @@ export async function loadHands({ S, world, folk }) {
     refill(o);
     take(o);
     if (!p) return;
-    folk.hail(p.name, any(THIEF), 3);
+    folk.hail(p.name, any(THIEF), 3, p);
     folk.startle?.(p, who.x, who.z);
     trouble(++stolen > 1 ? 2 : 1, "theft");
   };
@@ -242,7 +239,7 @@ export async function loadHands({ S, world, folk }) {
     const p = person(c), guard = p?.brain, name = guard ? say("Palace guard") : p?.name;
     const meant = !o.hits && speed > 4;
     if (p) folk.startle?.(p, o.x - o.v.x, o.z - o.v.z);
-    if (name) folk.hail(name, any(meant ? OUCH : BUMP), 2.8);
+    if (name) folk.hail(name, any(meant ? OUCH : BUMP), 2.8, p);
     knock(o, speed);
     if (!meant) return;
     trouble(guard || clock - spite < 40 ? 2 : 1, "throw");
@@ -366,12 +363,11 @@ export async function loadHands({ S, world, folk }) {
   };
   const seek = (hero) => {
     spot = null;
-    if (hero.mode && hero.mode.name !== "crouch" || hero.action || act || folk.busy && hero.speed > 3) return;
+    if (hero.mode && hero.mode.name !== "crouch" || hero.action || act) return;
     let best = 1.55;
-    const near = folk.list.some((p) => abs(p.y - hero.feet) < 1 && hypot(p.x - hero.x, p.z - hero.z) < 1.95);
     for (const o of items) if (o.state === "rest" && o.kind !== "shard" && abs(o.y - hero.feet - 0.5) < 0.95) {
       const f = facing(hero, o.x, o.z);
-      if (f.d < 1.2 && f.score < best && f.on > (near ? 0.6 : 0)) {
+      if (f.d < 1.2 && f.score < best && f.on > 0) {
         best = f.score;
         spot = { o, near: f.on > 0.75 && f.d < 1 };
       }
@@ -389,12 +385,6 @@ export async function loadHands({ S, world, folk }) {
     if (e.repeat || e.ctrlKey || e.metaKey) return;
     who?.acts?.find((a) => e.code === "Key" + a.key)?.go();
   });
-  const pad = () => {
-    const p = [...navigator.getGamepads?.() ?? []].find((g) => g?.mapping === "standard"), now = [2, 3, 4].map((i) => !!p?.buttons[i]?.pressed);
-    now.forEach((on, i) => on && !padWas[i] && who.acts[i]?.go());
-    padWas = now;
-  };
-
   const update = (hero, cam, dt) => {
     if (!who) begin(hero);
     clock += dt;
@@ -463,18 +453,13 @@ export async function loadHands({ S, world, folk }) {
       const { o, j } = spot, p = o?.price ? seller(o) : null;
       if (j) hero.offer = { text: say("Drink some water"), label: "Drink", first: true, go: () => drink(j) };
       else if (p) {
-        hero.offer = { text: say("Buy the %1 for %2 pitis. You have %3.").replace("%1", named(o.kind)).replace("%2", o.price).replace("%3", world.pitis), label: "Buy", first: true, go: () => buy(o) };
+        hero.offer = { text: say("Buy the %1 for %2 pitis. You have %3.").replace("%1", named(o.kind)).replace("%2", o.price).replace("%3", world.pitis), label: `${say("Buy")} · ${o.price} pitis`, first: true, go: () => buy(o) };
         if (!held) hero.acts.push({ label: say("Steal"), key: "R", go: () => steal(o) });
       } else hero.offer = { text: say("Pick up the %1").replace("%1", named(o.kind)), label: "Pick up", first: true, go: () => take(o) };
     }
     draw(cam);
   };
-  const tips = () => {
-    const html = who.acts.map((a) => `<b style="color:#ffd79a;font-weight:600">${a.key}</b> ${a.label}`).join(" &nbsp; ");
-    if (html && html !== shown) hint.innerHTML = shown = html;
-    hint.style.opacity = +!!html;
-  };
   return { groups: [group, spray], see: [...group.children, spray], hands: { items, stock: () => stock(true), get held() {
     return held;
-  }, pad, tips }, update };
+  } }, update };
 }

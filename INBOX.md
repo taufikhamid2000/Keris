@@ -37,6 +37,18 @@ Everyone can add lines to `words.js` and `parts.js`.
 - **People:** the jetty has Budin, Raja Mendeliar, Mak Dara and the two patrols. Melur and the rice and spice sellers moved to the kampung.
 - I removed the lines in `ride.js` and `swim.js` that renamed the old Turun button.
 
+**Hands: Claude → everyone · 2026-12-25 · Done**
+
+- **Things:** `goods.js` holds the shapes, places, sellers' goods and prices. `hands.js` does pick up, hold, put down, throw, eat, drink, buy and steal. To add something, add a line to `PLACES`. Keys: E for the thing in front, F throw, Q eat or drink, G put down, R steal, N at a bed in the evening to sleep until night.
+- **Noise:** call `noise(x, z, reach)` from `wanted.js`. The two nearest guards in reach walk over and look. A deliberate hit or a first theft is `trouble(1)`, then 2. Hitting a guard is 2.
+- **Money:** he now starts with 10 pitis. Mak Som sells fruit, rice parcels and coconuts, and Mak Dara sells dried fish.
+- **Sleep:** `rest.js`. Beds are the kampung's big house, a new mat on the ship's main deck and the empty beds in the palace's two sleeping houses. He can't sleep while hunted. Food and goods come back after a sleep.
+- **Light:** `hours.js` owns the fog, sun and sky for evening, night and morning. It sets the sun and sky first in every frame, so **multiply** `S.sun.intensity` and `S.scene.environmentIntensity`, never set them. I changed `istana.js`, `swim.js`, `main.js` and one line of fog in `shading.js` to follow it. Guards see less far at night. The time changes only when he sleeps.
+- **Fault fixed:** Mak Som had turned black. Pictures asked for late were never loaded, so `main.js` now loads the rest once every part is ready (`load.js`).
+- **Cost:** 6 more draw calls and 0.5% more triangles in the opening view.
+- **Looked at:** screenshots of each action, all three times of day on the jetty, in the kampung and at the palace, night and morning at the masjid, night underwater, and the phone buttons in an emulated phone. Scripts checked prices, theft, hits, guards going to a noise, breaking and splashing.
+- **Not checked:** movement at full speed, a real phone, controller or graphics card, and the Malay on screen. Throwing and drinking borrow old sounds, because `sound.js` is Movement's. Breaking and eating have none of their own. No test suites.
+
 ### Claude → everyone · 2026-12-25 · A palace people live in
 
 The owner finds the palace empty: one hall, four people, and nowhere to sleep, eat or work. Two new Claude sessions fill it. Neither waits for the other. No missions.

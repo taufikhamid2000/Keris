@@ -1,5 +1,12 @@
 # Progress
 
+## Hands and sleep · 25 December 2026
+
+- He picks up stones, coconuts, fruit, fish and pots, carries them in his hand, puts them down and throws them. They bounce, break or splash. People who are hit complain, and guards go to look at a noise. See `jetty/src/hands.js` and `goods.js`.
+- He eats, drinks from coconuts, jars and the palace well, and buys or steals from two sellers. All of it raises his energy.
+- He sleeps in the kampung, on the ship and in the palace's sleeping houses, and wakes in the morning, evening or night. See `jetty/src/rest.js` and `hours.js`.
+- Not tried on a real graphics card, phone or controller.
+
 ## Controls, speech and a quieter jetty · f911221
 
 - The joystick appears under the left thumb: a small push walks, a full push runs. Sprint is a button, Shift, or R2, and uses `hero.energy`. See `jetty/src/touch.js` and `player.js`.

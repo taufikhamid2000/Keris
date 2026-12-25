@@ -16,7 +16,7 @@ const SIT = { hip: [0.15, -0.06], lean: -14, bend: 22, head: 6, l: [0.11, 0.09, 
 const LIE = { hip: [0.13, 0], lean: -87, bend: 3, head: 10, l: [0.1, 0.09, 0.83, -68], r: [-0.1, 0.09, 0.83, -68], L: [0.1, 0.29, -0.2], R: [-0.1, 0.29, -0.18] };
 const DOWN = [[0, STAND], [0.7, SQUAT], [1.3, SIT], [2.2, LIE], [9, LIE]], RISE = [[0, LIE], [0.5, LIE], [1.2, SIT], [1.8, SQUAT], [2.4, STAND], [9, STAND]];
 const BLACK = 2.7, WAKE = 5.2, END = 7.8;
-const SHIP = [4.1, -3.15], [sx, , sz] = out(...SHIP), along = out(SHIP[0] + 1, SHIP[1]), east = Math.atan2(along[0] - sx, along[2] - sz);
+const SHIP = [4.1, -2.75], [sx, , sz] = out(...SHIP), along = out(SHIP[0] + 1, SHIP[1]), east = Math.atan2(along[0] - sx, along[2] - sz);
 export const BEDS = [
   { x: -14.75, z: -44.2, a: PI / 2, h: 4 }, { x: sx, z: sz, a: east, h: 4 },
   ...[-12.9, -11, -7, -5.1].map((x) => ({ x, z: -178.5, a: 0, h: 9 })), ...[6.1, 8, 11, 12.9].map((x) => ({ x, z: -176.5, a: 0, h: 9 }))
@@ -25,15 +25,15 @@ const NEXT = { evening: "morning", night: "morning", morning: "evening" }, ASK =
 
 export async function loadRest({ S }) {
   const rest = JSON.parse(new TextDecoder().decode(await file("hero/pose.json"))), gb = new GB(), group = new THREE.Group(), y = height(...SHIP);
-  box(gb, 0, 0.012, 0, 0.85, 0.02, 2, [0.5, 0.36, 0.18]);
-  box(gb, 0, 0.02, 0, 0.72, 0.02, 1.86, [0.6, 0.45, 0.24]);
+  box(gb, 0, 0.012, 0, 0.85, 0.02, 2, [0.2, 0.145, 0.075]);
+  box(gb, 0, 0.02, 0, 0.72, 0.02, 1.86, [0.26, 0.19, 0.1]);
   gb.add(new THREE.CapsuleGeometry(0.085, 0.34, 4, 10), mat4([0, 0.09, -0.78], 0, 1, 0, PI / 2), { tint: [0.4, 0.09, 0.06] });
   box(gb, 0.05, 0.06, 0.74, 0.5, 0.08, 0.36, [0.12, 0.17, 0.3]);
   const white = dot(255, 255, 255), full = dot(255, 255, 255);
   white.colorSpace = THREE.SRGBColorSpace;
   const mat = patch(Object.assign(S.kit.mats.thatch.clone(), { map: white, normalMap: dot(128, 128, 255), roughnessMap: full, metalnessMap: full, aoMap: full }), "thatch", { shade: 0.6 });
   const bed = new THREE.InstancedMesh(gb.build(), mat, 1);
-  bed.setMatrixAt(0, mat4([sx, y + 0.01, sz], east));
+  bed.setMatrixAt(0, mat4([sx, y + 0.03, sz], east));
   bed.setColorAt(0, new THREE.Color(1, 1, 1));
   bed.receiveShadow = true;
   group.add(bed);
@@ -108,7 +108,6 @@ export async function loadRest({ S }) {
     update(hero, cam) {
       group.visible = hypot(cam.position.x - sx, cam.position.z - sz) < 22;
       if (hero.mode !== lying && black.style.opacity > 0) black.style.opacity = 0;
-      const p = hero.parts.find((p) => p.hands)?.hands;
       if (!hero.mode && !hero.action && !hero.offer && !(hero.parts.find((p) => p.guards)?.level > 0)) {
         const b = BEDS.filter((b) => facing(hero, b.x, b.z).d < 1.15 && abs(hero.floor(b.x, b.z, hero.feet + 0.3) - hero.feet) < 0.3 && !taken(hero, b))[0];
         if (b) {
@@ -117,8 +116,6 @@ export async function loadRest({ S }) {
           if (air.name === "evening") hero.acts.push({ label: say("Until night"), key: "N", go: () => go(hero, b, "night") });
         }
       }
-      p?.pad();
-      p?.tips();
     }
   };
 }

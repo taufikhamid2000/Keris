@@ -10,7 +10,7 @@ import { crowd, loadHero } from "./hero.js";
 import { loadFolk } from "./folk.js";
 import { loadParts } from "./parts.js";
 import { picture } from "./picture.js";
-import { progress } from "./load.js";
+import { pictures, progress } from "./load.js";
 import { say } from "./words.js";
 import { air } from "./hours.js";
 const Q = new URLSearchParams(location.search), num = (k, d) => Q.has(k) ? +Q.get(k) : d, still = Q.has("still"), test = still || Q.has("test"), $ = (i) => document.getElementById(i);
@@ -133,7 +133,7 @@ if (hero) {
 {
   const known = r.info.programs.length;
   post.compile(S.scene);
-  await Promise.all([S.drawn, post.ready()]);
+  await Promise.all([S.drawn.then(() => pictures(r)), post.ready()]);
   window.__late = r.info.programs.length - known;
   const keep = [S.deckMirror.onCull, S.waterMirror.onCull];
   S.deckMirror.onCull = S.waterMirror.onCull = null;

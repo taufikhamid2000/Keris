@@ -154,7 +154,7 @@ class Player extends Motion {
     const g = this.hero.group;
     g.rotation.set(0, this.turned, 0);
     g.position.set(this.x, this.feet, this.z);
-    if (this.action && this.hero.act) this.hero.act?.(this.action.name, this.p);
+    if (this.action && this.hero.act) this.hero.act?.(this.action.name, this.p, this.action.edge);
     else this.hero.move(this.speed, dt);
     G.uHeroA.value.set(this.x, this.feet + 0.16, this.z, 0.17);
     G.uHeroB.value.set(this.x, this.feet + 1.5, this.z, 1);

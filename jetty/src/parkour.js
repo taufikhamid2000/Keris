@@ -191,15 +191,15 @@ export class Motion {
     if (!run) return this.start(fall, move("land", to));
     return this.start(fall, move("roll", to, point(to, 1))) || this.start(fall, move("roll", to));
   }
-  vault(from, s, height, speed) {
+  vault(from, s, edge, speed) {
     const [enter, leave] = span(s, from, R + 0.01);
     const d = leave + 0.32, to = point(from, d);
     to.y = this.floor(to.x, to.z, from.y);
     if (abs(to.y - from.y) > STEP) return false;
-    const via = point(from, max(0, enter), height + 0.02), over = point(from, leave, via.y);
+    const via = point(from, max(0, enter), edge.y + 0.02), over = point(from, leave, via.y);
     via.p = max(0.12, enter / d);
     over.p = leave / d;
-    return this.start(move("vault", from, to, { via, over, seconds: d / speed }));
+    return this.start(move("vault", from, to, { edge, via, over, seconds: d / speed }));
   }
   up(run, speed) {
     const from = this.here(), lip = this.lip(from), beyond = point(from, lip + 0.08);
@@ -208,30 +208,30 @@ export class Motion {
     for (const s of this.surfaces) {
       const ray = span(s, from);
       if (!ray || ray[0] < 0 || ray[0] > 3.5) continue;
-      const [d, end] = ray, edge = point(from, d);
-      const h = s.h?.(edge.x) ?? s.y1 ?? s.y, rise = h - from.y;
+      const [d, end] = ray, { x, z } = point(from, d);
+      const y = s.h?.(x) ?? s.y1 ?? s.y, rise = y - from.y;
       const leap = jumping && d > lip + 0.1 && d - lip <= 3.2;
       if (rise > 2.5 || (leap ? rise < -3.2 : s.y != null || rise < 0.4 || d > 1.05)) continue;
-      targets.push({ s, d, end, h, rise, leap });
+      targets.push({ s, d, end, edge: { x, y, z }, rise, leap });
     }
     if (!targets.length) return;
     targets.sort((a, b) => (a.rise < -STEP) - (b.rise < -STEP) || a.d - b.d);
-    for (const { s, d, end, h, rise, leap } of targets) {
-      if (!leap && run && rise <= 1.1 && end - d <= 0.9 + EPS && this.vault(from, s, h, speed)) return true;
+    for (const { s, d, end, edge, rise, leap } of targets) {
+      if (!leap && run && rise <= 1.1 && end - d <= 0.9 + EPS && this.vault(from, s, edge, speed)) return true;
       const room = span(s, from, -0.16);
       if (!room) continue;
-      const to = point(from, min(room[0] + 0.04, room[1]), h);
+      const to = point(from, min(room[0] + 0.04, room[1]), edge.y);
       if (s.h) to.y = s.h(to.x);
       if (leap && rise <= 0.7 && to.y - from.y <= 0.7 && hypot(to.x - from.x, to.z - from.z) <= 3.2) {
         if (this.start(move("leap", from, to, { arc: 0.76 }), move("land", to))) return true;
       }
-      const grip = point(from, span(s, from, 0.3)[0], h - 2);
-      const via = { ...grip, y: max(h, to.y) + 0.04 };
+      const grip = point(from, span(s, from, 0.3)[0], edge.y - 2);
+      const via = { ...grip, y: max(edge.y, to.y) + 0.04 };
       if (leap || rise > 2) {
         const jump = move(leap ? "leap" : "jump", from, grip, { arc: leap ? 0.9 : 0.1 });
-        if (this.start(jump, move("catch", grip), move("hang", grip), move("pull", grip, to, { via }))) return true;
+        if (this.start(jump, move("catch", grip, grip, { edge }), move("hang", grip, grip, { edge }), move("pull", grip, to, { edge, via }))) return true;
       } else {
-        if (this.start(move(rise <= 1.4 ? "climb" : "pull", from, to, { via }))) return true;
+        if (this.start(move(rise <= 1.4 ? "climb" : "pull", from, to, { edge, via }))) return true;
       }
     }
     return false;

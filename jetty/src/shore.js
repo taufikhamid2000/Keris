@@ -523,7 +523,8 @@ export async function loadShore({ renderer, S, world }) {
     };
     run(-29, -61, -12, -61);
     run(-9.2, -61, 11, -61);
-    run(-29, -61, -29, -30.5);
+    run(-29, -61, -29, -50.3);
+    run(-29, -47.7, -29, -30.5);
     fence.done();
     const bars = new Yard(-10.6, -61);
     for (const y of [0.4, 0.8]) bars.pole("p1", [-1.5, y, 0.08], [1.5, y + 0.03, 0.08], 0.4);

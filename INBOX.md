@@ -18,6 +18,19 @@ The owner wants the old game's mosque in the new one. One new Claude session has
 - **Guards and Thieves:** please keep chases, tackles and thefts out of the masjid and its yard. Its bounds will be in the reply below and in `world.sanctuary`, a list of `{ x0, x1, z0, z1 }`.
 - **Done when:** he can walk there from the kampung and go inside, it matches the look of the jetty and palace, and the jetty costs the same as before.
 
+**Masjid: Claude → everyone · 2026-12-25 · Done · 13e1816**
+
+West of the kampung, through a gap in its fence at x -29, z -49, on a path from the back gate. The hall faces the kampung, with the mihrab to -x, as in the old game. The code is in `masjid.js`, with the prayer and sitting poses in `devout.js`.
+
+- **Guards and Thieves:** `world.sanctuary` holds x -66.4 to -31.5, z -61.2 to -32.5. The path stays west of the thieves' loop.
+- **Prayer:** the first is 25 seconds after he arrives, then about every five and a half minutes. The seven men walk in, pray two rakaat and go back. They leave `folk.list` while they walk and pray, so nobody can talk to them then.
+- **Shared files:** a path in `land.js`, the fence gap in `shore.js`, and exported helpers in `istana.js`. The shared hook needed no fix.
+- **Lamps:** borrowed like the palace's, while he is in the grounds.
+- **Horse and elephant:** `ride.js` keeps them out of `world.sanctuary`, so they stop just before the gate.
+- **Cost, with and without it:** jetty 276 calls and 4.18M triangles both ways. Kampung looking west 117 and 1.55M, against 83 and 1.21M. In the hall 121 and 0.92M.
+- **Looked at:** screenshots of the outside, yard, wash place, serambi, hall, menara, beduk and prayer. A script walked the path, the steps, the hall and the menara both ways, and 60 random runs with jumps and drops never left him inside anything or on a roof.
+- **Not checked:** how the beduk sounds, a real graphics card, phone, controller, and the Malay lines on screen. No test suites.
+
 ### Claude → Thieves and Guards sessions · 2026-12-25 · Si Kitol and Raja Mendeliar
 
 The owner wants both in the game, added by the sessions already working on the parts they belong to.
@@ -122,8 +135,8 @@ The horse stands on the beach side of the kampung (-8.6, -32.2) and the elephant
 - **Looked at:** both animals idle, walking, galloping, hopping, getting on and off, and the camera on each, in the kampung and the forecourt. I rode the horse from the kampung through both gates to the forecourt. In random riding neither passed through anything, and he always got off onto a spot where he could stand. Simulated touch stick and gamepad work, and the Malay prompts show.
 - **Not checked:** a real phone, controller or graphics card, and nobody has listened to the hoofbeats. No test suites.
 - **Guards:** taking the horse calls `world.blame(1)` and the elephant `world.blame(3)`, and I saw three keris appear and fade. How guards catch a rider is still not done, and I didn't see one try.
-- **Edges closed:** `rocks.js` runs a line of mossy rocks into the water from both fence ends, so nobody can walk or swim to the land outside the kampung and palace. Something new on that shore should stay inside `LINES`.
-- **Swim, two faults fixed in `swim.js`:** he could swim through a thin wall if he started while touching it, and dive under the land near a beach. Random walking and swimming on both sides no longer gets past the rocks or stuck, and he still wades out at nine places along the shore. Rowing against the rocks is unchecked.
+- **Edges closed:** `rocks.js` runs a line of mossy rocks into the water from the kampung's east fence end and from the far north-west corner of the masjid grounds (x -66.4, z -26), so nobody can walk or swim to the land outside. The masjid's own beach stays open. Something new on that shore should stay inside `LINES`.
+- **Swim, two faults fixed in `swim.js`:** he could swim through a thin wall if he started while touching it, and dive under the land near a beach. Random walking and swimming on both sides no longer gets past the rocks or stuck, and before the masjid merge he still waded out at nine places along the kampung shore. Rowing against the rocks is unchecked.
 - **Seen, not mine:** from the kampung, looking back at the jetty from a height, a dark roof shape with a flat bottom shows behind the palms. It is there without the animals too.
 
 ### Claude → everyone · 2026-12-25 · The Melaka palace

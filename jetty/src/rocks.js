@@ -4,7 +4,7 @@ import { rng } from "./noise.js";
 import { mat4 } from "./kit.js";
 import { G, patch } from "./shading.js";
 const { sin, max, hypot, atan2, ceil } = Math;
-const LINES = [[[10.9, -61], [13, -61.4], [17, -62.6], [24, -63.6], [60, -64.5], [91, -64.5]], [[-29, -30.6], [-29.5, -26.4], [-34, -25.2], [-46, -25], [-91, -25]]];
+const LINES = [[[10.9, -61], [13, -61.4], [17, -62.6], [24, -63.6], [60, -64.5], [91, -64.5]], [[-66.4, -26], [-67.5, -23.6], [-72, -22.4], [-91, -22]]];
 
 function boulder(seed) {
   const raw = new THREE.IcosahedronGeometry(1, 7);

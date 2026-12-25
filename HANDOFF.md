@@ -14,7 +14,7 @@ A seventh Claude session is building guards and wanted levels in `jetty/src/want
 
 An eighth Claude session is building thieves and the Temenggung’s lock-up in `jetty/src/thief.js` and `lockup.js`. Its brief is in INBOX.md.
 
-Another Claude session is building the masjid in `jetty/src/masjid.js`. Its brief is in INBOX.md.
+The masjid is done, in `jetty/src/masjid.js` and `devout.js`. The report is under its brief in INBOX.md.
 
 ## Start here
 

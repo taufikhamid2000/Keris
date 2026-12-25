@@ -1,5 +1,12 @@
 # Progress
 
+## The masjid in the new game · 25 December 2026
+
+- A timber masjid west of the kampung, in `jetty/src/masjid.js`: a square hall on a laterite base, a three-tier roof, barred windows, a serambi with the beduk, a mihrab and mimbar, a washing pool and well, a walled yard and a gate.
+- The menara can be climbed by its stair to a lookout 9 m up.
+- Seven men read, sweep, rest or talk. When the beduk sounds they walk in and pray in rows. The poses are in `jetty/src/devout.js`.
+- The opening jetty view costs the same with and without it.
+
 ## Guards and wanted levels · 36c065e
 
 - Four of the Sultan's guards patrol the jetty and the kampung. Repeated barging, the palace roof and the throne raise a wanted level of 1 to 3, shown as small keris. He escapes by getting out of sight or out of reach. See `jetty/src/wanted.js` and `guards.js`.
@@ -393,4 +400,4 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - A horse stands in the kampung and a royal elephant in the palace forecourt. He gets on and off with E and rides them with the keys, touch stick or gamepad. The code is in `jetty/src/ride.js`, `gait.js`, `rider.js` and `steeds.js`, and the models are shaped by `jetty/sculpt`.
 - The opening draws the same as without them. The models download only when he comes near.
 - Checked with screenshots and random riding in Chromium with software rendering. Real phone, controller, graphics card and sound are unchecked. No test suites.
-- Rocks (`jetty/src/rocks.js`) now close the shore at both ends of the kampung fence. Two swimming faults that let him pass through thin walls and under the land are fixed in `swim.js`.
+- Rocks (`jetty/src/rocks.js`) now close the shore east of the kampung and at the far corner of the masjid grounds. Two swimming faults that let him pass through thin walls and under the land are fixed in `swim.js`.

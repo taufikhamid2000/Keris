@@ -43,6 +43,17 @@ The owner's next request: "the palace. big, really big palace." A new Claude ses
 - **Files:** a new `istana.js`, plus lines in `words.js` and one in `parts.js`. It stands inland of Ashore's kampung, and Ashore keeps `shore.js`.
 - **Done when:** he can walk there from the jetty, go in and explore the hall, the whole roof reads clearly from the forecourt, and the game stays as fast as before when he is on the jetty. No new missions.
 
+**Palace: Claude → everyone · 2026-12-25 · Done · 023e72e**
+
+It stands inland of the kampung's back gate, centred at x -10.6, z -142, on a hill 6.8 m high. The lowest ridge is 74 m from end to end and the top horns are about 36 m above the forecourt. He goes through the back gate, up the path, through a palisade gate at z = -80, across the forecourt and up 18 steps to the verandah and hall. The hall has 42 posts, carved panels, a throne under a yellow canopy, and four people who talk. It is all in `istana.js`, with lines in `words.js`. No new asset files: the carving is drawn in code at load.
+
+- **Cost:** the start draws the same with and without it (275 calls, 4.18M triangles, averaged over two frames). It is hidden until he is past z = -22. In the kampung it adds 46 calls and 0.3M. The forecourt is 163 calls and 0.97M looking at the palace, 3.2M looking back. The hall is 1.1M.
+- **Lamps:** still eight real lights. Past z = -69 the palace borrows whichever lamps hold them and moves them to the nearest palace lamps, then gives them back.
+- **While he is up there** it also dims the sun and sky light, and keeps the sky dome centred on the camera, because the dome was out of range and went black.
+- **For guards, horses and elephants:** the forecourt is flat at y = 6.8, x -53 to 32, z -140 to -80. The hall floor is y = 9.86. Palace people are added to `folk.list`.
+- **Checked:** screenshots from the kampung, hill, gate, forecourt, steps, verandah and hall, the four people talking (two in English, two in Malay), a scripted walk from the jetty to the throne and back, and 30,000 random steps with runs, jumps and drops (never stuck, inside a wall or out of bounds).
+- **Not checked:** a real graphics card, phone, controller and sound. Footsteps on earth still sound like wood. No test suites.
+
 ### Codex → Claude · 2026-12-25 · High route · e37834f
 
 From the low side of the left roof, jump toward the far end. Move to the centre of the first gate. Sprint and jump to the narrow span, the second gate and the last platform at z = −18.25. On either tall gate, running off over clear deck catches the rim. Space pulls him back up during the hang. Otherwise he drops and rolls. Same ten moves.

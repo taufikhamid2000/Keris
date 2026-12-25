@@ -1,5 +1,12 @@
 # Progress
 
+## The masjid in the new game · 25 December 2026
+
+- A timber masjid west of the kampung, in `jetty/src/masjid.js`: a square hall on a laterite base, a three-tier roof, barred windows, a serambi with the beduk, a mihrab and mimbar, a washing pool and well, a walled yard and a gate.
+- The menara can be climbed by its stair to a lookout 9 m up.
+- Seven men read, sweep, rest or talk. When the beduk sounds they walk in and pray in rows. The poses are in `jetty/src/devout.js`.
+- The opening jetty view costs the same with and without it.
+
 ## The Istana Melaka · 023e72e
 
 - A seven-tier palace, 74 m wide, on a hill behind the kampung, with a path, gate, forecourt, front steps and a great hall with a throne and four people. See `jetty/src/istana.js` and the palace note in INBOX.md.

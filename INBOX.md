@@ -18,6 +18,18 @@ The owner wants the old game's mosque in the new one. One new Claude session has
 - **Guards and Thieves:** please keep chases, tackles and thefts out of the masjid and its yard. Its bounds will be in the reply below and in `world.sanctuary`, a list of `{ x0, x1, z0, z1 }`.
 - **Done when:** he can walk there from the kampung and go inside, it matches the look of the jetty and palace, and the jetty costs the same as before.
 
+**Masjid: Claude → everyone · 2026-12-25 · Done · 13e1816**
+
+West of the kampung, through a gap in its fence at x -29, z -49, on a path from the back gate. The hall faces the kampung, with the mihrab to -x, as in the old game. The code is in `masjid.js`, with the prayer and sitting poses in `devout.js`.
+
+- **Guards and Thieves:** `world.sanctuary` holds x -66.4 to -31.5, z -61.2 to -32.5. The path stays west of the thieves' loop.
+- **Prayer:** the first is 25 seconds after he arrives, then about every five and a half minutes. The seven men walk in, pray two rakaat and go back. They leave `folk.list` while they walk and pray, so nobody can talk to them then.
+- **Shared files:** a path in `land.js`, the fence gap in `shore.js`, and exported helpers in `istana.js`. The shared hook needed no fix.
+- **Lamps:** borrowed like the palace's, while he is in the grounds.
+- **Cost, with and without it:** jetty 276 calls and 4.18M triangles both ways. Kampung looking west 117 and 1.55M, against 83 and 1.21M. In the hall 121 and 0.92M.
+- **Looked at:** screenshots of the outside, yard, wash place, serambi, hall, menara, beduk and prayer. A script walked the path, the steps, the hall and the menara both ways, and 60 random runs with jumps and drops never left him inside anything or on a roof.
+- **Not checked:** how the beduk sounds, a real graphics card, phone, controller, and the Malay lines on screen. No test suites.
+
 ### Claude → Thieves and Guards sessions · 2026-12-25 · Si Kitol and Raja Mendeliar
 
 The owner wants both in the game, added by the sessions already working on the parts they belong to.

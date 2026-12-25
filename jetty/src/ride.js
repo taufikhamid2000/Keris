@@ -10,8 +10,8 @@ const { sin, cos, abs, min, max, hypot, sign, atan2, PI } = Math, V3 = THREE.Vec
 export const HOMES = { horse: [-8.6, -32.2, 0.75], elephant: [-21, -104.5, 0.6] };
 
 const KIT = {
-  horse: { spec: HORSE, body: horseBody, ask: "Ride the horse", side: 0.62, boom: 3.7, eye: 2.25, reach: 1.5, rise: 0.95 },
-  elephant: { spec: ELEPHANT, body: elephantBody, ask: "Ride the elephant", side: 1.15, boom: 6.6, eye: 4.05, reach: 2.1, rise: 1.5 }
+  horse: { spec: HORSE, body: horseBody, ask: "Ride the horse", side: 0.62, boom: 3.7, eye: 2.25, reach: 1.5, rise: 0.95, blame: 1 },
+  elephant: { spec: ELEPHANT, body: elephantBody, ask: "Ride the elephant", side: 1.15, boom: 6.6, eye: 4.05, reach: 2.1, rise: 1.5, blame: 3 }
 };
 
 function push(s, x, z, r) {
@@ -60,8 +60,9 @@ function terrain(world) {
     const h = f.at ? f.at(x, z) : f.y;
     return h > y + (slim(f) ? 0.2 : 0.75) && h < y + tall;
   });
+  const outside = (x, z) => z < -61.3 && z > -79.8 && (x < -32.5 || x > 11.3);
   const bad = (x, z, y, d, { wade, tall }) => {
-    if (under(x, z, y, tall)) return true;
+    if (under(x, z, y, tall) || outside(x, z)) return true;
     const h = floor(x, z, y + abs(d) * 0.5);
     return !(h > WATER - wade) || abs(h - y) > 0.3 + abs(d) * 0.5;
   };
@@ -355,6 +356,7 @@ export async function loadRide({ renderer, S, world }) {
           wait = 0;
           spot = null;
           hero.mode = riding;
+          world.blame?.(h.blame);
         }
         return 0;
       },

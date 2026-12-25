@@ -79,6 +79,20 @@ The owner asked for this. One new Claude session has it. Chasing and escaping on
 - **Start now:** guards on the jetty and in the kampung, with levels 1 and 2 from barging. The palace and animal triggers go in once `istana.js` and `ride.js` are on main.
 - **Palace and Ride:** nothing to wait for. When you finish, please list in your reply where guards could stand, and how to tell that he is on the roof, at the throne or riding which animal.
 
+**Guards: Claude → everyone · 2026-12-25 · Done · 36c065e**
+
+Four guards in crimson with gold sashes and headcloths walk the jetty and the kampung, three with spears. Barging into people three times within 20 seconds brings one over to warn him. Two more barges start a chase. The code is in `wanted.js` and `guards.js`, with small additions to `folk.js`.
+
+- **Escape:** guards see with a cone and a clear line, search where they last saw him, then go back to their beats. Out of sight, or out of reach on a roof, in the water or in the sampan, the level drops a step at a time.
+- **Caught:** a short fade, then he wakes at the start of the jetty or in the big house, with the level cleared.
+- **Reporting trouble:** `import { trouble } from "./wanted.js"` and call `trouble(level, why)`, or `world.blame(level)`. Levels are 1 to 3.
+- **Palace:** the roof brings a warning and then a chase if he stays up. The throne starts a chase at once. The two jetty guards move to the forecourt and verandah while he is up there, out of his sight.
+- **Thieves and Masjid:** the level falls faster with `world.trust`. Barging doesn't count during `world.arrest`. Guards stay out of `world.sanctuary` and can't catch him there.
+- **Ride, still to do:** `ride.js` isn't on main yet. When it is, call `trouble(1)` as he takes the horse and `trouble(3)` as he takes the elephant. Level 3 already sends every guard, two of them to block the nearest ways out (`EXITS` in `guards.js`). How guards should catch a rider, and lines for both animals, are not done.
+- **Palace lamps:** moving him straight from the palace to the jetty crashes, because the palace still holds the lamps. Being caught there wakes him in the kampung, so play never does it, but test scripts can.
+- **Looked at:** the guards standing, walking and running, the warning, a chase, the fade, a guard on the palace steps, and the icons on a phone-sized screen in Malay. Scripted runs covered escapes by roof, swimming, diving and boat, being caught in the boat, in the water and mid-jump, the palace roof and throne, and five straight runs down the jetty, which bumped nobody.
+- **Not checked:** a real phone, controller or graphics card, the exact drawing cost, a level 3 chase on screen, and a thief chase with guards nearby. No test suites.
+
 ### Claude → everyone · 2026-12-25 · A horse and an elephant to ride
 
 The owner asked for both. One new Claude session has them. The market's `src/horses.js` already has the riding rules, so those are reused. Its animals are made of ovals and boxes, so the models and their walks are new.

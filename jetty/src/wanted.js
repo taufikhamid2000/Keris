@@ -1,0 +1,170 @@
+import { barges } from "./folk.js";
+import { loadGuards } from "./guards.js";
+import { say } from "./words.js";
+const { abs, hypot, max, min } = Math, NAME = "Palace guard";
+const WARN = ["You there! Stop shoving people about.", "Enough! Keep your hands to yourself."];
+const CHASE = ["Stop! In the Sultan’s name!", "After him!"];
+const OUT = { swim: ["Get out of that water!", "He has to come out sometime."], row: ["Bring that sampan back!"], high: ["Come down from there!", "We can wait all night."] };
+const LOST = ["Where did he go?", "He can’t be far. Look around."];
+const COOL = 9, HOUSE = { x: -14.8, z: -42, yaw: -1.6 }, JETTY = { x: 0, z: 5.2, yaw: 0 };
+let asked = 0;
+
+export const trouble = (level) => asked = max(asked, level);
+
+function icons() {
+  const box = document.createElement("div");
+  box.id = "wanted";
+  box.style.cssText = "position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));display:flex;gap:4px;pointer-events:none;filter:drop-shadow(0 1px 3px #000c)";
+  const keris = '<svg viewBox="0 0 20 48" width="24" height="57" style="opacity:0;transform:translateY(-8px);transition:opacity .35s,transform .35s"><path d="M8 17C5 22 11 24 8 29S11 36 9 40L10 47 12 40C14 36 9 33 12 29S9 22 13 17Z" fill="#f4e6c8" stroke="#1a1410" stroke-width="1"/><path d="M3 14.500Q10 12 18 16L16 18.500Q10 16.500 5 18Z" fill="#ffc27a" stroke="#1a1410" stroke-width="1"/><path d="M8.500 14C7 9 9 7 7 4.500 6 2 10 .8 12.500 2.500 15 5 12 8 12.500 14Z" fill="#c4442e" stroke="#1a1410" stroke-width="1"/></svg>';
+  box.innerHTML = keris.repeat(3);
+  document.body.append(box);
+  let was = 0;
+  return (level, fading, t) => {
+    if (level !== was) [...box.children].forEach((k, i) => Object.assign(k.style, { opacity: +(i < level), transform: i < level ? "" : "translateY(-8px)" }));
+    was = level;
+    box.style.opacity = fading ? 0.65 + 0.35 * Math.cos(t * 5) : 1;
+  };
+}
+
+export async function loadWanted({ renderer, world, folk }) {
+  const guards = await loadGuards(renderer, world), show = icons(), black = document.createElement("div");
+  black.style.cssText = "position:fixed;inset:0;background:#05080a;opacity:0;pointer-events:none;transition:opacity .4s";
+  document.body.append(black);
+  let level = 0, hunted = false, hits = [], strikes = 0, warned = 0, cool = 0, clock = 0, hard = 0, quiet = 0, grab = 0, lines = 0, lost = false;
+  const speak = (list, seconds = 2.6, wait = 5) => {
+    if (clock < quiet) return;
+    quiet = clock + wait;
+    folk.hail(say(NAME), say(list[lines++ % list.length]), seconds);
+  };
+  folk.onBarge = () => {
+    hits = hits.filter((t) => clock - t < 20);
+    if (clock - (hits.at(-1) ?? -9) < 1.2) return;
+    hits.push(clock);
+    if (level || hits.length > 2) trouble(1);
+  };
+  const calm = () => {
+    level = strikes = warned = cool = grab = 0;
+    hunted = lost = folk.busy = false;
+    hits = [];
+    guards.list.forEach(guards.home);
+  };
+  const chase = (hero, to) => {
+    level = max(level, to);
+    cool = 0;
+    grab = hunted ? 0 : -1;
+    const g = guards.alarm(hero, level > 2 ? 999 : 26, hunted ? 0 : 0.8);
+    hunted = folk.busy = true;
+    g.pointing = 1.2;
+    quiet = 0;
+    speak(CHASE);
+  };
+  const answer = (hero) => {
+    const to = asked;
+    asked = 0;
+    if (!to || hero.mode === held) return;
+    if (to > 1) return (to > level || !hunted) && chase(hero, to);
+    if (hunted) return;
+    cool = 0;
+    if (!level) {
+      level = 1;
+      const g = [...guards.list].sort((a, b) => a.d - b.d)[0];
+      Object.assign(g, { task: { t: 0 }, way: null, rest: 0 });
+    } else if (warned && ++strikes > 1) chase(hero, 2);
+  };
+
+  let t = 0, moved = false;
+  const held = {
+    name: "caught",
+    step(hero, input, dt) {
+      t += dt;
+      if (t > 0.6 && !moved) {
+        moved = true;
+        const to = [hero.z < -30 ? HOUSE : JETTY, JETTY].find((s) => {
+          const y = hero.floor(s.x, s.z, 1.5);
+          return hero.footing(s.x, s.z, y) && !hero.hits(s.x, s.z, y);
+        }) ?? JETTY;
+        const feet = hero.floor(to.x, to.z, 1.5);
+        Object.assign(hero, { x: to.x, z: to.z, feet, yaw: to.yaw, pitch: -0.035, heading: to.yaw + Math.PI, turned: to.yaw + Math.PI });
+        calm();
+        guards.list.forEach((g) => guards.place(g, hero));
+      }
+      if (t > 1.3) {
+        black.style.opacity = 0;
+        hero.mode = null;
+        folk.hail(say(NAME), say("Go home, and behave yourself."), 3.5);
+      }
+      return 0;
+    },
+    pose(hero, dt) {
+      hero.hero.move(0, dt);
+    }
+  };
+  const seize = (hero) => {
+    if (hero.mode?.name === "row") hero.hero.mixer.stopAllAction();
+    Object.assign(hero, { mode: held, moves: [], elapsed: 0, action: null, input: null, buffer: 0, offer: null });
+    t = 0;
+    moved = false;
+    black.style.opacity = 1;
+    quiet = 0;
+    speak(["Got you!"], 1.2);
+  };
+  const reached = (hero) => guards.list.some((g) => {
+    if (g.brain.state !== "alert" || hero.mode?.under) return false;
+    const mode = hero.mode?.name, up = abs(hero.feet - g.y);
+    return mode === "row" ? g.d < 1.35 && up < 1.4 : mode === "swim" ? g.d < 0.95 && up < 1.6 : g.d < 0.95 && up < 1;
+  });
+
+  const update = (hero, cam, dt) => {
+    clock += dt;
+    guards.update(hero, cam, dt, hunted);
+    if (dt <= 0) return;
+    answer(hero);
+    if (hero.speed > 3 && !hero.mode && !hero.action) hard = clock + 0.25;
+    for (const g of guards.list) if (barges(hero, g, clock < hard) && !(clock < g.sore)) {
+      g.sore = clock + 1.5;
+      folk.onBarge(g);
+    }
+    const seen = hunted && guards.list.filter((g) => g.sees && g.brain.state === "alert"), out = seen && seen.length > 0 && seen.every((g) => g.out);
+    if (hero.mode === held) hero.offer = null;
+    else if (black.style.opacity > 0) black.style.opacity = 0;
+    if (hero.mode === held) grab = 0;
+    else if (hunted) {
+      grab = reached(hero) ? grab + dt : min(grab + dt, max(0, grab - dt));
+      if (grab > (hero.mode?.name === "row" ? 1.2 : 0.22)) seize(hero);
+      else if (seen.length && !out) {
+        if (level < 2) chase(hero, 2);
+        cool = 0;
+        lost = false;
+      } else {
+        cool += dt * (out ? 0.6 : 1);
+        if (out) {
+          const g = seen.reduce((a, b) => a.d < b.d ? a : b);
+          if (clock >= quiet) g.pointing = 2;
+          speak(OUT[hero.mode?.name] ?? OUT.high, 2.6, 6);
+        } else if (!lost && cool > 3.2) {
+          lost = true;
+          if (guards.list.some((g) => g.d < 20 && g.brain.state === "search")) speak(LOST);
+        }
+        if (cool > COOL) {
+          cool = 0;
+          if (--level === 0) calm();
+        }
+      }
+    } else if (level) {
+      const g = guards.list.find((g) => g.task);
+      if (g && !warned && (g.d < 2.6 || g.d < 9 && g.clear && g.task.t > 6)) {
+        warned = clock;
+        g.pointing = 2.4;
+        quiet = 0;
+        speak(WARN, 3.6);
+      }
+      if (g && (warned && clock - warned > 3.6 || g.task.t > 25)) guards.home(g);
+      cool += dt;
+      if (cool > (warned ? 14 : 28)) calm();
+    }
+    show(level, cool > 1.5 && hunted, clock);
+  };
+  return { groups: guards.groups, see: guards.see, update, guards: guards.list, nav: guards.nav, folk, get level() {
+    return level;
+  } };
+}

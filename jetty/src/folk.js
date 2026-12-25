@@ -14,6 +14,11 @@ const CREW = [
 ];
 const HAILS = ["Oi, someone’s coming aboard!", "Come up, come up! Watch your step!"];
 const CALLS = ["Hoi! Get down from there!", "Careful, that thatch is slippery!", "Look, he’s on the roof!", "Mind you don’t fall!"], AIR = new Set(["jump", "leap", "fall"]);
+const SORE = ["Hey! Watch where you’re going!", "Oi! No shoving!", "Mind my toes!", "Slow down, will you!"];
+export const barges = (hero, p, hard) => {
+  const dx = p.x - hero.x, dz = p.z - hero.z, d = hypot(dx, dz);
+  return hard && d < 0.5 && abs(hero.feet - p.y) < 0.6 && dx * Math.sin(hero.heading) + dz * Math.cos(hero.heading) > 0.6 * d;
+};
 const v = new THREE.Vector3(), f = new THREE.Vector3(), qp = new THREE.Quaternion(), qd = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), side = new THREE.Vector3();
 const twist = (b, axis, a) => {
   b.parent.getWorldQuaternion(qp);
@@ -104,7 +109,8 @@ async function loadFolk(renderer, world) {
   addEventListener("keydown", (e) => {
     if (e.code === "KeyE" && !e.repeat) speak();
   });
-  let shown = say("Jump"), top = 0, flying = false, perch = null, call = null, calls = 0, aboard = false, hails = 0;
+  let shown = say("Jump"), top = 0, flying = false, perch = null, call = null, calls = 0, aboard = false, hails = 0, hard = 0, sore = 0, shout = null;
+  const self = { busy: false, onBarge: null, hail: (name, said, seconds = 3) => shout = { name, said, until: clock + seconds } };
   const aim = new THREE.Vector3();
   const go = (p, x, z) => {
     p.step = { x0: p.x, z0: p.z, x1: x, z1: z, t: 0, left: (x - p.x) * Math.cos(p.m.group.rotation.y) - (z - p.z) * Math.sin(p.m.group.rotation.y) > 0 };
@@ -147,6 +153,7 @@ async function loadFolk(renderer, world) {
     }
     aboard = deck || aboard && hero.feet > 0.5;
     if (call && clock > call.until) call = null;
+    if (hero.speed > 3 && !hero.mode && !hero.action) hard = clock + 0.25;
     const hx = Math.sin(hero.heading), hz = Math.cos(hero.heading);
     for (const p of list) {
       const dx = p.x - hero.x, dz = p.z - hero.z, d = hypot(dx, dz), ahead = dx * hx + dz * hz, off = dx * hz - dz * hx;
@@ -163,6 +170,14 @@ async function loadFolk(renderer, world) {
           notice(p, 0, 2.5);
           stepAway(hero, p);
         }
+      }
+      if (barges(hero, p, clock < hard) && !(clock < p.sore)) {
+        p.sore = clock + 1.5;
+        p.away.set(hx, 0, hz);
+        p.flinchUntil = clock + 0.6;
+        notice(p, 0, 3);
+        if (!shout) self.hail(p.name, say(SORE[sore++ % SORE.length]), 2.2);
+        self.onBarge?.(p);
       }
       const ease = (k, on) => p[k] += (on - p[k]) * min(1, dt * (on ? 14 : 3.5));
       ease("flinch", +(clock < p.flinchUntil));
@@ -210,7 +225,7 @@ async function loadFolk(renderer, world) {
       }
     }
     offer = hero.offer;
-    if (hero.mode || offer?.first) near = null;
+    if (hero.mode || offer?.first || self.busy) near = null;
     const label = say(near ? "Talk" : offer?.label ?? "Jump");
     if (label !== shown) document.getElementById("up").textContent = shown = label;
     hero.talk = near || offer ? speak : null;
@@ -263,13 +278,15 @@ async function loadFolk(renderer, world) {
       twist(b.head, side, -p.dp * k * 0.45);
     });
     first = false;
-    if (saying) show(`<b style="color:#ffd79a;font-weight:600">${saying.name}</b><br>${saying.said}`);
+    if (shout && clock > shout.until) shout = null;
+    if (shout) show(`<b style="color:#ffd79a;font-weight:600">${shout.name}</b><br>${shout.said}${offer ? `<br><b class="talkKey" style="color:#ffd79a;font-weight:600">E&nbsp;</b> ${offer.text}` : ""}`);
+    else if (saying) show(`<b style="color:#ffd79a;font-weight:600">${saying.name}</b><br>${saying.said}`);
     else if (near) show(`<b class="talkKey" style="color:#ffd79a;font-weight:600">E&nbsp;</b> ${say("Talk to")} ${near.name}`);
     else if (offer) show(`<b class="talkKey" style="color:#ffd79a;font-weight:600">E&nbsp;</b> ${offer.text}`);
     else if (call && clock > foundUntil) show(`<b style="color:#ffd79a;font-weight:600">${call.p.name}</b><br>${call.said}`);
     else show(clock < foundUntil ? say("You found Budin’s kite. Take it to him just past the sheds.") : null);
   };
-  return { list, update, groups: [...list.map((p) => p.m.group), kite, line], meshes: list.flatMap((p) => p.m.meshes), see: list.flatMap((p) => p.m.see), speak, tris: list.reduce((a, p) => a + p.m.tris, 0) };
+  return Object.assign(self, { list, update, groups: [...list.map((p) => p.m.group), kite, line], meshes: list.flatMap((p) => p.m.meshes), see: list.flatMap((p) => p.m.see), speak, tris: list.reduce((a, p) => a + p.m.tris, 0) });
 }
 export {
   SPOTS,

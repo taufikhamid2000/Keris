@@ -393,3 +393,4 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - A horse stands in the kampung and a royal elephant in the palace forecourt. He gets on and off with E and rides them with the keys, touch stick or gamepad. The code is in `jetty/src/ride.js`, `gait.js`, `rider.js` and `steeds.js`, and the models are shaped by `jetty/sculpt`.
 - The opening draws the same as without them. The models download only when he comes near.
 - Checked with screenshots and random riding in Chromium with software rendering. Real phone, controller, graphics card and sound are unchecked. No test suites.
+- Rocks (`jetty/src/rocks.js`) now close the shore at both ends of the kampung fence. Two swimming faults that let him pass through thin walls and under the land are fixed in `swim.js`.

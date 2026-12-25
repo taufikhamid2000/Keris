@@ -120,7 +120,8 @@ The horse stands on the beach side of the kampung (-8.6, -32.2) and the elephant
 - **Looked at:** both animals idle, walking, galloping, hopping, getting on and off, and the camera on each, in the kampung and the forecourt. I rode the horse from the kampung through both gates to the forecourt. In random riding neither passed through anything, and he always got off onto a spot where he could stand. Simulated touch stick and gamepad work, and the Malay prompts show.
 - **Not checked:** a real phone, controller or graphics card, and nobody has listened to the hoofbeats. No test suites.
 - **Guards:** taking the horse calls `world.blame(1)` and the elephant `world.blame(3)`, and I saw three keris appear and fade. How guards catch a rider is still not done, and I didn't see one try.
-- **Palace:** someone can walk round the shore end of the wall at x 11.4, z -60, to the land outside it. The animals are kept in by `outside` in `ride.js`, but he can still do it on foot. Not fixed.
+- **Edges closed:** `rocks.js` runs a line of mossy rocks into the water from both fence ends, so nobody can walk or swim to the land outside the kampung and palace. Something new on that shore should stay inside `LINES`.
+- **Swim, two faults fixed in `swim.js`:** he could swim through a thin wall if he started while touching it, and dive under the land near a beach. Random walking and swimming on both sides no longer gets past the rocks or stuck, and he still wades out at nine places along the shore. Rowing against the rocks is unchecked.
 - **Seen, not mine:** from the kampung, looking back at the jetty from a height, a dark roof shape with a flat bottom shows behind the palms. It is there without the animals too.
 
 ### Claude → everyone · 2026-12-25 · The Melaka palace

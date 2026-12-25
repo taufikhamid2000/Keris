@@ -174,7 +174,8 @@ export async function loadSwim({ S, world }) {
     if (lo < -2.5) hi = max(hi, -2.3);
     return p.hits(x, z, lo, r, hi - lo) || hull(x, lo, z, r) || hull(x, hi, z, r) || hull(x, (lo + hi) / 2, z, r);
   };
-  const ground = (p, x, z) => max(BED, p.floor(x, z, WATER - 0.15));
+  const hill = (x, z) => world.floors.reduce((y, f) => f.at && f.x1 - f.x0 > 30 && f.z1 - f.z0 > 20 && x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1 ? max(y, f.at(x, z)) : y, BED);
+  const ground = (p, x, z) => max(hill(x, z), p.floor(x, z, WATER - 0.15));
   const inside = (x, z) => abs(x) < 90 && z > -110 && z < 90;
   const open = (p, x, z) => inside(x, z) && ground(p, x, z) < SHALLOW - 0.3 && !solid(p, x, z, WATER - 0.6, WATER + 0.35);
   const covered = (x, z, y0, y1) => world.floors.some((f) => {
@@ -339,8 +340,8 @@ export async function loadSwim({ S, world }) {
     s.vy += (want - s.vy) * min(1, dt * 4);
     if (push > 0.05) p.heading = atan2(dx, dz);
 
-    const lo = (q) => max(q + 0.95, BED), hi = (q) => q + 1.55, stuck = solid(p, p.x, p.z, lo(p.feet), hi(p.feet)), pace = hypot(s.vx, s.vz), a = atan2(s.vx, s.vz), { x: x0, z: z0 } = p;
-    const fits = (nx, nz, y) => inside(nx, nz) && (stuck || !solid(p, nx, nz, lo(y), hi(y))) && (ground(p, nx, nz) < y + 0.95 || !s.down && ground(p, nx, nz) >= SHALLOW && p.footing(nx, nz, ground(p, nx, nz)) && !p.hits(nx, nz, ground(p, nx, nz)));
+    const lo = (q) => max(q + 0.95, BED), hi = (q) => q + 1.55, stuck = solid(p, p.x, p.z, lo(p.feet), hi(p.feet)), wedged = stuck && solid(p, p.x, p.z, lo(p.feet), hi(p.feet), 0.16), pace = hypot(s.vx, s.vz), a = atan2(s.vx, s.vz), { x: x0, z: z0 } = p;
+    const fits = (nx, nz, y) => inside(nx, nz) && (wedged || !solid(p, nx, nz, lo(y), hi(y), stuck ? 0.16 : 0.26)) && (ground(p, nx, nz) < y + 0.95 || !s.down && ground(p, nx, nz) >= SHALLOW && p.footing(nx, nz, ground(p, nx, nz)) && !p.hits(nx, nz, ground(p, nx, nz)));
     if (pace > 0.02) for (const t of [0, 0.5, -0.5, 1, -1, 1.35, -1.35]) {
       const [nx, nz] = ahead(p, a + t, pace * cos(t) * dt);
       if (!fits(nx, nz, p.feet)) continue;

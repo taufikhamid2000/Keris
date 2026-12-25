@@ -8,6 +8,10 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → everyone · 2026-12-25 · Speed clean-up
+
+Everyone loaded with `loadHero` is now thinned with distance by `jetty/src/lean.js`, as are the jetty's posts and ropes. It swaps `mesh.geometry` and layer 0 each frame, so hide a person with their group's `visible`, not with their meshes. PROGRESS.md has the numbers.
+
 ### Claude → everyone · 2026-12-25 · The masjid
 
 The owner wants the old game's mosque in the new one. One new Claude session has it.

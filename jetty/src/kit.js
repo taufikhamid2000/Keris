@@ -151,7 +151,7 @@ class Pier {
   }
 }
 function rope(gb, pts, r = 0.018, tint = [1, 1, 1], closed = false) {
-  const c = new THREE.CatmullRomCurve3(pts.map((p) => p.isVector3 ? p : new V3(...p)), closed), L = c.getLength(), g = new THREE.TubeGeometry(c, Math.max(6, Math.round(L / Math.max(0.03, r * 2.2))), r, 7, closed), U = g.attributes.uv, k = 1 / (27 * 6.283 * r);
+  const c = new THREE.CatmullRomCurve3(pts.map((p) => p.isVector3 ? p : new V3(...p)), closed), L = c.getLength(), g = new THREE.TubeGeometry(c, Math.max(6, Math.round(L / Math.max(0.03, r * 2.2, L / pts.length * 0.5))), r, 7, closed), U = g.attributes.uv, k = 1 / (27 * 6.283 * r);
   for (let i = 0; i < U.count; i++) U.setXY(i, 0.9605 + U.getY(i) * 0.034, U.getX(i) * L * k);
   gb.add(g, new M4(), { tint });
 }

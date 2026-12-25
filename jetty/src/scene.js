@@ -541,7 +541,7 @@ async function buildScene(renderer, warm) {
   deckMirror.onCull = (v, cam) => cull(v, cam.projectionMatrix, 12);
   waterMirror.onCull = (v, cam) => cull(v, cam.projectionMatrix, 1);
   if (LAMPS.filter((l) => l.power).length !== LIT || LAMPS.filter((l) => l.shadow).length !== SHADED) console.warn("LIT and SHADED in scene.js no longer match the lamps, so loading is slower");
-  return { scene, drawn, deckMirror, waterMirror, deckMesh, water, sun, hideInDeck: [deckMesh, water, trimMesh, farMesh, ...small], hideInWater: [water, roofMesh, farMesh, wallMesh, trimMesh, ...propMeshes, ...ship.children.filter((o) => /rigging/.test(o.material.name))], kit: { pier, goods: src, lamp: flatten(M.wooden_lantern_01).map(({ mat, geo }) => ({ geo, mat: lampSkin.get(mat) })), mats: { deck: mDeck, trim: mTrim, pole: mPole, rope: mRope, thatch: mThatch, wall: mWall, sack: mSack } }, cull, noPre: [sky, water, ropeMesh, ...masked, ...small, ...propMeshes.filter((o) => o.name === "cannon"), ...lampMeshes] };
+  return { scene, drawn, ropes: ropeMesh, wood: [poleMesh, trimMesh], deckMirror, waterMirror, deckMesh, water, sun, hideInDeck: [deckMesh, water, trimMesh, farMesh, ...small], hideInWater: [water, roofMesh, farMesh, wallMesh, trimMesh, ...propMeshes, ...ship.children.filter((o) => /rigging/.test(o.material.name))], kit: { pier, goods: src, lamp: flatten(M.wooden_lantern_01).map(({ mat, geo }) => ({ geo, mat: lampSkin.get(mat) })), mats: { deck: mDeck, trim: mTrim, pole: mPole, rope: mRope, thatch: mThatch, wall: mWall, sack: mSack } }, cull, noPre: [sky, water, ropeMesh, ...masked, ...small, ...propMeshes.filter((o) => o.name === "cannon"), ...lampMeshes] };
 }
 export {
   LAMPS,

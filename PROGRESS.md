@@ -401,3 +401,10 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - The opening draws the same as without them. The models download only when he comes near.
 - Checked with screenshots and random riding in Chromium with software rendering. Real phone, controller, graphics card and sound are unchecked. No test suites.
 - Rocks (`jetty/src/rocks.js`) now close the shore east of the kampung and at the far corner of the masjid grounds. Two swimming faults that let him pass through thin walls and under the land are fixed in `swim.js`.
+
+## Speed clean-up · 25 December 2026
+
+- `jetty/src/lean.js` draws far people and wooden posts with fewer triangles, skips far people, faces and ropes in reflections, and leaves ropes and far people out of the depth pre-pass. Ropes also use fewer segments.
+- The opening went from 495 calls and 5.34M triangles to 301 and 3.84M (`__info`, first frame). From the kampung looking back at the jetty, averaged over two frames: 411 and 6.17M to 359 and 4.53M.
+- The hero's own shadow pass no longer uses up a due shadow update, which left lamps that had just moved without shadows from the scenery.
+- Compared before and after pictures of the opening and the kampung, and looked at the palace, masjid and water. No page errors. Not checked on a real phone or graphics card. No test suites.

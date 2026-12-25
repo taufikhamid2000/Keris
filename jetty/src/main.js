@@ -5,7 +5,8 @@ import { Post } from "./post.js";
 import { Player } from "./player.js";
 import { camera } from "./camera.js";
 import { sound } from "./sound.js";
-import { loadHero } from "./hero.js";
+import { lean } from "./lean.js";
+import { crowd, loadHero } from "./hero.js";
 import { loadFolk } from "./folk.js";
 import { loadParts } from "./parts.js";
 import { progress } from "./load.js";
@@ -53,6 +54,7 @@ if (man) {
 post.pComp.material.uniforms.uDbg.value = num("dbg", 0);
 if (Q.has("exp")) post.pTone.material.uniforms.uExp.value = num("exp");
 const hero = still ? null : new Player(WORLD, r.domElement, man), view = hero && camera(hero), hear = hero && sound(hero);
+const thin = still ? null : lean(crowd, post, S.ropes, S.wood);
 if (hero) hero.parts = parts;
 let scale = num("scale", 1);
 const auto = !Q.has("scale") && !still;
@@ -98,13 +100,16 @@ function frame(t) {
   if (primed && man?.group.visible && !off.has("heroshadow")) man.shade(S.scene, LAMPS);
   G.uLite.value = 1;
   G.uReflOn.value = 0;
+  if (r.shadowMap.needsUpdate) thin?.whole();
+  else thin?.mirror(cam);
   const both = still || !primed || off.has("turns");
   turn ^= 1;
   if (!off.has("water") && (both || turn)) S.waterMirror.render(r, S.scene, cam, S.hideInWater);
   G.uReflOn.value = 1;
   if (!off.has("deck") && (both || !turn)) S.deckMirror.render(r, S.scene, cam, S.hideInDeck);
   G.uLite.value = 0;
-  if (primed) S.cull(cam, cam.projectionMatrix, 60);
+  thin?.view(cam);
+  if (primed) S.cull(cam, cam.projectionMatrix, 45);
   post.off = off;
   post.render(S.scene, cam);
 }

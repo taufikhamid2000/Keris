@@ -7,7 +7,7 @@ const { min, max, cos, sin, PI } = Math, ss = (a, b, x) => {
   const t = min(1, max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 }, mix = (a, b, t) => a + (b - a) * t;
-const shared = new Map();
+const shared = new Map(), crowd = [];
 const HS_GLSL = (
   
   `uniform highp sampler2D uHsT; uniform mat4 uHsM; uniform vec4 uHsL;
@@ -69,6 +69,7 @@ async function loadHero(renderer, { dir: DIR = "hero/", skin = "hero/skin", bump
   const group = new THREE.Group();
   group.add(o);
   const { act, ease, swim } = M.walk ? acting(group, bone, pose.bones, meshes.find((m) => m.morphTargetInfluences).morphTargetInfluences, () => mixer.update(0)) : {};
+  if (!M.walk) crowd.push({ group, meshes });
   let v = 0, part = 0, rest = pose.from.t - 0.7;
   const step = M.walk && { walk: M.walk.speed * M.walk.len, run: M.run.speed * M.run.len };
   const move = (speed, dt) => {
@@ -136,14 +137,18 @@ async function loadHero(renderer, { dir: DIR = "hero/", skin = "hero/skin", bump
     HS.uHsM.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     const om = scene.overrideMaterial;
     scene.overrideMaterial = dark;
+    const due = renderer.shadowMap.needsUpdate;
+    renderer.shadowMap.needsUpdate = false;
     renderer.setRenderTarget(rt);
     renderer.clear();
     renderer.render(scene, cam);
+    renderer.shadowMap.needsUpdate = due;
     renderer.setRenderTarget(null);
     scene.overrideMaterial = om;
   };
   return { group, meshes, bone, mats, tris, clips: g.animations, mixer, acts, move, act: (name, p, edge) => act(name, p, edge, v), swim, show, shade, see: meshes.filter((m) => m.material === mats.brow) };
 }
 export {
+  crowd,
   loadHero
 };

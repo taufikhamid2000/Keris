@@ -115,12 +115,11 @@ export function gap(s, x, z, push) {
 }
 
 const spot = (s, y) => s.lean ? s.lean(y) : s;
-const free = (s) => !s.person && !s.slick && !s.closed;
+const free = (s) => !s.person && !s.closed;
 
 export class Motion {
   constructor(world) {
     this.w = world;
-    for (const s of world.boxes) if (s.y0 <= -3 && s.y1 >= 4 && min(s.hx, s.hz) < 0.17) s.slick = true;
     this.solids = [...world.circles, ...world.boxes];
     this.tops = this.solids.filter(s => !s.person && !s.closed && (s.r != null ? s.r >= 0.3 : min(s.hx, s.hz) >= 0.18));
     this.flat = new Set(this.tops);
@@ -330,7 +329,7 @@ export class Motion {
     return false;
   }
   holy(a, from, h, beyond) {
-    return this.sacred(from.x, from.z) && (h - from.y > 1.4 || beyond < from.y - 1.2);
+    return this.sacred(from.x, from.z) && (h - from.y > 1.4);
   }
   mount(a, l) {
     const from = this.here(), { edge, grip, to, over } = l, h = edge.y, rise = h - from.y;

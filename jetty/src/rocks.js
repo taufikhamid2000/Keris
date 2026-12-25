@@ -41,7 +41,7 @@ export async function loadRocks({ S, world }) {
     if (!spots.has(key)) spots.set(key, [[], [], []]);
     spots.get(key)[k].push(mat4([x + (r() - 0.5) * 0.5, y, z + (r() - 0.5) * 0.7], r() * 6.3, [s * (0.9 + r() * 0.4), s * (0.8 + r() * 0.4), s * (0.9 + r() * 0.4)], (r() - 0.5) * 0.6, (r() - 0.5) * 0.6));
   };
-  const shore = (x, z) => max(dry(x, max(z, -187.8)), -2);
+  const shore = (x, z) => max(...[0, 2, 4].map((d) => dry(z < -62 ? x + (x < 0 ? d : -d) : x, max(z + (z < -187 ? d : 0), -187.8))), -2);
   let j = 0;
   for (const line of LOW) along(line, 1.25, ([a, b], [c, d]) => {
     const t = r() * 0.6, x = a + (c - a) * t, z = b + (d - b) * t, y = max(dry(x, z), dry(x, z + 1.3), -1.6);
@@ -54,7 +54,7 @@ export async function loadRocks({ S, world }) {
     stone(a, y + 0.8, b, 2.3 + r() * 0.5, j++ % 2);
     stone((a + c) / 2, y + 3.1, (b + d) / 2, 1.9 + r() * 0.5, j % 2);
   });
-  for (const line of HIGH) along(line, 7, (p, q) => block(p, q, 1.7, -9, max(shore(...p), shore(...q)) + 4.6, true));
+  for (const line of HIGH) along(line, 7, (p, q) => block(p, q, 1.7, -9, max(...[0, 0.5, 1].map((t) => shore(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))) + 5, true));
   const slats = new GB();
   for (let i = 0; i < 15; i++) {
     const h = 4.6 + r() * 0.35, g = 0.6 + r() * 0.5;

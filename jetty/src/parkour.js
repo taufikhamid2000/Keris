@@ -228,7 +228,7 @@ export class Motion {
       const grip = point(from, span(s, from, 0.3)[0], edge.y - 2);
       const via = { ...grip, y: max(edge.y, to.y) + 0.04 };
       if (leap || rise > 2) {
-        const jump = move(leap ? "leap" : "jump", from, grip, { arc: leap ? 0.9 : 0.1 });
+        const jump = move(leap ? "leap" : "jump", from, grip, { edge, arc: leap ? 0.9 : 0.1 });
         if (this.start(jump, move("catch", grip, grip, { edge }), move("hang", grip, grip, { edge }), move("pull", grip, to, { edge, via }))) return true;
       } else {
         if (this.start(move(rise <= 1.4 ? "climb" : "pull", from, to, { edge, via }))) return true;

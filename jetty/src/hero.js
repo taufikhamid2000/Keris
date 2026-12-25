@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { file, picture, unzip } from "./load.js";
+import { acting } from "./poses.js";
 import { patch } from "./shading.js";
 const { min, max, cos, sin, PI } = Math, ss = (a, b, x) => {
   const t = min(1, max(0, (x - a) / (b - a)));
@@ -67,6 +68,7 @@ async function loadHero(renderer, { dir: DIR = "hero/", skin = "hero/skin", bump
   for (const m of meshes) tris += m.geometry.index.count / 3;
   const group = new THREE.Group();
   group.add(o);
+  const { act, ease } = M.walk ? acting(group, bone, pose.bones, () => mixer.update(0)) : {};
   let v = 0, part = 0, rest = pose.from.t - 0.7;
   const step = M.walk && { walk: M.walk.speed * M.walk.len, run: M.run.speed * M.run.len };
   const move = (speed, dt) => {
@@ -85,7 +87,7 @@ async function loadHero(renderer, { dir: DIR = "hero/", skin = "hero/skin", bump
     set("idle", 1 - go, rest);
     set("walk", go * (1 - run), part * M.walk.len);
     set("run", go * run, part * M.run.len);
-    mixer.update(0);
+    ease(dt);
   };
   const show = (n, p) => {
     for (const k of Object.keys(acts)) set(k, k === n ? 1 : 0, p * acts[k].getClip().duration);
@@ -140,7 +142,7 @@ async function loadHero(renderer, { dir: DIR = "hero/", skin = "hero/skin", bump
     renderer.setRenderTarget(null);
     scene.overrideMaterial = om;
   };
-  return { group, meshes, bone, mats, tris, clips: g.animations, mixer, acts, move, show, shade, see: meshes.filter((m) => m.material === mats.brow) };
+  return { group, meshes, bone, mats, tris, clips: g.animations, mixer, acts, move, act, show, shade, see: meshes.filter((m) => m.material === mats.brow) };
 }
 export {
   loadHero

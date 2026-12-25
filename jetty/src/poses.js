@@ -1,0 +1,221 @@
+import * as THREE from "three";
+import { MOVES } from "./parkour.js";
+const { min, max, sin, cos, sqrt, PI } = Math, RAD = PI / 180;
+const ss = (a, b, x) => {
+  const t = min(1, max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const V = (...a) => new THREE.Vector3(...a), Q = () => new THREE.Quaternion();
+
+const STAND = { hip: [0.86, 0], lean: 3, bend: 4, head: 0, tilt: 0, twist: 0, tuck: 0, l: [0.11, 0.07, 0.04, 0], r: [-0.11, 0.07, -0.04, 0], L: [0.28, 0.84, 0.12], R: [-0.28, 0.84, 0.08] };
+const HANG = { hip: [1.03, 0], lean: 0, bend: 2, head: -14, l: [0.1, 0.16, 0, 50], r: [-0.1, 0.22, 0.06, 45], L: [0.24, 1.86, 0.25], R: [-0.24, 1.86, 0.25] };
+
+const POSES = {
+  jump: [
+    [0, { hip: [0.76, 0], lean: 14, bend: 10, l: [0.11, 0.07, 0.02, 0], r: [-0.11, 0.07, -0.03, 0], L: [0.34, 0.8, -0.12], R: [-0.34, 0.8, -0.12] }],
+    [0.18, { hip: [0.87, 0], lean: 5, l: [0.11, 0.02, -0.02, 40], r: [-0.11, 0.02, -0.06, 40], L: [0.34, 1.05, 0.22], R: [-0.34, 1.05, 0.22] }],
+    [0.55, { hip: [0.85, 0], lean: 8, l: [0.12, 0.17, -0.06, 30], r: [-0.12, 0.23, 0.08, 20], L: [0.38, 1.2, 0.26], R: [-0.38, 1.2, 0.24] }],
+    [1, { hip: [0.8, 0], lean: 12, bend: 8, l: [0.12, 0.07, 0.06, 0], r: [-0.12, 0.07, -0.02, 0], L: [0.38, 1.12, 0.28], R: [-0.38, 1.12, 0.26] }]
+  ],
+  catch: [
+    [0, HANG],
+    [1, { ...HANG, hip: [1, 0.05], lean: -14, bend: 10, head: -6, l: [0.1, 0.17, 0.3, 30], r: [-0.1, 0.24, 0.24, 30] }]
+  ],
+  hang: [
+    [0, { ...HANG, hip: [1, 0.05], lean: -14, bend: 10, head: -6, l: [0.1, 0.17, 0.3, 30], r: [-0.1, 0.24, 0.24, 30] }],
+    [0.5, { ...HANG, hip: [1.01, -0.02], lean: 7, bend: -2, l: [0.1, 0.15, -0.16, 55], r: [-0.1, 0.2, -0.1, 50] }],
+    [1, HANG]
+  ],
+  pull: [
+    [0, HANG],
+    [0.16, { hip: [0.94, -0.02], lean: 6, bend: 8, head: -12, l: [0.1, 0.12, 0.08, 40], r: [-0.12, 0.34, 0.16, 25], L: [0.24, 1.25, 0.46], R: [-0.24, 1.25, 0.46] }],
+    [0.34, { hip: [0.84, -0.04], lean: 30, bend: 14, head: -20, l: [0.1, 0.1, -0.12, 50], r: [-0.14, 0.3, 0.16, 25], L: [0.24, 0.75, 0.4], R: [-0.24, 0.75, 0.4] }],
+    [0.5, { hip: [0.66, -0.06], lean: 50, bend: 20, head: -30, l: [0.12, 0.08, -0.2, 50], r: [-0.18, 0.26, 0.22, 10], L: [0.24, 0.32, 0.34], R: [-0.24, 0.32, 0.34] }],
+    [0.64, { hip: [0.5, -0.06], lean: 58, bend: 26, head: -36, l: [0.14, 0.1, -0.14, 45], r: [-0.2, 0.05, 0.32, 0], L: [0.24, 0.02, 0.3], R: [-0.24, 0.02, 0.3] }],
+    [0.8, { hip: [0.54, -0.02], lean: 48, bend: 22, head: -34, l: [0.13, 0.06, 0.02, 25], r: [-0.16, -0.02, 0.12, 0], L: [0.3, 0.4, 0.4], R: [-0.3, 0.4, 0.4] }],
+    [1, { hip: [0.8, 0], lean: 14, bend: 8, l: [0.11, 0.07, 0.08, 0], r: [-0.11, 0.07, -0.04, 0], L: [0.3, 0.84, 0.2], R: [-0.3, 0.84, 0.16] }]
+  ],
+  climb: [
+    [0, { hip: [0.8, 0], lean: 14, bend: 6, l: [0.11, 0.07, 0.06, 0], r: [-0.11, 0.07, -0.08, 10], L: [0.28, 1.05, 0.34], R: [-0.28, 1.05, 0.34] }],
+    [0.2, { hip: [0.84, 0], lean: 26, bend: 10, head: -14, l: [0.11, -0.04, -0.08, 45], r: [-0.13, 0.16, 0.08, 20], L: [0.24, 0.64, 0.46], R: [-0.24, 0.64, 0.46] }],
+    [0.42, { hip: [0.68, -0.02], lean: 44, bend: 16, head: -26, l: [0.12, 0.06, -0.18, 45], r: [-0.18, 0.28, 0.2, 10], L: [0.24, 0.32, 0.38], R: [-0.24, 0.32, 0.38] }],
+    [0.62, { hip: [0.52, -0.04], lean: 54, bend: 22, head: -34, l: [0.14, 0.1, -0.14, 45], r: [-0.2, 0.05, 0.32, 0], L: [0.24, 0.02, 0.3], R: [-0.24, 0.02, 0.3] }],
+    [0.8, { hip: [0.58, -0.02], lean: 42, bend: 18, head: -28, l: [0.13, 0.06, 0.02, 25], r: [-0.16, -0.02, 0.12, 0], L: [0.3, 0.5, 0.4], R: [-0.3, 0.5, 0.4] }],
+    [1, { hip: [0.82, 0], lean: 12, bend: 6, l: [0.11, 0.07, 0.08, 0], r: [-0.11, 0.07, -0.04, 0], L: [0.3, 0.86, 0.18], R: [-0.3, 0.86, 0.14] }]
+  ],
+  vault: [
+    [0, { hip: [0.84, 0], lean: 14, bend: 6, twist: 10, l: [0.1, 0.06, -0.3, 45], r: [-0.1, 0.3, 0.26, 10], L: [0.28, 1, 0.38], R: [-0.32, 0.95, -0.16] }],
+    [0.2, { hip: [0.66, 0], lean: 42, bend: 14, head: -28, tilt: -14, twist: -6, l: [-0.02, 0.14, -0.34, 50], r: [-0.26, 0.22, 0.24, 15], L: [0.26, 0.5, 0.4], R: [-0.42, 0.9, 0.1] }],
+    [0.45, { hip: [0.46, -0.04], lean: 40, bend: 14, head: -28, tilt: -34, l: [-0.3, 0.12, -0.26, 40], r: [-0.44, 0.12, 0.28, 10], L: [0.2, 0, 0.1], R: [-0.46, 0.85, 0.28] }],
+    [0.72, { hip: [0.62, 0], lean: 26, bend: 8, head: -14, tilt: -16, l: [-0.08, 0.2, -0.16, 35], r: [-0.2, 0.1, 0.34, -5], L: [0.38, 0.55, -0.14], R: [-0.4, 0.95, 0.2] }],
+    [1, { hip: [0.82, 0], lean: 12, bend: 5, twist: -8, l: [0.1, 0.24, -0.3, 45], r: [-0.1, 0.07, 0.2, -6], L: [0.28, 0.98, 0.26], R: [-0.32, 0.92, -0.12] }]
+  ],
+  leap: [
+    [0, { hip: [0.88, 0], lean: 12, twist: 10, l: [0.09, 0.05, -0.42, 60], r: [-0.1, 0.4, 0.26, 10], L: [0.3, 1.18, 0.38], R: [-0.36, 0.98, -0.24] }],
+    [0.28, { hip: [0.9, 0], lean: 12, bend: 6, twist: 8, l: [0.1, 0.24, -0.5, 60], r: [-0.1, 0.32, 0.48, 5], L: [0.6, 1.26, 0.22], R: [-0.6, 1.1, -0.14] }],
+    [0.6, { hip: [0.84, 0], lean: 20, bend: 12, l: [0.11, 0.34, -0.08, 35], r: [-0.11, 0.3, 0.26, 10], L: [0.6, 1.3, 0.24], R: [-0.6, 1.24, 0.16] }],
+    [0.86, { hip: [0.82, -0.04], lean: 16, bend: 12, l: [0.11, 0.16, 0.24, -5], r: [-0.11, 0.12, 0.32, -10], L: [0.44, 1.3, 0.36], R: [-0.44, 1.3, 0.34] }],
+    [1, { hip: [0.8, -0.03], lean: 16, bend: 12, l: [0.12, 0.07, 0.12, 0], r: [-0.12, 0.07, 0.08, 0], L: [0.42, 1.2, 0.38], R: [-0.42, 1.2, 0.36] }]
+  ],
+  fall: [
+    [0, { hip: [0.84, 0], lean: 10, l: [0.1, 0.06, -0.12, 30], r: [-0.1, 0.18, 0.18, 10], L: [0.4, 1, 0.12], R: [-0.4, 1, 0.08] }],
+    [0.3, { hip: [0.84, 0], lean: 8, bend: 6, l: [0.11, 0.1, -0.14, 45], r: [-0.12, 0.2, 0.2, 15], L: [0.6, 1.1, 0.14], R: [-0.6, 1.04, 0.08] }],
+    [0.7, { hip: [0.86, 0], lean: 10, bend: 10, head: 10, l: [0.12, 0.14, 0, 30], r: [-0.13, 0.2, 0.12, 25], L: [0.61, 1.26, 0.2], R: [-0.61, 1.2, 0.16] }],
+    [1, { hip: [0.84, -0.02], lean: 14, bend: 12, head: 8, l: [0.13, 0.08, 0.1, 10], r: [-0.13, 0.08, 0.05, 10], L: [0.46, 1.1, 0.3], R: [-0.46, 1.1, 0.28] }]
+  ],
+  land: [
+    [0, { hip: [0.78, -0.03], lean: 18, bend: 12, l: [0.13, 0.07, 0.1, 0], r: [-0.13, 0.07, 0.05, 0], L: [0.44, 1, 0.32], R: [-0.44, 1, 0.3] }],
+    [0.55, { hip: [0.54, -0.1], lean: 38, bend: 18, head: -22, l: [0.14, 0.07, 0.1, 0], r: [-0.14, 0.07, 0.05, 0], L: [0.34, 0.52, 0.42], R: [-0.34, 0.52, 0.4] }],
+    [1, { hip: [0.62, -0.07], lean: 32, bend: 14, head: -18, l: [0.13, 0.07, 0.1, 0], r: [-0.13, 0.07, 0.05, 0], L: [0.32, 0.62, 0.34], R: [-0.32, 0.62, 0.32] }]
+  ],
+  roll: [
+    [0, { hip: [0.7, -0.02], lean: 34, bend: 20, l: [0.13, 0.07, 0.1, 0], r: [-0.13, 0.07, 0.02, 0], L: [0.32, 0.6, 0.5], R: [-0.32, 0.6, 0.48] }],
+    [0.16, { hip: [0.64, 0.04], lean: 78, bend: 46, head: 40, tuck: 0.1, l: [0.12, 0.15, -0.14, 40], r: [-0.12, 0.16, -0.24, 50], L: [0.24, 0.08, 0.5], R: [-0.24, 0.08, 0.48] }],
+    [0.3, { hip: [0.65, 0.02], lean: 138, bend: 62, head: 58, tuck: 0.8, l: [0.12, 0.3, -0.2, 40], r: [-0.12, 0.3, -0.3, 50], L: [0.24, 0.08, 0.4], R: [-0.24, 0.08, 0.38] }],
+    [0.44, { hip: [0.33, 0.02], lean: 200, bend: 62, head: 50, tuck: 1 }],
+    [0.64, { hip: [0.17, 0], lean: 278, bend: 50, head: 44, tuck: 1 }],
+    [0.82, { hip: [0.32, -0.12], lean: 334, bend: 40, head: 16, tuck: 0.2, l: [0.13, 0.07, 0.12, 0], r: [-0.13, 0.07, 0.04, 0], L: [0.3, 0.55, 0.45], R: [-0.3, 0.55, 0.43] }],
+    [1, { hip: [0.62, -0.05], lean: 388, bend: 16, head: -14, l: [0.13, 0.07, 0.1, 0], r: [-0.13, 0.07, 0, 0], L: [0.3, 0.8, 0.32], R: [-0.3, 0.8, 0.26] }]
+  ]
+};
+const HIP = 1, LEAN = 3, BEND = 4, HEAD = 5, TILT = 6, TWIST = 7, TUCK = 8, FEET = 9, HANDS = 17, SIZE = 23;
+const row = ([p, o]) => {
+  const k = { ...STAND, ...o };
+  return [p, ...k.hip, k.lean, k.bend, k.head, k.tilt, k.twist, k.tuck, ...k.l, ...k.r, ...k.L, ...k.R];
+};
+const KEYS = Object.fromEntries(Object.entries(POSES).map(([n, keys]) => [n, keys.map(row)])), REACH = row([0, HANG]);
+
+function sample(keys, p, out) {
+  let i = 0;
+  while (i < keys.length - 2 && p > keys[i + 1][0]) i++;
+  const a = keys[i], b = keys[i + 1], z = keys[i - 1] ?? a, c = keys[i + 2] ?? b, d = b[0] - a[0], t = (p - a[0]) / d, u = 1 - t;
+  for (let k = 1; k < SIZE; k++) {
+    const v = (b[k] - z[k]) / (b[0] - z[0]) * d, w = (c[k] - a[k]) / (c[0] - a[0]) * d;
+    out[k] = u * u * ((1 + 2 * t) * a[k] + t * v) + t * t * ((3 - 2 * t) * b[k] - u * w);
+  }
+}
+
+export function acting(group, bone, rest, play) {
+  const bones = Object.values(bone), rests = Object.entries(rest).map(([n, q]) => [bone[n], Q().fromArray(q)]);
+  const hold = () => ({ q: bones.map(Q), at: V() }), raw = hold(), was = hold(), now = new Array(SIZE).fill(0);
+  const take = (h) => {
+    bones.forEach((b, i) => h.q[i].copy(b.quaternion));
+    h.at.copy(bone.pelvis.position);
+  };
+  const back = (h, w) => {
+    if (w <= 0) return;
+    bones.forEach((b, i) => b.quaternion.slerp(h.q[i], w));
+    bone.pelvis.position.lerp(h.at, w);
+  };
+  const m = new THREE.Matrix4(), e = new THREE.Euler(), third = V(), up = Q(), q = Q(), q2 = Q(), hips = Q();
+  const at = V(), to = V(), out = V(), axis = V(), one = V(), two = V(), goal = V(), pole = V(), grip = V(), tips = V(), palm = V(), v = V();
+  const basis = (x, y, r) => r.setFromRotationMatrix(m.makeBasis(x, y, third.crossVectors(x, y)));
+  const turn = (b, r) => b.quaternion.copy(b.parent.getWorldQuaternion(up).invert()).multiply(r);
+  const bent = (b, x, y = 0, z = 0) => b.quaternion.setFromEuler(e.set(x * RAD, y * RAD, z * RAD, "ZXY"));
+  const joint = (upper, lower, end) => {
+    const a = lower.position.clone().normalize(), b = end.position.clone().normalize(), n = V().crossVectors(a, b).normalize();
+    return { upper, lower, a: lower.position.length(), b: end.position.length(), qa: basis(a, n, Q()).invert(), qb: basis(b, n, Q()).invert() };
+  };
+  const reach = (j) => {
+    to.subVectors(goal, j.upper.getWorldPosition(at));
+    const d = min((j.a + j.b) * 0.998, max(0.05, to.length())), k = (j.a * j.a + d * d - j.b * j.b) / (2 * j.a * d);
+    to.normalize();
+    out.copy(pole).addScaledVector(to, -pole.dot(to)).normalize();
+    axis.crossVectors(out, to);
+    one.copy(to).multiplyScalar(k).addScaledVector(out, sqrt(1 - k * k));
+    two.copy(to).multiplyScalar(d).addScaledVector(one, -j.a).normalize();
+    turn(j.upper, basis(one, axis, q).multiply(j.qa));
+    turn(j.lower, basis(two, axis, q).multiply(j.qb));
+  };
+  const sides = ["l", "r"].map((s, i) => {
+    const b = (n) => bone[n + "_" + s], hand = b("hand"), along = b("middle_01").position.clone().normalize();
+    const across = V().subVectors(b("index_01").position, b("pinky_01").position).normalize().multiplyScalar(i ? 1 : -1), palm = V().crossVectors(across, along).normalize();
+    return {
+      s: i ? -1 : 1, foot: b("foot"), hand, clavicle: b("clavicle"), shoulder: b("upperarm"), twist: b("forearm_twist"),
+      leg: joint(b("thigh"), b("calf"), b("foot")), arm: joint(b("upperarm"), b("lowerarm"), hand),
+      flat: basis(along, palm, Q()).invert(), curl: V().crossVectors(along, palm).normalize(), fore: hand.position.clone().normalize(),
+      fingers: ["index", "middle", "ring", "pinky"].flatMap((f) => [1, 2, 3].map((n) => [b(f + "_0" + n), n]))
+    };
+  });
+  const place = (i, tuck, x, y, z) => {
+    goal.fromArray(now, i).applyMatrix4(group.matrixWorld);
+    if (tuck > 0) goal.lerp(v.set(x, y, z).applyMatrix4(bone.pelvis.matrixWorld), tuck);
+  };
+  const aim = (tuck, x, y, z) => pole.set(x, y, z).applyQuaternion(group.quaternion).lerp(v.set(x, y, z).applyQuaternion(hips), tuck);
+  const solve = (edge, held, over) => {
+    for (const [b, r] of rests) b.quaternion.copy(r);
+    const tuck = min(1, max(0, now[TUCK])), fold = now[BEND] / 3, twist = now[TWIST];
+    bone.pelvis.position.set(0, now[HIP], now[HIP + 1]);
+    bent(bone.pelvis, now[LEAN], -twist / 2, now[TILT]);
+    for (const n of ["spine_01", "spine_02", "spine_03"]) bent(bone[n], fold, twist / 2);
+    bent(bone.neck_01, now[HEAD] / 2, -twist / 2);
+    bent(bone.head, now[HEAD] / 2, -twist / 2, -now[TILT] / 2);
+    bone.pelvis.updateWorldMatrix(true, true);
+    bone.pelvis.getWorldQuaternion(hips);
+    sides.forEach((o, i) => {
+      const f = FEET + i * 4;
+      place(f, tuck, o.s * 0.12, -0.3, 0.2);
+      aim(tuck, o.s * 0.22, 0.15, 1);
+      reach(o.leg);
+      q2.copy(group.quaternion).multiply(q.setFromAxisAngle(v.set(1, 0, 0), now[f + 3] * RAD));
+      if (tuck > 0) q2.slerp(q.setFromAxisAngle(v.set(1, 0, 0), 40 * RAD).premultiply(hips), tuck);
+      turn(o.foot, q2);
+      place(HANDS + i * 3, tuck, o.s * 0.2, 0, 0.4);
+      const w = held[i];
+      let a = 0;
+      if (w > 0) {
+        a = ss(0.25, -0.15, o.shoulder.getWorldPosition(at).y - edge.y) * 74 * RAD;
+        tips.set(-o.s * 0.22 * cos(a), sin(a), cos(a)).normalize().applyQuaternion(group.quaternion);
+        palm.set(0, -cos(a), sin(a)).applyQuaternion(group.quaternion);
+        palm.addScaledVector(tips, -palm.dot(tips)).normalize();
+        grip.set(o.s * (over ? 0.14 : 0.23), 0, over ? 0.14 : 0).applyQuaternion(group.quaternion).add(edge);
+        grip.addScaledVector(tips, 0.02 - 0.12 * sin(a)).addScaledVector(palm, -0.035);
+        goal.lerp(grip, w);
+      }
+      const high = goal.y - o.shoulder.getWorldPosition(at).y;
+      bent(o.clavicle, 0, 0, o.s * 26 * ss(-0.1, 0.45, high));
+      aim(tuck, o.s * (0.25 + 0.5 * ss(-0.1, 0.35, high)), -0.6, -0.5);
+      reach(o.arm);
+      if (w <= 0) return;
+      o.hand.getWorldQuaternion(q2);
+      turn(o.hand, q2.slerp(basis(tips, palm, q).multiply(o.flat), w));
+      const h = o.hand.quaternion;
+      o.twist.quaternion.setFromAxisAngle(o.fore, Math.atan(o.fore.dot(v.set(h.x, h.y, h.z)) / h.w));
+      for (const [b, n] of o.fingers) b.quaternion.slerp(q.setFromAxisAngle(o.curl, (8 + sin(a) * [58, 34, 22][n - 1]) * RAD), w);
+    });
+  };
+  let last = null, before = 0, left = 0;
+  const act = (name, p, edge) => {
+    if (name !== last || p < before) {
+      if (!last && left <= 0) take(raw);
+      take(was);
+      last = name;
+    }
+    before = p;
+    group.updateMatrixWorld();
+    sample(KEYS[name], p, now);
+    const { seconds, touch, release } = MOVES[name], over = name === "vault";
+    let w = 0;
+    if (edge && touch === null) {
+      w = ss(0.3, 1, p);
+      for (let k = 1; k < SIZE; k++) now[k] += (REACH[k] - now[k]) * w;
+    } else if (edge) w = ss(touch - 0.18, touch, p) * (1 - ss(release, release + 0.12, p));
+    solve(edge, [w, over ? 0 : w], over);
+    back(was, 1 - ss(0, 0.1, p * seconds));
+  };
+  const ease = (dt) => {
+    if (last) {
+      take(was);
+      last = null;
+      left = 1;
+    }
+    if (left <= 0) return play();
+    bones.forEach((b, i) => b.quaternion.copy(raw.q[i]));
+    bone.pelvis.position.copy(raw.at);
+    play();
+    take(raw);
+    left -= dt / 0.18;
+    back(was, ss(0, 1, left));
+  };
+  return { act, ease };
+}

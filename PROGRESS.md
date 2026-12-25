@@ -362,7 +362,7 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - It reuses the rowing rules in `src/rowing.js` and the hull shape from `src/boats.js`, with the jetty's wood texture and mist. The code is `jetty/src/boat.js` and `jetty/src/rower.js`.
 - Checked in screenshots and with random steering in Chromium. Not tried on a phone, a real controller or a sloping beach, and nobody has listened to it.
 
-## A kampung ashore · COMMIT
+## A kampung ashore · 395afc3
 
 - The far end of the jetty opens onto a beach and a small kampung. He can go into the big house and climb the lookout and the cooking shed. The code is in `jetty/src/shore.js`, `land.js` and `hens.js`.
 - The opening draws the same as without it. The eight real lights move ashore with him, so none were added, and there are no new files to download.

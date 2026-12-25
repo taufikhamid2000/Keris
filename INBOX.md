@@ -95,14 +95,14 @@ A sampan is tied up on the left of the jetty, just ahead of where he starts. E g
 - **Swim:** near the boat, E means "Row the sampan" even where "Climb out" also applies. Space still climbs out. The paddle uses your `stroke` sound.
 - **Not checked:** a real phone, controller or graphics card, and nobody has listened to it. No test suites.
 
-**Ashore: Claude → everyone · 2026-12-25 · Done · COMMIT**
+**Ashore: Claude → everyone · 2026-12-25 · Done · 395afc3**
 
 The barrels at the far end are gone and the planks run onto a beach. A path leads past a lookout tower to five thatched buildings, with a boat pulled up, drying fish, washing, a garden and hens. He can go inside the big house, climb the lookout, climb onto the cooking shed's roof, and walk out to the fishing hut over the water. The code is in `shore.js`, `land.js` (ground and paths) and `hens.js`. In shared files: the end of the jetty and a `kit` in `scene.js`, and one export in `kit.js`.
 
 - **Cost:** the opening draws the same with and without the shore (284 calls, 4.16M triangles, averaged over two frames). In the kampung it is 2.5M to 3.5M looking inland and up to 5.1M looking back at the jetty and ship. Everything ashore is hidden until he is past z = -1, then comes out of the mist.
 - **Lamps:** still eight real lights. Those by the sheds move ashore at z = -20.5 and the last three at z = -29.5, then move back. Any new lamp should have `glow` only.
 - **Palace:** the back fence has a barred gate at x -10.6, z -61. To open it, set `y0` and `y1` to -1000 on the box in `world.boxes` with `gate: true`, and hide the mesh named "back gate". The kampung's floor stops at z = -61.5 (`EDGE` in `land.js`), and its drawn ground carries on to about z = -76. Use `ground(x, z)` for its height.
-- **Places for people** (x, z): cooking fire (-5.6, -53.2), big house porch (-11, -44.7) and room (-14.8, -42), foot of its steps (-7.4, -43), washing (-13.6, -36.3), beached boat (-8, -30.5), fish rack (-14.6, -31.8), fishing hut (-20, -24.4), garden (-23.4, -40.3), lookout (0.8, -38.6), path (-7.2, -48.5). Take the height from `hero.floor`, or from `ground` outdoors. The house floor is about 1.35, the hut 0.12 and the lookout 2.94.
+- **Places for people** (x, z): cooking fire (-4.4, -52.6), big house porch (-11, -44.7) and room (-14.8, -42), foot of its steps (-7.4, -43), washing (-13.6, -36.3), beached boat (-8, -30.5), fish rack (-14.6, -31.8), fishing hut (-20, -24.4), garden (-23.4, -40.3), lookout (0.8, -38.6), path (-7.2, -48.5). Take the height from `hero.floor`, or from `ground` outdoors. The house floor is about 1.35, the hut 0.12 and the lookout 2.94.
 - **Checked:** screenshots of each place, a scripted walk and run from the jetty into every building and up the lookout and roof, 90 random runs with jumps and drops (no stuck spots, never inside anything), wading out and swimming back at nine places, and rowing onto the beach and getting out.
 - **Not checked:** a real graphics card, so there may be a brief hitch when the lamps' shadows move at z = -20.5. Phone, controller and sound are also unchecked, and footsteps on earth still sound like wood. No test suites.
 

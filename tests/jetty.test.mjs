@@ -24,11 +24,17 @@ test('every model and surface the jetty names is there', () => {
   for(const [,id] of scene.matchAll(/pbr\("([a-z_0-9]+)"\)/g))for(const map of ['Diffuse','nor_gl','arm'])assert.ok(have.has(`textures/${id}/${map}.webp`),`${id} ${map}`)
 })
 
+test('the hero and the licence for his movements ship with the page', () => {
+  const have=new Set(files('jetty/assets/v1/hero/'))
+  for(const f of ['hero.glb.gz','pose.json','moves.json','cloth_color.webp','cloth_normal.webp','cloth_orm.webp','skin_color.webp','skin_normal.webp','skin_orm.webp','eye.webp','brow.webp'])assert.ok(have.has(f),f)
+  assert.ok(read('dist/index.html').includes(read('jetty/MOVES-LICENSE.txt').trim()))
+})
+
 test('jetty files stay small enough for any free static host', () => {
   const sizes=files('jetty/assets/').map(f=>[f,statSync(new URL('jetty/assets/'+f,root)).size])
   for(const [f,size] of sizes)assert.ok(size<25*1024*1024,f)
   const total=sizes.reduce((a,[,size])=>a+size,0)/1e6
-  assert.ok(total<32,`${total.toFixed(1)} MB`)
+  assert.ok(total<38,`${total.toFixed(1)} MB`)
 })
 
 test('every line on the jetty page has a Malay version', () => {

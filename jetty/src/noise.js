@@ -56,11 +56,11 @@ function noise3(size = 32) {
     const L = lattice(p, 3, r);
     const at = (x, y, z) => L[(z % p * p + y % p) * p + x % p];
     for (let z = 0; z < size; z++) for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-      const f = [x, y, z].map((v) => v / size * p), i = f.map(Math.floor), t2 = f.map((v, k) => sm(v - i[k]));
+      const fx = x / size * p, fy = y / size * p, fz = z / size * p, ix = Math.floor(fx), iy = Math.floor(fy), iz = Math.floor(fz), tx = sm(fx - ix), ty = sm(fy - iy), tz = sm(fz - iz);
       let s = 0;
       for (let k = 0; k < 8; k++) {
         const a = k & 1, b = k >> 1 & 1, c = k >> 2;
-        s += at(i[0] + a, i[1] + b, i[2] + c) * (a ? t2[0] : 1 - t2[0]) * (b ? t2[1] : 1 - t2[1]) * (c ? t2[2] : 1 - t2[2]);
+        s += at(ix + a, iy + b, iz + c) * (a ? tx : 1 - tx) * (b ? ty : 1 - ty) * (c ? tz : 1 - tz);
       }
       out[(z * size + y) * size + x] += s * amp;
     }
@@ -81,24 +81,23 @@ function noise3(size = 32) {
   return t;
 }
 function waterNormals(size = 256) {
-  const r = rng(5), W = [];
+  const r = rng(5), d = new Uint8Array(size * size * 4), X = new Float64Array(size * size), Y = new Float64Array(size * size);
   for (let i = 0; i < 46; i++) {
-    const k = 2 + Math.pow(r(), 1.6) * 24, a = (r() - 0.5) * 2.4 + (r() < 0.25 ? 1.6 : 0);
-    W.push([Math.round(Math.sin(a) * k), Math.round(Math.cos(a) * k), Math.pow(k, -1.45), r() * 6.283]);
+    const k = 2 + Math.pow(r(), 1.6) * 24, t = (r() - 0.5) * 2.4 + (r() < 0.25 ? 1.6 : 0), a = Math.round(Math.sin(t) * k), b = Math.round(Math.cos(t) * k), m = Math.pow(k, -1.45), p = r() * 6.283;
+    const lo = (Math.min(a, 0) + Math.min(b, 0)) * (size - 1), hi = (Math.max(a, 0) + Math.max(b, 0)) * (size - 1), T = new Float64Array(hi - lo + 1);
+    for (let q = 0; q < T.length; q++) T[q] = Math.cos((q + lo) / size * 6.28318 + p) * m;
+    for (let y = 0, o = 0; y < size; y++) for (let x = 0; x < size; x++, o++) {
+      const c = T[a * x + b * y - lo];
+      X[o] += a * c;
+      Y[o] += b * c;
+    }
   }
-  const d = new Uint8Array(size * size * 4);
   let s2 = 0;
   const g = new Float32Array(size * size * 2);
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    let dx = 0, dy = 0;
-    for (const [a, b, m, p] of W) {
-      const c = Math.cos((a * x + b * y) / size * 6.28318 + p) * m;
-      dx += a * c;
-      dy += b * c;
-    }
-    g[(y * size + x) * 2] = dx;
-    g[(y * size + x) * 2 + 1] = dy;
-    s2 += dx * dx + dy * dy;
+  for (let i = 0; i < size * size; i++) {
+    g[i * 2] = X[i];
+    g[i * 2 + 1] = Y[i];
+    s2 += X[i] * X[i] + Y[i] * Y[i];
   }
   const n = 0.3 / Math.sqrt(s2 / (size * size * 2));
   for (let i = 0; i < size * size; i++) {

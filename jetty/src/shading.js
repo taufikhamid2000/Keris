@@ -21,6 +21,7 @@ const G = {
   uReflOn: { value: 1 },
   uTL: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] },
   uLite: { value: 0 },
+  uZero: { value: 0 },
   uHeroA: { value: new THREE.Vector4(0, -50, 0, 0.17) },
   uHeroB: { value: new THREE.Vector4(0, -49, 0, 0) }
 };
@@ -58,7 +59,7 @@ C.fog_vertex = `#ifdef USE_FOG
 #endif`;
 C.fog_pars_fragment = `#ifdef USE_FOG
  varying vec3 vWPos;
- uniform sampler2D uNoise,uMossT,uWaterN,uDetD,uDetN; uniform float uReflOn,uLite; uniform vec4 uHeroA,uHeroB; uniform vec3 uTL[3]; uniform vec3 uBoxA[${NBOX}],uBoxB[${NBOX}];
+ uniform sampler2D uNoise,uMossT,uWaterN,uDetD,uDetN; uniform float uReflOn,uLite; uniform int uZero; uniform vec4 uHeroA,uHeroB; uniform vec3 uTL[3]; uniform vec3 uBoxA[${NBOX}],uBoxB[${NBOX}];
 ${COMMON}
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 float shadeAt(vec3 p){ float o=1.; for(int i=0;i<${NBOX};i++){ vec3 d=max(uBoxA[i]-p,p-uBoxB[i]); float m=max(d.x,max(d.y,d.z)); o*=1.-(1.-SHADE_MIN)*(1.-smoothstep(-.7,.12,m)); } return o; }
@@ -74,13 +75,42 @@ C.lights_fragment_begin = C.lights_fragment_begin.replace("vec3 geometryPosition
 		#if defined( USE_FOG ) && ! defined( HERO )
 		if ( hOn ) directLight.color *= capShade( geometryPosition, directLight.direction, hA, hB, uHeroA.w, 3., 8. );
 		#endif`);
-C.lights_fragment_begin = C.lights_fragment_begin.replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? getPointShadow\(([^;]*)\) : 1\.0;\s*#endif\s*RE_Direct\( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight \);/, (m, a) => `if ( uLite < .5 && directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0. ) directLight.color *= getPointShadow(${a});
-		#endif
-		#if defined( USE_FOG ) && ! defined( HERO )
-		if ( hOn && directLight.visible && dot( geometryNormal, directLight.direction ) > 0. ) directLight.color *= capShade( geometryPosition, directLight.direction, hA, hB, uHeroA.w, 6., length( pointLight.position - geometryPosition ) );
-		#endif
-		if ( directLight.visible && dot( geometryNormal, directLight.direction ) > 0. ) { RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); }`);
-if (!C.lights_fragment_begin.includes("if ( directLight.visible && dot( geometryNormal, directLight.direction ) > 0. ) { RE_Direct")) console.error("lamp skip not applied");
+const LAMP_START = C.lights_fragment_begin.indexOf("PointLight pointLight;"), LAMP_END = C.lights_fragment_begin.indexOf("#pragma unroll_loop_end", LAMP_START);
+if (LAMP_START < 0 || LAMP_END < 0 || !C.shadowmap_pars_fragment.includes("float getPointShadow(")) throw new Error("three.js changed its light code");
+C.lights_fragment_begin = C.lights_fragment_begin.slice(0, LAMP_START) + `PointLight pointLight;
+	#if defined( USE_SHADOWMAP ) && NUM_POINT_LIGHT_SHADOWS > 0
+	float lampS[ NUM_POINT_LIGHT_SHADOWS ];
+	#pragma unroll_loop_start
+	for ( int i = 0; i < NUM_POINT_LIGHT_SHADOWS; i ++ ) {
+		lampS[ i ] = 1.;
+		if ( uLite < .5 && receiveShadow && dot( geometryNormal, pointLights[ i ].position - geometryPosition ) > 0. ) lampS[ i ] = lampShadow( pointShadowMap[ i ], pointLightShadows[ i ], vPointShadowCoord[ i ].xyz );
+	}
+	#pragma unroll_loop_end
+	#endif
+	for ( int i = uZero; i < NUM_POINT_LIGHTS; i ++ ) {
+		pointLight = pointLights[ i ];
+		getPointLightInfo( pointLight, geometryPosition, directLight );
+		if ( directLight.visible && dot( geometryNormal, directLight.direction ) > 0. ) {
+			#if defined( USE_SHADOWMAP ) && NUM_POINT_LIGHT_SHADOWS > 0
+			if ( i < NUM_POINT_LIGHT_SHADOWS ) directLight.color *= lampS[ i ];
+			#endif
+			#if defined( USE_FOG ) && ! defined( HERO )
+			if ( hOn ) directLight.color *= capShade( geometryPosition, directLight.direction, hA, hB, uHeroA.w, 6., length( pointLight.position - geometryPosition ) );
+			#endif
+			RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+		}
+	}` + C.lights_fragment_begin.slice(LAMP_END + 23);
+C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace("float getPointShadow(", `#if NUM_POINT_LIGHT_SHADOWS > 0
+	float lampShadow( sampler2D map, PointLightShadow s, vec3 v ) {
+		float l = length( v );
+		if ( l > s.shadowCameraFar || l < s.shadowCameraNear ) return 1.;
+		float dp = ( l - s.shadowCameraNear ) / ( s.shadowCameraFar - s.shadowCameraNear ) + s.shadowBias, ty = 1. / ( s.shadowMapSize.y * 2. ), o = s.shadowRadius * ty, r = 0.;
+		vec3 b = normalize( v );
+		for ( int k = 0; k < 9; k ++ ) r += step( dp, unpackRGBAToDepth( textureLod( map, cubeToUV( b + ( k < 8 ? vec3( k & 1, ( k >> 1 ) & 1, k >> 2 ) * 2. - 1. : vec3( 0. ) ) * o, ty ), 0. ) ) );
+		return mix( 1., r / 9., s.shadowIntensity );
+	}
+	#endif
+	float getPointShadow(`);
 const REFL_PARS = `
 uniform sampler2D uReflT; uniform mat4 uReflM; uniform vec4 uReflP; uniform vec2 uReflR;
 vec3 planar(vec3 wN, float rough){
@@ -110,9 +140,7 @@ const SURF = {
   prop: `{
     vec3 gN=inverseTransformDirection(nonPerturbedNormal,viewMatrix); vec4 a=texture2D(uNoise,vWPos.xz*.6+vWPos.y*.45); float base=vWPos.x<-1.3?.14:0.;
     float low=1.-smoothstep(0.,.26,vWPos.y-base); 
-#ifdef WOOD
- vec2 duv=vMapUv*WOOD; float dl=dot(texture2D(uDetD,duv).rgb,vec3(.33))*8.; vec3 dn=texture2D(uDetN,duv).xyz*2.-1.; diffuseColor.rgb*=mix(1.,clamp(dl,.2,1.8),.6); normal=normalize(normal+(tbn[0]*dn.x+tbn[1]*dn.y)*.6);
-#endif
+ if(uWood>0.){ vec2 duv=vMapUv*uWood; float dl=dot(texture2D(uDetD,duv).rgb,vec3(.33))*8.; vec3 dn=texture2D(uDetN,duv).xyz*2.-1.; diffuseColor.rgb*=mix(1.,clamp(dl,.2,1.8),.6); normal=normalize(normal+(tbn[0]*dn.x+tbn[1]*dn.y)*.6); }
  float pl=dot(diffuseColor.rgb,vec3(.33)); diffuseColor.rgb=mix(vec3(pl),diffuseColor.rgb,.72)*clamp(.45+pl*3.4,.45,1.35); diffuseColor.rgb*=mix(1.,.36,low*low)*mix(.5,1.1,a.g)*vec3(.78,.76,.74);
     float w=smoothstep(.35,.7,a.r)*(.35+.65*smoothstep(.3,.9,gN.y)); diffuseColor.rgb*=mix(1.,.68,w); roughnessFactor=mix(roughnessFactor,roughnessFactor*.5+.05,w);
   }`,
@@ -135,20 +163,23 @@ const SURF = {
     n*=1.0/(1.+dist*.03); vec3 wN=normalize(vec3(-n.x,1.,-n.y)); normal=normalize((viewMatrix*vec4(wN,0.)).xyz); reflRough=.14; roughnessFactor=.6; reflW=1.;
   }`
 };
+const SHARED = ["prop", "pole", "rope", "thatch", "wall", "cloth", "ship", "sail", "leaf"];
+const ANY = SHARED.map((k, i) => `if(uKind==${i}) ${SURF[k]}`).join(" else ");
+const GLOW = `if(uKind==${SHARED.indexOf("thatch")}){ vec3 tr=vec3(0.); for(int k=0;k<3;k++){ vec3 q=uTL[k]-vWPos; tr+=1./(dot(q,q)+.25); } totalEmissiveRadiance+=diffuseColor.rgb*tr*vec3(1.,.5,.17)*.42; } totalEmissiveRadiance+=diffuseColor.rgb*uGlow;`;
 function patch(m, kind, o = {}) {
   m.fog = true;
-  const refl = o.mirror;
-  const shade = o.shade ?? 0.22;
+  const refl = o.mirror, own = !SHARED.includes(kind) || !!o.vert;
+  const mine = { uKind: { value: SHARED.indexOf(kind) }, uShade: { value: o.shade ?? 0.22 }, uFogK: { value: o.fogK ?? 1 }, uWood: { value: o.wood ?? 0 }, uGlow: { value: new THREE.Vector3(...o.glow ?? [0, 0, 0]) } };
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, G, refl ? refl.uniforms : {}, o.uniforms || {});
+    Object.assign(s.uniforms, G, refl ? refl.uniforms : {}, mine);
     let f = s.fragmentShader;
     f = f.replace("#include <common>", `#include <common>
-#define SHADE_MIN ${shade.toFixed(3)}
-${o.fogK ? "#define FOG_K " + o.fogK.toFixed(3) : ""}
-${o.wood ? "#define WOOD " + o.wood.toFixed(2) : ""}
+#define SHADE_MIN uShade
+#define FOG_K uFogK
+uniform int uKind; uniform float uShade,uFogK,uWood; uniform vec3 uGlow;
 ${o.hero ? "#define HERO" : ""}`);
     f = f.replace("#include <fog_pars_fragment>", "#include <fog_pars_fragment>" + (refl ? REFL_PARS : ""));
-    f = f.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n float reflRough=roughnessFactor, reflW=0., cav=1.;\n" + (SURF[kind] || ""));
+    f = f.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n float reflRough=roughnessFactor, reflW=0., cav=1.;\n" + (own ? SURF[kind] || "" : ANY));
     if (refl) f = f.replace("#include <lights_fragment_maps>", `#if defined(RE_IndirectDiffuse)
  iblIrradiance+=getIBLIrradiance(geometryNormal);
 #endif
@@ -156,13 +187,13 @@ ${o.hero ? "#define HERO" : ""}`);
  { vec3 ir=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness); if(uReflOn>.5&&reflW>0.){ vec3 wN=inverseTransformDirection(normal,viewMatrix); ir=mix(ir,planar(wN,reflRough)*mix(.12,1.45,cav),reflW); } radiance+=ir; }
 #endif`);
     const amb = refl ? "float sh=shadeAt(vWPos)*(1.-.62*uHeroB.w*exp(-12.*dot(vWPos.xz-uHeroA.xz,vWPos.xz-uHeroA.xz))*smoothstep(.45,.05,abs(vWPos.y-uHeroA.y+.16))); reflectedLight.indirectDiffuse*=sh; reflectedLight.indirectSpecular*=mix(sh,1.,uReflOn*reflW); reflectedLight.directSpecular*=mix(.06,.62,cav*cav);" : "float sh=shadeAt(vWPos); reflectedLight.indirectDiffuse*=sh; reflectedLight.indirectSpecular*=sh;";
-    f = f.replace("#include <aomap_fragment>", "#include <aomap_fragment>\n" + amb + (o.extra || ""));
+    f = f.replace("#include <aomap_fragment>", "#include <aomap_fragment>\n" + amb + (own ? o.extra || "" : GLOW));
     if (o.fragPars) f = f.replace("void main() {", o.fragPars + "\nvoid main() {");
     s.fragmentShader = f;
     if (o.vertPars) s.vertexShader = s.vertexShader.replace("void main() {", o.vertPars + "\nvoid main() {");
     if (o.vert) s.vertexShader = s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n" + o.vert);
   };
-  m.customProgramCacheKey = () => kind + shade + "|" + (o.fogK || "") + "|" + (o.wood || "") + (o.hero ? "H" : "") + (refl ? "R" : "") + (o.extra || "") + (o.vert || "");
+  m.customProgramCacheKey = () => own ? kind + (o.hero ? "H" : "") + (o.extra || "") + (o.vert || "") : "shared";
   return m;
 }
 class Mirror {

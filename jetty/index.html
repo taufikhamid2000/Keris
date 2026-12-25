@@ -21,7 +21,7 @@ canvas{display:block;width:100vw;height:100vh;outline:0}
 #load,#phone{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;background:#0c1114}
 #load h1,#phone h1{font:400 30px/1.2 Georgia,serif;letter-spacing:.24em;margin:0 -.24em 6px 0;color:#f4e6c8}
 #bar{width:min(320px,70vw);height:4px;border-radius:2px;background:#26323a;overflow:hidden}
-#fill{width:0;height:100%;background:#ffc27a;transition:width .3s}
+#fill{height:100%;background:#ffc27a;transform:scaleX(0);transform-origin:left;transition:transform .3s}
 #say{color:#a9b4b8}
 #phone{background:linear-gradient(#0c1114b0,#0c1114f2),url(share.jpg) center/cover}
 #phone p{max-width:34ch;margin:0;color:#cfd6d6}

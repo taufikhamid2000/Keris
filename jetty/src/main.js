@@ -3,6 +3,8 @@ import { buildScene, LAMPS, WORLD } from "./scene.js";
 import { G, NL } from "./shading.js";
 import { Post } from "./post.js";
 import { Player } from "./player.js";
+import { loadHero } from "./hero.js";
+import { progress } from "./load.js";
 import { say } from "./words.js";
 const Q = new URLSearchParams(location.search), num = (k, d) => Q.has(k) ? +Q.get(k) : d, still = Q.has("still"), test = still || Q.has("test"), $ = (i) => document.getElementById(i);
 const r = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance", stencil: false });
@@ -23,18 +25,28 @@ G.uFogE.value.setRGB(0.046, 0.074, 0.088);
 G.uFogT.value.setRGB(0.12, 0.168, 0.19);
 G.uFogL.value.setRGB(0.04, 0.06, 0.068);
 G.uFogP.value.set(0.025, 0.034, 1.5, -1.45);
-const fill = $("fill");
-const S = await buildScene(r, (part, files) => {
-  window.__files = files;
-  fill.style.width = Math.round(part * 60) + "%";
-}), post = new Post(r);
-$("say").textContent = say("Getting the graphics ready, about 15 seconds");
-fill.style.transition = "width 16s linear";
-fill.style.width = "97%";
-post.noPre = S.noPre;
+progress((part) => {
+  const fill = $("fill");
+  if (!fill) return;
+  fill.style.transform = `scaleX(${part * 0.8})`;
+  if (part < 1) return;
+  $("say").textContent = say("Getting the graphics ready");
+  fill.style.transition = "transform 4s cubic-bezier(.2,.6,.4,1)";
+  fill.style.transform = "scaleX(.98)";
+});
+const post = new Post(r), building = buildScene(r, (...a) => post.warm(...a)), coming = still ? null : loadHero(r).then((m) => {
+  post.meet(m.group);
+  return m;
+});
+const [S, man] = await Promise.all([building, coming]);
+post.noPre = man ? [...S.noPre, ...man.see] : S.noPre;
+if (man) {
+  S.scene.add(man.group);
+  for (const o of man.meshes) o.castShadow = false;
+}
 post.pComp.material.uniforms.uDbg.value = num("dbg", 0);
 if (Q.has("exp")) post.pTone.material.uniforms.uExp.value = num("exp");
-const hero = still ? null : new Player(S.scene, WORLD, r.domElement);
+const hero = still ? null : new Player(WORLD, r.domElement, man);
 let scale = num("scale", 1);
 const auto = !Q.has("scale") && !still;
 function size() {
@@ -76,6 +88,7 @@ function frame(t) {
   cam.updateMatrixWorld();
   lamps(t);
   r.info.reset();
+  if (primed && man?.group.visible && !off.has("heroshadow")) man.shade(S.scene, LAMPS);
   G.uLite.value = 1;
   G.uReflOn.value = 0;
   const both = still || !primed || off.has("turns");
@@ -105,7 +118,10 @@ if (hero) {
   hero.view(cam, 0);
 }
 {
-  await post.compile(S.scene, cam);
+  const known = r.info.programs.length;
+  post.compile(S.scene);
+  await Promise.all([S.drawn, post.ready()]);
+  window.__late = r.info.programs.length - known;
   const keep = [S.deckMirror.onCull, S.waterMirror.onCull];
   S.deckMirror.onCull = S.waterMirror.onCull = null;
   r.shadowMap.needsUpdate = true;

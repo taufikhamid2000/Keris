@@ -260,7 +260,8 @@ function thatch(gb, gbBase, pier, gbPole, o) {
     pier.pole(gbPole, "p" + Math.floor(r() * 3), a.toArray(), b.toArray(), 0.13, [1, 0.9, 0.75], r() * 6);
   }
 }
-function sack(seed, w = 0.46, h = 0.72, fill = 0.034) {
+const SACKS = [[3, 0.46, 0.72, 0.034], [8, 0.5, 0.68, 0.036]];
+function sack(seed, w, h, fill, settled) {
   const r = rng(seed), n = 17, m = 25, id = [new Int32Array(n * m), new Int32Array(n * m)], X = [], uv = [];
   let c = 0;
   for (let s = 0; s < 2; s++) for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
@@ -291,7 +292,7 @@ function sack(seed, w = 0.46, h = 0.72, fill = 0.034) {
     if (j < m - 2) A(a, id[s][(j + 2) * n + i], 0.12);
   }
   const F = new Float32Array(c * 3);
-  for (let it = 0; it < 260; it++) {
+  for (let it = 0; it < 260 && !settled; it++) {
     F.fill(0);
     let vol = 0;
     for (let k = 0; k < T.length; k += 3) {
@@ -311,7 +312,7 @@ function sack(seed, w = 0.46, h = 0.72, fill = 0.034) {
     }
     for (let z = 0; z < 7; z++) {
       for (let k = 0; k < K.length; k += 4) {
-        const a = K[k] * 3, b = K[k + 1] * 3, dx = X[b] - X[a], dy = X[b + 1] - X[a + 1], dz = X[b + 2] - X[a + 2], l = Math.hypot(dx, dy, dz) || 1e-6, e = (l - K[k + 2]) / l * 0.5 * (l > K[k + 2] ? K[k + 3] : K[k + 3] * 0.25);
+        const a = K[k] * 3, b = K[k + 1] * 3, dx = X[b] - X[a], dy = X[b + 1] - X[a + 1], dz = X[b + 2] - X[a + 2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, e = (l - K[k + 2]) / l * 0.5 * (l > K[k + 2] ? K[k + 3] : K[k + 3] * 0.25);
         X[a] += dx * e;
         X[a + 1] += dy * e;
         X[a + 2] += dz * e;
@@ -327,7 +328,7 @@ function sack(seed, w = 0.46, h = 0.72, fill = 0.034) {
     }
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(X, 3));
+  g.setAttribute("position", new THREE.Float32BufferAttribute(settled ?? X, 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(T);
   g.computeVertexNormals();
@@ -370,6 +371,7 @@ export {
   COL,
   GB,
   Pier,
+  SACKS,
   coil,
   flatten,
   islands,

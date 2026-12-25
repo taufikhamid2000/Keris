@@ -302,3 +302,9 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - Loading bar, English and Malay, a notice for phones that links to the market, and a share picture.
 - Measured on the owner's PC (GTX 1050 Ti, Chrome, 1280×800): 60 frames per second while walking and running. On the physical Steam Deck the owner played the live page and called it smooth; no number was taken and the sticks were not confirmed. No touch controls.
 - `node --test` passes, including the new tests/jetty.test.mjs. The two Python tests were edited for the new path but not run: this PC has no Python.
+
+## New hero and a faster start · 25 December 2026
+
+- A realistic hero replaces the old plain figure on the jetty. The owner approved him standing and walking. Files in jetty/assets/v1/hero, code in jetty/src/hero.js.
+- The jetty starts much sooner. Most surfaces share one lighting program, lamps are worked out in a loop, programs start before the files arrive, and downloads start at once (jetty/src/load.js, Post.warm). The sacks are settled at build time (jetty/ready.mjs).
+- Before the hero was added: about 5 seconds to start on the owner's PC with local files, down from 17 to 27, the same picture and 60 frames per second. With the hero only a start-up check was done; the owner is checking the rest.

@@ -9,6 +9,7 @@ const rt = (o = {}) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloat
 class Post {
   constructor(r) {
     this.r = r;
+    this.eye = new THREE.PerspectiveCamera();
     this.depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2, fog: false });
     this.main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
     this.ao = rt();
@@ -65,12 +66,47 @@ class Post {
     this.blm.forEach((t, i) => t.setSize(Math.max(2, w >> i + 1), Math.max(2, h >> i + 1)));
     this.up.forEach((t, i) => t.setSize(Math.max(2, w >> i + 1), Math.max(2, h >> i + 1)));
   }
-  async compile(scene, cam) {
-    const s = new THREE.Scene(), g = new THREE.PlaneGeometry(2, 2);
-    for (const q of [this.pAO, this.bAO, this.bMist, this.pMist, this.pComp, this.pDown, this.pUp, this.pTone]) s.add(new THREE.Mesh(g, q.material));
-    this.r.setRenderTarget(this.main);
-    await Promise.all([this.r.compileAsync(scene, cam), this.r.compileAsync(s, cam)]);
+  stage(objects, like, target) {
+    const s = Object.assign(new THREE.Scene(), like);
+    for (let i = 0; i <= this.lit && like; i++) {
+      const l = i ? new THREE.PointLight() : new THREE.DirectionalLight();
+      l.castShadow = i <= this.shaded;
+      s.add(l);
+    }
+    s.add(...objects);
+    this.compile(s, target);
+    s.remove(...objects);
+  }
+  warm(many, single, lit, shaded) {
+    Object.assign(this, { lit, shaded, flat: new THREE.PlaneGeometry() });
+    const white = new THREE.Color(1, 1, 1), sky = new THREE.Texture({ width: 768, height: 1024 }), fog = new THREE.Fog(0), two = { side: THREE.DoubleSide, map: many[0].map };
+    const one = (m) => new THREE.Mesh(this.flat, m), row = (m) => {
+      const o = new THREE.InstancedMesh(this.flat, m, 1);
+      o.setColorAt(0, white);
+      return o;
+    };
+    this.flat.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(12).fill(1), 3));
+    sky.mapping = THREE.CubeUVReflectionMapping;
+    this.air = { fog, environment: sky };
+    this.stage([...many.map(row), ...single.map(one)], this.air);
+    this.stage([row(this.depthOnly), one(this.depthOnly), new THREE.SkinnedMesh(this.flat, this.depthOnly)], { fog });
+    this.stage([row(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, ...two })), row(new THREE.MeshDistanceMaterial(two))], {});
+    this.stage([this.pAO, this.bAO, this.bMist, this.pMist, this.pComp, this.pDown, this.pUp, this.pTone].map((q) => one(q.material)));
+    this.stage([one(this.pSharp.material)], void 0, null);
+  }
+  meet(body) {
+    this.stage([body], this.air);
+  }
+  compile(scene, target = this.main) {
+    this.r.setRenderTarget(target);
+    this.r.compile(scene, this.eye);
     this.r.setRenderTarget(null);
+  }
+  async ready() {
+    for (const p of [...this.r.info.programs]) {
+      while (!p.isReady()) await new Promise((f) => setTimeout(f, 5));
+      p.getUniforms();
+    }
   }
   go(q, t) {
     this.r.setRenderTarget(t);

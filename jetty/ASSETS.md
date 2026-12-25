@@ -42,5 +42,14 @@ The files in `assets/v1` are smaller copies of the originals, saved as WebP. Sha
 ## Code
 
 - [three.js 0.180.0](https://www.npmjs.com/package/three/v/0.180.0) (MIT licence)
-- Copied from Keris (`src/`): the hero's body and clothes, his walk, and the controls.
+- Copied from Keris (`src/`): the controls.
 - Made by code in this folder, not downloaded: palm shapes, roof leaves, loose rope, sacks, water, fog and mist.
+
+## The hero
+
+| What | Used for | Licence |
+| --- | --- | --- |
+| [MakeHuman](https://github.com/makehumancommunity/makehuman) body, eyes and skins, [MPFB2](https://github.com/makehumancommunity/mpfb2) bones | his body and face | CC0 |
+| [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) idle, walk and run | his movements | MIT, notice in MOVES-LICENSE.txt and in the page |
+
+His headcloth, shirt, trousers, samping, sash and keris were made by code.

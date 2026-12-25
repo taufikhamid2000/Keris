@@ -1,51 +1,40 @@
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { noiseTex, waterNormals, rng } from "./noise.js";
 import { G, patch, Mirror, COMMON, NL } from "./shading.js";
-import { GB, Pier, flatten, mat4, rope, sag, wrap, coil, thatch, sack, litter, palm, COL } from "./kit.js";
-const V3 = THREE.Vector3, PI = Math.PI, WATER = -1.45;
-const DIR = "assets/v1", FILES = 122;
-async function unzip(url) {
-  const b = await (await fetch(url)).arrayBuffer(), h = new Uint8Array(b, 0, 2);
-  if (h[0] !== 31 || h[1] !== 139) return URL.createObjectURL(new Blob([b]));
-  return URL.createObjectURL(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).blob());
-}
+import { GB, Pier, SACKS, flatten, mat4, rope, sag, wrap, coil, thatch, sack, litter, palm, COL } from "./kit.js";
+import { light, model, pause, pictures, surface } from "./load.js";
+const V3 = THREE.Vector3, PI = Math.PI, WATER = -1.45, LIT = 8, SHADED = 3;
+const GLASS = { shade: 1, vertPars: "varying vec3 vLocal; varying vec4 vFl;", vert: "vLocal=position; vFl=vec4((modelMatrix*instanceMatrix*vec4(0.,.125,0.,1.)).xyz,length(instanceMatrix[1].xyz));", fragPars: "varying vec3 vLocal; varying vec4 vFl;", extra: `{ float ph=vFl.x*1.7+vFl.z, fl=.92+.08*sin(uTime*9.+ph)*sin(uTime*5.3+ph*2.); vec3 rd=normalize(vWPos-cameraPosition), q=vFl.xyz-cameraPosition; q-=rd*dot(q,rd); q/=vFl.w; vec3 c=vec3(q.x,q.y*(q.y>0.?1.15:.62),q.z); float d2=dot(c,c); vec4 n=texture2D(uNoise,vec2(vLocal.x+vLocal.z,vLocal.y*.55)*2.1+vFl.x), m=texture2D(uNoise,vec2((vLocal.x+vLocal.z)*9.,vLocal.y*1.3)); float dirt=mix(.30,1.18,smoothstep(.2,.75,n.r))*(.74+.42*m.g)*(.55+.45*smoothstep(.02,.09,vLocal.y)); totalEmissiveRadiance+=(vec3(.74,.215,.020)+vec3(3.7,1.35,.17)*exp(-d2*88.)+vec3(13.,6.6,1.5)*exp(-d2*820.))*dirt*fl; }` };
 const LAMPS = [];
 const WORLD = { floors: [{ x0: -1.2, x1: 1.2, z0: -22.9, z1: 11.4, y: 0 }, { x0: 1, x1: 3.72, z0: -6.3, z1: 1.5, y: 0 }, { x0: -4.2, x1: -1.1, z0: -3.9, z1: 1, y: 0.135 }], circles: COL.circles, boxes: COL.boxes, roofs: [] };
-async function buildScene(renderer, report = () => null) {
+async function buildScene(renderer, warm) {
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0, 1, 2);
-  const manager = new THREE.LoadingManager(), shapes = new Map();
-  let done = 0;
-  const tell = () => report(Math.min(1, ++done / FILES), done);
-  manager.onProgress = tell;
-  manager.setURLModifier((u) => shapes.get(u.split("/").pop()) ?? u);
-  const L = new GLTFLoader(manager), TL = new THREE.TextureLoader(manager);
-  const model = async (id) => {
-    shapes.set(id + ".bin", await unzip(`${DIR}/models/${id}/${id}.bin.gz`));
-    tell();
-    return (await L.loadAsync(`${DIR}/models/${id}/${id}.gltf`)).scene;
-  };
-  const light = async (id) => new HDRLoader(manager).loadAsync(await unzip(`${DIR}/hdri/${id}.hdr.gz`));
-  const tex = async (id, m, srgb) => {
-    const t = await TL.loadAsync(`${DIR}/textures/${id}/${m}.webp`);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.anisotropy = 8;
-    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-    return t;
-  };
-  const pbr = async (id, o = {}) => {
-    const [map, normalMap, arm] = await Promise.all([tex(id, "Diffuse", true), tex(id, "nor_gl"), tex(id, "arm")]);
-    return new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap: arm, aoMap: arm, roughness: 1, metalness: 0, vertexColors: true, side: THREE.DoubleSide, ...o });
+  const pbr = (id) => {
+    const arm = surface(id, "arm");
+    return new THREE.MeshStandardMaterial({ map: surface(id, "Diffuse", true), normalMap: surface(id, "nor_gl"), roughnessMap: arm, metalnessMap: arm, aoMap: arm, roughness: 1, metalness: 0, vertexColors: true, side: THREE.DoubleSide });
   };
   const ids = ["modular_wooden_pier", "dutch_ship_large_01", "wooden_barrels_01", "wine_barrel_01", "wooden_lantern_01", "cannon_01", "wicker_basket_02", "wooden_bucket_01", "wooden_crate_01", "brass_pot_01", "antique_ceramic_vase_01", "ceramic_vase_02", "fern_02"];
-  const [models, hdr, mThatch, mWall, mSack, moss] = await Promise.all([Promise.all(ids.map(model)), light("kloofendal_misty_morning_puresky"), pbr("thatch_roof_angled"), pbr("bamboo_wall_02"), pbr("hessian_230"), tex("moss_wood", "Diffuse", true)]);
-  [G.uDetD.value, G.uDetN.value] = await Promise.all([tex("rough_wood", "Diffuse", true), tex("rough_wood", "nor_gl")]);
-  const M = Object.fromEntries(ids.map((k, i) => [k, models[i]]));
+  const parts = Promise.all(ids.map(model)), mThatch = pbr("thatch_roof_angled"), mWall = pbr("bamboo_wall_02"), mSack = pbr("hessian_230");
+  parts.catch(() => null);
+  G.uMossT.value = surface("moss_wood", "Diffuse", true);
+  G.uDetD.value = surface("rough_wood", "Diffuse", true);
+  G.uDetN.value = surface("rough_wood", "nor_gl");
+  const deckMirror = new Mirror(0, 0.8), waterMirror = new Mirror(WATER, 0.86);
+  waterMirror.bend = 0.8;
+  patch(mThatch, "thatch", { shade: 0.3 });
+  patch(mWall, "wall", { shade: 0.3 });
+  patch(mSack, "cloth");
+  mSack.normalScale.set(1.7, 1.7);
+  mSack.color.setRGB(0.78, 0.72, 0.6);
+  mWall.normalScale.set(1.4, 1.4);
+  const mWater = patch(new THREE.MeshStandardMaterial({ color: new THREE.Color(0.01, 0.017, 0.019), roughness: 0.2 }), "water", { mirror: waterMirror, shade: 0.5 }), mSky = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: G, vertexShader: "varying vec3 vP; void main(){ vP=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }", fragmentShader: "varying vec3 vP; uniform sampler2D uNoise; uniform float uLite;" + COMMON + "void main(){ vec3 d=normalize(vP-cameraPosition); float n=texture2D(uNoise,vec2(atan(d.x,-d.z)*.35,d.y*.8)).r; gl_FragColor=vec4(fogTint(d)*(.93+.14*n)+(uLite>.5?airlight6(cameraPosition,d,90.):vec3(0.)),1.); }" });
+  const like = (over, kind, o) => patch(Object.assign(mThatch.clone(), over), kind, o);
+  warm([like({}, "deck", { mirror: deckMirror }), mThatch, like({ alphaTest: 0.5 }, "leaf"), like({}, "prop", GLASS)], [mWater, mSky], LIT, SHADED);
   G.uNoise.value = noiseTex();
   G.uWaterN.value = waterNormals();
-  G.uMossT.value = moss;
+  const sk = SACKS.map((a, i) => sack(...a, new Float32Array(Uint8Array.from(atob(SETTLED[i]), (c) => c.charCodeAt(0)).buffer)));
+  const hdr = await light("kloofendal_misty_morning_puresky");
   {
     const d = hdr.image.data, w = hdr.image.width, h = hdr.image.height, half = hdr.type === THREE.HalfFloatType, get = (i) => half ? THREE.DataUtils.fromHalfFloat(d[i]) : d[i], set = (i, v) => {
       d[i] = half ? THREE.DataUtils.toHalfFloat(Math.min(v, 6e4)) : v;
@@ -78,8 +67,6 @@ async function buildScene(renderer, report = () => null) {
     const az = Math.atan2(cy, cx) / (2 * PI);
     scene.environmentRotation.y = (az - 0.25) * 2 * PI + PI;
   }
-  const pier = new Pier(M.modular_wooden_pier), deckMirror = new Mirror(0, 0.8), waterMirror = new Mirror(WATER, 0.86);
-  waterMirror.bend = 0.8;
   const prep = (m, o = {}) => {
     const c = m.clone();
     c.aoMap = c.roughnessMap;
@@ -88,13 +75,40 @@ async function buildScene(renderer, report = () => null) {
     for (const k of ["map", "normalMap", "roughnessMap"]) if (c[k]) c[k].anisotropy = 8;
     return Object.assign(c, o);
   };
-  const mDeck = patch(prep(pier.plankMat), "deck", { mirror: deckMirror }), mTrim = patch(prep(pier.plankMat), "pole"), mPole = patch(prep(pier.poleMat), "pole"), mRope = patch(prep(pier.plankMat), "rope");
-  patch(mThatch, "thatch", { shade: 0.3, extra: `{ vec3 tr=vec3(0.); for(int k=0;k<3;k++){ vec3 q=uTL[k]-vWPos; tr+=1./(dot(q,q)+.25); } totalEmissiveRadiance+=diffuseColor.rgb*tr*vec3(1.,.5,.17)*.42; }` });
-  patch(mWall, "wall", { shade: 0.3 });
-  patch(mSack, "cloth");
-  mSack.normalScale.set(1.7, 1.7);
-  mSack.color.setRGB(0.78, 0.72, 0.6);
-  mWall.normalScale.set(1.4, 1.4);
+  const M = Object.fromEntries((await parts).map((m, i) => [ids[i], m]));
+  const skin = (mat, over, kind, o) => patch(prep(mat, over), kind, o), mats = (root) => {
+    const found = new Set();
+    root.traverse((o) => o.isMesh && found.add(o.material));
+    return [...found];
+  };
+  const [poleMat, plankMat] = ["poles", "planks"].map((n) => mats(M.modular_wooden_pier).find((m) => m.name.endsWith(n)));
+  const mDeck = skin(plankMat, {}, "deck", { mirror: deckMirror }), mTrim = skin(plankMat, {}, "pole"), mPole = skin(poleMat, {}, "pole"), mRope = skin(plankMat, {}, "rope");
+  const shipSkin = new Map(mats(M.dutch_ship_large_01).map((m) => [m, skin(m, { normalScale: new THREE.Vector2(2.4, 2.4) }, m.name.endsWith("sails") ? "sail" : "ship", { shade: 1, fogK: 0.5 })]));
+  const goods = {}, stock = (k, from, how = {}, over = {}, kind = "prop") => {
+    goods[k] = { from, mat: skin(from.isMesh ? from.material : mats(from)[0], over, kind, how) };
+  };
+  M.wooden_barrels_01.traverse((o) => o.isMesh && /barrel0[12]$/.test(o.name) && stock("barrel" + o.name.slice(-2), o, { wood: 3.5 }));
+  stock("wine", M.wine_barrel_01, { wood: 3.5 });
+  stock("bucket", M.wooden_bucket_01, { wood: 2 });
+  stock("crate", M.wooden_crate_01, { wood: 2.5 });
+  stock("pot", M.brass_pot_01);
+  stock("basket", M.wicker_basket_02, {}, { color: new THREE.Color(0.8, 0.7, 0.55) });
+  stock("cannon", M.cannon_01);
+  stock("vase", M.antique_ceramic_vase_01);
+  stock("jar", M.ceramic_vase_02, {}, { color: new THREE.Color(0.16, 0.085, 0.045), roughness: 0.55 });
+  M.fern_02.traverse((o) => o.isMesh && stock("fern" + o.name.slice(-1), o, {}, {}, "leaf"));
+  const lampSkin = new Map(mats(M.wooden_lantern_01).map((m) => {
+    const glass = m.name.endsWith("glass");
+    return [m, skin(m, glass ? { transparent: false, depthWrite: true, metalness: 0 } : {}, "prop", glass ? GLASS : { shade: 1, glow: [0.55, 0.2, 0.05] })];
+  }));
+  const drawn = pictures(renderer), white = new THREE.Color(1, 1, 1), solo = (geo, mat) => {
+    const o = new THREE.InstancedMesh(geo, mat, 1);
+    o.setMatrixAt(0, new THREE.Matrix4());
+    o.setColorAt(0, white);
+    return o;
+  };
+  const pier = new Pier(M.modular_wooden_pier);
+  await pause();
   const deck = new GB(), trim = new GB(), poles = new GB(), ropes = new GB(), roof = new GB(), far = new GB(), walls = new GB();
   const S = 2.895, order = [["2", 0, false], ["3", PI, true], ["1", 0, false], ["2", PI, false], ["3", 0, false], ["1", PI, true], ["2", 0, true], ["3", PI, false], ["1", 0, false]];
   order.forEach(([n, rot, flip], i) => pier.section(deck, trim, poles, n, S / 2 - S * i, { rot, flip, seed: i + 3, loose: 1 + i * 0.06, skip: i === 4 ? [5] : i === 6 ? [2, 8] : [] }));
@@ -119,6 +133,7 @@ async function buildScene(renderer, report = () => null) {
   pier.pole(poles, "beam", [-1.44, 2.38, 1.55], [-1.44, 2.36, -4.3], 0.62, [0.7, 0.64, 0.56]);
   pier.pole(poles, "tall1", [-2.95, 3.12, 1.5], [-2.95, 3.12, -4.3], 0.55, [0.6, 0.55, 0.5]);
   thatch(roof, roof, pier, poles, roofL);
+  await pause();
   const wall = (ax, az, bx, bz, y0, topA, topB, uo) => {
     const n = 26, m = 16, g = new THREE.PlaneGeometry(1, 1, n, m), P = g.attributes.position, U = g.attributes.uv, len = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / len, nz = (bx - ax) / len;
     for (let i = 0; i < P.count; i++) {
@@ -156,6 +171,7 @@ async function buildScene(renderer, report = () => null) {
   }
   pier.pole(poles, "beam", [2.12, 3, 1.8], [2.12, 2.98, -0.5], 0.6, [0.7, 0.64, 0.56]);
   thatch(roof, roof, pier, poles, roofR);
+  await pause();
   const T5 = pier.sec.section_05, gate = (z, ry = 0, y = 0) => {
     const m = mat4([0, y - 2.645, z], ry).multiply(new THREE.Matrix4().makeTranslation(-1.2, 0, 0));
     poles.add(T5.pole.geo, m, { tint: [0.85, 0.8, 0.74] });
@@ -195,6 +211,7 @@ async function buildScene(renderer, report = () => null) {
     rope(ropes, wrap([x, 0.5, -S * k], 0.125, 3, 0.035, k * sx), 0.018);
     pier.pole(poles, "p" + k % 3, [x, -2.6, -S * k], [x, 0.78 + r() * 0.2, -S * k], 0.95, [0.85, 0.8, 0.75], r() * 6);
   }
+  await pause();
   const inst = {}, place = (k, p, ry = 0, s = 1, rx = 0, rz = 0, c = [1, 1, 1]) => (inst[k] ??= []).push([mat4(p, ry, s, rx, rz), c, { p, ry, s, tilt: !!(rx || rz) }]);
   const F = 0.135;
   place("barrel01", [-1.98, F, -0.42], 0.6);
@@ -241,7 +258,6 @@ async function buildScene(renderer, report = () => null) {
   for (const [x, z, h, l] of [[3, -9.4, 0.5, 0.12], [3.25, -9.6, 0.15, -0.05], [4.5, -11.2, 0.9, -0.1], [2.5, -13.2, 0.4, 0.05], [5.6, -14.5, 1.1, 0.16], [7.4, -7.6, 0.7, -0.1], [8.6, -9.5, 1.2, 0.1], [-2.7, -7.4, 0.5, -0.08], [-3.3, -11.6, 0.8, 0.1]]) pier.pole(poles, "p" + Math.abs(Math.round(x * 3)) % 3, [x, -2.7, z], [x + l, h, z + l * 0.6], 1.05, [0.8, 0.76, 0.72], x * 2);
   rope(ropes, sag([3.1, 0.35, -9.4], [4.42, 0.7, -11.2], 0.3), 0.02);
   rope(ropes, sag([1.25, 0.6, -S * 3], [3.05, 0.3, -9.4], 0.35), 0.02);
-  const sk = [sack(3), sack(8, 0.5, 0.68, 0.036)];
   [[2.75, 0.385, -0.42, 0.3, 0], [3.35, 0, 0.1, 1.2, 1], [2.62, 0, 0.28, 1.9, 0], [2.68, 0.165, 0.22, 1.5, 1], [-3.3, F, -1.75, 0.2, 0], [-3.28, F + 0.165, -1.8, 0.5, 1], [-2.05, F, 0.32, 1.35, 1], [-2.05, F + 0.17, 0.3, 1.75, 0]].forEach(([x, y, z, ry, k]) => place("sack" + k, [x, y, z], ry, 1, 0, 0, tint(0.62, 0.95)));
   coil(ropes, [0.98, 0.01, -3.35], 0.33, 4, 0.021, 3, [1, 0.95, 0.85]);
   coil(ropes, [-0.98, 0.01, -6.4], 0.3, 3, 0.02, 8);
@@ -256,11 +272,10 @@ async function buildScene(renderer, report = () => null) {
   }), 0.013);
   rope(ropes, sag([0.9, 3.42, -S * 2], [2.14, 2.95, -0.4], 0.3), 0.016);
   rope(ropes, sag([-1.15, 3.3, -S * 2], [-1.44, 2.4, -4.2], 0.15), 0.014);
+  await pause();
   const ship = new THREE.Group(), sh = 1.45;
   for (const { mat, geo } of flatten(M.dutch_ship_large_01)) {
-    const m = patch(prep(mat, { normalScale: new THREE.Vector2(2.4, 2.4) }), mat.name.endsWith("sails") ? "sail" : "ship", { shade: 1, fogK: 0.5 });
-    const o = new THREE.Mesh(geo, m);
-    ship.add(o);
+    ship.add(solo(geo, shipSkin.get(mat)));
   }
   const dir = new V3(-0.56, 0, 0.8285), bow = new V3(3.7, 0, -18.4);
   ship.scale.setScalar(sh);
@@ -288,9 +303,11 @@ async function buildScene(renderer, report = () => null) {
     thatch(far, far, pier, poles, { eave: [x + w / 2 + 0.7, y + h - 0.25], ridge: [x, y + h + w * 0.42], z0: z - d / 2 - 0.5, z1: z + d / 2 + 0.5, seed: 21, lod: 0.4 });
     thatch(far, far, pier, poles, { eave: [x - w / 2 - 0.7, y + h - 0.25], ridge: [x, y + h + w * 0.42], z0: z - d / 2 - 0.5, z1: z + d / 2 + 0.5, seed: 22, lod: 0.4 });
   };
+  await pause();
   hut(-6.4, -19, 3.6, 3.4, 2.2);
   palm(far, poles, [-7.6, -1.6, -15], [-4.5, 7.7, -14.2], 4, 1.05);
   palm(far, poles, [-7, -1.6, -23], [-3, 10.6, -22.5], 9, 1.15);
+  await pause();
   palm(far, poles, [-10.5, -1.6, -20], [-8.4, 8.6, -19], 14, 1.1);
   [["1", 0, true], ["2", PI, false], ["3", 0, true], ["1", PI, false], ["2", 0, false], ["3", PI, true]].forEach(([n, rot, flip], i) => pier.section(deck, trim, poles, n, S / 2 + S * (i + 1), { rot, flip, seed: 40 + i, loose: 1.1 }));
   [["2", 0, false], ["3", PI, true]].forEach(([n, rot, flip], i) => pier.section(deck, trim, poles, n, S / 2 - S * (9 + i), { rot, flip, seed: 60 + i, loose: 1.4 }));
@@ -317,8 +334,10 @@ async function buildScene(renderer, report = () => null) {
   place("barrel02", [0.95, 0, -21.9], 3, 0.96);
   place("jar", [-0.98, 0, -21.5], 1, 1.9);
   rope(ropes, sag([-1.2, 0.95, -22.9], [1.2, 0.95, -22.9], 0.18), 0.022);
+  await pause();
   hut(6.6, 14.5, 3.6, 3.4, 2.2);
   hut(-6.8, 19.5, 4.2, 3.4, 2.3);
+  await pause();
   palm(far, poles, [8.6, -1.6, 19], [6.2, 8.4, 18], 21, 1.1);
   palm(far, poles, [-8.8, -1.6, 14], [-5.6, 8, 13.2], 26, 1.1);
   for (const [x, z, h, l] of [[-2.9, 6.4, 0.6, 0.1], [3.1, 7.8, 0.9, -0.1], [-3.8, 9.6, 0.3, 0.06], [4.4, 5, 1.1, 0.12], [2.7, 12.6, 0.5, -0.06], [5.2, -17.5, 0.9, 0.1], [-3.4, -17.2, 0.7, -0.1]]) pier.pole(poles, "p" + Math.abs(Math.round(z)) % 3, [x, -2.7, z], [x + l, h, z + l * 0.5], 1.05, [0.8, 0.76, 0.72], z);
@@ -330,6 +349,7 @@ async function buildScene(renderer, report = () => null) {
   solid(-4.1, -3.9, -4, 0.98, 0, 4);
   solid(-3.12, -3.85, -2.24, -1.4, 0.1, 1.1);
   WORLD.roofs.push({ x0: -4.6, x1: -1, z0: -4.5, z1: 1.8, h: hL }, { x0: 1.8, x1: 4.8, z0: -0.6, z1: 1.95, h: hR });
+  await pause();
   const add = (gb, m, cast = true) => {
     const g = gb.build(), P = g.attributes.position.array, I = g.index.array, by = new Map(), out = new THREE.Group();
     for (let i = 0; i < I.length; i += 3) {
@@ -346,7 +366,7 @@ async function buildScene(renderer, report = () => null) {
       for (const n of l) bb.expandByPoint(v.set(P[n * 3], P[n * 3 + 1], P[n * 3 + 2]));
       q.boundingBox = bb;
       q.boundingSphere = bb.getBoundingSphere(new THREE.Sphere());
-      const o = new THREE.Mesh(q, m);
+      const o = solo(q, m);
       o.castShadow = cast;
       o.receiveShadow = true;
       out.add(o);
@@ -355,41 +375,18 @@ async function buildScene(renderer, report = () => null) {
     return out;
   };
   const deckMesh = add(deck, mDeck), trimMesh = add(trim, mTrim), poleMesh = add(poles, mPole), ropeMesh = add(ropes, mRope), roofMesh = add(roof, mThatch), farMesh = add(far, mThatch, false), wallMesh = add(walls, mWall);
+  await pause();
   const propMeshes = [], masked = [], small = [], lampMeshes = [];
   ship.children.forEach((o) => {
     if (o.material.alphaTest > 0) masked.push(o);
     if (/rigging/.test(o.material.name)) small.push(o);
   });
-  const src = {};
-  const reg = (k, parts, kind = "prop", o = {}, wood = 0) => {
-    src[k] = parts.map((p) => ({ geo: p.geo, mat: patch(prep(p.mat, o), kind, { wood }) }));
-  };
-  {
-    const w = {};
-    M.wooden_barrels_01.traverse((o) => {
-      if (o.isMesh && /barrel0[12]$/.test(o.name)) {
-        const gb = new GB();
-        gb.add(o.geometry, new THREE.Matrix4());
-        w[o.name.slice(-2)] = [{ geo: gb.build(), mat: o.material }];
-      }
-    });
-    reg("barrel01", w["01"], "prop", {}, 3.5);
-    reg("barrel02", w["02"], "prop", {}, 3.5);
-  }
-  reg("wine", flatten(M.wine_barrel_01), "prop", {}, 3.5);
-  reg("bucket", flatten(M.wooden_bucket_01), "prop", {}, 2);
-  reg("crate", flatten(M.wooden_crate_01), "prop", {}, 2.5);
-  reg("pot", flatten(M.brass_pot_01));
-  reg("basket", flatten(M.wicker_basket_02), "prop", { color: new THREE.Color(0.8, 0.7, 0.55) });
-  reg("cannon", flatten(M.cannon_01));
-  reg("vase", flatten(M.antique_ceramic_vase_01));
-  reg("jar", flatten(M.ceramic_vase_02), "prop", { color: new THREE.Color(0.16, 0.085, 0.045), roughness: 0.55 });
-  M.fern_02.traverse((o) => {
-    if (!o.isMesh) return;
+  const src = {}, alone = (o) => {
     const gb = new GB();
     gb.add(o.geometry, new THREE.Matrix4());
-    reg("fern" + o.name.slice(-1), [{ geo: gb.build(), mat: o.material }], "leaf", {});
-  });
+    return gb.build();
+  };
+  for (const [k, { from, mat }] of Object.entries(goods)) src[k] = [{ geo: from.isMesh ? alone(from) : flatten(from)[0].geo, mat }];
   src.sack0 = [{ geo: sk[0], mat: mSack }];
   src.sack1 = [{ geo: sk[1], mat: mSack }];
   for (const [k, list] of Object.entries(inst)) for (const { geo, mat } of src[k]) {
@@ -423,20 +420,20 @@ async function buildScene(renderer, report = () => null) {
     }
   }
   for (const { mat, geo } of flatten(M.wooden_lantern_01)) {
-    const glass = mat.name.endsWith("glass");
-    const m = prep(mat, glass ? { transparent: false, depthWrite: true, metalness: 0 } : {});
-    patch(m, "prop", glass ? { shade: 1, vertPars: "varying vec3 vLocal; varying vec4 vFl;", vert: "vLocal=position; vFl=vec4((modelMatrix*instanceMatrix*vec4(0.,.125,0.,1.)).xyz,length(instanceMatrix[1].xyz));", fragPars: "varying vec3 vLocal; varying vec4 vFl;", extra: `{ float ph=vFl.x*1.7+vFl.z, fl=.92+.08*sin(uTime*9.+ph)*sin(uTime*5.3+ph*2.); vec3 rd=normalize(vWPos-cameraPosition), q=vFl.xyz-cameraPosition; q-=rd*dot(q,rd); q/=vFl.w; vec3 c=vec3(q.x,q.y*(q.y>0.?1.15:.62),q.z); float d2=dot(c,c); vec4 n=texture2D(uNoise,vec2(vLocal.x+vLocal.z,vLocal.y*.55)*2.1+vFl.x), m=texture2D(uNoise,vec2((vLocal.x+vLocal.z)*9.,vLocal.y*1.3)); float dirt=mix(.30,1.18,smoothstep(.2,.75,n.r))*(.74+.42*m.g)*(.55+.45*smoothstep(.02,.09,vLocal.y)); totalEmissiveRadiance+=(vec3(.74,.215,.020)+vec3(3.7,1.35,.17)*exp(-d2*88.)+vec3(13.,6.6,1.5)*exp(-d2*820.))*dirt*fl; }` } : { shade: 1, extra: "totalEmissiveRadiance+=diffuseColor.rgb*vec3(.55,.2,.05);" });
-    const o = new THREE.InstancedMesh(geo, m, lantern.length);
-    lantern.forEach((a, i) => o.setMatrixAt(i, a));
+    const o = new THREE.InstancedMesh(geo, lampSkin.get(mat), lantern.length);
+    lantern.forEach((a, i) => {
+      o.setMatrixAt(i, a);
+      o.setColorAt(i, white);
+    });
     o.frustumCulled = false;
     scene.add(o);
     lampMeshes.push(o);
   }
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), patch(new THREE.MeshStandardMaterial({ color: new THREE.Color(0.01, 0.017, 0.019), roughness: 0.2 }), "water", { mirror: waterMirror, shade: 0.5 }));
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), mWater);
   water.rotation.x = -PI / 2;
   water.position.set(0, WATER, -60);
   scene.add(water);
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: G, vertexShader: "varying vec3 vP; void main(){ vP=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }", fragmentShader: "varying vec3 vP; uniform sampler2D uNoise; uniform float uLite;" + COMMON + "void main(){ vec3 d=normalize(vP-cameraPosition); float n=texture2D(uNoise,vec2(atan(d.x,-d.z)*.35,d.y*.8)).r; gl_FragColor=vec4(fogTint(d)*(.93+.14*n)+(uLite>.5?airlight6(cameraPosition,d,90.):vec3(0.)),1.); }" }));
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 20), mSky);
   sky.renderOrder = -1;
   scene.add(sky);
   const sun = new THREE.DirectionalLight(new THREE.Color(0.72, 0.86, 1), 1);
@@ -467,6 +464,7 @@ async function buildScene(renderer, report = () => null) {
     G.uBoxA.value.push(new V3(...a));
     G.uBoxB.value.push(new V3(...b));
   });
+  await pause();
   const packs = [...propMeshes, ...lampMeshes].map((o) => {
     o.geometry.computeBoundingSphere();
     const b = o.geometry.boundingSphere, m = new THREE.Matrix4(), list = [];
@@ -501,7 +499,8 @@ async function buildScene(renderer, report = () => null) {
   G.uTL.value.forEach((v, i) => v.copy(LAMPS[i].p));
   deckMirror.onCull = (v, cam) => cull(v, cam.projectionMatrix, 12);
   waterMirror.onCull = (v, cam) => cull(v, cam.projectionMatrix, 1);
-  return { scene, deckMirror, waterMirror, deckMesh, water, sun, hideInDeck: [deckMesh, water, trimMesh, farMesh, ...small], hideInWater: [water, roofMesh, farMesh, wallMesh, trimMesh, ...propMeshes, ...ship.children.filter((o) => /rigging/.test(o.material.name))], cull, noPre: [sky, water, ropeMesh, ...masked, ...small, ...propMeshes.filter((o) => o.name === "cannon"), ...lampMeshes] };
+  if (LAMPS.filter((l) => l.power).length !== LIT || LAMPS.filter((l) => l.shadow).length !== SHADED) console.warn("LIT and SHADED in scene.js no longer match the lamps, so loading is slower");
+  return { scene, drawn, deckMirror, waterMirror, deckMesh, water, sun, hideInDeck: [deckMesh, water, trimMesh, farMesh, ...small], hideInWater: [water, roofMesh, farMesh, wallMesh, trimMesh, ...propMeshes, ...ship.children.filter((o) => /rigging/.test(o.material.name))], cull, noPre: [sky, water, ropeMesh, ...masked, ...small, ...propMeshes.filter((o) => o.name === "cannon"), ...lampMeshes] };
 }
 export {
   LAMPS,

@@ -1,10 +1,7 @@
-import * as THREE from "three";
-import { figure } from "./keris/figure.js";
-import { dress } from "./keris/traveller.js";
-import { patch, G } from "./shading.js";
+import { G } from "./shading.js";
 const { sin, cos, min, max, abs, PI } = Math, R = 0.2, WALK = 2.32, RUN = 4.3;
 class Player {
-  constructor(scene, world, canvas) {
+  constructor(world, canvas, hero) {
     this.w = world;
     this.c = world.circles.filter((c) => c.y1 > 0.18 && c.y0 < 1.72);
     this.b = world.boxes.filter((b) => b.y1 > 0.18 && b.y0 < 1.72);
@@ -22,19 +19,9 @@ class Player {
     this.late = new Set();
     this.pad = false;
     this.moved = false;
-    const me = this.me = figure(0, 0, 0, 0, "#2d4b57", "#8b2f22", 1, 0, 1, false);
-    this.gear = dress(me);
-    this.gear.blade.visible = false;
-    scene.add(me.body);
-    const cache = new Map();
-    me.body.traverse((o) => {
-      if (!o.isMesh) return;
-      const m = o.material;
-      if (!cache.has(m)) cache.set(m, patch(new THREE.MeshStandardMaterial({ map: m.map, vertexColors: true, side: THREE.DoubleSide, roughness: 0.86, color: new THREE.Color(0.62, 0.6, 0.57) }), "hero", { shade: 0.3, hero: true }));
-      o.material = cache.get(m);
-      o.castShadow = false;
-      o.receiveShadow = true;
-    });
+    this.speed = 0;
+    this.hero = hero;
+    this.me = { body: hero.group };
     this.listen(canvas);
     this.feet = this.floor(this.x, this.z);
   }
@@ -199,19 +186,11 @@ class Player {
     }
   }
   pose(dt) {
-    const { body: b, hips, legs, arms, forearms, head } = this.me, w = this.stride, t = this.t, k = sin(this.pace * 3.4);
-    this.gear.ends.rotation.x = 0.05 + 0.07 * sin(t * 2) + 0.23 * w;
-    this.gear.ends.rotation.z = 0.06 * sin(t * 3) + 0.11 * w * k;
     this.turned += Math.atan2(sin(this.heading - this.turned), cos(this.heading - this.turned)) * min(1, dt * 10);
-    b.rotation.set(0, this.turned, 0);
-    b.position.set(this.x, this.feet + 0.026 * abs(sin(this.pace * 3.4)) * w, this.z);
-    hips.rotation.set(0.033 + 0.12 * w + 0.018 * sin(t * 2.3), 0.13 * k * w, 0);
-    head.rotation.set(0, -hips.rotation.y, 0);
-    for (const f of forearms) f.rotation.set(-0.16 - 0.18 * w, 0, 0);
-    legs[0].rotation.set(0.5 * k * w, 0, 0);
-    legs[1].rotation.set(-0.5 * k * w, 0, 0);
-    arms[0].rotation.set(-0.35 * k * w, 0, 0);
-    arms[1].rotation.set(0.35 * k * w, 0, 0);
+    const g = this.hero.group;
+    g.rotation.set(0, this.turned, 0);
+    g.position.set(this.x, this.feet, this.z);
+    this.hero.move(this.speed, dt);
     G.uHeroA.value.set(this.x, this.feet + 0.16, this.z, 0.17);
     G.uHeroB.value.set(this.x, this.feet + 1.5, this.z, 1);
   }

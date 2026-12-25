@@ -1,6 +1,6 @@
 export const MS = {
   'Loading the jetty': 'Memuatkan jeti',
-  'Getting the graphics ready, about 15 seconds': 'Menyediakan grafik, kira-kira 15 saat',
+  'Getting the graphics ready': 'Menyediakan grafik',
   'walk': 'jalan',
   'run': 'lari',
   'Mouse': 'Tetikus',

@@ -180,6 +180,28 @@ async function buildScene(renderer, warm) {
   gate(-S * 2, 0);
   gate(-S * 5 + 0.1, PI, -0.1);
   gate(-S * 7, 0, 0.05);
+  const walkway = (x, z, y, width, count, handhold = false) => {
+    const hz = count * 0.11;
+    COL.boxes.push({ x, z, hx: width / 2, hz, a: 0, y0: y - 0.3, y1: y, handhold });
+    for (const side of [-1, 1]) {
+      const u = x + side * width * 0.34;
+      pier.pole(poles, "sq1", [u, y - 0.16, z - hz], [u, y - 0.16, z + hz], 1);
+    }
+    for (let i = 0; i < count; i++) {
+      const size = pier.planks.isl[i % pier.planks.isl.length].size;
+      const m = mat4([x, y, z - hz + (i + 0.5) * 0.22], i % 2 * PI, [width / size.x, 1, 0.215 / size.z]);
+      pier.plank(trim, i, m, [0.88, 0.78, 0.65]);
+    }
+  };
+  walkway(-0.25, -S * 2 - 0.22, 3.82, 3.7, 7, true);
+  walkway(0, -S * 3.5, 3.16, 1.4, 18);
+  walkway(0, -S * 5 + 0.1, 3.72, 3.2, 7, true);
+  walkway(0, -S * 6, 3.16, 1.9, 8);
+  for (const k of [3, 4, 6]) {
+    const z = -S * k;
+    pier.pole(poles, "beam", [-1.42, 2.86, z], [1.42, 2.86, z], 1);
+    for (const x of [-1.22, 1.22]) rope(ropes, wrap([x, 2.74, z], 0.115, 3, 0.035, k), 0.018);
+  }
   const lantern = [], hang = (x, y, z, s, ry, o) => {
     lantern.push(mat4([x, y - 0.515 * s, z], ry, s, (r() - 0.5) * 0.05, (r() - 0.5) * 0.06));
     LAMPS.push({ p: new V3(x, y - 0.345 * s, z), ...o });
@@ -209,7 +231,8 @@ async function buildScene(renderer, warm) {
     if (sx > 0 && k < 3) continue;
     rope(ropes, sag([x, 0.58 + r() * 0.1, -S * k], [x, 0.56 + r() * 0.1, -S * (k + 1)], 0.16 + r() * 0.12), 0.019, [0.9, 0.86, 0.8]);
     rope(ropes, wrap([x, 0.5, -S * k], 0.125, 3, 0.035, k * sx), 0.018);
-    pier.pole(poles, "p" + k % 3, [x, -2.6, -S * k], [x, 0.78 + r() * 0.2, -S * k], 0.95, [0.85, 0.8, 0.75], r() * 6);
+    const h = 0.78 + r() * 0.2;
+    pier.pole(poles, "p" + k % 3, [x, -2.6, -S * k], [x, k === 2 || k === 5 ? h : 2.94, -S * k], 0.95, [0.85, 0.8, 0.75], r() * 6);
   }
   await pause();
   const inst = {}, place = (k, p, ry = 0, s = 1, rx = 0, rz = 0, c = [1, 1, 1]) => (inst[k] ??= []).push([mat4(p, ry, s, rx, rz), c, { p, ry, s, tilt: !!(rx || rz) }]);

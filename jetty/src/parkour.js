@@ -55,7 +55,8 @@ export function path(move, p) {
       t = ((p - 0.3) / 0.7) ** 2;
     }
   } else if (name === "fall") t *= t;
-  return { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t) + 4 * arc * t * (1 - t), z: mix(a.z, b.z, t), facing: from.facing };
+  const facing = name === "fall" ? mix(from.facing, to.facing, min(1, p * 2)) : from.facing;
+  return { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t) + 4 * arc * t * (1 - t), z: mix(a.z, b.z, t), facing };
 }
 
 function span(s, from, margin = 0) {
@@ -186,14 +187,21 @@ export class Motion {
   drop(run, hanging = false) {
     const from = this.here(), d = hanging ? 0 : this.lip(from);
     if (d > 0.7) return false;
-    const to = point(from, hanging ? 0 : d + 0.32);
+    const handhold = !hanging && this.tops.some(s => s.handhold && s.y1 === from.y && gap(s, from.x, from.z) <= 0);
+    const to = point(from, hanging ? 0 : d + (handhold ? 0.3 : 0.32));
     to.y = this.floor(to.x, to.z, from.y);
-    if (from.y - to.y <= (hanging ? EPS : STEP) || from.y - to.y > 3.2) return false;
+    const height = from.y - to.y;
+    if (height <= (hanging ? EPS : STEP) || height - (handhold ? 2 : 0) > 3.2) return false;
     const edge = point(from, d), high = max(from.y, this.floor(edge.x, edge.z, from.y + 0.3));
     const via = hanging ? null : point(from, d + 0.25, high + 0.04);
-    const fall = move("fall", from, to, { via });
-    if (!run) return this.start(fall, move("land", to));
-    return this.start(fall, move("roll", to, point(to, 1))) || this.start(fall, move("roll", to));
+    let descent;
+    if (height > 3.2) {
+      const grip = { ...to, y: edge.y - 2, facing: from.facing + Math.PI };
+      descent = [move("fall", from, grip, { via, edge }), move("catch", grip, grip, { edge }),
+        move("hang", grip, grip, { edge }), move("fall", grip, to)];
+    } else descent = [move("fall", from, to, { via })];
+    if (!run) return this.start(...descent, move("land", to));
+    return this.start(...descent, move("roll", to, point(to, 1))) || this.start(...descent, move("roll", to));
   }
   vault(from, s, edge, speed) {
     const [enter, leave] = span(s, from, R + 0.01);
@@ -268,7 +276,8 @@ export class Motion {
       this.buffer = 0.15;
     }
     if (this.moves[0]?.name === "hang" && this.input) {
-      if (this.input === "up") {
+      if (this.input === "up" && this.moves[1]?.name === "fall") this.up(false, 0);
+      else if (this.input === "up") {
         this.moves.shift();
         this.elapsed = 0;
       } else this.drop(false, true);

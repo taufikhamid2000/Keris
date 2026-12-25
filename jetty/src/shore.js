@@ -497,7 +497,7 @@ export async function loadShore({ renderer, S, world }) {
     const [list, tints] = some(n, s, rim, (x, z) => free(x, z, 0.1, 1.2));
     props[k] = list.map((m, i) => [m, tints[i]]);
   }
-  scatter(banana, M.thatch, ...some(26, [1, 1.6], () => r() < 0.6 ? [-30 + r() * 38, -61.6 - r() * 2.4] : [-29.6 - r() * 2, -33 - r() * 28], (x, z) => inland(x, z) > 2), { late: true });
+  scatter(banana, M.thatch, ...some(26, [1, 1.6], () => r() < 0.6 ? [-30 + r() * 38, -61.6 - r() * 2.4] : [-29.6 - r() * 2, -33 - r() * 28], (x, z) => inland(x, z) > 2 && trail(x, z) > 2.2), { late: true });
   const fallen = new GB();
   litter(fallen, 700, (q) => {
     const [ax, az] = [-28 + q() * 36, -60 + q() * 31];
@@ -520,9 +520,15 @@ export async function loadShore({ renderer, S, world }) {
       }
       world.boxes.push({ x: (ax + bx) / 2, z: (az + bz) / 2, hx: abs(bx - ax) / 2 + 0.05, hz: abs(bz - az) / 2 + 0.05, a: 0, y0: -1, y1: 1.4 });
     };
-    run(-29, -61, 11, -61);
+    run(-29, -61, -12, -61);
+    run(-9.2, -61, 11, -61);
     run(-29, -61, -29, -30.5);
     fence.done();
+    const bars = new Yard(-10.6, -61);
+    for (const y of [0.4, 0.8]) bars.pole("p1", [-1.5, y, 0.08], [1.5, y + 0.03, 0.08], 0.4);
+    bars.done();
+    all.children.at(-1).name = "back gate";
+    world.boxes.push({ x: -10.6, z: -61, hx: 1.4, hz: 0.05, a: 0, y0: -1, y1: 1.4, gate: true });
   }
 
   post(1.75, -30.4, 2.4, 1, { power: 12, glow: 1.2 });

@@ -361,3 +361,9 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - A wooden sampan is tied up beside the jetty. He gets in with E, sits and paddles it round the harbour and the ship, and climbs out onto any low floor beside it. Keys, touch stick and gamepad all steer it, and prompts are in English and Malay.
 - It reuses the rowing rules in `src/rowing.js` and the hull shape from `src/boats.js`, with the jetty's wood texture and mist. The code is `jetty/src/boat.js` and `jetty/src/rower.js`.
 - Checked in screenshots and with random steering in Chromium. Not tried on a phone, a real controller or a sloping beach, and nobody has listened to it.
+
+## A kampung ashore · COMMIT
+
+- The far end of the jetty opens onto a beach and a small kampung. He can go into the big house and climb the lookout and the cooking shed. The code is in `jetty/src/shore.js`, `land.js` and `hens.js`.
+- The opening draws the same as without it. The eight real lights move ashore with him, so none were added, and there are no new files to download.
+- Checked with screenshots and scripted walking, swimming and rowing in Chromium with software rendering. Real graphics card, phone, controller and sound are unchecked. No test suites.

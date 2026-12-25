@@ -30,6 +30,11 @@ const ground = (x, z) => {
   return hill - side * 5 * t + rough * (1.2 + sin(x * 0.21 + z * 0.13) * 0.9) + 0.05 * sin(x * 0.7) * sin(z * 0.6);
 };
 
+const palace = {
+  roof: (h) => h.feet > TOP + 8 && abs(h.x - CX) < 37 && abs(h.z - CZ) < 14.6,
+  throne: (h) => h.feet > TOP + FL + 0.1 && h.feet < TOP + 6 && abs(h.x - CX) < 3.9 && h.z - CZ < -7.6 && h.z - CZ > BACK
+};
+
 function face(gb, pts, uvs, tint) {
   const o = gb.p.length / 3, a = new V3(...pts[0]), n = new V3(...pts[1]).sub(a).cross(new V3(...pts[2]).sub(a)).normalize();
   pts.forEach((p, i) => {
@@ -161,6 +166,7 @@ const COURT = [
   { who: "suri", at: [9.7, 3.1], turn: 2.6, name: "Dang Sari, lady of the court", lines: ["Follow one carved vine with your eye. See if you can find where it ends.", "Sit if you’re tired. The mats are for guests."] }
 ];
 
+export { palace };
 export async function loadIstana({ renderer, S, world, folk }) {
   const fogK = { value: 1 }, haze = { value: 1 }, base = S.kit.mats.thatch;
   const misty = (m, k = fogK) => {
@@ -529,6 +535,19 @@ export async function loadIstana({ renderer, S, world, folk }) {
     box(A.wood, s * 2.95, FL + 1.25, 9.75, 0.04, 2.5, 0.04, POST);
     lathe(A.gold, s * 2.95, FL + 2.48, 9.75, 0.5, [[0, 0], [0.05, 0.02], [0.13, 0.2], [0, 0.75]], [0.8, 0.95, 1.2], 4);
   }
+  const SCAFF = 15.5, topY = under(TIERS[0], 23.6, 14.5) + 0.03, STAGES = [17.2, 19.1, 21, 22.9, 25].map((x, i) => [x, i > 3 ? 1.15 : 0.95, topY * (i + 1) / 5]);
+  for (const [x, w, y] of STAGES) {
+    for (let i = 0; i < 9; i++) box(A.wood, x, y - 0.03, SCAFF - 0.95 + (i + 0.5) * 0.211, w * 2, 0.06, 0.2, tone(0.8, 1.15, [1, 0.84, 0.66]));
+    for (const s of [-1, 1]) {
+      box(A.wood, x, y - 0.13, SCAFF + s * 0.85, w * 2 + 0.3, 0.14, 0.14, POST);
+      for (const q of [-1, 1]) {
+        box(A.wood, x + q * (w - 0.08), y / 2 - 0.2, SCAFF + s * 0.94, 0.13, y + 0.36, 0.13, POST);
+        world.circles.push({ x: CX + x + q * (w - 0.08), z: CZ + SCAFF + s * 0.94, r: 0.08, y0: TOP - 1, y1: TOP + y - 0.05 });
+      }
+      box(A.wood, x, y / 2, SCAFF + s * 1.02, 0.07, hypot(y - 0.4, w * 2), 0.07, DARK, 0, 0, s * atan2(w * 2, y - 0.4));
+    }
+    world.boxes.push({ x: CX + x, z: CZ + SCAFF, hx: w, hz: 0.95, a: 0, y0: TOP + y - 0.2, y1: TOP + y });
+  }
   const jars = [], pots = [];
   for (const s of [-1, 1]) {
     for (const [x, z, k] of [[7.6, -11, 2.6], [8.7, -11.2, 2], [16, -11.1, 2.4], [24.6, -11.2, 2.6], [25.6, -11.1, 1.9], [31.8, 6.9, 2.6], [31.9, -5, 2.3]]) jars.push(mat4([s * x, FL, z], x, k));
@@ -548,7 +567,10 @@ export async function loadIstana({ renderer, S, world, folk }) {
     for (const [x, z] of [[5.4, 30], [6.4, 40], [6.4, 50], [2.9, 67.5], [2.9, 75]]) lampPosts.push([s * x, z, s]);
     lamps.push([s * 3.9, 3.1, GATE + 0.1, 1.7, 1.7, 30, 3.6]);
   }
+  lamps.push([15.9, 2.1, SCAFF + 1.3, 1.5, 1.6, 26, 2.75]);
   const extra = make();
+  box(extra.wood, 15.9, 1.2, SCAFF + 1.6, 0.15, 3.2, 0.15, POST);
+  box(extra.wood, 15.9, 2.78, SCAFF + 1.4, 0.1, 0.1, 0.7, POST);
   for (const s of [-1, 1]) {
     C.gold.add(new THREE.CylinderGeometry(0.04, 0.05, 1.6, 8), mat4([s * 3.6, FL + 0.95, -6.9]), { tint: [1, 1, 1] });
     lathe(C.gold, s * 3.6, FL + 0.17, -6.9, 1, [[0, 0], [0.3, 0], [0.26, 0.06], [0.06, 0.12], [0.05, 0.3]], [1, 1, 1], 12);
@@ -658,18 +680,27 @@ export async function loadIstana({ renderer, S, world, folk }) {
   pad(-HALF, HALF, BACK, VER + 0.2, FL);
   pad(-WIDE, WIDE, VER, PORCH + 0.2, FL);
   pad(-STAIR, STAIR, PORCH + 0.2, PORCH + 0.2 + RUN, FL, (x, z) => TOP + FL * max(0, 1 - (z - CZ - PORCH - 0.2) / RUN));
+  let who = null;
+  const hold = TIERS[1].d + 0.1, side = TIERS[1].w + 0.2;
+  pad(-37, 37, -14.5, 14.62, 7, (x, z) => who?.feet > TOP + 6 && abs(x - CX) < T0.w * (0.94 + 0.05 * (1 - abs(z - CZ) / T0.d)) ? TOP + mix(topY + 0.005, under(T0, x - CX, z - CZ) + 0.08, ss(0, 1.3, hypot(max(0, abs(x - CX - 25) - 1.2), 14.5 - z + CZ))) : -Infinity);
+  for (const s of [-1, 1]) {
+    wallBox(-side, s * (hold - 0.15), side, s * (hold - 0.15), 0.3, 8, 30);
+    wallBox(s * (side - 0.15), -hold, s * (side - 0.15), hold, 0.3, 8, 30);
+    wallBox(s * 16.6, 12.6, s * 22.4, 12.6, 1.7, 8, 12.2);
+    wallBox(s * 7.9, 8, s * 7.9, 14.6, 0.3, 8, 14);
+  }
   for (const [w, d, h] of DAIS) pad(-w / 2, w / 2, BACK, BACK + d + 0.05, FL + h);
   const post = (x, z, a, y0, y1) => world.circles.push({ x: CX + x, z: CZ + z, r: a, y0: TOP + y0, y1: TOP + y1 });
-  for (const z of ROWS) for (const a of X) for (const s of [-1, 1]) post(s * a, z, 0.33, FL - 0.1, FL + 9);
+  for (const z of ROWS) for (const a of X) for (const s of [-1, 1]) post(s * a, z, 0.33, FL - 0.1, FL + 5.2);
   const gaps = DOORS.map((i) => [i * BAY - 1.55, i * BAY + 1.55]);
   let from = -HALF;
   for (const [a, b] of [...gaps, [HALF, HALF]]) {
-    wallBox(from, FRONT, a, FRONT, 0.24, FL - 0.4, FL + 9);
+    wallBox(from, FRONT, a, FRONT, 0.24, FL - 0.4, FL + 5.2);
     from = b;
   }
-  wallBox(-HALF, BACK, HALF, BACK, 0.24, FL - 0.4, FL + 9);
+  wallBox(-HALF, BACK, HALF, BACK, 0.24, FL - 0.4, FL + 5.2);
   for (const s of [-1, 1]) {
-    wallBox(s * HALF, BACK, s * HALF, FRONT, 0.24, -1, FL + 9);
+    wallBox(s * HALF, BACK, s * HALF, FRONT, 0.24, -1, FL + 5.2);
     wallBox(s * HALF, FRONT, s * HALF, VER, 0.14, -1, FL + 1);
     wallBox(s * WIDE, VER, s * HALF, VER, 0.14, -1, FL + 1);
     wallBox(s * WIDE, VER, s * WIDE, PORCH, 0.14, -1, FL + 1);
@@ -745,17 +776,22 @@ export async function loadIstana({ renderer, S, world, folk }) {
     update(hero, cam, dt) {
       const x = hero.x - CX, z = hero.z - CZ;
       outer.visible = hero.z < -22;
+      who = hero;
+      if (palace.roof(hero)) {
+        const u = cam.position.x - CX, v = cam.position.z - CZ;
+        if (abs(u) < 36 && abs(v) < T0.d) cam.position.y = max(cam.position.y, TOP + under(T0, u, v) + 0.35);
+      }
       if (z < 73) borrow(hero);
       else if (home) release();
       dome.position.set(outer.visible ? cam.position.x : 0, 0, outer.visible ? cam.position.z : 0);
       if (!outer.visible) return;
-      const under = abs(x) < HALF && z < FRONT + 0.4 && hero.feet > TOP + FL - 0.4, near = 1 - ss(66, 84, z);
-      indoors += (+under - indoors) * min(1, dt * 2.2);
+      const within = abs(x) < HALF && z < FRONT + 0.4 && hero.feet > TOP + FL - 0.4 && hero.feet < TOP + 6, near = 1 - ss(66, 84, z);
+      indoors += (+within - indoors) * min(1, dt * 2.2);
       S.sun.intensity = sun * mix(mix(1, 0.4, near), 0.05, indoors);
       S.scene.environmentIntensity = sky * (1 - 0.55 * indoors);
       fogK.value = mix(mix(mix(0.32, 0.15, near), 1.7, ss(-36, -22, hero.z)), 0.14, indoors);
       haze.value = mix(mix(1, 0.4, near), 5, ss(-36, -22, hero.z));
-      high.visible = !(cam.position.z < CZ + VER && under);
+      high.visible = !(cam.position.z < CZ + VER && within);
       inner.visible = z < 56;
     }
   };

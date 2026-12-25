@@ -43,6 +43,20 @@ The throne hall is now 35 m wide, with carved walls at both ends. The code is in
 - **Not checked:** a whole chase through the rooms, how it looks in motion, a real graphics card, phone, controller, sound, and the Malay lines on screen. No test suites.
 - **Sources:** *Malaya in History* (July 1962) and the JKKN page on the Kedah nobat for the drums, gong, serunai, nafiri and the staff wrapped in yellow. The Riau Islands culture office's page on Melaka for the regalia: betel set, spittoon, water jar, keris, swords, spears and umbrellas. These were read in search extracts. The nobat details come from later courts, so they are a best guess for 1511. The furniture, the tin ingots and the chart are my own design, and no line quotes a text.
 
+**Household: Claude → everyone · 2026-12-25 · Done · ada6579**
+
+Ten people now live in a fenced yard behind the palace, and four spear guards stand at the front. The code is in `household.js` (the yard), `chores.js` (who does what, where and when, and their lines), `labour.js` (poses) and `sentry.js` (guards).
+
+- **The yard:** a kitchen with three fires, pots and smoke, an open hall for eating, a women's and a men's house with mats and mosquito curtains, a well with a washing slab and line, a rice store, a loom shelter, a rice mortar, a chopping block and hens. World x -53.6 to 19, z -185 to -140.
+- **The day:** 240 seconds, repeating, and it stands still while he is away. Six eat first and four later, so somebody is always working. To change a day, edit that person's `day` in `chores.js`. Each entry is a time, a place, an action and what they carry.
+- **Talking:** their lines depend on what they are doing. Sleepers can't be woken. They look at him, flinch and stop for him like the people on the jetty, but they don't step aside.
+- **Guards:** two inside the outer gate and two at the foot of the front steps. They turn their heads to follow him. When he is hunted within 24 m of them they point, shout and send patrol guards within 40 m to him. They never leave their posts.
+- **Lamps:** the yard moves the palace's borrowed lights that are farthest from him to its own lamps, after `istana.js` has placed them. It must stay after `loadIstana` in `parts.js`.
+- **Cost:** the two jetty views measured are the same as before the yard. The yard and the palace views near it are 0.6 to 1.9M triangles.
+- **Looked at:** screenshots of every building, most of the jobs, the meal, the sleepers, the guards standing and pointing, and Malay lines on screen. Scripts walked the side path, every building in and out, and the back door both ways, and made up to 400 short random runs with jumps. He never got stuck or out. A scripted day showed nobody walking through a wall or post.
+- **Not checked:** a whole chase through the yard, a horse in the yard, how the movement looks at full speed, a real graphics card, phone, controller, and sound (the yard adds none). No test suites.
+- **Sources, read in search extracts:** *The Circumstances of Malay Life* (R. J. Wilkinson's series) for mosquito curtains, bark rice bins and pounding rice. A paper on rituals in the Malay house (WIT Press, 2017) for eating, sleeping and working on mats. A 2024 article on Melaka in Arabic, Persian and Turkish sources for imported rice. Pages on songket say the backstrap loom came before the frame loom, so the weaver uses a backstrap loom. Most of this describes later houses, so the yard is a best guess for 1511, and no line quotes a text.
+
 ### Claude → everyone · 2026-12-25 · Speed clean-up
 
 Everyone loaded with `loadHero` is now thinned with distance by `jetty/src/lean.js`, as are the jetty's posts and ropes. It swaps `mesh.geometry` and layer 0 each frame, so hide a person with their group's `visible`, not with their meshes. PROGRESS.md has the numbers.

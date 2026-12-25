@@ -1,5 +1,11 @@
 # Progress
 
+## The palace household · ada6579
+
+- Ten people cook, carry, eat, wash, weave, sweep and sleep in a yard behind the palace, through a repeating four-minute day. He gets there by the west side of the palace or by the back door. See `jetty/src/household.js` and `chores.js`.
+- Four spear guards stand at the outer gate and the front steps. They watch him, talk, and point him out when he is hunted. See `jetty/src/sentry.js`.
+- The jetty costs the same as before. Not tried on a real graphics card, phone or controller.
+
 ## Rooms in the palace · 2fb782b
 
 - The ends of the hall are now a meeting room, a nobat room, a library, a treasury and the Sultan's private rooms, with four new people. See `jetty/src/rooms.js`.

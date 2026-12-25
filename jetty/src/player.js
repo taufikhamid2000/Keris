@@ -9,7 +9,6 @@ class Player extends Motion {
     this.heading = this.turned = PI;
     this.stride = this.pace = 0;
     this.t = 0;
-    this.boom = 3;
     this.keys = new Set();
     this.fresh = new Set();
     this.late = new Set();
@@ -159,21 +158,6 @@ class Player extends Motion {
     else this.hero.move(this.speed, dt);
     G.uHeroA.value.set(this.x, this.feet + 0.16, this.z, 0.17);
     G.uHeroB.value.set(this.x, this.feet + 1.5, this.z, 1);
-  }
-  view(cam, dt) {
-    const cx = -sin(this.yaw) * cos(this.pitch), cy = sin(this.pitch), cz = -cos(this.yaw) * cos(this.pitch), rx = cos(this.yaw), rz = -sin(this.yaw), y = this.feet + 1.46;
-    let side = 0.52;
-    while (side > 0.05 && !this.clear(this.x + rx * side, y, this.z + rz * side)) side -= 0.08;
-    const px = this.x + rx * side, pz = this.z + rz * side;
-    this.side = (this.side ?? side) + (side - (this.side ?? side)) * min(1, dt * 10 || 1);
-    let d = 0.3;
-    for (; d < 3; d += 0.1) if (!this.clear(px - cx * d, y - cy * d, pz - cz * d)) break;
-    d = max(0.35, d - 0.1);
-    this.boom += (d - this.boom) * min(1, (d < this.boom ? 20 : 3.5) * dt || 1);
-    const q = this.boom, sx = this.x + rx * this.side, sz = this.z + rz * this.side;
-    cam.position.set(sx - cx * q, max(y - cy * q, this.feet + 0.25), sz - cz * q);
-    cam.lookAt(sx + cx * 6, y + cy * 6, sz + cz * 6);
-    this.me.body.visible = q > 0.8;
   }
 }
 export {

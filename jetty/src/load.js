@@ -3,20 +3,20 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 const DIR = "assets/v1/", files = new Map(), waiting = [], whole = FILES.reduce((a, [, n]) => a + n, 0);
 let done = 0, tell = () => null;
-const grab = async (name, tries = 3) => {
+const grab = async (name, mark, tries = 4) => {
   const image = name.endsWith(".webp");
   try {
-    const r = await fetch(DIR + name, { priority: image ? "low" : "high" });
-    if (!r.ok) throw new Error(r.status + " " + name);
+    const r = await fetch(`${DIR}${name}?${mark}${tries < 4 ? "-" + Date.now() : ""}`, { priority: image ? "low" : "high" });
+    if (!r.ok || r.headers.get("content-type")?.includes("text/html")) throw new Error(r.status + " wrong file for " + name);
     return await (image ? r.blob() : r.arrayBuffer());
   } catch (e) {
     if (tries < 2) throw e;
-    await new Promise((f) => setTimeout(f, 500));
-    return grab(name, tries - 1);
+    await new Promise((f) => setTimeout(f, 700));
+    return grab(name, mark, tries - 1);
   }
 };
-for (const [name, size] of FILES) {
-  const p = grab(name).then((b) => {
+for (const [name, size, mark] of FILES) {
+  const p = grab(name, mark).then((b) => {
     done += size;
     tell(done / whole);
     return b;

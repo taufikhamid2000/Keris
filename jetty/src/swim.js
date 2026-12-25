@@ -5,6 +5,7 @@ import { MOVES } from "./parkour.js";
 import { SWIM, newSwim, breathe, swimSpeed } from "../../src/swim.js";
 import { createSplash } from "../../src/splash.js";
 import { say } from "./words.js";
+import { air } from "./hours.js";
 const { sin, cos, min, max, abs, hypot, atan2, PI } = Math;
 export const WATER = -1.45, BED = -4.8;
 const FLOAT = WATER - 1.35, SHALLOW = WATER - 0.8, CLIMB = 2.5, UNDER = FLOAT - 0.5;
@@ -166,7 +167,7 @@ export async function loadSwim({ S, world }) {
   }
   const deep = new THREE.Group();
   deep.add(below.group);
-  const hull = hullOf(S.scene), clear = Object.fromEntries(["uFogC", "uFogE", "uFogT", "uFogL", "uFogP"].map((k) => [k, G[k].value.clone()]));
+  const hull = hullOf(S.scene);
   const dim = { uFogC: [0.036, 0.098, 0.1], uFogE: [0.02, 0.06, 0.064], uFogT: [0.06, 0.14, 0.14], uFogL: [0.012, 0.036, 0.038], uFogP: [0.3, 0, 1.5, WATER] };
   let s = null, sunk = false, told = 0, tell = 0, out = null, look = 0;
 
@@ -408,8 +409,9 @@ export async function loadSwim({ S, world }) {
       below.group.visible = wet;
       window.__off[wet ? "add" : "delete"]("water");
       window.__off[wet ? "add" : "delete"]("deck");
-      for (const k in clear) if (wet) G[k].value[G[k].value.isColor ? "setRGB" : "set"](...dim[k]);
-      else G[k].value.copy(clear[k]);
+      for (const k in dim) if (!wet) G[k].value.copy(air[k]);
+      else if (G[k].value.isColor) G[k].value.setRGB(...dim[k]).multiplyScalar(air.deep);
+      else G[k].value.set(...dim[k]);
     }
     if (wet) below.move(cam.position.x, cam.position.z);
     tell = max(0, tell - dt);

@@ -5,6 +5,7 @@ import { loadHero } from "./hero.js";
 import { file, picture } from "./load.js";
 import { patch } from "./shading.js";
 import { WATER } from "./swim.js";
+import { air } from "./hours.js";
 const { sin, cos, min, max, abs, hypot, atan2, round, ceil, PI } = Math, V3 = THREE.Vector3, Q = () => new THREE.Quaternion();
 const CELL = 0.25, RISE = 0.5, SPEED = { patrol: 1.25, warn: 3.4, alert: 3.95, search: 1.9 };
 const key = (i, j) => (i + 2048) * 4096 + j + 2048, wrap = (a) => atan2(sin(a), cos(a)), ss = (a, b, x) => {
@@ -115,6 +116,8 @@ function paths(hero, own) {
   };
   return { level, stand, straight, route, clear };
 }
+
+const dark = () => air.name === "night" ? 0.65 : 1;
 
 function weapons() {
   const tint = (g, c) => {
@@ -268,7 +271,7 @@ export async function loadGuards(renderer, world) {
 
   const home = (g) => {
     const near = g.at.map(([x, z]) => hypot(x - g.x, z - g.z));
-    Object.assign(g, { brain: { state: "patrol", timer: 0 }, meter: 0, seen: null, task: null, sees: false, way: null, next: near.indexOf(min(...near)), rest: 0, pointing: 0 });
+    Object.assign(g, { brain: { state: "patrol", timer: 0 }, meter: 0, seen: null, task: null, sees: false, way: null, odd: null, next: near.indexOf(min(...near)), rest: 0, pointing: 0 });
   };
   const place = (g, hero) => {
     home(g);
@@ -288,7 +291,7 @@ export async function loadGuards(renderer, world) {
   };
 
   const think = (g, hero, dt, hunted, shut, room) => {
-    const d = hypot(hero.x - g.x, hero.z - g.z), mode = hero.mode?.name, range = mode === "swim" ? 9 : mode === "row" ? 13 : 17, state = g.brain.state;
+    const d = hypot(hero.x - g.x, hero.z - g.z), mode = hero.mode?.name, range = (mode === "swim" ? 9 : mode === "row" ? 13 : 17) * dark(), state = g.brain.state;
     g.d = d;
     g.pointing = max(0, g.pointing - dt);
     if ((g.look -= dt) < 0) {
@@ -327,6 +330,17 @@ export async function loadGuards(renderer, world) {
         g.v *= max(0, 1 - dt * 8);
         face(g, hero.x, hero.z, dt);
       }
+      return;
+    }
+    if (g.odd && !hunted) {
+      const o = g.odd;
+      o.t += dt;
+      if (o.there || o.t < 0.8) {
+        g.v *= max(0, 1 - dt * 7);
+        if (o.there) g.yaw += sin(o.t * 2.2) * dt * 1.8;
+        else face(g, o.x, o.z, dt);
+        if (o.there && o.t > 4.5) Object.assign(g, { odd: null, way: null });
+      } else if (go(g, o, SPEED.search, dt, hero, 0.7) !== "going" || o.t > 16) Object.assign(o, { there: true, t: 0 });
       return;
     }
     const exit = shut && g.brain.state !== "patrol" && (d > 9 || !g.sees) && g.exit;
@@ -412,14 +426,22 @@ export async function loadGuards(renderer, world) {
     const near = [...list].sort((p, q) => p.d - q.d);
     near.forEach((g, i) => {
       if (i && g.d > reach) return;
-      Object.assign(g, { brain: { state: "alert", timer: 0 }, meter: 1, seen: { x: hero.x, z: hero.z }, task: null, way: null, hold });
+      Object.assign(g, { brain: { state: "alert", timer: 0 }, meter: 1, seen: { x: hero.x, z: hero.z }, task: null, odd: null, way: null, hold });
     });
     const ways = [...EXITS].sort((p, q) => hypot(p[0] - hero.x, p[1] - hero.z) - hypot(q[0] - hero.x, q[1] - hero.z));
     list.forEach((g) => g.exit = null);
     if (shut) near.slice(2).forEach((g, i) => g.exit = { x: ways[i][0], z: ways[i][1] });
     return near[0];
   };
-  return { list, update, alarm, home, place, nav: () => nav, groups: list.map((g) => g.group), see: list.flatMap((g) => [...g.m.see, g.shade]) };
+  const hear = (x, z, reach, hero) => {
+    const near = list.filter((g) => !g.task && g.brain.state !== "alert" && abs(g.y - hero.feet) < 5 && hypot(x - g.x, z - g.z) < reach).sort((p, q) => hypot(x - p.x, z - p.z) - hypot(x - q.x, z - q.z)).slice(0, 2);
+    for (const g of near) {
+      if (g.brain.state === "search") Object.assign(g, { brain: { state: "search", timer: 0 }, seen: { x, z }, spot: null, there: false, spots: 0, wait: 0, way: null });
+      else Object.assign(g, { odd: { x, z, t: 0, there: false }, way: null, rest: 0 });
+    }
+    return near.length > 0;
+  };
+  return { list, update, alarm, hear, home, place, nav: () => nav, groups: list.map((g) => g.group), see: list.flatMap((g) => [...g.m.see, g.shade]) };
 }
 
 const third = new V3(), mat = new THREE.Matrix4();

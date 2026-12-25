@@ -82,10 +82,8 @@ export const light = async (id) => {
   return t;
 };
 export const pictures = async (renderer) => {
-  for (let n = 0; n < waiting.length; ) {
-    const some = waiting.slice(n);
-    n = waiting.length;
-    await Promise.all(some.map(async ([t, p]) => {
+  while (waiting.length) {
+    await Promise.all(waiting.splice(0).map(async ([t, p]) => {
       t.image = await p;
       t.needsUpdate = true;
       renderer.initTexture(t);

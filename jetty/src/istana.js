@@ -774,7 +774,7 @@ export async function loadIstana({ renderer, S, world, folk }) {
   S.hideInDeck.push(...guests.map((p) => p.m.meshes).flat());
   S.hideInWater.push(...guests.map((p) => p.m.meshes).flat());
   const dome = S.noPre[0];
-  let home = null, indoors = 0, sun = S.sun.intensity, sky = S.scene.environmentIntensity;
+  let home = null, indoors = 0;
   const release = () => {
     for (const l of lights) l.light = null;
     for (const { l, light, reach } of home) {
@@ -820,8 +820,8 @@ export async function loadIstana({ renderer, S, world, folk }) {
       if (!outer.visible) return;
       const within = abs(x) < HALF && z < FRONT + 0.4 && hero.feet > TOP + FL - 0.4 && (hero.feet < TOP + 6 || !!hero.rung || palace.loft(hero)), near = 1 - ss(66, 84, z);
       indoors += (+within - indoors) * min(1, dt * 2.2);
-      S.sun.intensity = sun * mix(mix(1, 0.4, near), 0.05, indoors);
-      S.scene.environmentIntensity = sky * (1 - 0.55 * indoors);
+      S.sun.intensity *= mix(mix(1, 0.4, near), 0.05, indoors);
+      S.scene.environmentIntensity *= 1 - 0.55 * indoors;
       fogK.value = mix(mix(mix(0.32, 0.15, near), 1.7, ss(-36, -22, hero.z)), 0.14, indoors);
       haze.value = mix(mix(1, 0.4, near), 5, ss(-36, -22, hero.z));
       high.visible = !(cam.position.z < CZ + VER && within);

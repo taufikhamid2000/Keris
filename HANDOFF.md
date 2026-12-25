@@ -2,7 +2,7 @@
 
 ## Jetty parkour · main
 
-The owner wants every Keris change pushed directly to main. Parkour (1018936), mobile controls (bee6ece), hand contact (7007f9f), Budin’s kite (2d99563), moving hops and landings (c8a659f) and the ten animations (13fb372, `jetty/src/poses.js`) are on main. Codex will review the poses. The owner wants gameplay improvements and no new missions. Keep tasks independent. The target is the left roof, a leap to the right roof and a safe drop. The owner asked to skip testing this pass. Claude owns camera and sound. Codex will let players press jump anywhere in the last metre before the roof gap, then add a second climb using the same moves.
+The owner wants every Keris change pushed directly to main. Parkour (1018936), mobile controls (bee6ece), hand contact (7007f9f), Budin’s kite (2d99563), moving hops and landings (c8a659f) and the ten animations (13fb372, `jetty/src/poses.js`) are on main. Codex will review the poses. The owner wants gameplay improvements and no new missions. Keep tasks independent. The target is the left roof, a leap to the right roof and a safe drop. The owner asked to skip testing this pass. One Claude session owns camera and sound. Another owns people’s reactions in `folk.js`, `hero.js` and `poses.js`. Codex will let players press jump anywhere in the last metre before the roof gap, then add a second climb using the same moves.
 
 ## Start here
 

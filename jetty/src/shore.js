@@ -599,6 +599,7 @@ export async function loadShore({ renderer, S, world }) {
   for (const l of jetty) l.full = l.power;
   for (const g of S.scene.children) if (g.type === "Group") for (const o of g.children) if (o.isInstancedMesh && o.geometry.boundingSphere && g.scale.x === 1) shy.push([o, g]);
   for (const o of parts) {
+    if (o === flame || flock.meshes.includes(o)) continue;
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
     shy.push([o, all]);
   }

@@ -377,3 +377,7 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 
 - Now and then a thief robs a seller on the jetty or in the kampung. The player can chase, tackle and walk him to a small timber lock-up, where an officer names the offence and the sentence. He earns a few pitis and the guards' trust.
 - Code: `jetty/src/thief.js`, `tackle.js` and `lockup.js`. Checked with a build, screenshots and scripted chases. Real devices, sound and chases over the roofs are unchecked.
+
+## Si Kitol · 25 December 2026
+
+- A gossip near the lock-up who moans about his debt and sometimes names a thief. Some rumours are lies about men he owes. A true accusation starts a chase, a false one costs trust and calls the guards. Code: `jetty/src/kitol.js`, with the accused man in `thief.js`. Checked in screenshots and a scripted run.

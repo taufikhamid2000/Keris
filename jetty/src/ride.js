@@ -524,6 +524,13 @@ export async function loadRide({ renderer, S, world }) {
 
   let button = false;
   const update = (hero, cam, dt) => {
+    if (sat && hero.mode?.name !== "ride") {
+      pose.release();
+      mark(sat);
+      sat.steed.lift = sat.steed.dip = 0;
+      sat = null;
+      leaving = false;
+    }
     const on = sat && hero.mode?.name === "ride";
     if (on) film(hero, cam, dt);
     else if (hero.mode?.name !== "ride") {

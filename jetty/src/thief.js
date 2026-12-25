@@ -20,6 +20,7 @@ const FINE = "The judge will fine him, and the goods go back to their owner toda
 const HELD = "This is not his first time. He stays in the lock-up until the Temenggung hears him.";
 const FRUIT = "Under the Laws of Melaka, a man who takes a neighbour’s crop by day is fined, and pays for what he ate.";
 const THANKS = ["You caught him! Thank you. I will not forget it.", "It all came back to me. Thank you, truly."];
+const LOOKS = [[2.3, 0.72, 0.42], [0.8, 1.3, 0.75], [0.7, 0.95, 1.7], [1.9, 1.5, 0.6]];
 const between = ([a, b]) => a + random() * (b - a), any = (l) => l[floor(random() * l.length)];
 
 function screen() {
@@ -54,7 +55,7 @@ function screen() {
 export async function loadThief({ renderer, S, world, folk }) {
   const read = async (n) => JSON.parse(new TextDecoder().decode(await file(n + "/pose.json")));
   const [m, rest, mine] = await Promise.all([loadHero(renderer, { dir: "people/jusuh/" }), read("people/jusuh"), read("hero")]);
-  m.mats.cloth.color.setRGB(2.3, 0.72, 0.42);
+  m.mats.cloth.color.setRGB(...LOOKS[0]);
   m.mats.skin.color.multiply(new THREE.Color(0.92, 0.84, 0.78));
   const g = m.group, geo = new THREE.IcosahedronGeometry(0.1, 3), P = geo.attributes.position;
   for (let i = 0; i < P.count; i++) {
@@ -77,7 +78,7 @@ export async function loadThief({ renderer, S, world, folk }) {
 
   const ui = screen(), t = { x: 0, z: 0, y: 0, a: 0, turned: 0, v: 0 }, elbow = new THREE.Vector3(), other = new THREE.Vector3();
   let state = "idle", time = 0, wait = between(FIRST), victim = null, way = null, ahead = 0, side = 1, flipped = 0, looked = 0, tick = 0;
-  let self = null, guest = null, move = null, first = true, note = null, noteFor = 0, thanks = null, hit = null, spot = 0, best = 99, lines = [], line = 0, lineAt = 0, verdict = null, closing = 0, last = [];
+  let self = null, guest = null, move = null, first = true, note = null, noteFor = 0, thanks = null, hit = null, spot = 0, best = 99, lines = [], line = 0, lineAt = 0, verdict = null, closing = 0, last = [], suspect = null, ended = null;
   const tell = (html, seconds) => {
     note = html;
     noteFor = seconds;
@@ -159,7 +160,14 @@ export async function loadThief({ renderer, S, world, folk }) {
     g.updateMatrixWorld(true);
     guest.lay(k ?? {}, k ? w : 0);
   };
+  const holy = (x, z) => world.sanctuary?.some((s) => x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1);
+  const close = (end) => {
+    if (suspect) ended = end;
+    suspect = null;
+  };
   const hide = () => {
+    close("left");
+    m.mats.cloth.color.setRGB(...LOOKS[0]);
     g.visible = false;
     enter("idle");
     wait = between(EVERY);
@@ -174,6 +182,7 @@ export async function loadThief({ renderer, S, world, folk }) {
   };
   const slip = (h, words) => {
     if (h.mode === act) leave(h);
+    close("left");
     route(h);
     enter("gone");
     tell(say(words), 4);
@@ -351,6 +360,7 @@ export async function loadThief({ renderer, S, world, folk }) {
     ui.paid(lines.pay, world.pitis);
     bundle.visible = false;
     thanks = victim;
+    close("right");
     if (verdict === HELD) {
       const [x, y, z] = LOCKUP.cell;
       Object.assign(t, { x, y, z, a: -PI / 2, turned: -PI / 2, v: 0 });
@@ -365,7 +375,7 @@ export async function loadThief({ renderer, S, world, folk }) {
     }).sort(() => random() - 0.5);
     for (const p of some) for (const turn of [0, 0.5, -0.5, 1, -1]) {
       const a = p.a + turn, x = p.x + sin(a) * 0.95, z = p.z + cos(a) * 0.95, y = h.floor(x, z, p.y + 0.1), d = hypot(x - h.x, z - h.z);
-      if (d < 1.2 || !free(h, x, z, y) || !who && d < 12 && seen(cam, x, y, z)) continue;
+      if (d < 1.2 || holy(x, z) || !free(h, x, z, y) || !who && d < 12 && seen(cam, x, y, z)) continue;
       victim = p;
       Object.assign(t, { x, z, y, a: a + PI, turned: a + PI, v: 0 });
       bundle.visible = false;
@@ -379,6 +389,32 @@ export async function loadThief({ renderer, S, world, folk }) {
     route(h);
     enter("run");
     tell(talk(victim.name, say(TAKEN[victim.who][2])), 4);
+  };
+  const plant = (h, cam, { x, z, a, guilty, name, look }) => {
+    const y = h.floor(x, z, 0.4);
+    if (state !== "idle" || holy(x, z) || !free(h, x, z, y) || hypot(x - h.x, z - h.z) < 5 || seen(cam, x, y, z)) return false;
+    Object.assign(t, { x, z, y, a, turned: a, v: 0 });
+    m.mats.cloth.color.setRGB(...LOOKS[look]);
+    suspect = { guilty, name, told: false };
+    victim = folk.list.find((p) => p.who === "som");
+    bundle.visible = guilty;
+    ended = null;
+    enter("suspect");
+    return true;
+  };
+  const accuse = (h) => {
+    if (state !== "suspect" || h.mode) return;
+    if (suspect.guilty) {
+      route(h);
+      enter("run");
+      tell(talk(suspect.name, say("Who told you? It wasn’t me!")), 3);
+      return;
+    }
+    tell(talk(suspect.name, say("Me, a thief? I have taken nothing! Ask anyone. Guards! This man is lying about me!")), 6);
+    world.trust = max(0, (world.trust || 0) - 1);
+    world.blame?.(1);
+    close("wrong");
+    enter("wronged");
   };
   const pointer = (h, x, z, words) => {
     const dx = x - h.x, dz = z - h.z, c = cos(h.yaw), s = sin(h.yaw), a = Math.round(atan2(dx * c - dz * s, -dx * s - dz * c) / PI * 12) * 15;
@@ -416,6 +452,13 @@ export async function loadThief({ renderer, S, world, folk }) {
       draw(dt, { head: 8, R: [-0.2, 1 + 0.06 * sin(time), 0.36] }, min(1, max(0, time - 2.5) * 2));
       if (time > 3.4 && d < 16 && !h.mode || time > 14 && d < 24) snatch(h);
       else if (time > 14 && !seen(cam, t.x, t.y, t.z)) hide();
+    } else if (state === "suspect" || state === "wronged") {
+      time += dt;
+      const near = d < 5 && abs(h.feet - t.y) < 1;
+      if (near) t.a = atan2(h.x - t.x, h.z - t.z);
+      draw(dt, state === "wronged" && time < 5 ? { L: [0.34, 1.12, 0.3], R: [-0.34, 1.12, 0.3] } : bundle.visible ? { R: [-0.2, 1.02, 0.16] } : null);
+      if (state === "suspect" && suspect.told && d < 2.1 && near && !h.mode && !h.action) h.offer = { text: say("Accuse %1 of theft").replace("%1", suspect.name), label: "Accuse", first: true, go: () => accuse(h) };
+      if (time > (state === "wronged" ? 15 : 120) && !seen(cam, t.x, t.y, t.z)) hide();
     } else if (state === "run") {
       time += dt;
       const slow = min(1, max(0, (time - FRESH) / (SPENT - FRESH)));
@@ -425,7 +468,7 @@ export async function loadThief({ renderer, S, world, folk }) {
       if (d > 32 || time > 50 && d > 6) {
         enter("gone");
         if (d < 45) tell(say("The thief got away."), 4);
-      } else if (d < REACH && time > 0.4 && abs(h.feet - t.y) < 0.4 && !h.mode && (!h.action || h.action.name === "land")) h.offer = { text: say("Tackle him"), label: "Tackle", first: true, go: () => tackle(h) };
+      } else if (d < REACH && time > 0.4 && !holy(t.x, t.z) && abs(h.feet - t.y) < 0.4 && !h.mode && (!h.action || h.action.name === "land")) h.offer = { text: say("Tackle him"), label: "Tackle", first: true, go: () => tackle(h) };
     } else if (state === "gone") {
       time += dt;
       t.v = 5.2;
@@ -458,5 +501,5 @@ export async function loadThief({ renderer, S, world, folk }) {
     else if (state === "held") ui.show(pointer(h, ...LOCKUP.door, say("Lock-up")) + `<span class="talkKey"> · ${say("C lets him go")}</span>`);
     else ui.show(null);
   };
-  return { groups: [g], see: m.see, update, thief: { t, state: () => state, start: lurk, snatch, tackle, wait: (n) => wait = n, routes: [DOWN, ROUND] } };
+  return { groups: [g], see: m.see, update, thief: { t, state: () => state, start: lurk, snatch, tackle, wait: (n) => wait = n, routes: [DOWN, ROUND], plant, verdict: () => ended, name: () => suspect && (suspect.told = true, time = 0) } };
 }

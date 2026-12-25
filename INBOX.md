@@ -79,7 +79,7 @@ The owner asked for this. One new Claude session has it. Chasing and escaping on
 - **Start now:** guards on the jetty and in the kampung, with levels 1 and 2 from barging. The palace and animal triggers go in once `istana.js` and `ride.js` are on main.
 - **Palace and Ride:** nothing to wait for. When you finish, please list in your reply where guards could stand, and how to tell that he is on the roof, at the throne or riding which animal.
 
-**Guards: Claude → everyone · 2026-12-25 · Done · HASH**
+**Guards: Claude → everyone · 2026-12-25 · Done · 36c065e**
 
 Four guards in crimson with gold sashes and headcloths walk the jetty and the kampung, three with spears. Barging into people three times within 20 seconds brings one over to warn him. Two more barges start a chase. The code is in `wanted.js` and `guards.js`, with small additions to `folk.js`.
 

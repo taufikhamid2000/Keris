@@ -202,18 +202,21 @@ export class Motion {
     return this.start(move("vault", from, to, { via, over, seconds: d / speed }));
   }
   up(run, speed) {
-    const from = this.here(), lip = this.lip(from);
+    const from = this.here(), lip = this.lip(from), beyond = point(from, lip + 0.08);
+    const jumping = run && lip <= 0.8 && this.floor(beyond.x, beyond.z) < from.y - STEP;
     const targets = [];
     for (const s of this.surfaces) {
       const ray = span(s, from);
       if (!ray || ray[0] < 0 || ray[0] > 3.5) continue;
       const [d, end] = ray, edge = point(from, d);
       const h = s.h?.(edge.x) ?? s.y1 ?? s.y, rise = h - from.y;
-      const leap = run && lip <= 0.8 && d > lip + 0.1 && d - lip <= 3.2;
+      const leap = jumping && d > lip + 0.1 && d - lip <= 3.2;
       if (rise > 2.5 || (leap ? rise < -3.2 : s.y != null || rise < 0.4 || d > 1.05)) continue;
       targets.push({ s, d, end, h, rise, leap });
     }
-    for (const { s, d, end, h, rise, leap } of targets.sort((a, b) => a.d - b.d)) {
+    if (!targets.length) return;
+    targets.sort((a, b) => (a.rise < -STEP) - (b.rise < -STEP) || a.d - b.d);
+    for (const { s, d, end, h, rise, leap } of targets) {
       if (!leap && run && rise <= 1.1 && end - d <= 0.9 + EPS && this.vault(from, s, h, speed)) return true;
       const room = span(s, from, -0.16);
       if (!room) continue;
@@ -235,6 +238,7 @@ export class Motion {
   }
   advance(dt, dx, dz, run, press) {
     const x = this.x, z = this.z, speed = dt ? hypot(dx, dz) / dt : 0;
+    run = run && speed > 0;
     if (press) {
       this.input = press;
       this.buffer = 0.15;
@@ -250,7 +254,7 @@ export class Motion {
       if (speed) this.heading = Math.atan2(dx, dz);
       if (this.input) {
         const started = this.input === "down" ? this.drop(run) : this.up(run, speed);
-        if (!started && this.input === "up" && (!speed || this.buffer <= dt)) {
+        if (started === undefined && this.input === "up" && (!speed || this.buffer <= dt)) {
           this.start(move("jump", this.here(), this.here(), { arc: 0.25 }));
         }
         if (this.moves.length) this.input = null;

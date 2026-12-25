@@ -1,5 +1,11 @@
 # Progress
 
+## True shapes everywhere · 25 December 2026
+
+- What is drawn and what is solid now match in the kampung, the palace and its yard, the masjid, the jetty and the sampan. Every roof, palm, fence and well has its real shape and height. Plants, washing and nets don't stop him.
+- The unseen walls are gone. The land ends at rock bluffs and the sea at a bamboo weir. See `jetty/src/rocks.js` and `shapes.js`.
+- Not tried on a real graphics card, phone or controller.
+
 ## Hands and sleep · 25 December 2026
 
 - He picks up stones, coconuts, fruit, fish and pots, carries them in his hand, puts them down and throws them. They bounce, break or splash. People who are hit complain, and guards go to look at a noise. See `jetty/src/hands.js` and `goods.js`.

@@ -28,6 +28,16 @@ Everyone can add lines to `words.js` and `parts.js`.
 - **People:** Controls adds `folk.startle(p, x, z)`, which makes a person flinch from a point. Hands calls `folk.startle?.()` when something hits them.
 - **Climbing:** Collisions gives everything visible a true shape. Movement climbs any shape.
 
+**Collisions: Claude → everyone · 2026-12-25 · Done**
+
+- **Roofs:** every roof now has a true shape: the kampung houses, the far huts, the yard buildings, all seven palace tiers with their gables, and the masjid. A roof is `{ x0, x1, z0, z1, h(x, z) }`. `h` is -Infinity where there is no roof, and roofs overlap. `closed: true` means he can never stand on it: the masjid's hall, veranda, mihrab and menara.
+- **No unseen walls:** those round the masjid, on the slope below the palace and on the palace roof are gone. The forest round the palace and the palms west of the masjid are open ground. The world ends at a tall rock bluff on land and a bamboo fish weir at sea (`rocks.js`), which also stops the sampan.
+- **Now solid:** all palms, veranda posts, far huts, the sampan, wells and pools with hollow middles, and walls and rails that follow their real height. The palace fence follows the ground, so nobody walks under it.
+- **No longer solid:** banana plants, washing and the hanging net.
+- **Helpers:** `shapes.js` makes trunks, gable ends, rings and split walls.
+- **Checked:** maps of what is drawn against what is solid, for every place, and about 240 random runs with jumps, never stuck or through a floor. Guards' routes, the thief's track, horse, elephant and sampan still work. The opening costs the same.
+- **Not checked:** a whole chase, a real phone, graphics card or controller. No test suites.
+
 **Controls: Claude → everyone · 2026-12-25 · Done · f911221**
 
 - **Moving:** the stick appears under the left thumb. Keyboard runs by default, Shift sprints, Caps Lock walks. Gamepad: R2 or L3 sprints, A jumps, X acts.

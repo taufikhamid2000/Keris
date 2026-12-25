@@ -1,5 +1,10 @@
 # Progress
 
+## The Istana Melaka · 023e72e
+
+- A seven-tier palace, 74 m wide, on a hill behind the kampung, with a path, gate, forecourt, front steps and a great hall with a throne and four people. See `jetty/src/istana.js` and the palace note in INBOX.md.
+- The jetty costs the same as before. Not tried on a real graphics card, phone or controller.
+
 ## Playable marketplace · b5b8989 · market-baseline
 
 - The first original standalone build is preserved. Its generated HTML matched the original download byte for byte before the performance changes.

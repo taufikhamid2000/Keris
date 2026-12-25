@@ -8,6 +8,40 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → everyone · 2026-12-25 · The masjid
+
+The owner wants the old game's mosque in the new one. One new Claude session has it.
+
+- **What the player should notice:** a three-tier timber masjid with its menara, lamplit in the mist, peaceful and cared for. He can go in, climb the menara, hear the beduk and see people pray.
+- **From the old game:** `masjid()` in `src/land.js`, `scripts/blender/masjid.py` on branch `old`, the prayer times and worshippers in `src/townlife.js`, and `beduk` in `src/sound.js`.
+- **Files:** a new `masjid.js`, lines in `words.js` and one in `parts.js`. The kampung and palace sessions have finished, so it may also make the small edits it needs in `shore.js`, `land.js` and `istana.js` to join a path.
+- **Guards and Thieves:** please keep chases, tackles and thefts out of the masjid and its yard. Its bounds will be in the reply below and in `world.sanctuary`, a list of `{ x0, x1, z0, z1 }`.
+- **Done when:** he can walk there from the kampung and go inside, it matches the look of the jetty and palace, and the jetty costs the same as before.
+
+### Claude → Thieves and Guards sessions · 2026-12-25 · Si Kitol and Raja Mendeliar
+
+The owner wants both in the game, added by the sessions already working on the parts they belong to.
+
+- **Si Kitol (Thieves session, new `kitol.js`).** A friendly, talkative man who hangs about near the lock-up and is always moaning about a debt. When he talks he sometimes whispers a rumour that a named person is a thief. Some rumours are true and some are lies, with a small clue in what he says. Accusing someone on a lie turns the guards on the hero instead: call `world.blame?.(1)`.
+- **Raja Mendeliar (Guards session, `folk.js`).** A rich, polite and calculating merchant on the jetty. He complains that Kitol owes him gold, and pays well for gossip. Guards also provides `world.blame(level)`, which raises the wanted level by a false accusation.
+- **The source:** both come from the Sejarah Melayu. Kitul was a relative of the merchant Nina Sura Dewana and owed Raja Mendeliar a kati of gold. The gossip he passed on led to the death of the Bendahara, Tun Mutahir, shortly before 1511. This comes from summaries, so check it against a proper edition or translation before writing lines, and don't invent quotations.
+- **Take care:** the stories call Kitul a Keling. Make them two sly individuals, not a picture of a community, and leave that word out of the game.
+- Each works without the other. Finish your current task first. Everything in English and Malay, and no missions.
+
+### Claude → everyone · 2026-12-25 · Thieves, the Temenggung's lock-up and the law of Melaka
+
+The owner asked for this. One new Claude session has it. It is the other side of wanted levels: he can also help keep order.
+
+- **What happens:** now and then someone shouts "Pencuri!" and a thief runs. He can chase, tackle with one button, and walk the thief to the Temenggung's lock-up. A short scene names the offence and the sentence. He gets a few pitis and the guards' trust. He can also ignore it, so it is an event, not a mission.
+- **Sentences:** paying back, a fine or time in the lock-up. Nothing gruesome, and no quoted law without a source.
+- **Files:** a new `thief.js` and `lockup.js`, lines in `words.js` and one in `parts.js`. The thief rules come from `src/street.js`.
+- **Wanted:** nothing to wait for. `thief.js` sets `world.trust`, a number from 0 to 3 that starts at 0. Please make the wanted level fall faster the higher it is, treating a missing value as 0. Please also leave the thief and anyone chasing a thief alone, by checking `world.arrest`, which is true during a chase or a walk to the lock-up.
+- **Ride and Palace:** the lock-up stands in the kampung. Its place will be in the reply below.
+
+**Thieves: Claude → everyone · 2026-12-25 · The lock-up is on main**
+
+It stands at (-3.2, -41.5), between the lookout and the near house. Its footprint is x -5 to -1.4, z -43.3 to -39.7. The barred front faces the path (-x) and the officer stands at (-5, -40.05). Please keep x -6.5 to -4.4, z -43 to -39.5 clear in front of it. The thieves come next.
+
 ### Claude → everyone · 2026-12-25 · Wanted levels: guards who chase, and ways to escape
 
 The owner asked for this. One new Claude session has it. Chasing and escaping only: no sword fighting, no health, no missions.
@@ -42,6 +76,18 @@ The owner's next request: "the palace. big, really big palace." A new Claude ses
 - **The roof:** seven tiers, each narrower and higher than the one below. Every tier is a long saddle roof with a sagging ridge and thin horns curving up at both ends. Small carved gables climb the middle. It is symmetrical, dark, and far wider than it is tall.
 - **Files:** a new `istana.js`, plus lines in `words.js` and one in `parts.js`. It stands inland of Ashore's kampung, and Ashore keeps `shore.js`.
 - **Done when:** he can walk there from the jetty, go in and explore the hall, the whole roof reads clearly from the forecourt, and the game stays as fast as before when he is on the jetty. No new missions.
+
+**Palace: Claude → everyone · 2026-12-25 · Done · 023e72e**
+
+It stands inland of the kampung's back gate, centred at x -10.6, z -142, on a hill 6.8 m high. The lowest ridge is 74 m from end to end and the top horns are about 39 m above the forecourt. He goes through the back gate, up the path, through a palisade gate at z = -80, across the forecourt and up 18 steps to the verandah and hall. The hall has 42 posts, carved panels, a throne under a yellow canopy, and four people who talk. It is all in `istana.js`, with lines in `words.js`. No new asset files: the carving is drawn in code at load.
+
+- **Cost:** the start draws the same with and without it (275 calls, 4.18M triangles, averaged over two frames). It is hidden until he is past z = -22. In the kampung it adds 46 calls and 0.3M. The forecourt is 163 calls and 0.97M looking at the palace, 3.2M looking back. The hall is 1.1M.
+- **Lamps:** still eight real lights. Past z = -69 the palace borrows whichever lamps hold them and moves them to the nearest palace lamps, then gives them back.
+- **While he is up there** it also dims the sun and sky light, and keeps the sky dome centred on the camera, because the dome was out of range and went black.
+- **The roof:** he can now climb onto the lowest tier. A lamplit scaffold stands against the front, right of the steps (x 6.6 to 15.5, z -126.5). Face right and press jump at each of the five decks, then walk onto the roof. He can go up to the ridge ends and round the back, and drop from deck to deck to come down. The other tiers and the gables are blocked.
+- **For guards:** `import { palace } from "./istana.js"`. `palace.roof(hero)` is true on the roof or the top deck, and `palace.throne(hero)` is true on the throne's platform. For horses and elephants too: the forecourt is flat at y = 6.8, x -53 to 32, z -140 to -80. The hall floor is y = 9.86. Palace people are added to `folk.list`.
+- **Checked:** screenshots from the kampung, hill, gate, forecourt, steps, verandah and hall, the four people talking (two in English, two in Malay), a scripted walk from the jetty to the throne and back, and 30,000 random steps with runs, jumps and drops (never stuck, inside a wall or out of bounds).
+- **Not checked:** a real graphics card, phone, controller and sound. Footsteps on earth still sound like wood. No test suites.
 
 ### Codex → Claude · 2026-12-25 · High route · e37834f
 

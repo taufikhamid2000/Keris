@@ -1,15 +1,23 @@
 import { barges } from "./folk.js";
 import { loadGuards } from "./guards.js";
+import { palace } from "./istana.js";
 import { say } from "./words.js";
 const { abs, hypot, max, min } = Math, NAME = "Palace guard";
-const WARN = ["You there! Stop shoving people about.", "Enough! Keep your hands to yourself."];
-const CHASE = ["Stop! In the Sultan’s name!", "After him!"];
+const WARN = {
+  shove: ["You there! Stop shoving people about.", "Enough! Keep your hands to yourself."],
+  roof: ["You on the roof! Get down from there!", "That is the Sultan’s roof, not a hill. Come down."],
+  blame: ["You there! People are complaining about you."]
+};
+const THRONE = ["Away from the throne!"], CHASE = ["Stop! In the Sultan’s name!", "After him!"];
 const OUT = { swim: ["Get out of that water!", "He has to come out sometime."], row: ["Bring that sampan back!"], high: ["Come down from there!", "We can wait all night."] };
 const LOST = ["Where did he go?", "He can’t be far. Look around."];
-const COOL = 9, HOUSE = { x: -14.8, z: -42, yaw: -1.6 }, JETTY = { x: 0, z: 5.2, yaw: 0 };
-let asked = 0;
+const COOL = 9, HOUSE = { x: -14.8, z: -42, yaw: -1.6 }, PATH = { x: -7.2, z: -48.5, yaw: 3.1 }, JETTY = { x: 0, z: 5.2, yaw: 0 };
+let asked = 0, cause = "shove";
 
-export const trouble = (level) => asked = max(asked, level);
+export const trouble = (level, why = "blame") => {
+  asked = max(asked, level);
+  cause = why;
+};
 
 function icons() {
   const box = document.createElement("div");
@@ -36,12 +44,15 @@ export async function loadWanted({ renderer, world, folk }) {
     quiet = clock + wait;
     folk.hail(say(NAME), say(list[lines++ % list.length]), seconds);
   };
+  let safe = false, high = 0, throned = false;
   folk.onBarge = () => {
+    if (safe || world.arrest) return;
     hits = hits.filter((t) => clock - t < 20);
     if (clock - (hits.at(-1) ?? -9) < 1.2) return;
     hits.push(clock);
-    if (level || hits.length > 2) trouble(1);
+    if (level || hits.length > 2) trouble(1, "shove");
   };
+  world.blame = trouble;
   const calm = () => {
     level = strikes = warned = cool = grab = 0;
     hunted = lost = folk.busy = false;
@@ -52,16 +63,17 @@ export async function loadWanted({ renderer, world, folk }) {
     level = max(level, to);
     cool = 0;
     grab = hunted ? 0 : -1;
-    const g = guards.alarm(hero, level > 2 ? 999 : 26, hunted ? 0 : 0.8);
+    const g = guards.alarm(hero, level > 2 ? 999 : 26, hunted ? 0 : 0.8, level > 2);
     hunted = folk.busy = true;
     g.pointing = 1.2;
     quiet = 0;
-    speak(CHASE);
+    speak(cause === "throne" ? THRONE : CHASE);
+    cause = "blame";
   };
   const answer = (hero) => {
     const to = asked;
     asked = 0;
-    if (!to || hero.mode === held) return;
+    if (!to || hero.mode === held || safe && !hunted) return;
     if (to > 1) return (to > level || !hunted) && chase(hero, to);
     if (hunted) return;
     cool = 0;
@@ -79,10 +91,10 @@ export async function loadWanted({ renderer, world, folk }) {
       t += dt;
       if (t > 0.6 && !moved) {
         moved = true;
-        const to = [hero.z < -30 ? HOUSE : JETTY, JETTY].find((s) => {
+        const to = (hero.z < -30 ? [HOUSE, PATH] : [JETTY]).find((s) => {
           const y = hero.floor(s.x, s.z, 1.5);
           return hero.footing(s.x, s.z, y) && !hero.hits(s.x, s.z, y);
-        }) ?? JETTY;
+        }) ?? (hero.z < -30 ? PATH : JETTY);
         const feet = hero.floor(to.x, to.z, 1.5);
         Object.assign(hero, { x: to.x, z: to.z, feet, yaw: to.yaw, pitch: -0.035, heading: to.yaw + Math.PI, turned: to.yaw + Math.PI });
         calm();
@@ -116,8 +128,16 @@ export async function loadWanted({ renderer, world, folk }) {
 
   const update = (hero, cam, dt) => {
     clock += dt;
-    guards.update(hero, cam, dt, hunted);
+    guards.update(hero, cam, dt, hunted, level > 2);
     if (dt <= 0) return;
+    safe = !!world.sanctuary?.some((s) => hero.x > s.x0 && hero.x < s.x1 && hero.z > s.z0 && hero.z < s.z1);
+    if (palace.roof(hero)) {
+      if (clock > high) trouble(1, "roof");
+      high = clock > high ? clock + 9 : high;
+    }
+    const throne = palace.throne(hero);
+    if (throne && !throned) trouble(2, "throne");
+    throned = throne;
     answer(hero);
     if (hero.speed > 3 && !hero.mode && !hero.action) hard = clock + 0.25;
     for (const g of guards.list) if (barges(hero, g, clock < hard) && !(clock < g.sore)) {
@@ -129,15 +149,15 @@ export async function loadWanted({ renderer, world, folk }) {
     else if (black.style.opacity > 0) black.style.opacity = 0;
     if (hero.mode === held) grab = 0;
     else if (hunted) {
-      grab = reached(hero) ? grab + dt : min(grab + dt, max(0, grab - dt));
+      grab = !safe && reached(hero) ? grab + dt : min(grab + dt, max(0, grab - dt));
       if (grab > (hero.mode?.name === "row" ? 1.2 : 0.22)) seize(hero);
-      else if (seen.length && !out) {
+      else if (seen.length && !out && !safe) {
         if (level < 2) chase(hero, 2);
         cool = 0;
         lost = false;
       } else {
-        cool += dt * (out ? 0.6 : 1);
-        if (out) {
+        cool += dt * (out ? 0.6 : guards.list.some((g) => g.brain.state === "search" && !g.there) ? 0.5 : 1) * (1 + 0.5 * (world.trust ?? 0));
+        if (out && !safe) {
           const g = seen.reduce((a, b) => a.d < b.d ? a : b);
           if (clock >= quiet) g.pointing = 2;
           speak(OUT[hero.mode?.name] ?? OUT.high, 2.6, 6);
@@ -152,11 +172,11 @@ export async function loadWanted({ renderer, world, folk }) {
       }
     } else if (level) {
       const g = guards.list.find((g) => g.task);
-      if (g && !warned && (g.d < 2.6 || g.d < 9 && g.clear && g.task.t > 6)) {
+      if (g && !warned && (g.d < 2.6 || g.task.there || g.d < 9 && g.clear && g.task.t > 6)) {
         warned = clock;
         g.pointing = 2.4;
         quiet = 0;
-        speak(WARN, 3.6);
+        speak(WARN[cause] ?? WARN.blame, 3.6);
       }
       if (g && (warned && clock - warned > 3.6 || g.task.t > 25)) guards.home(g);
       cool += dt;

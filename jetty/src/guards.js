@@ -15,29 +15,35 @@ const uniform = picture("people/guard/cloth_color.webp", false);
 uniform.colorSpace = THREE.SRGBColorSpace;
 
 export const BEATS = [
-  { at: [[0, -1], [0.1, -8], [0, -16]], spear: true, skin: [0.95, 0.88, 0.82] },
-  { at: [[0, -20], [0, -27], [-1.4, -32], [-4.6, -37]], spear: true, skin: [0.8, 0.72, 0.66] },
+  { at: [[0, -1], [0.1, -8], [0, -16]], court: [[-7.5, -112], [-9, -123], [-9, -131]], spear: true, skin: [0.95, 0.88, 0.82] },
+  { at: [[0, -20], [0, -27], [-1.4, -32], [-4.6, -37]], court: [[-13.5, -88], [-14.5, -102], [-20, -114]], spear: true, skin: [0.8, 0.72, 0.66] },
   { at: [[-6.6, -43], [-7.2, -49], [-10, -53], [-14, -54.5]], spear: true, skin: [1, 0.94, 0.88] },
   { at: [[-3.6, -35.5], [-10, -34], [-17, -32.5]], spear: false, skin: [0.72, 0.64, 0.58] }
 ];
+const EXITS = [[0, -21], [-10.6, -59.5], [-10.6, -82], [-7, -46]];
 
 function paths(hero, own) {
-  const me = Object.create(hero, { tops: { value: hero.tops.filter((s) => s.r == null && min(s.hx, s.hz) > 0.7) }, solids: { value: hero.solids.filter((s) => !own.has(s)) } }), level = (x, z, y) => me.floor(x, z, y + RISE - 0.18), eyes = Object.create(hero, { solids: { value: hero.solids.filter((s) => !s.person && s.y1 - s.y0 > 0.7) } });
+  const me = Object.create(hero, { tops: { value: hero.tops.filter((s) => s.r == null && min(s.hx, s.hz) > 0.7) }, solids: { value: hero.solids.filter((s) => !own.has(s)) } }), eyes = Object.create(hero, { solids: { value: hero.solids.filter((s) => !s.person && s.y1 - s.y0 > 0.7) } });
   const known = new Map(), tiles = new Map();
   const near = (x, z) => {
     const i = Math.floor(x / 4), j = Math.floor(z / 4), k = key(i, j);
-    if (!tiles.has(k)) tiles.set(k, Object.create(me, { solids: { value: me.solids.filter((s) => {
-      const r = 0.5 + (s.r ?? hypot(s.hx, s.hz));
-      return s.x + r > i * 4 && s.x - r < i * 4 + 4 && s.z + r > j * 4 && s.z - r < j * 4 + 4;
-    }) } }));
+    if (!tiles.has(k)) {
+      const in4 = (s) => {
+        const r = 0.5 + (s.x0 == null ? s.r ?? hypot(s.hx, s.hz) : 0), x0 = s.x0 ?? s.x, x1 = s.x1 ?? s.x, z0 = s.z0 ?? s.z, z1 = s.z1 ?? s.z;
+        return x1 + r > i * 4 && x0 - r < i * 4 + 4 && z1 + r > j * 4 && z0 - r < j * 4 + 4;
+      };
+      tiles.set(k, Object.create(me, { solids: { value: me.solids.filter(in4) }, tops: { value: me.tops.filter(in4) }, w: { value: { floors: me.w.floors.filter(in4), roofs: me.w.roofs.filter(in4) } } }));
+    }
     return tiles.get(k);
   };
+  const level = (x, z, y) => near(x, z).floor(x, z, y + RISE - 0.18);
   const stand = (x, z, y) => {
     const k = key(round(x / CELL), round(z / CELL)) + 1e8 * (round(y * 4) + 12);
     let h = known.get(k);
     if (h === undefined) {
+      if (hero.w.sanctuary?.some((s) => x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1)) return null;
       const cx = round(x / CELL) * CELL, cz = round(z / CELL) * CELL, f = level(cx, cz, y);
-      known.set(k, h = f > WATER + 0.05 && [[0.16, 0], [-0.16, 0], [0, 0.16], [0, -0.16]].every(([u, v]) => abs(level(cx + u, cz + v, f) - f) <= RISE) && !me.w.floors.some((s) => {
+      known.set(k, h = f > WATER + 0.05 && [[0.16, 0], [-0.16, 0], [0, 0.16], [0, -0.16]].every(([u, v]) => abs(level(cx + u, cz + v, f) - f) <= RISE) && !near(cx, cz).w.floors.some((s) => {
         const h = cx > s.x0 && cx < s.x1 && cz > s.z0 && cz < s.z1 ? s.at ? s.at(cx, cz) : s.y : -Infinity;
         return h > f + RISE && h < f + 1.7;
       }) && !near(cx, cz).hits(cx, cz, f) ? f : null);
@@ -125,11 +131,20 @@ function weapons() {
 }
 
 export async function loadGuards(renderer, world) {
-  const speeds = JSON.parse(new TextDecoder().decode(await file("hero/moves.json"))), arms = weapons();
+  const speeds = JSON.parse(new TextDecoder().decode(await file("hero/moves.json"))), arms = weapons(), haze = { value: 1 };
+  const misty = (m) => {
+    const f = m.onBeforeCompile;
+    m.onBeforeCompile = (sh, r) => {
+      f(sh, r);
+      sh.uniforms.uFogK = haze;
+    };
+  };
+  misty(arms.mat);
   const blob = new THREE.MeshBasicMaterial({ color: 0, transparent: true, depthWrite: false, vertexColors: true, fog: false }), disc = new THREE.CircleGeometry(0.42, 20).rotateX(-PI / 2);
   disc.setAttribute("color", new THREE.Float32BufferAttribute(Array.from({ length: disc.attributes.position.count }, (_, i) => [1, 1, 1, i ? 0 : 0.6]).flat(), 4));
   const list = await Promise.all(BEATS.map(async (beat, n) => {
     const m = await loadHero(renderer, { dir: "people/awang/" }), [x, z] = beat.at[0], group = new THREE.Group(), spear = beat.spear ? new THREE.Mesh(arms.spear, arms.mat) : null, keris = new THREE.Mesh(arms.keris, arms.mat);
+    Object.values(m.mats).forEach(misty);
     m.mats.cloth.map = uniform;
     m.mats.skin.color.multiply(new THREE.Color(...beat.skin));
     for (const o of m.meshes) o.castShadow = false;
@@ -143,7 +158,7 @@ export async function loadGuards(renderer, world) {
     world.circles.push(circle);
     const o = m.group.children[0], hand = m.bone.hand_r, f = (k) => m.bone[k + "_r"], out = f("middle_01").position.clone().normalize();
     const across = new V3().subVectors(f("pinky_01").position, f("index_01").position).normalize(), face = new V3().crossVectors(across, out).normalize();
-    return { n, m, o, group, spear, shade, circle, beat, x, z, y: 0, yaw: 0, v: 0, next: 1, dir: 1, rest: 0, meter: 0, brain: { state: "patrol", timer: 0 }, seen: null, task: null, way: null, gap: 0, part: 0, idle: n * 2.3, sees: false, clear: false, look: n * 0.05, plan: 0, stuck: 0, spots: 0, hand, flat: basis(out, face, Q()).invert(), curl: new V3().crossVectors(out, face).normalize(), fingers: ["index", "middle", "ring", "pinky"].flatMap((k) => [1, 2, 3].map((j) => [f(k + "_0" + j), j])) };
+    return { n, m, o, group, spear, shade, circle, at: beat.at, beat, x, z, y: 0, yaw: 0, v: 0, next: 1, dir: 1, rest: 0, meter: 0, brain: { state: "patrol", timer: 0 }, seen: null, task: null, way: null, gap: 0, part: 0, idle: n * 2.3, sees: false, clear: false, look: n * 0.05, plan: 0, stuck: 0, spots: 0, hand, flat: basis(out, face, Q()).invert(), curl: new V3().crossVectors(out, face).normalize(), fingers: ["index", "middle", "ring", "pinky"].flatMap((k) => [1, 2, 3].map((j) => [f(k + "_0" + j), j])) };
   }));
   for (const g of list.slice(1)) g.m.meshes.forEach((o, i) => o.geometry = list[0].m.meshes[i].geometry);
   const own = new Set(list.map((g) => g.circle)), v = new V3(), a = new V3(), b = new V3(), along = new V3(), palm = new V3(), up = Q(), q = Q();
@@ -249,13 +264,13 @@ export async function loadGuards(renderer, world) {
   };
 
   const home = (g) => {
-    const near = g.beat.at.map(([x, z]) => hypot(x - g.x, z - g.z));
+    const near = g.at.map(([x, z]) => hypot(x - g.x, z - g.z));
     Object.assign(g, { brain: { state: "patrol", timer: 0 }, meter: 0, seen: null, task: null, sees: false, way: null, next: near.indexOf(min(...near)), rest: 0, pointing: 0 });
   };
   const place = (g, hero) => {
     home(g);
-    [g.x, g.z] = g.beat.at[g.next];
-    const y = hero.floor(g.x, g.z, 0.6);
+    [g.x, g.z] = g.at[g.next];
+    const y = hero.floor(g.x, g.z, g.z < -70 ? 10 : 0.6);
     g.y = Number.isFinite(y) ? y : 0;
     g.v = 0;
   };
@@ -269,7 +284,7 @@ export async function loadGuards(renderer, world) {
     }
   };
 
-  const think = (g, hero, dt, hunted) => {
+  const think = (g, hero, dt, hunted, shut) => {
     const d = hypot(hero.x - g.x, hero.z - g.z), mode = hero.mode?.name, range = mode === "swim" ? 9 : mode === "row" ? 13 : 17, state = g.brain.state;
     g.d = d;
     g.pointing = max(0, g.pointing - dt);
@@ -304,13 +319,20 @@ export async function loadGuards(renderer, world) {
     if (g.task) {
       const there = go(g, hero, SPEED.warn, dt, hero, 1.9) !== "going";
       g.task.t += dt;
+      g.task.there = there;
       if (there || d < 1.9) {
         g.v *= max(0, 1 - dt * 8);
         face(g, hero.x, hero.z, dt);
       }
       return;
     }
-    if (g.brain.state === "alert") {
+    const exit = shut && g.brain.state !== "patrol" && (d > 9 || !g.sees) && g.exit;
+    if (exit) {
+      g.out = false;
+      if (go(g, exit, SPEED.alert, dt, hero) === "going") return;
+      g.v *= max(0, 1 - dt * 8);
+      face(g, hero.x, hero.z, dt);
+    } else if (g.brain.state === "alert") {
       g.out = go(g, g.seen, SPEED.alert, dt, hero, 0.6) === "there" && g.sees && g.gap > 0.9 || g.sees && (mode === "swim" || mode === "row" || abs(hero.feet - g.y) > 1.2);
       if (g.out) {
         if (g.gap > 0.9 && g.way?.length > 1) return;
@@ -335,7 +357,7 @@ export async function loadGuards(renderer, world) {
       }
       return;
     } else {
-      const [x, z] = g.beat.at[g.next];
+      const [x, z] = g.at[g.next];
       if (g.rest > 0) {
         g.rest -= dt;
         g.v *= max(0, 1 - dt * 6);
@@ -344,11 +366,11 @@ export async function loadGuards(renderer, world) {
       const how = go(g, { x, z }, SPEED.patrol, dt, hero);
       if (how === "going") g.held = 0;
       else if (how === "there" || (g.held = (g.held ?? 0) + dt) > 3) {
-        if (g.next + g.dir >= g.beat.at.length || g.next + g.dir < 0) {
+        if (g.next + g.dir >= g.at.length || g.next + g.dir < 0) {
           g.dir *= -1;
           g.rest = how === "there" ? 3.5 : 0;
         }
-        g.next = min(g.beat.at.length - 1, max(0, g.next + g.dir));
+        g.next = min(g.at.length - 1, max(0, g.next + g.dir));
         g.way = null;
         g.held = 0;
       }
@@ -358,26 +380,35 @@ export async function loadGuards(renderer, world) {
   };
 
   let first = true;
-  const update = (hero, cam, dt, hunted) => {
+  const update = (hero, cam, dt, hunted, shut) => {
     if (first) start(hero);
+    haze.value = 1 - 0.85 * ss(-60, -76, hero.z);
     const wide = Math.tan(cam.fov * PI / 360) * cam.aspect;
     for (const g of list) {
-      if (dt > 0) think(g, hero, dt, hunted);
+      if (dt > 0) think(g, hero, dt, hunted, shut);
+      const post = g.beat.court && (hero.z < -66 ? g.beat.court : hero.z > -58 ? g.beat.at : g.at) || g.at;
+      if (post !== g.at && !hunted && !g.task && g.d > 27 && post.every(([x, z]) => hypot(x - hero.x, z - hero.z) > 24)) {
+        g.at = post;
+        place(g, hero);
+      }
       const y = nav.level(g.x, g.z, g.y);
       if (abs(y - g.y) < 0.6) g.y += (y - g.y) * min(1, dt * 12);
       Object.assign(g.circle, { x: g.x, z: g.z, y0: g.y, y1: g.y + 1.6 });
       v.set(g.x, g.y + 1, g.z).applyMatrix4(cam.matrixWorldInverse);
-      g.group.visible = first || v.z < 1 && v.z > -24 && abs(v.x) < -v.z * wide + 1.6;
+      g.group.visible = first || v.z < 1 && v.z > (hero.z < -70 ? -45 : -24) && abs(v.x) < -v.z * wide + 1.6;
       if (g.group.visible) animate(g, dt);
     }
     first = false;
   };
-  const alarm = (hero, reach, hold) => {
+  const alarm = (hero, reach, hold, shut) => {
     const near = [...list].sort((p, q) => p.d - q.d);
     near.forEach((g, i) => {
       if (i && g.d > reach) return;
       Object.assign(g, { brain: { state: "alert", timer: 0 }, meter: 1, seen: { x: hero.x, z: hero.z }, task: null, way: null, hold });
     });
+    const ways = [...EXITS].sort((p, q) => hypot(p[0] - hero.x, p[1] - hero.z) - hypot(q[0] - hero.x, q[1] - hero.z));
+    list.forEach((g) => g.exit = null);
+    if (shut) near.slice(2).forEach((g, i) => g.exit = { x: ways[i][0], z: ways[i][1] });
     return near[0];
   };
   return { list, update, alarm, home, place, nav: () => nav, groups: list.map((g) => g.group), see: list.flatMap((g) => [...g.m.see, g.shade]) };

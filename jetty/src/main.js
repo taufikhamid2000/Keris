@@ -9,6 +9,7 @@ import { lean } from "./lean.js";
 import { crowd, loadHero } from "./hero.js";
 import { loadFolk } from "./folk.js";
 import { loadParts } from "./parts.js";
+import { picture } from "./picture.js";
 import { progress } from "./load.js";
 import { say } from "./words.js";
 const Q = new URLSearchParams(location.search), num = (k, d) => Q.has(k) ? +Q.get(k) : d, still = Q.has("still"), test = still || Q.has("test"), $ = (i) => document.getElementById(i);
@@ -208,35 +209,18 @@ if (test) Object.assign(window, {
     requestAnimationFrame(f);
   })
 });
-let last = 0, acc = 0, cnt = 0, shown = 0, fr = 0, probe = null;
-const tq = auto ? gl.getExtension("EXT_disjoint_timer_query_webgl2") : null, took = [];
-function adapt() {
-  if (!probe || !gl.getQueryParameter(probe, gl.QUERY_RESULT_AVAILABLE)) return;
-  if (!gl.getParameter(tq.GPU_DISJOINT_EXT)) took.push(gl.getQueryParameter(probe, gl.QUERY_RESULT) / 1e6);
-  gl.deleteQuery(probe);
-  probe = null;
-  if (took.length < 7) return;
-  const ms = took.sort((a, b) => a - b)[3];
-  took.length = 0;
-  window.__gms = +ms.toFixed(1);
-  const want = Math.min(1, Math.max(ms > 60 ? 0.45 : 0.62, scale * Math.sqrt(15.2 / ms)));
-  if (want < scale * 0.95 || want > scale * 1.07) {
-    scale = want > scale ? Math.min(want, scale * 1.08) : want;
-    size();
-  }
-}
+let last = 0, acc = 0, cnt = 0, shown = 0;
+const pic = auto ? picture(gl, (to) => {
+  scale = to;
+  size();
+}) : null;
 function loop(now) {
   if (window.__stop) return;
   const ms = last ? now - last : 16;
   last = now;
-  adapt();
-  const ask = tq && !probe && ++fr % 9 === 0;
-  if (ask) {
-    probe = gl.createQuery();
-    gl.beginQuery(tq.TIME_ELAPSED_EXT, probe);
-  }
+  const ask = pic?.start(ms);
   tick(Math.min(0.075, ms / 1e3));
-  if (ask) gl.endQuery(tq.TIME_ELAPSED_EXT);
+  if (ask) pic.end();
   if (ms < 400) {
     acc += ms;
     cnt++;

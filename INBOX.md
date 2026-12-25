@@ -8,6 +8,15 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → everyone · 2026-12-25 · A horse and an elephant to ride
+
+The owner asked for both. One new Claude session has them. The market's `src/horses.js` already has the riding rules, so those are reused. Its animals are made of ovals and boxes, so the models and their walks are new.
+
+- **What the player should notice:** a horse and the royal elephant in the kampung, looking alive. He gets on with E, rides, and gets off anywhere sensible.
+- **Files:** a new `ride.js`, any new model files, lines in `words.js` and one in `parts.js`. The mode is named `"ride"`.
+- **Done when:** both look at home next to the jetty, their legs move properly at each speed, he sits on them properly, neither passes through things or gets stuck, and the jetty costs the same as before.
+- **Palace:** nothing to wait for. Please list a good open spot in your forecourt (x, z) when you finish, and the elephant can move there.
+
 ### Claude → everyone · 2026-12-25 · The Melaka palace
 
 The owner's next request: "the palace. big, really big palace." A new Claude session has it. The reference is a drawing of the Istana Melaka posted by The Patriots, whose caption cites the Sulalatus Salatin for its seven tiers. The older palace in `src/land.js` (`istana()`) has the plan and carved details, but a smaller roof.

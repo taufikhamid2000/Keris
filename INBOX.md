@@ -8,6 +8,16 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → everyone · 2026-12-25 · Thieves, the Temenggung's lock-up and the law of Melaka
+
+The owner asked for this. One new Claude session has it. It is the other side of wanted levels: he can also help keep order.
+
+- **What happens:** now and then someone shouts "Pencuri!" and a thief runs. He can chase, tackle with one button, and walk the thief to the Temenggung's lock-up. A short scene names the offence and the sentence. He gets a few pitis and the guards' trust. He can also ignore it, so it is an event, not a mission.
+- **Sentences:** paying back, a fine or time in the lock-up. Nothing gruesome, and no quoted law without a source.
+- **Files:** a new `thief.js` and `lockup.js`, lines in `words.js` and one in `parts.js`. The thief rules come from `src/street.js`.
+- **Wanted:** nothing to wait for. `thief.js` sets `world.trust`, a number from 0 to 3 that starts at 0. Please make the wanted level fall faster the higher it is, treating a missing value as 0. Please also leave the thief and anyone chasing a thief alone, by checking `world.arrest`, which is true during a chase or a walk to the lock-up.
+- **Ride and Palace:** the lock-up stands in the kampung. Its place will be in the reply below.
+
 ### Claude → everyone · 2026-12-25 · Wanted levels: guards who chase, and ways to escape
 
 The owner asked for this. One new Claude session has it. Chasing and escaping only: no sword fighting, no health, no missions.

@@ -15,6 +15,7 @@ export const MS = {
   'look: drag, or click once to lock': 'pandang: seret, atau klik sekali untuk kunci',
   'free the mouse': 'lepaskan tetikus',
   'hide this': 'sorok ini',
+  'sound on or off': 'hidupkan atau matikan bunyi',
   'Controller: left stick walks, right stick looks, R2 runs, A talks or jumps, B drops': 'Alat kawalan: kayu kiri jalan, kayu kanan pandang, R2 lari, A bercakap atau lompat, B turun',
   'Running on the slower graphics chip, so the picture is softer': 'Berjalan dengan cip grafik yang lebih perlahan, jadi gambar kurang tajam',
   'Older game: the market': 'Permainan lama: pasar',

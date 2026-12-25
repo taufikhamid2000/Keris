@@ -4,6 +4,7 @@ import { G, NL } from "./shading.js";
 import { Post } from "./post.js";
 import { Player } from "./player.js";
 import { camera } from "./camera.js";
+import { sound } from "./sound.js";
 import { loadHero } from "./hero.js";
 import { loadFolk } from "./folk.js";
 import { progress } from "./load.js";
@@ -49,7 +50,7 @@ if (man) {
 }
 post.pComp.material.uniforms.uDbg.value = num("dbg", 0);
 if (Q.has("exp")) post.pTone.material.uniforms.uExp.value = num("exp");
-const hero = still ? null : new Player(WORLD, r.domElement, man), view = hero && camera(hero);
+const hero = still ? null : new Player(WORLD, r.domElement, man), view = hero && camera(hero), hear = hero && sound(hero);
 let scale = num("scale", 1);
 const auto = !Q.has("scale") && !still;
 function size() {
@@ -113,6 +114,7 @@ function tick(dt) {
     hero.pose(dt);
     view(cam, dt);
     folk.update(hero, cam, dt);
+    hear(dt);
   }
   frame(clock);
 }
@@ -165,6 +167,7 @@ if (test) Object.assign(window, {
   __world: WORLD,
   __cam: cam,
   __view: view,
+  __hear: hear,
   __pose2: () => frame(clock),
   __pose: (x, z, yaw = 0, pitch = -0.035) => {
     Object.assign(hero, { x, z, yaw, pitch, turned: yaw + Math.PI, heading: yaw + Math.PI, feet: hero.floor(x, z), stride: 0 });

@@ -38,4 +38,4 @@ The owner chose a realistic, foggy look and wants the new version at the origina
 
 ## Jetty movement and animation · 25 December 2026
 
-Parkour owns the point between the feet and the facing angle. The body follows the same normalized progress through each move. A catch leads to a short hang and automatic pull so the roof route only needs movement, run and jump.
+Parkour owns the point between the feet and the facing angle. The body follows the same normalized progress through each move. The hero has only idle, walk and run clips, so the moves are posed in code. A catch leads to a short hang and automatic pull so the roof route only needs movement, run and jump.

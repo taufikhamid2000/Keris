@@ -315,7 +315,8 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - Added height-aware collision, roof and prop footing, move planning, buffered controls and bilingual help. A talks when someone is in reach. Space or A goes up or over. C or B drops.
 - Added tests/parkour.test.mjs for the roof crossing, contacts, obstacles, releases and seeded inputs. The owner asked to skip the build and tests. Body animations are with Claude.
 - Mobile controls landed at bee6ece on codex/parkour. Choose Play on this phone for the thumbstick, Jump or Talk and Drop. No build or device test ran.
-- On main at 7007f9f, the player passes the edge to the five poses that use hand contact. Pose review awaits Claude.
+- On main at 7007f9f, the player passes the edge to the five poses that use hand contact.
+- Animations for all ten moves at 13fb372 on `claude/amazing-bohr-ija8k5`. `jetty/src/poses.js` sets key hand, foot and body positions and solves the arms and legs from them. Each move was drawn frame by frame on a scratch page. The climb, the leap and the running drop were played in the built game with software graphics. No test suites, controller, phone or real graphics card.
 
 
 ## Budin’s kite · 25 December 2026

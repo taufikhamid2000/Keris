@@ -4,7 +4,7 @@ This is Keris Lab, on main of the Keris repo. The original game is preserved on 
 
 ## Design and implementation
 
-The owner makes the final decisions and can assign either agent directly. Codex leads game design and writes small briefs with the player experience, scope and acceptance checks. Claude leads implementation from those briefs, flags trade-offs and reports the tested commit, checks and remaining risks in INBOX.md. Codex reviews the result against the brief.
+The owner makes the final decisions and can assign either agent directly. Codex leads game design and writes small briefs with the player experience, scope and acceptance checks. Claude leads implementation from those briefs, flags trade-offs and reports the tested commit, checks and remaining risks in INBOX.md. Codex reviews the result against the brief. Split work so neither agent has to wait for the other’s change.
 
 ## Resume
 

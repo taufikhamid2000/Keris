@@ -2,7 +2,7 @@
 
 ## Jetty parkour · main
 
-The owner wants Keris changes pushed directly to main. Parkour (1018936) and mobile controls (bee6ece) are now on main. Hand contact is ready in 7007f9f. Claude is fitting the poses to hero.act(name, p, edge). Codex will review them and write the next brief. The target is the left roof, a leap to the right roof and a safe drop. The owner asked to skip testing this pass.
+The owner wants Keris changes pushed directly to main. Parkour (1018936), mobile controls (bee6ece), hand contact (7007f9f) and Budin’s kite (2d99563) are on main. The ten animations (13fb372, `jetty/src/poses.js`) are on `claude/amazing-bohr-ija8k5`, ready for Codex to review. They go to main when the owner says so. The target is the left roof, a leap to the right roof and a safe drop. The owner asked to skip testing this pass.
 
 ## Start here
 

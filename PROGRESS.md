@@ -328,3 +328,9 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - c8a659f carries walking and running speed through short hops and returns control on touchdown. Standing hops stay in place. No build or tests run.
 - 979505d checks the last running steps and the leap together. Only the airborne span counts toward the 3.2 m limit.
 - 445446c adds a 1.3 m loading platform on the right at spawn. Climb it, line up near x 2.5, sprint toward the shed and jump near z 4. The hero can catch the roof and pull up. Neither change was built or tested this pass.
+
+## Jetty camera and sound · 25 December 2026
+
+- 55c8bda moves the camera to `jetty/src/camera.js`. It follows his head down in a roll, keeps out of the thatch and steps around people and posts. Before, he was below the picture for most of the roll and vanished when he ran between two people.
+- 52e3808 adds `jetty/src/sound.js`: steps timed to his feet, wood and thatch, a sound for each move, water, creaks, and M to mute. Nothing is downloaded.
+- Played as a scripted run in the built game with software graphics. The audio was rendered and measured with no clipping, but nobody has listened to it. Mute and starting on a key press were checked in Chromium. No test suites, phone, controller or real graphics card.

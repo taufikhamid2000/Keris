@@ -7,7 +7,7 @@ import { loadSteed } from "./steeds.js";
 import { say } from "./words.js";
 const { sin, cos, abs, min, max, hypot, sign, atan2, PI } = Math, V3 = THREE.Vector3, WATER = -1.45, NEAR = 46, FETCH = 62;
 
-export const HOMES = { horse: [-8.6, -32.2, 0.75], elephant: [-18.5, -103, 0.5] };
+export const HOMES = { horse: [-8.6, -32.2, 0.75], elephant: [-21, -104.5, 0.6] };
 
 const KIT = {
   horse: { spec: HORSE, body: horseBody, ask: "Ride the horse", side: 0.62, boom: 3.7, eye: 2.25, reach: 1.5, rise: 0.95 },

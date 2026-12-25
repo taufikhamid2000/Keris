@@ -1,5 +1,13 @@
 # Progress
 
+## Controls, speech and a quieter jetty · f911221
+
+- The joystick appears under the left thumb: a small push walks, a full push runs. Sprint is a button, Shift, or R2, and uses `hero.energy`. See `jetty/src/touch.js` and `player.js`.
+- Jump is always there. Other buttons appear only when there is something to do. The Turun and Talk buttons are gone.
+- People speak in a small bubble over their heads, one at a time. See `jetty/src/bubble.js`.
+- About five people are on the jetty. Three sellers moved to the kampung, where thieves still find them.
+- Tried in an emulated phone both ways up, with a keyboard and a simulated gamepad. Not tried on a real phone or controller.
+
 ## The palace household · ada6579
 
 - Ten people cook, carry, eat, wash, weave, sweep and sleep in a yard behind the palace, through a repeating four-minute day. He gets there by the west side of the palace or by the back door. See `jetty/src/household.js` and `chores.js`.

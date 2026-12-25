@@ -322,3 +322,7 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 ## Budin’s kite · 25 December 2026
 
 - Optional errand on the jetty at 2d99563. Find the kite near x 3.45, z 0.6 on the right roof, with or without Budin’s hint. Talk to him to send it up above the lamps. Progress lasts until reload. English and Malay. No build or playtest.
+
+## Jetty movement · 25 December 2026
+
+- c8a659f carries walking and running speed through short hops and returns control on touchdown. Standing hops stay in place. No build or tests run.

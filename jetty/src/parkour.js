@@ -110,6 +110,7 @@ export class Motion {
     this.surfaces = [...this.tops, ...world.roofs, ...world.floors];
     this.moves = [];
     this.elapsed = 0;
+    this.buffer = 0;
     this.x = 0;
     this.z = 5.2;
     this.feet = this.floor(this.x, this.z, 0);
@@ -201,20 +202,36 @@ export class Motion {
     over.p = leave / d;
     return this.start(move("vault", from, to, { edge, via, over, seconds: d / speed }));
   }
+  hop(from, speed) {
+    const to = point(from, speed * MOVES.jump.seconds);
+    const roof = this.w.roofs.find(r => gap(r, from.x, from.z) <= 0 && abs(r.h(from.x) - from.y) < EPS);
+    if (roof && gap(roof, to.x, to.z) <= 0) {
+      to.y = roof.h(to.x);
+    } else {
+      to.y = this.floor(to.x, to.z, from.y);
+      if (abs(to.y - from.y) > STEP) return false;
+    }
+    return this.start(move("jump", from, to, { arc: 0.25 }));
+  }
   up(run, speed) {
     const from = this.here(), lip = this.lip(from), beyond = point(from, lip + 0.08);
     const jumping = run && lip <= 0.8 && this.floor(beyond.x, beyond.z) < from.y - STEP;
     const targets = [];
+    let approaching = false;
     for (const s of this.surfaces) {
       const ray = span(s, from);
       if (!ray || ray[0] < 0 || ray[0] > 3.5) continue;
       const [d, end] = ray, { x, z } = point(from, d);
       const y = s.h?.(x) ?? s.y1 ?? s.y, rise = y - from.y;
       const leap = jumping && d > lip + 0.1 && d - lip <= 3.2;
-      if (rise > 2.5 || (leap ? rise < -3.2 : s.y != null || rise < 0.4 || d > 1.05)) continue;
+      if (rise > 2.5 || (leap ? rise < -3.2 : s.y != null || rise < 0.4)) continue;
+      if (!leap && d > 1.05) {
+        if (d <= 1.05 + speed * this.buffer) approaching = true;
+        continue;
+      }
       targets.push({ s, d, end, edge: { x, y, z }, rise, leap });
     }
-    if (!targets.length) return;
+    if (!targets.length) return !approaching && this.hop(from, speed);
     targets.sort((a, b) => (a.rise < -STEP) - (b.rise < -STEP) || a.d - b.d);
     for (const { s, d, end, edge, rise, leap } of targets) {
       if (!leap && run && rise <= 1.1 && end - d <= 0.9 + EPS && this.vault(from, s, edge, speed)) return true;
@@ -250,22 +267,18 @@ export class Motion {
       } else this.drop(false, true);
       this.input = null;
     }
-    if (!this.moves.length) {
+    if (!this.moves.length || this.moves[0].name === "land") {
       if (speed) this.heading = Math.atan2(dx, dz);
-      if (this.input) {
-        const started = this.input === "down" ? this.drop(run) : this.up(run, speed);
-        if (started === undefined && this.input === "up" && (!speed || this.buffer <= dt)) {
-          this.start(move("jump", this.here(), this.here(), { arc: 0.25 }));
-        }
-        if (this.moves.length) this.input = null;
-      }
-      if (!this.moves.length && speed) this.go(dx, dz, run);
+      const started = this.input && (this.input === "down" ? this.drop(run) : this.up(run, speed));
+      if (started) this.input = null;
+      else if (speed) this.go(dx, dz, run);
     }
     if (this.input && (this.buffer -= dt) <= 0) this.input = null;
     this.action = this.moves[0];
     if (this.action) {
       this.elapsed += dt;
       this.p = min(1, this.elapsed / this.action.seconds);
+      if (this.action.name === "land") this.action.from = this.action.to = this.here();
       const pos = path(this.action, this.p);
       this.x = pos.x;
       this.z = pos.z;

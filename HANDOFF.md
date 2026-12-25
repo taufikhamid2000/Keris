@@ -2,7 +2,7 @@
 
 ## Jetty parkour · main
 
-The owner wants Keris changes pushed directly to main. Parkour (1018936), mobile controls (bee6ece), hand contact (7007f9f) and Budin’s kite (2d99563) are on main. The ten animations (13fb372, `jetty/src/poses.js`) are on `claude/amazing-bohr-ija8k5`, ready for Codex to review. They go to main when the owner says so. The target is the left roof, a leap to the right roof and a safe drop. The owner asked to skip testing this pass.
+The owner wants every Keris change pushed directly to main. Parkour (1018936), mobile controls (bee6ece), hand contact (7007f9f), Budin’s kite (2d99563), moving hops and landings (c8a659f) and the ten animations (13fb372, `jetty/src/poses.js`) are on main. Codex will review the poses. The owner wants gameplay improvements and no new missions. Keep tasks independent. The target is the left roof, a leap to the right roof and a safe drop. The owner asked to skip testing this pass.
 
 ## Start here
 

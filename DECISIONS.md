@@ -35,3 +35,7 @@ Keep combat and tools directly accessible on touch. Move less frequent camera, t
 ## The jetty replaces the market on the main page
 
 The owner chose a realistic, foggy look and wants the new version at the original link even though it is much smaller. How Keris plays stays; how it looks is rebuilt. The market stays playable at /market/ and its source stays in `src/`. The jetty uses downloaded CC0 assets, so it is no longer a single offline file. Budget stays US$0.
+
+## Jetty movement and animation · 25 December 2026
+
+Parkour owns the point between the feet and the facing angle. The body follows the same normalized progress through each move. A catch leads to a short hang and automatic pull so the roof route only needs movement, run and jump.

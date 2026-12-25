@@ -309,3 +309,8 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - The jetty starts much sooner. Most surfaces share one lighting program, lamps are worked out in a loop, programs start before the files arrive, and downloads start at once (jetty/src/load.js, Post.warm). The sacks are settled at build time (jetty/ready.mjs).
 - Before the hero was added: about 5 seconds to start on the owner's PC with local files, down from 17 to 27, the same picture and 60 frames per second. With the hero only a start-up check was done; the owner is checking the rest.
 - All nine named people from the older game stand along the jetty with new bodies (jetty/assets/v1/people, jetty/src/folk.js). They are solid, look at you, and say their old lines in English or Malay when you press E or A on a controller. They do not walk. The owner checks how they look.
+
+## Jetty parkour · 25 December 2026 · codex/parkour
+
+- Added height-aware collision, roof and prop footing, move planning, buffered controls and bilingual help. A talks when someone is in reach. Space or A goes up or over. C or B drops.
+- Added tests/parkour.test.mjs for the roof crossing, contacts, obstacles, releases and seeded inputs. The owner asked to skip the build and tests. Body animations are with Claude.

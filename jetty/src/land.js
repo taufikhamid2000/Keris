@@ -25,14 +25,14 @@ export function inland(x, z) {
   let i = 1;
   while (i < RIGHT.length - 1 && z < RIGHT[i][0]) i++;
   const [za, xa] = RIGHT[i - 1], [zb, xb] = RIGHT[i], right = xa + (xb - xa) * (z - za) / (zb - za);
-  const front = -25.9 - z + 0.5 * sin(x * 0.42) + 0.35 * sin(x * 0.93 + 1) - 1.4 * step(-3, -9, x) * step(-26, -14, x);
+  const front = -24.9 - z + 0.5 * sin(x * 0.42) + 0.35 * sin(x * 0.93 + 1) - 1.4 * step(-3, -9, x) * step(-26, -14, x);
   return soft(front, (right - x) * 0.9, 3);
 }
 export function ground(x, z) {
-  const d = inland(x, z), t = min(1, max(0, d / 4.2));
-  if (d < 0) return max(-5, WATER + d * 0.42);
+  const d = inland(x, z), beach = max(-5, soft(WATER + d * 0.38, 0.05, 0.5));
+  if (d < 0) return beach;
   const bump = 0.09 * sin(x * 0.55 + 1) * cos(z * 0.47) + 0.06 * sin(x * 0.21 - z * 0.33);
-  return WATER + 1.5 * (1 - (1 - t) ** 2) + step(3, 8, d) * (0.12 + bump * (0.35 + 0.65 * step(0.6, 2.4, trail(x, z)))) + 0.5 * step(-56, -66, z) + 0.4 * step(-26, -34, x);
+  return beach + step(3.5, 8, d) * (0.12 + bump * (0.35 + 0.65 * step(0.6, 2.4, trail(x, z)))) + 0.5 * step(-56, -66, z) + 0.4 * step(-26, -34, x);
 }
 
 const LAND = `{

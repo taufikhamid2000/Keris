@@ -23,7 +23,7 @@ export async function loadShore({ renderer, S, world }) {
   const board = patch(Object.assign(mats.thatch.clone(), { map: G.uDetD.value, normalMap: G.uDetN.value }), "pole", { shade: 0.3 });
   const M = { ...Object.fromEntries(Object.entries(mats).map(([k, m]) => [k, own(m)])), wood: own(board), window: own(mats.wall, { uGlow: { value: new V3(3.6, 1.35, 0.32) } }) };
   const all = new THREE.Group(), see = [], lit = [], lanterns = [], spots = {};
-  const add = (geo, mat, list = [new M4()], { tints, cast = false, late = false, still = true } = {}) => {
+  const add = (geo, mat, list = [new M4()], { tints, cast = false, late = false, reach = 44 } = {}) => {
     const o = new THREE.InstancedMesh(geo, mat, list.length);
     list.forEach((m, i) => {
       o.setMatrixAt(i, m);
@@ -33,6 +33,7 @@ export async function loadShore({ renderer, S, world }) {
     o.receiveShadow = true;
     o.computeBoundingSphere();
     all.add(o);
+    o.userData.reach = reach;
     if (late) see.push(o);
     return o;
   };
@@ -134,7 +135,7 @@ export async function loadShore({ renderer, S, world }) {
 
   const land = landscape(patch);
   const earth = add(land.geo, own(land.mat));
-  world.floors.push({ ...EDGE, y: 1, at: (x, z) => inland(x, z) < -8.2 ? -Infinity : ground(x, z) });
+  world.floors.push({ ...EDGE, y: 1, at: (x, z) => inland(x, z) < -9.4 ? -Infinity : ground(x, z) });
   await pause();
 
   const post = (x, z, h, side, o) => {
@@ -225,8 +226,10 @@ export async function loadShore({ renderer, S, world }) {
     for (const s of [-1, 1]) h.pole("p0", [s * 0.5, F, d + 0.06], [s * 0.5, F + 1.85, d + 0.06], 0.42);
     h.pole("p0", [-0.58, F + 1.85, d + 0.06], [0.58, F + 1.85, d + 0.06], 0.42);
     const glow = new GB();
-    for (const s of [-1, 1]) h.panel(glow, s * (a + 0.03), -0.4, s * (a + 0.03), 0.4, F + 0.95, F + 1.65, void 0, 0.4);
-    h.panel(glow, 0.95, d + 0.03, 1.5, d + 0.03, F + 0.95, F + 1.6, void 0, 0.2);
+    for (const x of [0.95, 1.22, 1.5]) h.pole("p2", [x, F + 0.9, d + 0.08], [x, F + 1.66, d + 0.08], 0.24);
+    for (const y of [0.92, 1.64]) h.pole("p2", [0.88, F + y, d + 0.09], [1.57, F + y, d + 0.09], 0.28);
+    for (const s of [-1, 1]) h.panel(glow, s * (a + 0.06), -0.4, s * (a + 0.06), 0.4, F + 0.95, F + 1.65, void 0, 0.4);
+    h.panel(glow, 0.95, d + 0.06, 1.5, d + 0.06, F + 0.95, F + 1.6, void 0, 0.2);
     h.done();
     add(glow.build(), M.window, [h.m]);
     return h;
@@ -293,7 +296,7 @@ export async function loadShore({ renderer, S, world }) {
     const top = (x) => B + 2.55 - x * 0.28;
     watch.roof([1.75, top(1.75)], [-1.5, top(-1.5)], -1.6, 1.6, 71, 0.45);
     watch.shelter(-1.5, 1.75, -1.6, 1.6, top);
-    spots.tower = watch.hang(0.55, B + 1.95, -0.6, 1.25, { power: 13, glow: 1.5 });
+    spots.tower = watch.hang(1.5, B + 1.85, 0, 1.25, { power: 13, glow: 1.5 });
     coil(watch.rope, [0.75, B + 0.01, 0.6], 0.28, 3, 0.02, 5);
     watch.done();
     put("crate", watch.x - 2.95, watch.z - 0.1, { ry: PI / 2 + 0.1, s: 1.2 });
@@ -386,7 +389,7 @@ export async function loadShore({ renderer, S, world }) {
   }
   for (const [g, m, c] of cloths) {
     g.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3));
-    add(g, M.sack, [m], { tints: [c], cast: true });
+    add(g, M.sack, [m], { tints: [c.map((v) => v * 1.7)], cast: true });
   }
 
   const plot = new Yard(-23.4, -41.5);
@@ -411,7 +414,7 @@ export async function loadShore({ renderer, S, world }) {
   }
 
   const taken = (x, z, m) => [[-17.6, -8.6, -46.4, -39.4], [-1, 5, -49.8, -44.2], [-20.6, -13.6, -58.6, -51.8], [-6.7, -2, -56.6, -51.8], [-2.2, 2.6, -39.7, -37], [-26.2, -20.6, -45, -38], [-17, -10.6, -38.2, -36.2], [-10.7, -8.5, -32, -27.2], [-16.2, -12.6, -31.6, -29.6], [-21.2, -19.6, -31, -22]].some(([a, b, c, d]) => x > a - m && x < b + m && z > c - m && z < d + m);
-  const free = (x, z, m = 0.4, way = 1.1) => inland(x, z) > 2.6 && trail(x, z) > way && !taken(x, z, m);
+  const free = (x, z, m = 0.4, way = 1.1) => inland(x, z) > 3.2 && trail(x, z) > way && !taken(x, z, m);
 
   const crown = [[3, [1.7, 8.4, 0.5]], [8, [2.6, 7.2, -0.8]]].map(([seed, top]) => {
     const leaf = new GB(), trunk = new GB();
@@ -422,7 +425,7 @@ export async function loadShore({ renderer, S, world }) {
   const stem = [];
   for (const [i, [x, z, a, s]] of [[-3.6, -31.2, 2.8, 1], [3.1, -42.4, 0.4, 1.12], [-9.2, -39.2, 1.9, 0.9], [-19.6, -36, 3.4, 1.05], [-24.5, -31.6, 2.6, 1], [-10.2, -48.7, 0.6, 1.15], [-1, -51.3, 5.6, 1], [5.6, -53.5, 0.9, 1.1], [-22.4, -50.4, 3.9, 1.1], [-12.6, -59.4, 2, 1.2], [-3.4, -60.8, 4.4, 1.15], [-27.8, -47, 1, 1.2], [-28.4, -37, 5, 1.1], [-21, -60.5, 0.3, 1.25], [7.2, -60.4, 2.4, 1.2]].entries()) {
     const { leaf, trunk, top } = crown[i % 2], m = mat4([x, ground(x, z), z], a, s), t = new V3(...top).multiplyScalar(s);
-    add(leaf, M.thatch, [m]);
+    add(leaf, M.thatch, [m], { late: true });
     stem.push(add(trunk, M.pole, [m], { cast: true }));
     for (let k = 0; k < 6; k++) {
       const u = k / 6, w = u * u * 0.75 + u * 0.12, p = new V3(t.x * w, 0, t.z * w).applyAxisAngle(new V3(0, 1, 0), a);
@@ -457,13 +460,14 @@ export async function loadShore({ renderer, S, world }) {
     return trail(...p) < 5 ? p : [99, 0];
   };
   const tuft = leafy(22, 0.4, 0.02, 1.25, 0.8, 5, [1.15, 1.25, 0.6]);
-  for (const x0 of [-30, -16, -5]) {
-    const [list, tints] = some(150, [0.6, 1.5], () => {
-      const p = r() < 0.7 ? byPath() : wide();
-      return p[0] > x0 && p[0] < x0 + (x0 < -5 ? 14 : 20) ? p : [99, 0];
-    }, (x, z) => free(x, z, 0, 0.75));
-    if (list.length) scatter(tuft, M.thatch, list, tints, { late: true });
-  }
+  const beds = new Map(), [list, tints] = some(430, [0.6, 1.5], () => r() < 0.7 ? byPath() : wide(), (x, z) => free(x, z, 0, 0.75));
+  list.forEach((m, i) => {
+    const k = Math.floor(m.elements[12] / 9) + "," + Math.floor(m.elements[14] / 9);
+    if (!beds.has(k)) beds.set(k, [[], []]);
+    beds.get(k)[0].push(m);
+    beds.get(k)[1].push(tints[i]);
+  });
+  for (const [m, t] of beds.values()) scatter(tuft, M.thatch, m, t, { late: true, reach: 17 });
   const banana = leafy(13, 1.9, 0.34, 1.15, 1.15, 9, [0.5, 0.66, 0.27], 1.6);
   {
     const list = [], tints = [];
@@ -472,7 +476,7 @@ export async function loadShore({ renderer, S, world }) {
       tints.push([0.9 + r() * 0.2, 1, 0.9]);
       world.circles.push({ x, z, r: 0.18, y0: ground(x, z) - 0.2, y1: ground(x, z) + 1.6 * s });
     }
-    scatter(banana, M.thatch, list, tints, { cast: true });
+    scatter(banana, M.thatch, list, tints, { cast: true, late: true });
   }
   {
     const rows = [], tints = [];
@@ -491,7 +495,7 @@ export async function loadShore({ renderer, S, world }) {
     const [list, tints] = some(n, s, rim, (x, z) => free(x, z, 0.1, 1.2));
     props[k] = list.map((m, i) => [m, tints[i]]);
   }
-  scatter(banana, M.thatch, ...some(26, [1, 1.6], () => r() < 0.6 ? [-30 + r() * 38, -61.6 - r() * 2.4] : [-29.6 - r() * 2, -33 - r() * 28], (x, z) => inland(x, z) > 2), { late: false });
+  scatter(banana, M.thatch, ...some(26, [1, 1.6], () => r() < 0.6 ? [-30 + r() * 38, -61.6 - r() * 2.4] : [-29.6 - r() * 2, -33 - r() * 28], (x, z) => inland(x, z) > 2), { late: true });
   const fallen = new GB();
   litter(fallen, 700, (q) => {
     const [ax, az] = [-28 + q() * 36, -60 + q() * 31];
@@ -603,7 +607,7 @@ export async function loadShore({ renderer, S, world }) {
     }
     if (tick++ % 12 === 0) for (const [o, g] of shy) {
       ball.copy(o.boundingSphere ?? o.geometry.boundingSphere).applyMatrix4(g.matrixWorld);
-      o.layers.mask = ball.center.distanceTo(cam.position) - ball.radius < 44 ? 1 : 0;
+      o.layers.mask = ball.center.distanceTo(cam.position) - ball.radius < (o.userData.reach ?? 44) ? 1 : 0;
     }
     if (!all.visible) return;
     if (z < -18) flock.step(hero, dt);

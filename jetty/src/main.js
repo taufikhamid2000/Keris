@@ -3,6 +3,8 @@ import { buildScene, LAMPS, WORLD } from "./scene.js";
 import { G, NL } from "./shading.js";
 import { Post } from "./post.js";
 import { Player } from "./player.js";
+import { camera } from "./camera.js";
+import { sound } from "./sound.js";
 import { loadHero } from "./hero.js";
 import { loadFolk } from "./folk.js";
 import { progress } from "./load.js";
@@ -48,7 +50,7 @@ if (man) {
 }
 post.pComp.material.uniforms.uDbg.value = num("dbg", 0);
 if (Q.has("exp")) post.pTone.material.uniforms.uExp.value = num("exp");
-const hero = still ? null : new Player(WORLD, r.domElement, man);
+const hero = still ? null : new Player(WORLD, r.domElement, man), view = hero && camera(hero), hear = hero && sound(hero);
 let scale = num("scale", 1);
 const auto = !Q.has("scale") && !still;
 function size() {
@@ -110,15 +112,16 @@ function tick(dt) {
   if (hero) {
     hero.step(dt);
     hero.pose(dt);
-    hero.view(cam, dt);
+    view(cam, dt);
     folk.update(hero, cam, dt);
+    hear(dt);
   }
   frame(clock);
 }
 if (hero) {
   hero.me.body.visible = false;
   hero.pose(0);
-  hero.view(cam, 0);
+  view(cam, 0);
 }
 {
   const known = r.info.programs.length;
@@ -163,12 +166,14 @@ if (test) Object.assign(window, {
   __hero: hero,
   __world: WORLD,
   __cam: cam,
+  __view: view,
+  __hear: hear,
   __pose2: () => frame(clock),
   __pose: (x, z, yaw = 0, pitch = -0.035) => {
-    Object.assign(hero, { x, z, yaw, pitch, turned: yaw + Math.PI, heading: yaw + Math.PI, feet: hero.floor(x, z), boom: 3, side: void 0, stride: 0 });
+    Object.assign(hero, { x, z, yaw, pitch, turned: yaw + Math.PI, heading: yaw + Math.PI, feet: hero.floor(x, z), stride: 0 });
     window.__stop = true;
     hero.pose(0);
-    hero.view(cam, 0);
+    view(cam, 0);
     frame(clock);
   },
   __bench: (sec) => new Promise((res) => {

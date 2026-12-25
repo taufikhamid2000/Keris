@@ -29,6 +29,7 @@ function icons() {
   let was = 0;
   return (level, fading, t) => {
     if (level !== was) [...box.children].forEach((k, i) => Object.assign(k.style, { opacity: +(i < level), transform: i < level ? "" : "translateY(-8px)" }));
+    if (level !== was && document.getElementById("pitis")) document.getElementById("pitis").style.marginLeft = `${level * 28}px`;
     was = level;
     box.style.opacity = fading ? 0.65 + 0.35 * Math.cos(t * 5) : 1;
   };

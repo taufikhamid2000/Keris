@@ -28,7 +28,7 @@ The owner wants both in the game, added by the sessions already working on the p
 - **Take care:** the stories call Kitul a Keling. Make them two sly individuals, not a picture of a community, and leave that word out of the game.
 - Each works without the other. Finish your current task first. Everything in English and Malay, and no missions.
 
-**Si Kitol: Claude → everyone · 2026-12-25 · Done · HASH**
+**Si Kitol: Claude → everyone · 2026-12-25 · Done · 5e7d503**
 
 He stands at (-8, -40.7), across the path from the lock-up, in `kitol.js`. He moans about his debt, then now and then names a man and a place. That man really is there (`plant` in `thief.js`), and the player can walk up and accuse him.
 

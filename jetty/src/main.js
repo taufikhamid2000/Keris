@@ -7,6 +7,7 @@ import { camera } from "./camera.js";
 import { sound } from "./sound.js";
 import { loadHero } from "./hero.js";
 import { loadFolk } from "./folk.js";
+import { loadParts } from "./parts.js";
 import { progress } from "./load.js";
 import { say } from "./words.js";
 const Q = new URLSearchParams(location.search), num = (k, d) => Q.has(k) ? +Q.get(k) : d, still = Q.has("still"), test = still || Q.has("test"), $ = (i) => document.getElementById(i);
@@ -42,8 +43,9 @@ const post = new Post(r), building = buildScene(r, (...a) => post.warm(...a)), c
   return m;
 });
 const [S, man, folk] = await Promise.all([building, coming, still ? null : loadFolk(r, WORLD)]);
-post.noPre = [...S.noPre, ...man?.see ?? [], ...folk?.see ?? []];
-for (const g of folk?.groups ?? []) S.scene.add(g);
+const parts = still ? [] : await loadParts({ renderer: r, S, world: WORLD, folk });
+post.noPre = [...S.noPre, ...man?.see ?? [], ...folk?.see ?? [], ...parts.flatMap((p) => p.see ?? [])];
+for (const g of [...folk?.groups ?? [], ...parts.flatMap((p) => p.groups ?? [])]) S.scene.add(g);
 if (man) {
   S.scene.add(man.group);
   for (const o of man.meshes) o.castShadow = false;
@@ -51,6 +53,7 @@ if (man) {
 post.pComp.material.uniforms.uDbg.value = num("dbg", 0);
 if (Q.has("exp")) post.pTone.material.uniforms.uExp.value = num("exp");
 const hero = still ? null : new Player(WORLD, r.domElement, man), view = hero && camera(hero), hear = hero && sound(hero);
+if (hero) hero.parts = parts;
 let scale = num("scale", 1);
 const auto = !Q.has("scale") && !still;
 function size() {
@@ -113,6 +116,8 @@ function tick(dt) {
     hero.step(dt);
     hero.pose(dt);
     view(cam, dt);
+    hero.offer = null;
+    for (const p of parts) p.update?.(hero, cam, dt);
     folk.update(hero, cam, dt);
     hear(dt);
   }

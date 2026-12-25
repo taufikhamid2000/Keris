@@ -122,7 +122,10 @@ export class Motion {
   floor(x, z, y = this.feet) {
     const roof = this.roof(x, z), limit = y + STEP;
     let f = roof <= limit ? roof : -Infinity;
-    for (const s of this.w.floors) if (s.y <= limit && s.y > f && gap(s, x, z) <= 0) f = s.y;
+    for (const s of this.w.floors) {
+      const h = s.at ? s.at(x, z) : s.y;
+      if (h <= limit && h > f && gap(s, x, z) <= 0) f = h;
+    }
     for (const s of this.tops) if (s.y1 <= limit && s.y1 < roof && s.y1 > f && gap(s, x, z) <= 0) f = s.y1;
     return f;
   }
@@ -164,7 +167,7 @@ export class Motion {
       const n = m.from === m.to ? 1 : 96;
       for (let i = 0; i <= n; i++) {
         const { x, y, z } = path(m, i / n);
-        if (y <= -1.45 || this.hits(x, z, y) || this.w.floors.some(f => f.y > y + EPS && gap(f, x, z) <= 0)) return false;
+        if (y <= -1.45 || this.hits(x, z, y) || this.w.floors.some(f => (f.at ? f.at(x, z) : f.y) > y + EPS && gap(f, x, z) <= 0)) return false;
         if ((m === runUp || m.name === "roll") && (!this.footing(x, z, y) || abs(this.floor(x, z, y) - y) > EPS)) return false;
       }
     }

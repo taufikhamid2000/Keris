@@ -71,9 +71,9 @@ async function loadFolk(renderer, world) {
   const line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd6b787, fog: false }));
   line.frustumCulled = line.visible = kite.visible = false;
   let kiteState = "roof", asked = false, foundUntil = 0, released = 0;
-  let near = null, saying = null, until = 0, clock = 0, first = true;
+  let near = null, offer = null, saying = null, until = 0, clock = 0, first = true;
   const speak = () => {
-    if (!near) return;
+    if (!near) return offer?.go();
     saying = near;
     until = clock + 6;
     if (near.who === "budin" && kiteState === "carried") {
@@ -88,7 +88,7 @@ async function loadFolk(renderer, world) {
   addEventListener("keydown", (e) => {
     if (e.code === "KeyE" && !e.repeat) speak();
   });
-  let top = 0, flying = false, perch = null, call = null, calls = 0;
+  let shown = say("Jump"), top = 0, flying = false, perch = null, call = null, calls = 0;
   const aim = new THREE.Vector3();
   const go = (p, x, z) => {
     p.step = { x0: p.x, z0: p.z, x1: x, z1: z, t: 0, left: (x - p.x) * Math.cos(p.m.group.rotation.y) - (z - p.z) * Math.sin(p.m.group.rotation.y) > 0 };
@@ -185,8 +185,11 @@ async function loadFolk(renderer, world) {
         near = p;
       }
     }
-    if (!!near !== !!hero.talk) document.getElementById("up").textContent = say(near ? "Talk" : "Jump");
-    hero.talk = near ? speak : null;
+    offer = hero.offer;
+    if (hero.mode || offer?.first) near = null;
+    const label = say(near ? "Talk" : offer?.label ?? "Jump");
+    if (label !== shown) document.getElementById("up").textContent = shown = label;
+    hero.talk = near || offer ? speak : null;
     if (saying && (saying.d > 2.8 || clock > until)) saying = null;
     react(hero, dt);
     list.forEach((p) => {
@@ -238,6 +241,7 @@ async function loadFolk(renderer, world) {
     first = false;
     if (saying) show(`<b style="color:#ffd79a;font-weight:600">${saying.name}</b><br>${saying.said}`);
     else if (near) show(`<b class="talkKey" style="color:#ffd79a;font-weight:600">E&nbsp;</b> ${say("Talk to")} ${near.name}`);
+    else if (offer) show(`<b class="talkKey" style="color:#ffd79a;font-weight:600">E&nbsp;</b> ${offer.text}`);
     else if (call && clock > foundUntil) show(`<b style="color:#ffd79a;font-weight:600">${call.p.name}</b><br>${call.said}`);
     else show(clock < foundUntil ? say("You found Budin’s kite. Take it to him just past the sheds.") : null);
   };

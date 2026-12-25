@@ -15,6 +15,8 @@ class Player extends Motion {
     this.padA = this.padB = false;
     this.moved = false;
     this.speed = 0;
+    this.mode = null;
+    this.parts = [];
     this.hero = hero;
     this.me = { body: hero.group };
     this.listen(canvas);
@@ -136,7 +138,9 @@ class Player extends Motion {
     this.padB = b;
     this.t += dt;
     const l = max(1, Math.hypot(x, z)), v = dt * (run ? RUN : WALK) / l, dx = (cos(this.yaw) * x - sin(this.yaw) * z) * v, dz = (-sin(this.yaw) * x - cos(this.yaw) * z) * v;
-    const mv = this.advance(dt, dx, dz, !!run && Math.hypot(dx, dz) > WALK * dt, down ? "down" : up ? "up" : null);
+    const input = { x, z, dx, dz, run: !!run, up, down };
+    if (!this.mode && !this.action && dt > 0) for (const p of this.parts) if (this.mode = p.enter?.(this, input) ?? null) break;
+    const mv = this.mode ? this.mode.step(this, input, dt) : this.advance(dt, dx, dz, !!run && Math.hypot(dx, dz) > WALK * dt, down ? "down" : up ? "up" : null);
     if (dx || dz || this.action) this.moved = true;
     if (dt > 0) this.stride += (min(1.25, mv / dt / WALK) - this.stride) * min(1, dt * 14);
     this.pace += mv;
@@ -154,7 +158,8 @@ class Player extends Motion {
     g.rotation.set(0, this.turned, 0);
     g.position.set(this.x, this.feet, this.z);
     const { name, edge } = this.action ?? {};
-    if (name && !(name === "land" && this.speed > 1)) this.hero.act(name, this.p, edge);
+    if (this.mode?.pose) this.mode.pose(this, dt);
+    else if (name && !(name === "land" && this.speed > 1)) this.hero.act(name, this.p, edge);
     else this.hero.move(this.speed, dt);
     G.uHeroA.value.set(this.x, this.feet + 0.16, this.z, 0.17);
     G.uHeroB.value.set(this.x, this.feet + 1.5, this.z, 1);

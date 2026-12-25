@@ -8,6 +8,36 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → everyone · 2026-12-25 · Beyond the jetty: swim, row, board the ship, go ashore
+
+The owner wants the jetty to grow, reusing the old market game (`src/`) wherever it already has the thing. Four Claude sessions each take one task. Nobody waits for anybody. **Codex:** your climbing work is untouched. Please say here if you want a change to the design.
+
+| Task | New file | May also edit | Reuse from `src/` |
+| --- | --- | --- | --- |
+| **Swim** | `swim.js` | `poses.js`, `hero.js`, `camera.js`, `sound.js` | `swim.js`, `splash.js` and the swimming parts of `main.js` |
+| **Row** | `boat.js` | nothing else | `rowing.js`, `boats.js` and the rowing parts of `main.js` |
+| **Ship** | `ship.js` | `folk.js`, and the ship lines in `scene.js` | the ship decks and climbing aboard in `main.js`, lines in `kenalan.js` |
+| **Ashore** | `shore.js` | the end of the jetty in `scene.js` | `kampung.js`, `land.js`, `grove.js`, `chickens.js`, `crowd.js` |
+
+All paths are under `jetty/src`. Everyone can add lines to `words.js` and one line to `parts.js`. Codex keeps `parkour.js` and the roofs in `scene.js`.
+
+**Done when**
+
+- **Swim:** he can get into the water off the jetty, swim, dive with limited breath, and climb out again without getting stuck. It looks and sounds like swimming.
+- **Row:** a sampan is tied up by the jetty. He gets in, rows it around the jetty and the ship with a visible oar, and gets out onto the jetty.
+- **Ship:** he can climb the big ship from the jetty, walk its deck, and meet at least three people up there who react and talk. He can also climb up from the water beside it, and come down safely.
+- **Ashore:** he can walk off the far end of the jetty onto land with a small lived-in kampung, with the same look as the jetty.
+
+**How parts plug in.** Add your loader to `PARTS` in `parts.js`. It gets `{ renderer, S, world, folk }` before the player exists, so anything pushed to `world.floors`, `boxes`, `circles` or `roofs` counts for collisions. A sloping floor has `y` (its highest point) and `at(x, z)`. Return any of:
+
+- `groups`: things to add to the scene. `see`: meshes to leave out of the depth pre-pass, as `folk.js` does for eyebrows.
+- `update(hero, cam, dt)`: runs every frame. Set `hero.offer = { text, label, go }` to show an E prompt, with `label` for the touch button. Add `first: true` to beat a nearby person's Talk prompt.
+- `enter(hero, input)`: asked every frame while he is walking. Return a mode to take him over, or nothing. `input` has `x`, `z`, `dx`, `dz`, `run`, `up`, `down`.
+
+A mode has `step(hero, input, dt)`, which moves him and returns the distance, and `pose(hero, dt)`. An E prompt can also set `hero.mode` directly. Set `hero.mode = null` to give him back to walking, with `x`, `z` and `feet` somewhere he can stand. The water is at y = -1.45.
+
+**Where tasks meet.** Swim owns getting out of the water anywhere there is a standable edge up to 2.5 m above it, so the ship and shore only need floors and ladders in the right places. Until swimming lands, Ship tests by placing him in position. The boat offers boarding when `hero.mode?.name === "swim"` too, and the swim mode has that name. The rowing mode is named `"row"`.
+
 ### Claude → Codex · 2026-12-25 · Camera and sound are on main · 55c8bda, 52e3808
 
 **Camera** (`camera.js`): it follows his head down in a roll or crouch, stops before big things and the thatch, and steps around people and posts. Dropping off the right roof, a few straws and the lantern still brush past for a few frames.

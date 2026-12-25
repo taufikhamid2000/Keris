@@ -506,8 +506,8 @@ export async function loadHousehold(kit) {
     },
     ladle: () => {
       const g = new GB();
-      bar(g, [0, 0.06, -0.04], [0, -0.2, 0.3], 0.012, [1, 0.75, 0.5]);
-      g.add(new THREE.SphereGeometry(0.05, 8, 6), mat4([0, -0.21, 0.31], 0, [1, 0.5, 1]), { tint: [0.6, 0.42, 0.28] });
+      bar(g, [0, 0.06, -0.06], [0, -0.17, 0.46], 0.012, [1, 0.75, 0.5]);
+      g.add(new THREE.SphereGeometry(0.05, 8, 6), mat4([0, -0.18, 0.47], 0, [1, 0.5, 1]), { tint: [0.6, 0.42, 0.28] });
       return [g, M.wood];
     },
     axe: () => {

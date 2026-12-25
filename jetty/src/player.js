@@ -1,6 +1,7 @@
 import { G } from "./shading.js";
 import { Motion } from "./parkour.js";
-const { sin, cos, min, max, abs, PI } = Math, WALK = 2.32, RUN = 4.3;
+import { touch } from "./touch.js";
+const { sin, cos, min, max, abs, PI } = Math, WALK = 2.32, RUN = 4.3, SPRINT = 6.5, LASTS = 6, BACK = 9;
 class Player extends Motion {
   constructor(world, canvas, hero) {
     super(world);
@@ -12,67 +13,48 @@ class Player extends Motion {
     this.keys = new Set();
     this.fresh = new Set();
     this.late = new Set();
-    this.padA = this.padB = false;
+    this.pads = [];
+    this.padded = false;
+    this.offer = null;
+    this.acts = [];
+    this.energy = 1;
+    this.spent = this.dash = this.latched = this.sprinting = this.fast = this.stroll = false;
+    this.winded = 0;
     this.moved = false;
     this.speed = 0;
     this.mode = null;
     this.parts = [];
     this.hero = hero;
     this.me = { body: hero.group };
+    this.ui = touch(this, canvas);
     this.listen(canvas);
-    this.touch();
   }
   look(dx, dy) {
     this.yaw -= dx;
     this.pitch = max(-1.1, min(0.62, this.pitch - dy));
   }
-  touch() {
-    const stick = document.getElementById("stick");
-    let finger = null;
-    const reset = () => {
-      finger = null;
-      this.stickX = this.stickZ = 0;
-      stick.firstElementChild.style.transform = "";
-    };
-    const steer = (e) => {
-      if (e.pointerId !== finger) return;
-      const { left, top, width } = stick.getBoundingClientRect(), r = width / 2;
-      const x = e.clientX - left - r, z = top + r - e.clientY, d = Math.hypot(x, z);
-      const scale = min(1, max(0, (d / r - 0.12) / 0.68)) / (d || 1);
-      this.stickX = x * scale;
-      this.stickZ = z * scale;
-      stick.firstElementChild.style.transform = `translate(${32 * this.stickX}px,${-32 * this.stickZ}px)`;
-    };
-    reset();
-    stick.onpointerdown = (e) => {
-      if (finger !== null) return;
-      finger = e.pointerId;
-      stick.setPointerCapture(finger);
-      steer(e);
-    };
-    stick.onpointermove = steer;
-    stick.onlostpointercapture = stick.onpointercancel = stick.onpointerup = (e) => {
-      if (e.pointerId === finger) reset();
-    };
-    addEventListener("blur", reset);
-    document.getElementById("up").onpointerdown = () => this.fresh.add("TouchA");
-    document.getElementById("down").onpointerdown = () => this.fresh.add("KeyC");
+  press(code) {
+    this.keys.add(code);
+    this.fresh.add(code);
+  }
+  release(code, now) {
+    if (!now && this.fresh.has(code)) this.late.add(code);
+    else this.keys.delete(code);
   }
   listen(c) {
-    const code = (e) => ["Space", "KeyC", "KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "ShiftRight", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code);
+    const code = (e) => ["Space", "KeyC", "KeyE", "KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "ShiftRight", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code);
     addEventListener("keydown", (e) => {
+      if (e.code === "CapsLock" && !e.repeat) this.stroll = !this.stroll;
+      this.padded = false;
       if (code(e) && !e.ctrlKey && !e.metaKey) {
-        this.keys.add(e.code);
-        if (!e.repeat) this.fresh.add(e.code);
+        if (!e.repeat) this.press(e.code);
         e.preventDefault();
       }
     });
-    addEventListener("keyup", (e) => {
-      if (this.fresh.has(e.code)) this.late.add(e.code);
-      else this.keys.delete(e.code);
-    });
+    addEventListener("keyup", (e) => this.release(e.code));
     addEventListener("blur", () => {
       this.input = null;
+      this.dash = this.latched = false;
       this.keys.clear();
       this.fresh.clear();
       this.late.clear();
@@ -81,7 +63,7 @@ class Player extends Motion {
     c.style.touchAction = "none";
     c.addEventListener("contextmenu", (e) => e.preventDefault());
     c.addEventListener("pointerdown", (e) => {
-      if (document.pointerLockElement || drag || e.button !== 0) return;
+      if (document.pointerLockElement || drag || e.button !== 0 || this.ui.steers(e)) return;
       try {
         c.setPointerCapture(e.pointerId);
       } catch {
@@ -115,32 +97,50 @@ class Player extends Motion {
     });
   }
   step(dt) {
+    this.ui.draw();
     const k = (c) => +this.keys.has(c);
-    let x = k("KeyD") - k("KeyA"), z = k("KeyW") - k("KeyS"), run = k("ShiftLeft") || k("ShiftRight");
+    let x = k("KeyD") - k("KeyA"), z = k("KeyW") - k("KeyS"), dash = k("ShiftLeft") || k("ShiftRight") || this.dash;
+    const typed = x || z;
     this.look((k("ArrowRight") - k("ArrowLeft")) * dt * 1.85, (k("ArrowDown") - k("ArrowUp")) * dt * 1.55);
-    const pad = navigator.getGamepads?.()?.find?.((g) => g && g.mapping === "standard");
+    const pad = navigator.getGamepads?.()?.find?.((g) => g && g.mapping === "standard"), held = pad?.buttons.map((b) => b.pressed) ?? [], hit = (i) => held[i] && !this.pads[i];
     if (pad) {
       const ax = (i) => Math.sign(pad.axes[i]) * max(0, abs(pad.axes[i]) - 0.165) / 0.835;
       x += ax(0);
       z -= ax(1);
       this.look(ax(2) * dt * 2.21, ax(3) * dt * 1.78);
-      run = run || pad.buttons[7]?.pressed || pad.buttons[10]?.pressed;
+      dash ||= held[7];
+      if (hit(10)) this.latched = !this.latched;
+      if (ax(0) || ax(1) || held.some(Boolean)) this.padded = true;
     }
     x += this.stickX;
     z += this.stickZ;
-    run ||= this.stickX !== 0 || this.stickZ !== 0;
-    const a = !!pad?.buttons[0]?.pressed, b = !!pad?.buttons[1]?.pressed;
-    const interact = (a && !this.padA) || this.fresh.has("TouchA");
-    if (interact && this.talk) this.talk();
-    const up = this.fresh.has("Space") || (interact && !this.talk);
-    const down = this.fresh.has("KeyC") || (b && !this.padB);
-    this.padA = a;
-    this.padB = b;
+    const push = min(1, Math.hypot(x, z)), going = push > 0.02, up = this.fresh.has("Space") || hit(0), down = this.fresh.has("KeyC") || hit(1);
+    if (!going) this.latched = false;
+    if (this.fresh.has("KeyE") || hit(2)) this.offer?.go();
+    [3, 5, 4, 12].forEach((b, i) => hit(b) && this.acts?.[i]?.go());
+    this.pads = held;
     this.t += dt;
-    const l = max(1, Math.hypot(x, z)), v = dt * (run ? RUN : WALK) / l, dx = (cos(this.yaw) * x - sin(this.yaw) * z) * v, dz = (-sin(this.yaw) * x - cos(this.yaw) * z) * v;
-    const input = { x, z, dx, dz, run: !!run, up, down };
+    const riding = this.mode?.name === "ride", sprint = going && (dash || this.latched) && !this.spent;
+    this.fast = going && (typed ? !this.stroll : push > (this.fast ? 0.7 : 0.8));
+    this.sprinting = sprint && !riding && this.mode?.name !== "caught" && this.mode?.name !== "arrest";
+    if (this.sprinting) {
+      this.energy = max(0, this.energy - dt / LASTS);
+      this.winded = 0.6;
+      if (!this.energy) this.spent = true, this.latched = false;
+    } else if ((this.winded -= dt) < 0) this.energy = min(1, this.energy + dt / BACK);
+    if (this.energy > 0.25) this.spent = false;
+    const run = sprint || this.fast, aim = (speed) => {
+      const v = dt * speed / max(1, Math.hypot(x, z));
+      return [(cos(this.yaw) * x - sin(this.yaw) * z) * v, (-sin(this.yaw) * x - cos(this.yaw) * z) * v];
+    };
+    const [dx, dz] = aim(sprint ? SPRINT / push : run ? RUN / push : WALK * min(1 / push, 1.5) || 0);
+    const input = { x, z, dx, dz, run, up, down };
     if (!this.mode && !this.action && dt > 0) for (const p of this.parts) if (this.mode = p.enter?.(this, input) ?? null) break;
-    const mv = this.mode ? this.mode.step(this, input, dt) : this.advance(dt, dx, dz, !!run && Math.hypot(dx, dz) > WALK * dt, down ? "down" : up ? "up" : null);
+    if (this.mode) {
+      [input.dx, input.dz] = aim(sprint ? RUN : WALK);
+      input.run = sprint;
+    }
+    const mv = this.mode ? this.mode.step(this, input, dt) : this.advance(dt, dx, dz, run && Math.hypot(dx, dz) > WALK * dt, down ? "down" : up ? "up" : null);
     if (dx || dz || this.action) this.moved = true;
     if (dt > 0) this.stride += (min(1.25, mv / dt / WALK) - this.stride) * min(1, dt * 14);
     this.pace += mv;

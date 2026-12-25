@@ -1,0 +1,117 @@
+import { palace } from "./istana.js";
+import { say } from "./words.js";
+const { hypot, min, max } = Math, $ = (id) => document.getElementById(id), REACH = 52;
+
+export function touch(p, canvas) {
+  const stick = $("stick"), knob = stick.firstElementChild, more = $("more"), low = $("low"), bar = $("energy"), hint = $("keys"), coarse = matchMedia("(pointer:coarse)");
+  let held = false, sunk = "", thumb = null, bx = 0, by = 0, shown = "", tips = "", list = [];
+  const rest = () => {
+    thumb = null;
+    p.stickX = p.stickZ = 0;
+    stick.classList.remove("on");
+  };
+  const steer = (e) => {
+    const x = e.clientX - bx, y = e.clientY - by, d = hypot(x, y) || 1, over = max(0, d - REACH * 1.35);
+    bx += x / d * over;
+    by += y / d * over;
+    const k = min(1, max(0, d / REACH - 0.12) / 0.88) / d;
+    p.stickX = x * k;
+    p.stickZ = -y * k;
+    stick.style.transform = `translate(${bx}px,${by}px)`;
+    knob.style.transform = `translate(${x / d * min(d, REACH)}px,${y / d * min(d, REACH)}px)`;
+  };
+  const mine = (e) => e.pointerType !== "mouse" && thumb === null && e.clientX < innerWidth / 2;
+  canvas.addEventListener("pointerdown", (e) => {
+    if (!mine(e)) return;
+    thumb = e.pointerId;
+    try {
+      canvas.setPointerCapture(thumb);
+    } catch {
+    }
+    bx = e.clientX;
+    by = e.clientY;
+    steer(e);
+    stick.classList.add("on");
+  });
+  canvas.addEventListener("pointermove", (e) => e.pointerId === thumb && steer(e));
+  for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) canvas.addEventListener(n, (e) => e.pointerId === thumb && rest());
+  addEventListener("blur", rest);
+  rest();
+
+  const button = (b, down, up) => {
+    let id = null, x = 0, y = 0;
+    b.onpointerdown = (e) => {
+      if (id !== null) return;
+      id = e.pointerId;
+      x = e.clientX;
+      y = e.clientY;
+      b.setPointerCapture(id);
+      down();
+    };
+    b.onpointermove = (e) => {
+      if (e.pointerId !== id) return;
+      p.look((e.clientX - x) * 4e-3, (e.clientY - y) * 4e-3);
+      x = e.clientX;
+      y = e.clientY;
+    };
+    b.onpointerup = b.onpointercancel = b.onlostpointercapture = (e) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      up?.();
+    };
+  };
+  button($("up"), () => p.press("Space"), () => p.release("Space"));
+  let since = 0, was = false;
+  button($("dash"), () => {
+    was = p.latched;
+    since = performance.now();
+    p.dash = true;
+  }, () => {
+    p.dash = false;
+    p.latched = performance.now() - since < 300 && !was;
+  });
+
+  const lift = () => {
+    if (held) p.release("KeyC");
+    held = false;
+  };
+  button(low, () => {
+    held = true;
+    p.press("KeyC");
+  }, lift);
+  const down = () => {
+    const mode = p.mode?.name, move = p.action?.name;
+    if (mode === "swim") return "Dive";
+    if (mode === "crouch") return "Stand up";
+    if (p.mode?.holds || move === "hang" || move === "catch") return "Let go";
+    return !mode && !move && palace.loft(p) ? "Crouch" : null;
+  };
+  const draw = () => {
+    const { offer } = p, acts = p.acts ?? [], word = down() ?? "";
+    if (word !== sunk) {
+      sunk = word;
+      low.textContent = say(word);
+      low.hidden = !word;
+      lift();
+    }
+    list = [...offer ? [offer] : [], ...acts];
+    const names = (offer ? "!" : "") + list.map((a) => a.label).join("|");
+    if (names !== shown) {
+      shown = names;
+      more.replaceChildren(...list.map(({ label }, i) => {
+        const b = document.createElement("button");
+        b.textContent = say(label);
+        if (offer && !i) b.className = "main";
+        button(b, () => list[i]?.go());
+        return b;
+      }));
+    }
+    const keys = coarse.matches ? "" : (offer ? `<span><b>${p.padded ? "X" : "E"}</b> ${offer.text ?? say(offer.label)}</span>` : "") + acts.map((a, i) => `<span><b>${p.padded ? ["Y", "RB", "LB", "▲"][i] ?? "" : a.key?.replace(/^(Key|Digit)/, "") ?? ""}</b> ${say(a.label)}</span>`).join("");
+    if (keys !== tips) hint.innerHTML = tips = keys;
+    bar.style.opacity = +(p.energy < 0.995);
+    bar.classList.toggle("tired", p.spent);
+    bar.firstElementChild.style.transform = `scaleX(${p.energy})`;
+    $("dash").classList.toggle("on", !!p.sprinting);
+  };
+  return { draw, steers: (e) => e.pointerId === thumb };
+}

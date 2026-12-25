@@ -8,7 +8,7 @@ import { say } from "./words.js";
 const { sin, cos, min, max, abs, hypot, atan2, PI } = Math;
 export const WATER = -1.45, BED = -4.8;
 const FLOAT = WATER - 1.35, SHALLOW = WATER - 0.8, CLIMB = 2.5, UNDER = FLOAT - 0.5;
-const $ = (i) => document.getElementById(i), ahead = (p, a, d) => [p.x + sin(a) * d, p.z + cos(a) * d];
+const ahead = (p, a, d) => [p.x + sin(a) * d, p.z + cos(a) * d];
 
 function hullOf(scene) {
   let mesh;
@@ -168,7 +168,7 @@ export async function loadSwim({ S, world }) {
   deep.add(below.group);
   const hull = hullOf(S.scene), clear = Object.fromEntries(["uFogC", "uFogE", "uFogT", "uFogL", "uFogP"].map((k) => [k, G[k].value.clone()]));
   const dim = { uFogC: [0.036, 0.098, 0.1], uFogE: [0.02, 0.06, 0.064], uFogT: [0.06, 0.14, 0.14], uFogL: [0.012, 0.036, 0.038], uFogP: [0.3, 0, 1.5, WATER] };
-  let s = null, sunk = false, offered = false, told = 0, tell = 0, out = null, look = 0, label = "";
+  let s = null, sunk = false, told = 0, tell = 0, out = null, look = 0;
 
   const solid = (p, x, z, lo, hi, r = 0.26) => {
     if (lo < -2.5) hi = max(hi, -2.3);
@@ -319,7 +319,6 @@ export async function loadSwim({ S, world }) {
   };
   const step = (p, { x, z, dx, dz, run, up, down }, dt) => {
     if (dt <= 0) return 0;
-    offered = !!p.offer;
     if (s.go) return fly(p, dt);
     if (down) dive(p);
     if (up && s.down) s.down = false;
@@ -413,9 +412,6 @@ export async function loadSwim({ S, world }) {
       else G[k].value.copy(clear[k]);
     }
     if (wet) below.move(cam.position.x, cam.position.z);
-    const next = on ? "Dive" : "Drop";
-    if (next !== label) $("down").textContent = say(label = next);
-    $("up").style.visibility = on && !s.go && !offered && !out && !s.down ? "hidden" : "";
     tell = max(0, tell - dt);
     if (!on) return bar(1, "");
     const pad = [...navigator.getGamepads?.() ?? []].some((g) => g?.mapping === "standard");

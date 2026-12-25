@@ -33,7 +33,14 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;outline:0}
 #help.gone{opacity:0}
 #pad,#slow{color:#d9c7a6}
 #old{position:fixed;right:18px;bottom:20px;color:#cfd6d6;font-size:13px;opacity:.75}
-#dialog{bottom:64px;font-size:17px}
+#keys{position:fixed;left:0;right:0;bottom:22px;margin:auto;width:fit-content;max-width:60vw;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;text-align:center;font-size:14px;pointer-events:none}
+#keys>span{padding:5px 12px;border-radius:8px;background:rgba(8,12,14,.6)}
+#keys b{color:#ffd79a;font-weight:600;margin-right:4px}
+#help:not(.gone):not([hidden])~#keys{bottom:110px}
+#energy{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));margin:auto;width:96px;height:4px;border-radius:2px;background:#0009;overflow:hidden;opacity:0;transition:opacity .4s;pointer-events:none}
+#energy i{display:block;height:100%;background:#ffc27a;transform-origin:left}
+#energy.tired i{background:#ff7a5a}
+body.clean #keys{display:none}
 #fps{position:fixed;right:78px;top:14px;padding:3px 9px;border-radius:6px;background:rgba(8,12,14,.6);display:none}
 #fps.on{display:block}
 body.clean #help,body.clean #fps,body.clean #old{display:none}
@@ -47,29 +54,35 @@ body.clean #help,body.clean #fps,body.clean #old{display:none}
 body.clean #tools{display:none}
 #touch{display:none}
 @media (pointer:coarse){
-  #help,#old,.talkKey{display:none}
+  #help,#old,.talkKey,#keys{display:none!important}
   #help:not([hidden])~#touch{display:block}
-  #touch{--base:calc(22px + env(safe-area-inset-bottom));--right:calc(20px + env(safe-area-inset-right));user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-  #touch>*{position:fixed;bottom:var(--base);border-radius:50%;background:#080c0e80;border:1px solid #f4e6c880;box-shadow:0 2px 10px #0003;touch-action:none;-webkit-tap-highlight-color:transparent}
-  #stick{left:calc(20px + env(safe-area-inset-left));width:112px;height:112px;display:grid;place-items:center}
-  #stick i{width:46px;height:46px;background:#f4e6c8a6;border:1px solid #fff3d9;border-radius:50%;pointer-events:none}
-  #touch button{right:var(--right);width:76px;height:76px;padding:0;font:600 14px system-ui;color:#fff4de}
-  #touch #up{bottom:calc(var(--base) + 40px);background:#46321bd9;border-color:#ffd79a;color:#ffd79a}
-  #touch #down{right:calc(var(--right) + 80px);width:60px;height:60px}
-  #touch button:active,#touch #up:active{background:#ffd79a;color:#181a1b}
-  #dialog{bottom:calc(148px + env(safe-area-inset-bottom));width:min(520px,80vw);font-size:15px}
+  #touch{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  #stick,#stick i{position:fixed;border-radius:50%;pointer-events:none}
+  #stick{left:-56px;top:-56px;width:112px;height:112px;background:#080c0e59;border:1px solid #f4e6c866;box-sizing:border-box;opacity:0;transition:opacity .15s}
+  #stick.on{opacity:1}
+  #stick i{position:absolute;left:32px;top:32px;width:46px;height:46px;background:#f4e6c8a6}
+  #side{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}
+  #side div{display:flex;align-items:flex-end;justify-content:flex-end;gap:10px}
+  #side .pills{flex-wrap:wrap-reverse;width:min(46vw,260px);gap:8px}
+  #more{display:contents!important}
+  #side button{pointer-events:auto;touch-action:none;padding:0 16px;min-width:64px;height:46px;border-radius:23px;font:600 14px system-ui;color:#fff4de;background:#080c0e80;border:1px solid #f4e6c880;box-shadow:0 2px 10px #0003;-webkit-tap-highlight-color:transparent}
+  #side .main{color:#ffd79a;border-color:#ffd79a;background:#46321bd9}
+  #side #up,#side #dash{width:76px;height:76px;padding:0;border-radius:50%}
+  #side #dash{width:64px;height:64px;font-size:13px}
+  #side button:active,#side #dash.on{background:#ffd79a;color:#181a1b}
 }
 </style></head>
 <body>
 <div id="load"><h1>KERIS</h1><div id="bar"><div id="fill"></div></div><div id="say" data-say>Loading the jetty</div></div>
 <div id="phone" hidden><h1>KERIS</h1><a id="play" href="?try" data-say>Play on this phone</a><a href="market/" data-say>Older game: the market</a></div>
-<div id="help" hidden><span><b>W A S D</b> <i data-say>walk</i></span><span><b>Shift</b> <i data-say>run</i></span><span><b data-say>Space</b> <i data-say>jump or climb</i></span><span><b>C</b> <i data-say>let go or drop</i></span><span><b>E</b> <i data-say>talk</i></span><span><b>M</b> <i data-say>sound on or off</i></span><span><b data-say>Mouse</b> <i data-say>look: drag, or click once to lock</i></span><span><b>Esc</b> <i data-say>free the mouse</i></span><span><b>U</b> <i data-say>hide this</i></span><div id="pad" data-say>Controller: left stick walks, right stick looks, R2 runs, A talks or jumps, B drops</div><div id="slow" hidden data-say>Running on the slower graphics chip, so the picture is softer</div></div>
+<div id="help" hidden><span><b>W A S D</b> <i data-say>run</i></span><span><b>Shift</b> <i data-say>sprint</i></span><span><b>Caps Lock</b> <i data-say>walk</i></span><span><b data-say>Space</b> <i data-say>jump or climb</i></span><span><b>C</b> <i data-say>let go or drop</i></span><span><b>E</b> <i data-say>do what it offers</i></span><span><b>M</b> <i data-say>sound on or off</i></span><span><b data-say>Mouse</b> <i data-say>look: drag, or click once to lock</i></span><span><b>Esc</b> <i data-say>free the mouse</i></span><span><b>U</b> <i data-say>hide this</i></span><div id="pad" data-say>Controller: left stick moves, right stick looks, R2 sprints, A jumps, X acts, B drops</div><div id="slow" hidden data-say>Running on the slower graphics chip, so the picture is softer</div></div>
 <a id="old" href="market/" hidden data-say>Older game: the market</a>
 <div id="touch">
   <div id="stick"><i></i></div>
-  <button id="down" data-say>Drop</button>
-  <button id="up" data-say>Jump</button>
+  <div id="side"><div class="pills"><button id="low" hidden></button><div id="more"></div></div><div><button id="dash" data-say>Sprint</button><button id="up" data-say>Jump</button></div></div>
 </div>
+<div id="keys"></div>
+<div id="energy"><i></i></div>
 <div id="tools" hidden><button id="full"><svg width="18" height="18" viewBox="0 0 18 18"><path class="out" d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/><path class="in" d="M6 2v4H2M16 6h-4V2M12 16v-4h4M2 12h4v4"/></svg></button><button id="pick"></button></div>
 <div id="fps"></div>
 <!--bundle-->

@@ -372,6 +372,7 @@ export {
   GB,
   Pier,
   SACKS,
+  blade,
   coil,
   flatten,
   islands,

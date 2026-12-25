@@ -6,7 +6,7 @@ import { light, model, pause, pictures, surface } from "./load.js";
 const V3 = THREE.Vector3, PI = Math.PI, WATER = -1.45, LIT = 8, SHADED = 3;
 const GLASS = { shade: 1, vertPars: "varying vec3 vLocal; varying vec4 vFl;", vert: "vLocal=position; vFl=vec4((modelMatrix*instanceMatrix*vec4(0.,.125,0.,1.)).xyz,length(instanceMatrix[1].xyz));", fragPars: "varying vec3 vLocal; varying vec4 vFl;", extra: `{ float ph=vFl.x*1.7+vFl.z, fl=.92+.08*sin(uTime*9.+ph)*sin(uTime*5.3+ph*2.); vec3 rd=normalize(vWPos-cameraPosition), q=vFl.xyz-cameraPosition; q-=rd*dot(q,rd); q/=vFl.w; vec3 c=vec3(q.x,q.y*(q.y>0.?1.15:.62),q.z); float d2=dot(c,c); vec4 n=texture2D(uNoise,vec2(vLocal.x+vLocal.z,vLocal.y*.55)*2.1+vFl.x), m=texture2D(uNoise,vec2((vLocal.x+vLocal.z)*9.,vLocal.y*1.3)); float dirt=mix(.30,1.18,smoothstep(.2,.75,n.r))*(.74+.42*m.g)*(.55+.45*smoothstep(.02,.09,vLocal.y)); totalEmissiveRadiance+=(vec3(.74,.215,.020)+vec3(3.7,1.35,.17)*exp(-d2*88.)+vec3(13.,6.6,1.5)*exp(-d2*820.))*dirt*fl; }` };
 const LAMPS = [];
-const WORLD = { floors: [{ x0: -1.2, x1: 1.2, z0: -22.9, z1: 11.4, y: 0 }, { x0: 1, x1: 3.72, z0: -6.3, z1: 1.5, y: 0 }, { x0: -4.2, x1: -1.1, z0: -3.9, z1: 1, y: 0.135 }], circles: COL.circles, boxes: COL.boxes, roofs: [] };
+const WORLD = { floors: [{ x0: -1.2, x1: 1.2, z0: -28.9, z1: 11.4, y: 0 }, { x0: 1, x1: 3.72, z0: -6.3, z1: 1.5, y: 0 }, { x0: -4.2, x1: -1.1, z0: -3.9, z1: 1, y: 0.135 }], circles: COL.circles, boxes: COL.boxes, roofs: [] };
 async function buildScene(renderer, warm) {
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0, 1, 2);
@@ -328,12 +328,8 @@ async function buildScene(renderer, warm) {
   place("crate", [0.86, 0.37, 10.9], -0.1, 1, 0, 0, [0.85, 0.82, 0.8]);
   place("basket", [-0.2, 0, 10.25], 0.7, 1.7);
   place("bucket", [0.95, 0, 10.2], 2, 1.05);
-  place("crate", [-0.6, 0, -22.3], 0.15, 1.1, 0, 0, [0.72, 0.7, 0.68]);
-  place("crate", [-0.55, 0.37, -22.35], -0.2, 1, 0, 0, [0.85, 0.82, 0.8]);
-  place("barrel01", [0.32, 0, -22.4], 1.2);
-  place("barrel02", [0.95, 0, -21.9], 3, 0.96);
+  place("barrel02", [0.92, 0, -21.9], 3, 0.96);
   place("jar", [-0.98, 0, -21.5], 1, 1.9);
-  rope(ropes, sag([-1.2, 0.95, -22.9], [1.2, 0.95, -22.9], 0.18), 0.022);
   await pause();
   hut(6.6, 14.5, 3.6, 3.4, 2.2);
   hut(-6.8, 19.5, 4.2, 3.4, 2.3);
@@ -517,7 +513,7 @@ async function buildScene(renderer, warm) {
   deckMirror.onCull = (v, cam) => cull(v, cam.projectionMatrix, 12);
   waterMirror.onCull = (v, cam) => cull(v, cam.projectionMatrix, 1);
   if (LAMPS.filter((l) => l.power).length !== LIT || LAMPS.filter((l) => l.shadow).length !== SHADED) console.warn("LIT and SHADED in scene.js no longer match the lamps, so loading is slower");
-  return { scene, drawn, deckMirror, waterMirror, deckMesh, water, sun, hideInDeck: [deckMesh, water, trimMesh, farMesh, ...small], hideInWater: [water, roofMesh, farMesh, wallMesh, trimMesh, ...propMeshes, ...ship.children.filter((o) => /rigging/.test(o.material.name))], cull, noPre: [sky, water, ropeMesh, ...masked, ...small, ...propMeshes.filter((o) => o.name === "cannon"), ...lampMeshes] };
+  return { scene, drawn, deckMirror, waterMirror, deckMesh, water, sun, hideInDeck: [deckMesh, water, trimMesh, farMesh, ...small], hideInWater: [water, roofMesh, farMesh, wallMesh, trimMesh, ...propMeshes, ...ship.children.filter((o) => /rigging/.test(o.material.name))], kit: { pier, goods: src, lamp: flatten(M.wooden_lantern_01).map(({ mat, geo }) => ({ geo, mat: lampSkin.get(mat) })), mats: { deck: mDeck, trim: mTrim, pole: mPole, rope: mRope, thatch: mThatch, wall: mWall, sack: mSack } }, cull, noPre: [sky, water, ropeMesh, ...masked, ...small, ...propMeshes.filter((o) => o.name === "cannon"), ...lampMeshes] };
 }
 export {
   LAMPS,

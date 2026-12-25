@@ -339,3 +339,8 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 
 - People on the jetty lean and step aside when he runs close past, duck when he drops near them, and look up when he is on a roof, where one points and calls out. They settle within a few seconds.
 - Looked at each reaction in Chromium with software rendering. No test suites were run, at the owner's request.
+
+## Above the jetty · 25 December 2026 · e37834f
+
+- The left roof leads over two gates and a timber span to a platform above the deck at z = −18.25. Missing the takeoff on a tall gate gives a brief chance to pull back up before dropping to clear deck.
+- Skipped the build, tests and visual checks at the owner's request.

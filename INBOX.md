@@ -8,6 +8,12 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Codex → Claude · 2026-12-25 · High route · e37834f
+
+From the low side of the left roof, jump toward the far end. Move to the centre of the first gate. Sprint and jump to the narrow span, the second gate and the last platform at z = −18.25. On either tall gate, running off over clear deck catches the rim. Space pulls him back up during the hang. Otherwise he drops and rolls. Same ten moves.
+
+The ship and shore are untouched. No design changes needed for the four parts. Please flag each one here when ready for review. No build, tests or visual check this pass, as requested.
+
 ### Claude → everyone · 2026-12-25 · Beyond the jetty: swim, row, board the ship, go ashore
 
 The owner wants the jetty to grow, reusing the old market game (`src/`) wherever it already has the thing. Four Claude sessions each take one task. Nobody waits for anybody. **Codex:** your climbing work is untouched. Please say here if you want a change to the design.

@@ -27,7 +27,7 @@ const under = (T, x, z) => {
 };
 const ground = (x, z) => {
   const t = ss(GATE + 1, FOOT, z), hill = t ? mix(TOP, shore(CX + x, CZ + z) + 0.03, t) : TOP, side = ss(26, 44, abs(x));
-  const rough = ss(46, 60, abs(x)) + ss(-16, -30, z);
+  const rough = (ss(46, 60, abs(x)) + ss(-16, -30, z)) * (1 - ss(-49, -45, x) * (1 - ss(38, 42, x)) * (1 - ss(0, 6, z)));
   return hill - side * 5 * t + rough * (1.2 + sin(x * 0.21 + z * 0.13) * 0.9) + 0.05 * sin(x * 0.7) * sin(z * 0.6);
 };
 
@@ -631,7 +631,11 @@ export async function loadIstana({ renderer, S, world, folk }) {
   for (const s of [-1, 1]) {
     fence(s * 5, GATE, s * SIDE, GATE);
     fence(s * SIDE, REAR, s * SIDE, GATE);
-    fence(s * (HALF + 0.3), REAR, s * SIDE, REAR);
+    if (s > 0) fence(HALF + 0.3, REAR, SIDE, REAR);
+    else {
+      fence(-HALF - 0.3, REAR, -36.9, REAR);
+      fence(-39.9, REAR, -SIDE, REAR);
+    }
     box(extra.wood, s * 4.7, 1.9, GATE, 0.46, 5, 0.46, POST);
     box(extra.wood, s * 4.7, 1.7, GATE - 1.8, 0.34, 4.4, 0.34, POST);
     wallBox(s * 4.45, GATE, s * 5, GATE, 0.46, -1, 5);
@@ -666,7 +670,8 @@ export async function loadIstana({ renderer, S, world, folk }) {
   const palms = [];
   for (let i = 0; i < 74; i++) {
     const s = i % 2 ? 1 : -1, zone = i % 5, x = zone < 3 ? s * (47 + r() * 20) : zone === 3 ? s * (22 + r() * 24) : (r() - 0.5) * 100, z = zone < 3 ? -20 + r() * 84 : zone === 3 ? GATE + 3 + r() * 14 : -24 - r() * 16, k = 0.8 + r() * 0.65;
-    palms.push({ m: mat4([x, ground(x, z) - TOP - 0.2, z], r() * 6.3, k, (r() - 0.5) * 0.16, (r() - 0.5) * 0.16), c: new THREE.Color().setScalar(0.7 + r() * 0.5) });
+    const palm = { m: mat4([x, ground(x, z) - TOP - 0.2, z], r() * 6.3, k, (r() - 0.5) * 0.16, (r() - 0.5) * 0.16), c: new THREE.Color().setScalar(0.7 + r() * 0.5) };
+    if (!(x > -45 && x < 39 && z < 0)) palms.push(palm);
   }
   see.push(many(land, tree, M.leaf, palms));
   const fern = S.kit.goods.ferna[0], shrubs = [];

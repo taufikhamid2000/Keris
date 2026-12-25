@@ -2,9 +2,13 @@
 
 Explore a stylised interpretation of the trading port of Melaka in 1511. Walk the quay, slip between the shops to the back street, take the boardwalk inland to the palace hill, the mosque, the river villages, the paddies and the fishing beach, ride a horse, talk to the townsfolk, take on their jobs, or fly out to the ships. The market starts at golden hour, and time passes: an hour every two minutes, with night, lamps and the odd rain shower.
 
+## The jetty is the main page
+
+Since 25 December 2026 [keris.taufikhamid.com](https://keris.taufikhamid.com/) opens a small foggy jetty in the new, realistic look. You can walk, run and look around. Source is in `jetty/`, asset credits in `jetty/ASSETS.md`. Everything below is about the full market game, which moved unchanged to [keris.taufikhamid.com/market](https://keris.taufikhamid.com/market/).
+
 ## Play
 
-[Play in a browser](https://keris.taufikhamid.com/) or open the built HTML file in Chrome or Edge with WebGL 2 enabled. The file works offline.
+[Play in a browser](https://keris.taufikhamid.com/market/) or open the built HTML file in Chrome or Edge with WebGL 2 enabled. The file works offline.
 
 Choose **Play The Third Shot** to try the optional opening. A cannon hits the pier. You have 21 seconds to cut a sampan loose, take the firing orders or attempt both. Approach either marker and press E or tap the action. Four outcomes are possible, and the ending card counts the ones you have found in this browser. Story sounds are captioned, so the opening also works with sound off. Flight and the view shortcuts are available in the peaceful market.
 
@@ -50,7 +54,7 @@ npm ci
 npm run build
 ```
 
-Open `dist/index.html` or use `npm start` with Python 3 available as `python3`. The static server serves the dist folder on port 3000. Source checkouts generate the HTML locally.
+Open `dist/market/index.html` for the market. The jetty loads files, so it needs a server. Use `npm start` with Python 3 available as `python3`. The static server serves the dist folder on port 3000. Source checkouts generate the HTML locally.
 
 ## Verify
 

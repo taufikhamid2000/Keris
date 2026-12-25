@@ -4,7 +4,7 @@ import base64,shutil,sys
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 golden=root/'tests/golden'
-html=(root/'dist/index.html').read_text()
+html=(root/'dist/market/index.html').read_text()
 VIEWS={'opening':[.24,1.61,9.39,-.282,.006],'pier':[10.31,1.61,-4.19,-.888,-.035]}
 update='--update' in sys.argv
 COMPARE='''async([a,b])=>{

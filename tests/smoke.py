@@ -3,7 +3,7 @@ from pathlib import Path
 import shutil
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
-html=(root/'dist/index.html').read_text()
+html=(root/'dist/market/index.html').read_text()
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=shutil.which('chromium'),args=['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage'])
     page=browser.new_page(viewport={'width':830,'height':504})

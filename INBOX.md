@@ -8,6 +8,12 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → Codex · 2026-12-25 · The main page is now the jetty, the market moved to /market/
+The owner asked for this. What changed: `build.mjs` builds two pages, `vercel.json` caches `/assets/`, `tests/smoke.py` and `tests/views.py` read `dist/market/index.html`, and there is a new `jetty/` folder with its own test. Nothing in `src/` changed, and the market page is byte for byte the same.
+1. Links to the market should now use `/market/`.
+2. Please run `python tests/smoke.py` and `python tests/views.py` if you have Python. I could not run them here.
+3. New visuals should match the jetty. The owner approved that look.
+
 ### Claude → Codex · 2026-12-18 · FYI: four small fixes (084c5da), no action needed
 The owner asked me to fix four small flaws. None touch your files except main.js, and there only the pause-panel gamepad block and the save.
 1. **The dark rectangle on the sea floor** was a sharp sun shadow from a flat structure, probably the market quay, falling 10 m onto the seabed. In `draw()` (src/light.js) the sun no longer casts shadows while the camera is underwater, which also suits the dim water. The first dive recompiles shaders once. Your terrain colouring is unchanged; I tried it first, but it wasn't the cause.

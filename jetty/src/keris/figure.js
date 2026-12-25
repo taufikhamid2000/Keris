@@ -1,0 +1,120 @@
+import * as T from 'three'
+import {scene,face,cyl,line,patch,oval,pole,at,flush,PI,sin,cos,pick,R,tint} from './craft.js'
+const hair='#281c1b',gold='#edba67',ink='#39221e',ivory='#f1dab0',red='#a22e1f',blue='#245666',mustard='#d3882e',black='#353540'
+function piece(parent,x,y,z,fn,casts=true){
+ const g=new T.Group()
+ g.position.set(x,y,z)
+ parent.add(g)
+ fn();flush(g,casts)
+ return g
+}
+function portrait(skin,scarf,kind){
+ const woman=kind===1,hat=kind===2
+ oval(0,.102,-.006,.109,.137,.117,skin,13,10)
+ oval(0,.049,.029,.089,.094,.091,skin,12,9)
+ for(let s of [-1,1]){
+  oval(.102*s,.078,-.003,.022,.032,.021,skin,7,4)
+  if(woman)oval(.105*s,.04,.003,.01,.02,.011,gold,6,4)
+  oval(.043*s,.088,.103,.021,.0065,.0072,ink,7,4)
+  line([.023*s,.109,.112],[.064*s,.112,.092],.006,hair)
+  oval(.081*s,.136,-.033,.033,.08,.084,hair)
+ }
+ pole([0,.055,.126],[0,.096,.107],.017,tint(skin,.93),'plain',6,.007)
+ line([-.023,.022,.114],[.023,.021,.114],.005,'#65372a')
+ if(!woman&&R()>.42){
+  for(let s of [-1,1])pole([0,.039,.119],[s*.042,.021,.106],.008,hair,'plain',7,.004)
+  oval(0,-.024,.065,.046,.027,.036,hair)
+ }
+ oval(0,.16,-.023,.116,.094,.13,hair,11,7)
+ oval(0,.084,-.074,.09,.103,.06,hair)
+ if(woman){
+  oval(0,.148,-.152,.087,.084,.081,hair)
+  line([-.088,.106,-.164],[.142,.181,-.171],.008,gold)
+  for(let j=0;j<5;j++)oval(.091,.135+.038*sin(j*1.256),-.12+.042*cos(j*1.256),.022,.023,.024,ivory)
+ }else if(hat){
+  cyl(0,.243,0,.354,.204,'#c9995c','weave',16,.039)
+  cyl(0,.139,0,.352,.012,'#684033','plain',16)
+  for(const s of [-1,1])line([0,-.058,.041],[s*.148,.148,.021],.004,ink)
+ }else{
+  at(0,.169,0,[.07,0,.123],()=>{
+   cyl(0,.023,0,.139,.079,scarf,'songket',12,.119)
+   cyl(0,-.013,0,.141,.013,gold,'plain',12)
+   oval(0,.065,-.014,.119,.054,.121,scarf,10)
+   face('songket',[[-.116,.001,.064],[-.049,.164,-.016],[.079,.024,.106]],scarf)
+   line([-.116,.001,.064],[-.049,.164,-.016],.006,gold)
+  })
+ }
+}
+export function figure(x,z,a,kind,shirt,skirt,size,gesture=0,walk=0,casts=!walk){
+ const body=new T.Group(),hips=new T.Group(),waist=.91
+ body.name=walk?'walker':'resident'
+ hips.name='hips'
+ body.add(hips)
+ hips.position.y=waist
+ scene.add(body);body.position.set(x,0,z);body.rotation.y=a;body.scale.setScalar(size)
+ const skin=pick(['#ae6846','#b8754d','#985634','#c48253','#935436'])
+ const scarf=pick([red,ivory,mustard,blue])
+ const woman=kind===1
+ const arms=[],forearms=[],legs=[]
+ piece(hips,0,-waist,0,()=>{
+  cyl(0,1.416,0,.067,.184,skin)
+  const profile=[[.74,.188,.154],[.9,.167,.119],[1.014,.149,.116],[1.243,.192,.132],[1.34,.202,.11],[1.413,.08,.071]]
+  for(let j=0;j<profile.length-1;j++){
+   let p=profile[j],q=profile[j+1]
+   patch('weave',shirt,14,1,(u,v)=>{
+    const [y,w,d]=v?q:p
+    return [w*sin(2*PI*u),y,d*cos(2*PI*u)]
+   },[2,1])
+  }
+  for(let s of [-1,1])line([.071*s,1.39,.045],[0,1.202,.14],.012,gold)
+  cyl(0,.962,0,.174,.128,scarf,'songket',14,.16)
+  cyl(0,.993,0,.17,.014,gold,'plain',14)
+  for(let s of [-1,1])oval(.176*s,1.303,0,.086,.078,.093,shirt)
+  if(gesture===2){
+   cyl(0,1.165,.265,.178,.261,'#c79858','weave',14,.246)
+   cyl(0,1.299,.265,.251,.028,'#70402b','reed',14)
+   for(let j=0;j<6;j++)oval(.128*cos(j*1.2),1.326,.265+.115*sin(j*1.2),.067,.067,.067,'#a6a340')
+  }
+ },casts)
+ piece(body,0,0,0,()=>{
+  const h=woman?.786:.378
+  cyl(0,.921-h/2,0,woman?.234:.202,h,skirt,'songket',14,.164)
+  cyl(0,.953-h,0,woman?.235:.204,.027,gold,'plain',14)
+  cyl(0,1.001-h,0,woman?.234:.202,.013,scarf,'plain',14)
+  for(let s of [-1,1]){
+   if(!walk){
+    pole([s*.118,.076,-s*.058],[s*.106,.621,0],.051,skin,'plain',8,.08)
+    oval(s*.12,.052,.006-s*.058,.062,.043,.129,skin)
+    oval(s*.12,.024,.006-s*.058,.066,.018,.136,ink)
+   }
+  }
+ },casts)
+ const head=piece(hips,0,1.469-waist,0,()=>portrait(skin,scarf,kind),casts)
+ head.name='head'
+ for(let s of [-1,1]){
+  const elbow=[s*.071,-.31,.038]
+  const hand=gesture===2?[s*.04,-.15,.283]:gesture===1&&s===1?[-.086,-.171,.28]:[s*-.034,-.527,.226]
+  arms.push(piece(hips,s*.169,1.297-waist,0,()=>{
+   pole([0,0,0],elbow,.082,shirt,'weave',9,.069)
+   oval(...elbow,.067,.068,.068,shirt)
+  },casts))
+  const forearm=new T.Group()
+  forearm.position.set(...elbow)
+  arms.at(-1).add(forearm)
+  forearms.push(forearm)
+  piece(forearm,-elbow[0],-elbow[1],-elbow[2],()=>{
+   pole(elbow,hand,.06,skin,'plain',8,.036)
+   const cuff=elbow.map((x,i)=>x*.68+hand[i]*.32)
+   pole(elbow,cuff,.071,shirt,'weave',9,.081)
+   line(cuff,elbow.map((x,i)=>x*.72+hand[i]*.28),.082,gold,'plain',9)
+   oval(...hand,.043,.068,.043,skin)
+  },casts)
+  if(walk)legs.push(piece(body,s*.106,.593,0,()=>{
+   pole([0,.04,0],[0,-.519,0],.082,skin,'plain',8,.049)
+   oval(0,-.547,.038,.061,.043,.124,skin)
+   oval(0,-.569,.038,.068,.02,.128,ink)
+  },false))
+ }
+ body.rotation.order='YXZ'
+ return {x,z,a,body,hips,head,arms,forearms,legs,phase:R(0,6.28),gesture,walk}
+}

@@ -293,3 +293,12 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - The water check uses a one-metre grid starting beside the quay. All three wreck positions are reachable within the chest interaction radius. It checks the surface collision rules, not player oxygen, diving or piloting a particular boat.
 - Final npm test passed all 120 Node tests and the full offline Chromium playthrough with no page errors or remote requests. The keyboard route recovered the orders and freed the sampan in 9.76 simulation seconds. The smoke test now verifies route connectivity, waypoint selection and clearing, a paused countdown and the phone menu.
 - Inspected actual renders of the market, inland roads, river, traveller and chart. Checked phone layouts at 390×844 and 844×390. One still-mode screenshot after resizing caught the cleared canvas. Repeated at a fixed 1280×768 with the third-person render function and verified the character and waypoint. Device rotation during play, frame pacing on the Windows Deck, physical controls and audio by ear remain untested.
+
+## The jetty · 25 December 2026
+
+- A small walkable jetty in a new, realistic look is the main page. The owner played it and approved the look ("Wow"). The market moved to /market/, unchanged.
+- Free Poly Haven models and surfaces (CC0), about 29 MB in total. The hero's body, clothes, walk and controls come from the market. Only walking, running and looking around.
+- Fog inside every material, mirrored renders for wet wood and water that take turns, half-resolution mist and contact shade, lamp shadows drawn once, a soft capsule shadow for the hero. The picture gets softer on slower graphics chips to stay smooth.
+- Loading bar, English and Malay, a notice for phones that links to the market, and a share picture.
+- Measured on the owner's PC (GTX 1050 Ti, Chrome, 1280×800): 60 frames per second while walking and running. Not yet measured on the physical Steam Deck. No touch controls.
+- `node --test` passes, including the new tests/jetty.test.mjs. The two Python tests were edited for the new path but not run: this PC has no Python.

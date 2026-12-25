@@ -1,0 +1,240 @@
+import * as THREE from "three";
+import { buildScene, LAMPS, WORLD } from "./scene.js";
+import { G, NL } from "./shading.js";
+import { Post } from "./post.js";
+import { Player } from "./player.js";
+import { say } from "./words.js";
+const Q = new URLSearchParams(location.search), num = (k, d) => Q.has(k) ? +Q.get(k) : d, still = Q.has("still"), test = still || Q.has("test"), $ = (i) => document.getElementById(i);
+const r = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance", stencil: false });
+r.setPixelRatio(1);
+r.autoClear = false;
+r.toneMapping = THREE.NoToneMapping;
+r.shadowMap.enabled = true;
+r.shadowMap.type = THREE.PCFSoftShadowMap;
+r.shadowMap.autoUpdate = false;
+r.info.autoReset = false;
+document.body.prepend(r.domElement);
+const gl = r.getContext(), ext = gl.getExtension("WEBGL_debug_renderer_info"), gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "";
+const cam = new THREE.PerspectiveCamera(num("fov", 48), 1, 0.1, 220);
+cam.position.set(num("cx", 0.4), num("cy", 1.55), num("cz", 3.2));
+cam.lookAt(num("tx", 0.22), num("ty", 1.42), -8);
+G.uFogC.value.setRGB(0.4, 0.495, 0.515);
+G.uFogE.value.setRGB(0.046, 0.074, 0.088);
+G.uFogT.value.setRGB(0.12, 0.168, 0.19);
+G.uFogL.value.setRGB(0.04, 0.06, 0.068);
+G.uFogP.value.set(0.025, 0.034, 1.5, -1.45);
+const fill = $("fill");
+const S = await buildScene(r, (part, files) => {
+  window.__files = files;
+  fill.style.width = Math.round(part * 60) + "%";
+}), post = new Post(r);
+$("say").textContent = say("Getting the graphics ready, about 15 seconds");
+fill.style.transition = "width 16s linear";
+fill.style.width = "97%";
+post.noPre = S.noPre;
+post.pComp.material.uniforms.uDbg.value = num("dbg", 0);
+if (Q.has("exp")) post.pTone.material.uniforms.uExp.value = num("exp");
+const hero = still ? null : new Player(S.scene, WORLD, r.domElement);
+let scale = num("scale", 1);
+const auto = !Q.has("scale") && !still;
+function size() {
+  const w = Math.max(2, Math.round(innerWidth * scale)), h = Math.max(2, Math.round(innerHeight * scale));
+  r.setSize(w, h, false);
+  cam.aspect = innerWidth / innerHeight;
+  cam.updateProjectionMatrix();
+  cam.updateMatrixWorld();
+  post.setSize(w, h);
+  S.deckMirror.setSize(w >> 1, h >> 1);
+  S.waterMirror.setSize(Math.round(w * 0.4), Math.round(h * 0.4));
+}
+size();
+addEventListener("resize", size);
+const rank = LAMPS.map((l, i) => i);
+function lamps(t) {
+  const P = G.uFogP.value;
+  for (const l of LAMPS) {
+    l.d = l.p.distanceTo(cam.position);
+    const tau = l.d * l.d / (l.d + 6) * (P.x + P.y * 0.3);
+    l.k = l.glow * 0.04 * l.d / (l.d + 5) * Math.exp(-tau * 0.8);
+  }
+  rank.sort((a, b) => LAMPS[b].k - LAMPS[a].k);
+  rank.forEach((n, i) => {
+    const l = LAMPS[n], f = 0.93 + 0.07 * Math.sin(t * 7.3 + n * 2.1) * Math.sin(t * 4.1 + n), k = l.k * f;
+    if (i < NL) {
+      G.uLP.value[i].set(l.p.x, l.p.y, l.p.z, 0.045);
+      G.uLC.value[i].set(k, 0.5 * k, 0.17 * k);
+    }
+    if (l.light) l.light.intensity = l.power * f;
+  });
+}
+let primed = false, turn = 0;
+const off = new Set((Q.get("off") || "").split(","));
+window.__off = off;
+function frame(t) {
+  G.uTime.value = t;
+  G.uFogCamY.value = cam.position.y;
+  cam.updateMatrixWorld();
+  lamps(t);
+  r.info.reset();
+  G.uLite.value = 1;
+  G.uReflOn.value = 0;
+  const both = still || !primed || off.has("turns");
+  turn ^= 1;
+  if (!off.has("water") && (both || turn)) S.waterMirror.render(r, S.scene, cam, S.hideInWater);
+  G.uReflOn.value = 1;
+  if (!off.has("deck") && (both || !turn)) S.deckMirror.render(r, S.scene, cam, S.hideInDeck);
+  G.uLite.value = 0;
+  if (primed) S.cull(cam, cam.projectionMatrix, 60);
+  post.off = off;
+  post.render(S.scene, cam);
+}
+const t0 = num("t", 12);
+let clock = t0;
+function tick(dt) {
+  clock += dt;
+  if (hero) {
+    hero.step(dt);
+    hero.pose(dt);
+    hero.view(cam, dt);
+  }
+  frame(clock);
+}
+if (hero) {
+  hero.me.body.visible = false;
+  hero.pose(0);
+  hero.view(cam, 0);
+}
+{
+  await post.compile(S.scene, cam);
+  const keep = [S.deckMirror.onCull, S.waterMirror.onCull];
+  S.deckMirror.onCull = S.waterMirror.onCull = null;
+  r.shadowMap.needsUpdate = true;
+  frame(t0);
+  primed = true;
+  [S.deckMirror.onCull, S.waterMirror.onCull] = keep;
+  tick(0);
+  gl.finish();
+}
+if (test) window.__info = JSON.stringify({ gpu, calls: r.info.render.calls, tris: r.info.render.triangles, tex: r.info.memory.textures });
+if (test) Object.assign(window, {
+  __gpu: async (n = 15) => {
+    window.__stop = true;
+    const e = gl.getExtension("EXT_disjoint_timer_query_webgl2"), out = [];
+    let c = 0;
+    for (let i = 0; i < n; i++) {
+      const q = gl.createQuery(), a = performance.now();
+      gl.beginQuery(e.TIME_ELAPSED_EXT, q);
+      tick(0.016);
+      gl.endQuery(e.TIME_ELAPSED_EXT);
+      c += performance.now() - a;
+      let k = 0;
+      do {
+        await new Promise((s) => setTimeout(s, 1));
+      } while (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE) && k++ < 400);
+      out.push(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6);
+    }
+    out.sort((a, b) => a - b);
+    return { gpuMs: +out[out.length >> 1].toFixed(1), jsMs: +(c / n).toFixed(1), Mtris: +(r.info.render.triangles / 1e6).toFixed(2), calls: r.info.render.calls };
+  },
+  __scale: (s) => {
+    scale = s;
+    size();
+  },
+  __S: S,
+  __hero: hero,
+  __world: WORLD,
+  __cam: cam,
+  __pose2: () => frame(clock),
+  __pose: (x, z, yaw = 0, pitch = -0.035) => {
+    Object.assign(hero, { x, z, yaw, pitch, turned: yaw + Math.PI, heading: yaw + Math.PI, feet: hero.floor(x, z), boom: 3, side: void 0, stride: 0 });
+    window.__stop = true;
+    hero.pose(0);
+    hero.view(cam, 0);
+    frame(clock);
+  },
+  __bench: (sec) => new Promise((res) => {
+    window.__stop = true;
+    let n = 0, s = performance.now(), last2 = s;
+    const d = [];
+    const f = (now) => {
+      if (n) d.push(now - last2);
+      last2 = now;
+      n++;
+      if (still) frame(t0 + (now - s) / 1e3);
+      else tick(Math.min(0.075, d.length ? d[d.length - 1] / 1e3 : 0));
+      if (now - s < sec * 1e3) requestAnimationFrame(f);
+      else {
+        const sum = d.reduce((a, b) => a + b, 0);
+        d.sort((a, b) => a - b);
+        window.__stop = false;
+        if (!still) requestAnimationFrame(loop);
+        res({ frames: d.length, fps: +(1e3 * d.length / sum).toFixed(1), medianMs: +d[d.length >> 1].toFixed(2), p95Ms: +d[Math.floor(d.length * 0.95)].toFixed(2), size: [r.domElement.width, r.domElement.height], gpu });
+      }
+    };
+    requestAnimationFrame(f);
+  })
+});
+let last = 0, acc = 0, cnt = 0, shown = 0, fr = 0, probe = null;
+const tq = auto ? gl.getExtension("EXT_disjoint_timer_query_webgl2") : null, took = [];
+function adapt() {
+  if (!probe || !gl.getQueryParameter(probe, gl.QUERY_RESULT_AVAILABLE)) return;
+  if (!gl.getParameter(tq.GPU_DISJOINT_EXT)) took.push(gl.getQueryParameter(probe, gl.QUERY_RESULT) / 1e6);
+  gl.deleteQuery(probe);
+  probe = null;
+  if (took.length < 7) return;
+  const ms = took.sort((a, b) => a - b)[3];
+  took.length = 0;
+  window.__gms = +ms.toFixed(1);
+  const want = Math.min(1, Math.max(ms > 60 ? 0.45 : 0.62, scale * Math.sqrt(15.2 / ms)));
+  if (want < scale * 0.95 || want > scale * 1.07) {
+    scale = want > scale ? Math.min(want, scale * 1.08) : want;
+    size();
+  }
+}
+function loop(now) {
+  if (window.__stop) return;
+  const ms = last ? now - last : 16;
+  last = now;
+  adapt();
+  const ask = tq && !probe && ++fr % 9 === 0;
+  if (ask) {
+    probe = gl.createQuery();
+    gl.beginQuery(tq.TIME_ELAPSED_EXT, probe);
+  }
+  tick(Math.min(0.075, ms / 1e3));
+  if (ask) gl.endQuery(tq.TIME_ELAPSED_EXT);
+  if (ms < 400) {
+    acc += ms;
+    cnt++;
+  }
+  if (acc > 900) {
+    const avg = acc / cnt;
+    if ($("fps")) $("fps").textContent = Math.round(1e3 / avg) + " fps  " + r.domElement.width + "×" + r.domElement.height;
+    acc = cnt = 0;
+  }
+  if (hero?.moved && !shown) {
+    shown = 1;
+    setTimeout(() => $("help")?.classList.add("gone"), 6e3);
+  }
+  requestAnimationFrame(loop);
+}
+addEventListener("keydown", (e) => {
+  if (e.code === "KeyU") document.body.classList.toggle("clean");
+  if (e.code === "KeyP") $("fps").classList.toggle("on");
+});
+const pads = () => {
+  $("pad").hidden = ![...navigator.getGamepads?.() ?? []].some((g) => g?.mapping === "standard");
+};
+pads();
+addEventListener("gamepadconnected", pads);
+addEventListener("gamepaddisconnected", pads);
+if (!still) {
+  $("load")?.remove();
+  $("help").hidden = false;
+  $("old").hidden = false;
+  if (/Intel/.test(gpu)) $("slow").hidden = false;
+  requestAnimationFrame(loop);
+} else {
+  $("load")?.remove();
+}
+window.__ready = true;

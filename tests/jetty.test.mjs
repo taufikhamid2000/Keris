@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {readFileSync,readdirSync,statSync} from 'node:fs'
+
+const root=new URL('../',import.meta.url)
+const read=p=>readFileSync(new URL(p,root),'utf8')
+const files=dir=>readdirSync(new URL(dir,root),{recursive:true}).map(f=>f.replaceAll('\\','/')).filter(f=>statSync(new URL(dir+f,root)).isFile())
+
+test('the main page is the jetty and the market keeps its own page', () => {
+  assert.match(read('dist/index.html'),/<script type="module">/)
+  assert.match(read('dist/index.html'),/href="market\/"/)
+  assert.match(read('dist/market/index.html'),/<script>/)
+})
+
+test('every model and surface the jetty names is there', () => {
+  const scene=read('jetty/src/scene.js'),have=new Set(files('jetty/assets/v1/'))
+  const ids=scene.match(/const ids = \[([^\]]+)\]/)[1].match(/[a-zA-Z_0-9]+/g)
+  for(const id of ids){
+    const gltf=JSON.parse(read(`jetty/assets/v1/models/${id}/${id}.gltf`))
+    assert.ok(have.has(`models/${id}/${id}.bin.gz`),id)
+    for(const {uri} of gltf.images)assert.ok(have.has(`models/${id}/${uri}`),`${id} ${uri}`)
+  }
+  for(const [,id] of scene.matchAll(/pbr\("([a-z_0-9]+)"\)/g))for(const map of ['Diffuse','nor_gl','arm'])assert.ok(have.has(`textures/${id}/${map}.webp`),`${id} ${map}`)
+})
+
+test('jetty files stay small enough for any free static host', () => {
+  const sizes=files('jetty/assets/').map(f=>[f,statSync(new URL('jetty/assets/'+f,root)).size])
+  for(const [f,size] of sizes)assert.ok(size<25*1024*1024,f)
+  const total=sizes.reduce((a,[,size])=>a+size,0)/1e6
+  assert.ok(total<32,`${total.toFixed(1)} MB`)
+})
+
+test('every line on the jetty page has a Malay version', () => {
+  const words=read('jetty/src/words.js'),page=read('jetty/index.html')
+  const lines=[...page.matchAll(/data-say>([^<]+)</g)].map(m=>m[1].trim())
+  assert.ok(lines.length>8)
+  for(const line of lines)assert.ok(words.includes(`'${line}': '`),line)
+  for(const f of ['main.js','start.js'])for(const [,line] of read('jetty/src/'+f).matchAll(/say\(["']([^"']+)["']\)/g))assert.ok(words.includes(`'${line}': '`),line)
+})
+
+test('jetty source files carry no comments', () => {
+  const found=[]
+  for(const f of files('jetty/src/'))read('jetty/src/'+f).split('\n').forEach((line,i)=>{if(/(^|[^:])\/\/|\/\*/.test(line))found.push(`${f}:${i+1} ${line.trim()}`)})
+  assert.deepEqual(found,[])
+})

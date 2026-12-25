@@ -31,3 +31,7 @@ The family signal follows the same three-pause-two rhythm in both places. The an
 Keep the harbour as the starting view. The old market boundaries crossed newer water routes. Use distant islands for the horizon and keep a navigable channel to each wreck. Draw the chart from terrain and building data. Show direction and distance to one temporary waypoint. Players still have to read the roads, river and shoreline to choose a route. Opening the chart pauses the simulation. During the volley the mission markers take priority.
 
 Keep combat and tools directly accessible on touch. Move less frequent camera, time, reset and sound controls behind the ellipsis. Keep the market reset visible during the volley.
+
+## The jetty replaces the market on the main page
+
+The owner chose a realistic, foggy look and wants the new version at the original link even though it is much smaller. How Keris plays stays; how it looks is rebuilt. The market stays playable at /market/ and its source stays in `src/`. The jetty uses downloaded CC0 assets, so it is no longer a single offline file. Budget stays US$0.

@@ -90,7 +90,7 @@ class Post {
     this.air = { fog, environment: sky };
     this.stage([...many.map(row), ...single.map(one)], this.air);
     this.stage([row(this.depthOnly), one(this.depthOnly), new THREE.SkinnedMesh(this.flat, this.depthOnly)], { fog });
-    this.stage([row(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, ...two })), row(new THREE.MeshDistanceMaterial(two))], {});
+    for (const m of [new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, ...two }), new THREE.MeshDistanceMaterial(two)]) this.stage([row(m), new THREE.SkinnedMesh(this.flat, m)], {});
     this.stage([this.pAO, this.bAO, this.bMist, this.pMist, this.pComp, this.pDown, this.pUp, this.pTone].map((q) => one(q.material)));
     this.stage([one(this.pSharp.material)], void 0, null);
   }

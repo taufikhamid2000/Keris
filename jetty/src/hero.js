@@ -6,7 +6,7 @@ const { min, max, cos, sin, PI } = Math, ss = (a, b, x) => {
   const t = min(1, max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 }, mix = (a, b, t) => a + (b - a) * t;
-const HS = { uHsT: { value: null }, uHsM: { value: new THREE.Matrix4() }, uHsL: { value: new THREE.Vector4(0, -99, 0, 0) } };
+const shared = new Map();
 const HS_GLSL = (
   
   `uniform highp sampler2D uHsT; uniform mat4 uHsM; uniform vec4 uHsL;
@@ -14,7 +14,7 @@ float heroShade(){ vec3 N=normalize(cross(dFdx(vWPos),dFdy(vWPos))), L=uHsL.xyz-
   for(int i=0;i<10;i++){ float a=j+float(i)*2.4; s+=step(q.z,textureLod(uHsT,q.xy+vec2(cos(a),sin(a))*sqrt((float(i)+.5)*.1)*.0036,0.).r); } return mix(1.,s*.1,uHsL.w); }
 `
 );
-function ownShadow(m) {
+function ownShadow(m, HS) {
   const f = m.onBeforeCompile, k = m.customProgramCacheKey;
   m.onBeforeCompile = (s, r) => {
     f(s, r);
@@ -27,13 +27,16 @@ function ownShadow(m) {
   return m;
 }
 async function loadHero(renderer, { dir: DIR = "hero/", skin = "hero/skin", bumps = 0.7 } = {}) {
+  const HS = { uHsT: { value: null }, uHsM: { value: new THREE.Matrix4() }, uHsL: { value: new THREE.Vector4(0, -99, 0, 0) } };
   const tex = (f, srgb) => {
+    if (shared.has(f)) return shared.get(f);
     const t = picture(f + ".webp", false);
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    shared.set(f, t);
     return t;
   }, json = async (f) => JSON.parse(new TextDecoder().decode(await file(DIR + f)));
   const [g, pose, M, cc, cn, co, sc, sn, so, eye, brow] = await Promise.all([file(DIR + "hero.glb.gz").then(unzip).then((b) => new GLTFLoader().parseAsync(b, "")), json("pose.json"), json("moves.json"), tex(DIR + "cloth_color", 1), tex(DIR + "cloth_normal"), tex(DIR + "cloth_orm"), tex(skin + "_color", 1), tex("hero/skin_normal"), tex(skin + "_orm"), tex("hero/eye", 1), tex("hero/brow", 1)]);
-  const S = (o2) => new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, side: THREE.DoubleSide, ...o2 }), P = (m, extra) => ownShadow(patch(m, "plain", { shade: 0.3, hero: true, extra }));
+  const S = (o2) => new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, side: THREE.DoubleSide, ...o2 }), P = (m, extra) => ownShadow(patch(m, "plain", { shade: 0.3, hero: true, extra }), HS);
   const mats = {
     cloth: P(S({ map: cc, normalMap: cn, roughnessMap: co, metalnessMap: co, aoMap: co }), `{ float fz=pow(1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.),3.); reflectedLight.directDiffuse*=mix(1.,ambientOcclusion,.6)*(1.+.55*fz); reflectedLight.indirectDiffuse*=1.+1.1*fz; reflectedLight.directSpecular*=ambientOcclusion; }`),
     skin: P(S({ map: sc, normalMap: sn, roughnessMap: so, metalness: 0, side: THREE.FrontSide, vertexColors: true, normalScale: new THREE.Vector2(bumps, bumps), color: new THREE.Color(...pose.tone || [1, 1, 1]) }), `{ vec3 dd=reflectedLight.directDiffuse; float l=dot(dd,vec3(.33)); reflectedLight.directDiffuse+=dd*vec3(.30,.03,.0)*(1.-smoothstep(0.,.10,l)); }`),

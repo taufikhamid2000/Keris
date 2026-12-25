@@ -38,8 +38,17 @@ const post = new Post(r), building = buildScene(r, (...a) => post.warm(...a)), c
   post.meet(m.group);
   return m;
 });
-const [S, man] = await Promise.all([building, coming]);
-post.noPre = man ? [...S.noPre, ...man.see] : S.noPre;
+const FOLK = [["dara", 0.56, -1.1, -50, { skin: "people/skin_f", bumps: 0.25 }], ["jusuh", -0.38, -1.72, 60], ["awang", 0.02, -4.1, -30]];
+const crowd = still ? [] : FOLK.map(async ([who, x, z, turn, look]) => {
+  const f = await loadHero(r, { dir: `people/${who}/`, ...look });
+  f.group.position.set(x, 0, z);
+  f.group.rotation.y = turn * Math.PI / 180;
+  WORLD.circles.push({ x, z, r: 0.2, y0: 0, y1: 1.6 });
+  return f;
+});
+const [S, man, ...folk] = await Promise.all([building, coming, ...crowd]);
+post.noPre = [...S.noPre, ...[man, ...folk].flatMap((f) => f?.see ?? [])];
+for (const f of folk) S.scene.add(f.group);
 if (man) {
   S.scene.add(man.group);
   for (const o of man.meshes) o.castShadow = false;
@@ -105,6 +114,7 @@ const t0 = num("t", 12);
 let clock = t0;
 function tick(dt) {
   clock += dt;
+  for (const f of folk) f.move(0, dt);
   if (hero) {
     hero.step(dt);
     hero.pose(dt);

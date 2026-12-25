@@ -45,11 +45,11 @@ The files in `assets/v1` are smaller copies of the originals, saved as WebP. Sha
 - Copied from Keris (`src/`): the controls.
 - Made by code in this folder, not downloaded: palm shapes, roof leaves, loose rope, sacks, water, fog and mist.
 
-## The hero
+## The hero and the people
 
 | What | Used for | Licence |
 | --- | --- | --- |
-| [MakeHuman](https://github.com/makehumancommunity/makehuman) body, eyes and skins, [MPFB2](https://github.com/makehumancommunity/mpfb2) bones | his body and face | CC0 |
-| [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) idle, walk and run | his movements | MIT, notice in MOVES-LICENSE.txt and in the page |
+| [MakeHuman](https://github.com/makehumancommunity/makehuman) body, eyes and skins, [MPFB2](https://github.com/makehumancommunity/mpfb2) bones | bodies and faces | CC0 |
+| [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) idle, walk and run | their movements | MIT, notice in MOVES-LICENSE.txt and in the page |
 
-His headcloth, shirt, trousers, samping, sash and keris were made by code.
+Their clothes, hats, hair and the keris were made by code. Jusuh, Mak Dara and Pak Awang come from the older game: names, trades and clothes colours.

@@ -27,6 +27,8 @@ test('every model and surface the jetty names is there', () => {
 test('the hero and the licence for his movements ship with the page', () => {
   const have=new Set(files('jetty/assets/v1/hero/'))
   for(const f of ['hero.glb.gz','pose.json','moves.json','cloth_color.webp','cloth_normal.webp','cloth_orm.webp','skin_color.webp','skin_normal.webp','skin_orm.webp','eye.webp','brow.webp'])assert.ok(have.has(f),f)
+  const people=new Set(files('jetty/assets/v1/people/'))
+  for(const [,who] of read('jetty/src/main.js').matchAll(/\["([a-z]+)", -?[\d.]+, -?[\d.]+, -?\d+/g))for(const f of ['hero.glb.gz','pose.json','moves.json','cloth_color.webp','cloth_normal.webp','cloth_orm.webp'])assert.ok(people.has(who+'/'+f),who+' '+f)
   assert.ok(read('dist/index.html').includes(read('jetty/MOVES-LICENSE.txt').trim()))
 })
 

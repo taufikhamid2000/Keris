@@ -308,3 +308,4 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - A realistic hero replaces the old plain figure on the jetty. The owner approved him standing and walking. Files in jetty/assets/v1/hero, code in jetty/src/hero.js.
 - The jetty starts much sooner. Most surfaces share one lighting program, lamps are worked out in a loop, programs start before the files arrive, and downloads start at once (jetty/src/load.js, Post.warm). The sacks are settled at build time (jetty/ready.mjs).
 - Before the hero was added: about 5 seconds to start on the owner's PC with local files, down from 17 to 27, the same picture and 60 frames per second. With the hero only a start-up check was done; the owner is checking the rest.
+- Jusuh, Mak Dara and Pak Awang from the older game stand on the jetty with new bodies (jetty/assets/v1/people). They are solid and sway a little. They do not walk or talk yet.

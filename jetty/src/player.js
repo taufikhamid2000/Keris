@@ -5,8 +5,8 @@ class Player {
     this.w = world;
     this.c = world.circles.filter((c) => c.y1 > 0.18 && c.y0 < 1.72);
     this.b = world.boxes.filter((b) => b.y1 > 0.18 && b.y0 < 1.72);
-    this.x = -0.12;
-    this.z = 0.1;
+    this.x = -0.62;
+    this.z = 0.75;
     this.feet = 0;
     this.yaw = 0;
     this.pitch = -0.035;

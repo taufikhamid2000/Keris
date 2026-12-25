@@ -15,10 +15,10 @@ export const MS = {
   'Controller: left stick walks, right stick looks, R2 runs, A talks or jumps, B drops': 'Alat kawalan: kayu kiri jalan, kayu kanan pandang, R2 lari, A bercakap atau lompat, B turun',
   'Running on the slower graphics chip, so the picture is softer': 'Berjalan dengan cip grafik yang lebih perlahan, jadi gambar kurang tajam',
   'Older game: the market': 'Permainan lama: pasar',
-  'Open this on a computer or a Steam Deck': 'Buka di komputer atau Steam Deck',
-  'It needs a keyboard or a controller, and a stronger graphics chip than most phones have.': 'Ia perlukan papan kekunci atau alat kawalan, dan cip grafik yang lebih kuat daripada kebanyakan telefon.',
-  'On a phone, play the older market game': 'Di telefon, main permainan pasar yang lama',
-  'Try the jetty here anyway': 'Cuba juga jeti di sini',
+  'Play on this phone': 'Main di telefon ini',
+  'Jump': 'Lompat',
+  'Drop': 'Turun',
+  'Talk': 'Cakap',
   'This browser can’t show the jetty. Try Chrome or Edge on a computer.': 'Pelayar ini tidak dapat memaparkan jeti. Cuba Chrome atau Edge di komputer.'
 }
 const pick = () => {

@@ -21,7 +21,8 @@ async function loadFolk(renderer, world) {
     return { who, m, x, z, y, a: a * D, look: 0, dy: 0, dp: 0, n: 0, tall: who === "budin" ? 1.2 : 1.5, name: words[who].name[MS ? 1 : 0], lines: words[who].lines.map((l) => l[MS ? 1 : 0]) };
   }));
   const box = document.createElement("div");
-  box.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);max-width:min(620px,86vw);padding:10px 16px;border-radius:8px;background:rgba(8,12,14,.66);color:#e8e2d4;font:17px/1.45 "Segoe UI",system-ui,sans-serif;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none';
+  box.id = "dialog";
+  box.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);max-width:min(620px,86vw);padding:10px 16px;border-radius:8px;background:rgba(8,12,14,.66);color:#e8e2d4;line-height:1.45;font-family: "Segoe UI",system-ui,sans-serif;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none';
   document.body.append(box);
   const show = (h) => {
     if (h === null) {
@@ -57,6 +58,7 @@ async function loadFolk(renderer, world) {
         near = p;
       }
     }
+    if (!!near !== !!hero.talk) document.getElementById("up").textContent = say(near ? "Talk" : "Jump");
     hero.talk = near ? speak : null;
     if (saying && (saying.d > 2.8 || clock > until)) saying = null;
     list.forEach((p, i) => {
@@ -97,7 +99,7 @@ async function loadFolk(renderer, world) {
       twist(b.head, side, -p.dp * k * 0.8);
     });
     first = false;
-    show(saying ? `<b style="color:#ffd79a;font-weight:600">${saying.name}</b><br>${saying.said}` : near ? `<b style="color:#ffd79a;font-weight:600">E</b>&nbsp; ${say("Talk to")} ${near.name}` : null);
+    show(saying ? `<b style="color:#ffd79a;font-weight:600">${saying.name}</b><br>${saying.said}` : near ? `<b class="talkKey" style="color:#ffd79a;font-weight:600">E&nbsp;</b> ${say("Talk to")} ${near.name}` : null);
   };
   return { list, update, groups: list.map((p) => p.m.group), meshes: list.flatMap((p) => p.m.meshes), see: list.flatMap((p) => p.m.see), speak, tris: list.reduce((a, p) => a + p.m.tris, 0) };
 }

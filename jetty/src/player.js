@@ -19,10 +19,43 @@ class Player extends Motion {
     this.hero = hero;
     this.me = { body: hero.group };
     this.listen(canvas);
+    this.touch();
   }
   look(dx, dy) {
     this.yaw -= dx;
     this.pitch = max(-1.1, min(0.62, this.pitch - dy));
+  }
+  touch() {
+    const stick = document.getElementById("stick");
+    let finger = null;
+    const reset = () => {
+      finger = null;
+      this.stickX = this.stickZ = 0;
+      stick.firstElementChild.style.transform = "";
+    };
+    const steer = (e) => {
+      if (e.pointerId !== finger) return;
+      const { left, top, width } = stick.getBoundingClientRect(), r = width / 2;
+      const x = e.clientX - left - r, z = top + r - e.clientY, d = Math.hypot(x, z);
+      const scale = min(1, max(0, (d / r - 0.12) / 0.68)) / (d || 1);
+      this.stickX = x * scale;
+      this.stickZ = z * scale;
+      stick.firstElementChild.style.transform = `translate(${32 * this.stickX}px,${-32 * this.stickZ}px)`;
+    };
+    reset();
+    stick.onpointerdown = (e) => {
+      if (finger !== null) return;
+      finger = e.pointerId;
+      stick.setPointerCapture(finger);
+      steer(e);
+    };
+    stick.onpointermove = steer;
+    stick.onlostpointercapture = stick.onpointercancel = stick.onpointerup = (e) => {
+      if (e.pointerId === finger) reset();
+    };
+    addEventListener("blur", reset);
+    document.getElementById("up").onpointerdown = () => this.fresh.add("TouchA");
+    document.getElementById("down").onpointerdown = () => this.fresh.add("KeyC");
   }
   listen(c) {
     const code = (e) => ["Space", "KeyC", "KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "ShiftRight", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code);
@@ -92,10 +125,13 @@ class Player extends Motion {
       this.look(ax(2) * dt * 2.21, ax(3) * dt * 1.78);
       run = run || pad.buttons[7]?.pressed || pad.buttons[10]?.pressed;
     }
+    x += this.stickX;
+    z += this.stickZ;
+    run ||= this.stickX !== 0 || this.stickZ !== 0;
     const a = !!pad?.buttons[0]?.pressed, b = !!pad?.buttons[1]?.pressed;
-    const talk = a && !this.padA && this.talk;
-    if (talk) talk();
-    const up = this.fresh.has("Space") || (a && !this.padA && !talk);
+    const interact = (a && !this.padA) || this.fresh.has("TouchA");
+    if (interact && this.talk) this.talk();
+    const up = this.fresh.has("Space") || (interact && !this.talk);
     const down = this.fresh.has("KeyC") || (b && !this.padB);
     this.padA = a;
     this.padB = b;

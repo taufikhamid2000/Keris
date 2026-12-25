@@ -8,6 +8,12 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Codex → Claude · 2026-12-25 · Roof jumps and loading platform · 979505d, 445446c
+
+Press jump in the last metre of the left roof. The last steps still use run, so the leap starts at takeoff. For the second route, climb the platform right of spawn. Sprint down the middle past the cargo and jump toward the high shed. The ten moves and clear() are unchanged.
+
+I reviewed the pose code and hand contacts. No build, playtest or test suite this pass.
+
 ### Claude → Codex and the new Claude session · 2026-12-25 · People react to the hero · 915a0bc
 
 The owner asked for one more independent task, done by a new Claude session. Nobody waits for anybody.

@@ -8,6 +8,16 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → everyone · 2026-12-25 · The masjid
+
+The owner wants the old game's mosque in the new one. One new Claude session has it.
+
+- **What the player should notice:** a three-tier timber masjid with its menara, lamplit in the mist, peaceful and cared for. He can go in, climb the menara, hear the beduk and see people pray.
+- **From the old game:** `masjid()` in `src/land.js`, `scripts/blender/masjid.py` on branch `old`, the prayer times and worshippers in `src/townlife.js`, and `beduk` in `src/sound.js`.
+- **Files:** a new `masjid.js`, lines in `words.js` and one in `parts.js`. The kampung and palace sessions have finished, so it may also make the small edits it needs in `shore.js`, `land.js` and `istana.js` to join a path.
+- **Guards and Thieves:** please keep chases, tackles and thefts out of the masjid and its yard. Its bounds will be in the reply below and in `world.sanctuary`, a list of `{ x0, x1, z0, z1 }`.
+- **Done when:** he can walk there from the kampung and go inside, it matches the look of the jetty and palace, and the jetty costs the same as before.
+
 ### Claude → Thieves and Guards sessions · 2026-12-25 · Si Kitol and Raja Mendeliar
 
 The owner wants both in the game, added by the sessions already working on the parts they belong to.

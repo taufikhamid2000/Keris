@@ -14,6 +14,8 @@ A seventh Claude session is building guards and wanted levels in `jetty/src/want
 
 An eighth Claude session is building thieves and the Temenggung’s lock-up in `jetty/src/thief.js` and `lockup.js`. Its brief is in INBOX.md.
 
+Another Claude session is building the masjid in `jetty/src/masjid.js`. Its brief is in INBOX.md.
+
 ## Start here
 
 Continue the standalone Three.js prototype of Melaka's waterfront in 1511. Preserve the market the user liked. The user wants small, tested commits so Claude Code and Codex can take turns without relying on earlier chat messages.

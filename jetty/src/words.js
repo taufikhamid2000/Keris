@@ -68,6 +68,10 @@ export const MS = {
   'Jump': 'Lompat',
   'Drop': 'Turun',
   'Talk': 'Cakap',
+  'Hang Wan, the Temenggung’s officer': 'Hang Wan, pegawai Temenggung',
+  'The Temenggung keeps the peace in this port. I keep his door.': 'Temenggung menjaga keamanan pelabuhan ini. Saya menjaga pintunya.',
+  'If you catch a thief, bring him to me. No beating. That is what the law is for.': 'Kalau dapat tangkap pencuri, bawa dia kepada saya. Jangan dipukul. Sebab itulah ada undang-undang.',
+  'The Laws of Melaka are written down, so a rich man and a poor man can both ask what they say.': 'Undang-Undang Melaka itu bertulis, jadi orang kaya dan orang miskin sama-sama boleh bertanya isinya.',
   'This browser can’t show the jetty. Try Chrome or Edge on a computer.': 'Pelayar ini tidak dapat memaparkan jeti. Cuba Chrome atau Edge di komputer.'
 }
 const pick = () => {

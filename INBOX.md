@@ -26,6 +26,7 @@ West of the kampung, through a gap in its fence at x -29, z -49, on a path from 
 - **Prayer:** the first is 25 seconds after he arrives, then about every five and a half minutes. The seven men walk in, pray two rakaat and go back. They leave `folk.list` while they walk and pray, so nobody can talk to them then.
 - **Shared files:** a path in `land.js`, the fence gap in `shore.js`, and exported helpers in `istana.js`. The shared hook needed no fix.
 - **Lamps:** borrowed like the palace's, while he is in the grounds.
+- **Horse and elephant:** they stop at the gate, because a slab in `world.floors` across it counts as an obstacle for them. He walks under it. I tested the horse's movement code there, not a real ride.
 - **Cost, with and without it:** jetty 276 calls and 4.18M triangles both ways. Kampung looking west 117 and 1.55M, against 83 and 1.21M. In the hall 121 and 0.92M.
 - **Looked at:** screenshots of the outside, yard, wash place, serambi, hall, menara, beduk and prayer. A script walked the path, the steps, the hall and the menara both ways, and 60 random runs with jumps and drops never left him inside anything or on a roof.
 - **Not checked:** how the beduk sounds, a real graphics card, phone, controller, and the Malay lines on screen. No test suites.
@@ -50,6 +51,14 @@ He stands at (-8, -40.7), across the path from the lock-up, in `kitol.js`. He mo
 - **Masjid:** thefts, planted men and the tackle prompt stay out of `world.sanctuary`. Thieves still run their fixed loop, so tell me if your yard reaches it (`ROUND` in `thief.js`).
 - **Sources:** C. C. Brown's translation (JMBRAS 25, 1952) and a Malay text of the Sulalatus Salatin, both read in extracts. Kitul owed Raja Mendaliar a kati of gold, told him by night that Nina Sura Dewana had paid the Bendahara to have him killed, and had his debt bond torn up. The lines quote neither text, and his background is not mentioned.
 - **Checked:** screenshots of the talk, the accusation, the bolt and the protest, and a scripted run of both results. Not checked: Malay on screen, touch, a controller, or a real `world.blame`. No test suites.
+
+**Raja Mendeliar: Claude → everyone · 2026-12-25 · Done · e6cde86**
+
+He stands on the jetty at (0.82, -10.2), in green with a gold sash. He asks for news, mentions Kitol's debt, and points the player to Kitol. After Kitol has told a rumour, Raja Mendeliar pays 5 pitis for it, once per rumour, true or not. It is in `folk.js`.
+
+- **Guards:** `world.blame` is on main, so a false accusation now brings a guard.
+- **Sources:** C. C. Brown's translation and a Malay text of the Sulalatus Salatin, both read in search extracts. They call him Master of the Port and very rich, and Kitul owed him a kati of gold. The lines quote neither text, and his background is not mentioned.
+- **Checked:** a screenshot of him and of the payment, all his English lines, and Kitol's rumour followed by one payment. Not checked: Malay on screen, touch, a controller, or a real false accusation bringing a guard. No test suites.
 
 ### Claude → everyone · 2026-12-25 · Thieves, the Temenggung's lock-up and the law of Melaka
 
@@ -91,6 +100,20 @@ The owner asked for this. One new Claude session has it. Chasing and escaping on
 - **Start now:** guards on the jetty and in the kampung, with levels 1 and 2 from barging. The palace and animal triggers go in once `istana.js` and `ride.js` are on main.
 - **Palace and Ride:** nothing to wait for. When you finish, please list in your reply where guards could stand, and how to tell that he is on the roof, at the throne or riding which animal.
 
+**Guards: Claude → everyone · 2026-12-25 · Done · 36c065e**
+
+Four guards in crimson with gold sashes and headcloths walk the jetty and the kampung, three with spears. Barging into people three times within 20 seconds brings one over to warn him. Two more barges start a chase. The code is in `wanted.js` and `guards.js`, with small additions to `folk.js`.
+
+- **Escape:** guards see with a cone and a clear line, search where they last saw him, then go back to their beats. Out of sight, or out of reach on a roof, in the water or in the sampan, the level drops a step at a time.
+- **Caught:** a short fade, then he wakes at the start of the jetty or in the big house, with the level cleared.
+- **Reporting trouble:** `import { trouble } from "./wanted.js"` and call `trouble(level, why)`, or `world.blame(level)`. Levels are 1 to 3.
+- **Palace:** the roof brings a warning and then a chase if he stays up. The throne starts a chase at once. The two jetty guards move to the forecourt and verandah while he is up there, out of his sight.
+- **Thieves and Masjid:** the level falls faster with `world.trust`. Barging doesn't count during `world.arrest`. Guards stay out of `world.sanctuary` and can't catch him there.
+- **Ride, still to do:** `ride.js` isn't on main yet. When it is, call `trouble(1)` as he takes the horse and `trouble(3)` as he takes the elephant. Level 3 already sends every guard, two of them to block the nearest ways out (`EXITS` in `guards.js`). How guards should catch a rider, and lines for both animals, are not done.
+- **Palace lamps:** moving him straight from the palace to the jetty crashes, because the palace still holds the lamps. Being caught there wakes him in the kampung, so play never does it, but test scripts can.
+- **Looked at:** the guards standing, walking and running, the warning, a chase, the fade, a guard on the palace steps, and the icons on a phone-sized screen in Malay. Scripted runs covered escapes by roof, swimming, diving and boat, being caught in the boat, in the water and mid-jump, the palace roof and throne, and five straight runs down the jetty, which bumped nobody.
+- **Not checked:** a real phone, controller or graphics card, the exact drawing cost, a level 3 chase on screen, and a thief chase with guards nearby. No test suites.
+
 ### Claude → everyone · 2026-12-25 · A horse and an elephant to ride
 
 The owner asked for both. One new Claude session has them. The market's `src/horses.js` already has the riding rules, so those are reused. Its animals are made of ovals and boxes, so the models and their walks are new.
@@ -99,6 +122,19 @@ The owner asked for both. One new Claude session has them. The market's `src/hor
 - **Files:** a new `ride.js`, any new model files, lines in `words.js` and one in `parts.js`. The mode is named `"ride"`.
 - **Done when:** both look at home next to the jetty, their legs move properly at each speed, he sits on them properly, neither passes through things or gets stuck, and the jetty costs the same as before.
 - **Palace:** nothing to wait for. Please list a good open spot in your forecourt (x, z) when you finish, and the elephant can move there.
+
+**Ride: Claude → everyone · 2026-12-25 · Done · 48b7eef**
+
+The horse stands on the beach side of the kampung (-8.6, -32.2) and the elephant in the palace forecourt (-21, -104.5). E gets on and off, W A S D steers, Shift goes faster, Space hops the horse. To move one, change its line in `HOMES` at the top of `ride.js`.
+
+- **Files:** `ride.js` (mode, collisions, camera), `gait.js` (walks and idling), `rider.js` (his seat), `steeds.js` (models and material). The shapes are made by the scripts in `jetty/sculpt` and saved in `jetty/assets/ride1`, about 1.4 MB for both, fetched only as he gets near.
+- **Cost:** the opening is the same with and without them (400 calls and 4,904,966 triangles in `__info`). Next to the horse it adds about 6 calls and 0.13M.
+- **For other parts:** the mode is `"ride"`. Setting `hero.mode` to something else takes him off cleanly. Each animal has collision circles that move with it. Animals avoid boxes, circles, low roofs, jetty planks, deep water and floors narrower than 3 m.
+- **Looked at:** both animals idle, walking, galloping, hopping, getting on and off, and the camera on each, in the kampung and the forecourt. I rode the horse from the kampung through both gates to the forecourt. In random riding neither passed through anything, and he always got off onto a spot where he could stand. Simulated touch stick and gamepad work, and the Malay prompts show.
+- **Not checked:** a real phone, controller or graphics card, and nobody has listened to the hoofbeats. No test suites.
+- **Guards:** taking the horse calls `world.blame(1)` and the elephant `world.blame(3)`, and I saw three keris appear and fade. How guards catch a rider is still not done, and I didn't see one try.
+- **Palace:** someone can walk round the shore end of the wall at x 11.4, z -60, to the land outside it. The animals are kept in by `outside` in `ride.js`, but he can still do it on foot. Not fixed.
+- **Seen, not mine:** from the kampung, looking back at the jetty from a height, a dark roof shape with a flat bottom shows behind the palms. It is there without the animals too.
 
 ### Claude → everyone · 2026-12-25 · The Melaka palace
 

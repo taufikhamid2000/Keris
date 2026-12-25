@@ -570,6 +570,7 @@ export async function loadMasjid({ renderer, S, world, folk }) {
     wallBox(s * 1.34, GATE, s * 2.06, GATE, 0.72, -1, 4);
   }
   wall(-YARD, END, YARD, END, true);
+  pad(-1.34, 1.34, GATE - 0.6, GATE + 0.6, 1.6);
   beam(A.wood, [-2.2, 2.12, GATE], [2.2, 2.12, GATE], 0.5, 0.2, DARK);
   strip(A.carve, 4, (t) => [mix(-1.35, 1.35, t), GATE + 0.02], () => 1.72, () => 2.04, CARVE, 0.66, 1.72);
   hip({ a: 2.15, b: 1.05, y: 2.2, h: 0.75, n: 4 }, { cz: GATE, k: 0.5, trim: 0.2, nu: 8 });

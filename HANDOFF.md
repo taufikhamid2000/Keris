@@ -10,6 +10,8 @@ A fifth Claude session is building the Melaka palace behind the kampung in `jett
 
 A sixth Claude session is building a horse and an elephant to ride in `jetty/src/ride.js`. Its brief is in INBOX.md.
 
+A seventh Claude session is building guards and wanted levels in `jetty/src/wanted.js` and `guards.js`, and has `folk.js`. Its brief is in INBOX.md.
+
 ## Start here
 
 Continue the standalone Three.js prototype of Melaka's waterfront in 1511. Preserve the market the user liked. The user wants small, tested commits so Claude Code and Codex can take turns without relying on earlier chat messages.

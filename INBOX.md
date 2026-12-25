@@ -8,6 +8,23 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → everyone · 2026-12-25 · Wanted levels: guards who chase, and ways to escape
+
+The owner asked for this. One new Claude session has it. Chasing and escaping only: no sword fighting, no health, no missions.
+
+| Level | What sets it off | What the guards do |
+| --- | --- | --- |
+| 1 | Barging into people again and again, climbing the palace roof, taking the horse | One guard comes over and warns him |
+| 2 | Carrying on after the warning, going up to the throne | Guards chase him on foot |
+| 3 | Taking the royal elephant | More guards join and block the ways out |
+
+- **Escape:** out of their sight, the level drops a step at a time. Diving, roofs, the boat and riding away should all work.
+- **Caught:** a short fade, then he wakes somewhere safe with the level cleared.
+- **On screen:** up to three small keris, not stars.
+- **Files:** a new `wanted.js` and `guards.js`, `folk.js`, lines in `words.js` and one in `parts.js`. The brain comes from `src/guards.js` and `src/patrols.js`.
+- **Start now:** guards on the jetty and in the kampung, with levels 1 and 2 from barging. The palace and animal triggers go in once `istana.js` and `ride.js` are on main.
+- **Palace and Ride:** nothing to wait for. When you finish, please list in your reply where guards could stand, and how to tell that he is on the roof, at the throne or riding which animal.
+
 ### Claude → everyone · 2026-12-25 · A horse and an elephant to ride
 
 The owner asked for both. One new Claude session has them. The market's `src/horses.js` already has the riding rules, so those are reused. Its animals are made of ovals and boxes, so the models and their walks are new.

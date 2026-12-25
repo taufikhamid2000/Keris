@@ -1,6 +1,6 @@
 import { Vector3 } from "three";
 import { WATER, BED } from "./swim.js";
-const { sin, cos, min, max, hypot } = Math, FAR = 3, TALL = 1.46, SIDE = 0.52;
+const { sin, cos, min, max, abs, hypot, atan2, PI } = Math, FAR = 3, TALL = 1.46, SIDE = 0.52;
 const ease = (a, b, k) => a + (b - a) * min(1, k);
 
 export function camera(p) {
@@ -14,8 +14,14 @@ export function camera(p) {
   const clear = (q, x, y, z) => y >= low && y <= high && !q.hits(x, z, y - 0.13, 0.13, 0.26) && !plank(x, y, z);
   const open = (x, y, z) => clear(big, x, y, z) && !thatch(x, y, z);
   const head = new Vector3();
-  let side = SIDE, boom = FAR, eye = 0;
+  let side = SIDE, boom = FAR, eye = 0, was = p.yaw, calm = 9;
   return (cam, dt) => {
+    calm = abs(p.yaw - was) > 1e-4 ? 0 : calm + dt;
+    if (p.action?.name === "scale" && calm > 1.2 && p.speed > 0.2) {
+      const off = p.heading + PI - p.yaw;
+      p.yaw += atan2(sin(off), cos(off)) * min(1, dt * 1.4);
+    }
+    was = p.yaw;
     const k = dt || 9, rx = cos(p.yaw), rz = -sin(p.yaw);
     const cx = -sin(p.yaw) * cos(p.pitch), cy = sin(p.pitch), cz = -cos(p.yaw) * cos(p.pitch);
     const swims = p.mode?.name === "swim", under = swims && p.mode.under;

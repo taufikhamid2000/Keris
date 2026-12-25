@@ -5,6 +5,11 @@
 - What is drawn and what is solid now match in the kampung, the palace and its yard, the masjid, the jetty and the sampan. Every roof, palm, fence and well has its real shape and height. Plants, washing and nets don't stop him.
 - The unseen walls are gone. The land ends at rock bluffs and the sea at a bamboo weir. See `jetty/src/rocks.js` and `shapes.js`.
 - Not tried on a real graphics card, phone or controller.
+## Falling and climbing · 25 December 2026
+
+- He can jump or walk off any edge, land, roll, splash or dive, and climb back up onto the jetty from sand or water.
+- He climbs walls, posts, palms, roofs and the ship's hull, rigging and masts up to the crow's nests. The masjid is the exception.
+- See `jetty/src/parkour.js`, `climb.js`, `hull.js` and the ship's shapes in `ship.js`. Not tried on a real phone, controller or graphics card.
 
 ## Hands and sleep · 25 December 2026
 

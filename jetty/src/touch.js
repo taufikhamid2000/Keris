@@ -83,7 +83,7 @@ export function touch(p, canvas) {
     const mode = p.mode?.name, move = p.action?.name;
     if (mode === "swim") return "Dive";
     if (mode === "crouch") return "Stand up";
-    if (p.mode?.holds || move === "hang" || move === "catch") return "Let go";
+    if (p.mode?.holds || ["hang", "catch", "scale"].includes(move)) return "Let go";
     return !mode && !move && palace.loft(p) ? "Crouch" : null;
   };
   const draw = () => {

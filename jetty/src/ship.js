@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import { rope, sag, wrap } from "./kit.js";
-const { min, max, abs, sin, cos, sign, hypot, atan2, floor } = Math, V3 = THREE.Vector3;
-const LONG = 17.2 * 1.45, TURN = atan2(-0.8285, -0.56), C = cos(TURN), S = sin(TURN), OX = 3.7 + 0.56 * LONG, OZ = -18.4 - 0.8285 * LONG, MID = 0.13;
-export const out = (u, v, y = 0) => [OX + u * C + v * S, y, OZ - u * S + v * C];
-export const into = (x, z) => [(x - OX) * C - (z - OZ) * S, (x - OX) * S + (z - OZ) * C];
+import { hullOf } from "./hull.js";
+const { min, max, abs, sin, cos, sign, hypot, atan2, floor, PI } = Math, V3 = THREE.Vector3;
+const LONG = 17.2 * 1.45, TURN = atan2(-0.8285, -0.56), C = cos(TURN), S0 = sin(TURN), OX = 3.7 + 0.56 * LONG, OZ = -18.4 - 0.8285 * LONG, MID = 0.13;
+export const out = (u, v, y = 0) => [OX + u * C + v * S0, y, OZ - u * S0 + v * C];
+export const into = (x, z) => [(x - OX) * C - (z - OZ) * S0, (x - OX) * S0 + (z - OZ) * C];
 const read = (t, u) => {
   let i = 1;
   while (i < t.length - 1 && u > t[i][0]) i++;
@@ -14,8 +15,23 @@ const DECKS = [
   { from: 0.4, to: 9.78, bow: 0.004, y: [[0.4, 2.58], [1, 2.54], [3, 2.51], [6, 2.54], [8, 2.62], [9, 2.67], [9.8, 2.8]], half: [[0.4, 3.95], [2, 4.05], [5, 4.07], [8, 3.98], [9.8, 3.9]] },
   { from: 9.95, to: 14.75, bow: 0.012, y: [[10, 4.62], [11, 4.62], [12, 4.76], [13, 4.91], [14, 5.1], [14.8, 5.25]], half: [[10, 3.45], [11, 3.38], [12, 3.25], [13, 3.15], [15, 2.95]] },
   { from: -7.45, to: -0.5, bow: 0.013, y: [[-7.4, 5.12], [-7, 5.1], [-5, 4.99], [-3, 4.9], [-1.5, 4.86], [-1, 5.04], [-0.5, 5.04]], half: [[-7.4, 2.72], [-7, 2.78], [-5, 3.1], [-3, 3.33], [-1, 3.5], [-0.5, 3.55]] },
-  { from: -12.9, to: -7.6, bow: 0.01, y: [[-13, 7.82], [-12, 7.57], [-11, 7.31], [-10, 7.12], [-9, 6.95], [-8.6, 6.94], [-8, 6.98], [-7.6, 7]], half: [[-13, 1.7], [-12, 1.83], [-11, 2], [-10, 2.15], [-9, 2.33], [-7.6, 2.6]] }
+  { from: -12.9, to: -7.6, bow: 0.01, y: [[-13, 7.82], [-12, 7.57], [-11, 7.31], [-10, 7.12], [-9, 6.95], [-8.6, 6.94], [-8, 6.98], [-7.6, 7]], half: [[-13, 1.7], [-12, 1.83], [-11, 2], [-10, 2.15], [-9, 2.33], [-7.6, 2.6]] },
+  { from: -18.35, to: -13.05, bow: 0.12, y: [[-18.35, 11.3], [-18, 11.21], [-17, 10.92], [-16, 10.62], [-15, 10.46], [-14, 10.33], [-13.05, 10.27]], half: [[-18.35, 0.86], [-17, 1.02], [-16, 1.17], [-15, 1.31], [-14, 1.47], [-13.05, 1.6]] },
+  { from: 15.25, to: 22.4, bow: 0, y: [[15.25, 3.7], [17, 3.72], [18, 3.82], [19, 4.02], [20, 4.3], [21, 4.65], [22, 5.07], [22.4, 5.22]], half: [[15.25, 3], [17, 2.6], [18, 2.3], [19, 1.97], [20, 1.6], [21, 1.19], [22.4, 0.7]] }
 ];
+const RIG = 0.23, POLES = [
+  [[-1.09, 4, 0.34], [-1.33, 11, 0.32], [-1.6, 17, 0.27], [-1.72, 22.6, 0.24]], [[-1.2, 21, 0.18], [-1.36, 27, 0.18], [-1.62, 35, 0.15]],
+  [[14.08, 4, 0.3], [14.05, 18, 0.25]], [[14.65, 17, 0.17], [14.56, 30.2, 0.14]], [[-12, 6, 0.24], [-12.2, 11, 0.2], [-12.65, 17, 0.19], [-13.1, 25.8, 0.17]]
+];
+const NETS = [
+  [[3.5, -5.9, -2.35, 4.65], [4, -5.8, -2.35, 4.5], [5, -5.65, -2.32, 4.12], [6, -5.45, -2.3, 3.77], [7, -5.17, -2.19, 3.28], [9, -4.72, -2.03, 2.62], [11, -4.32, -1.92, 2.22], [13, -3.9, -1.8, 1.98], [15, -3.44, -1.69, 1.75], [17, -2.9, -1.65, 1.62], [19.85, -2.3, -1.4, 1.5]],
+  [[21, -2.2, -1.25, 1.55], [22.6, -2.19, -1.26, 1.46], [26, -2.16, -1.35, 1.09], [30, -2.08, -1.44, 0.66], [33.9, -2, -1.46, 0.3]],
+  [[3.4, 11.5, 13.95, 4.6], [5, 11.58, 13.8, 4.08], [6, 11.7, 13.65, 3.85], [7, 11.8, 13.75, 3.3], [9, 12.1, 13.93, 2.42], [11, 12.5, 14.2, 1.88], [13, 12.9, 14.38, 1.52], [15.3, 13.3, 14.5, 1.2]],
+  [[16.2, 13.8, 14.55, 1.2], [17.8, 13.82, 14.56, 1.12], [22, 14.01, 14.61, 0.79], [28.9, 14.3, 14.72, 0.33]],
+  [[7, -13.13, -11.5, 2.6], [9, -12.65, -11.26, 2.25], [11, -12.57, -11.46, 1.92], [17, -12.97, -12.05, 1.4], [24.3, -13.45, -12.7, 0.8]]
+];
+const YARDS = [[-2.66, -5.93, 0.73, 6.19, 17.42], [-2.67, -4.19, -0.2, 4.63, 31.83], [13.39, -5.19, 16.37, 5.43, 12.42], [13.75, -4.45, 16.19, 4.33, 26.6]];
+const SPRIT = [[17.4, 4.25], [29.2, 10.35]];
 const TOP = 3.56, LANDING = 1.9, STAGE = -0.95;
 const FOOT = into(1.8, -21.4), REST = [14.9, 6.1], HEAD = [7.4, 5.7];
 const PLANKS = [[[...FOOT, 0], [15.5, 5.93, LANDING]], [[14.3, 6.08, LANDING], [8.15, 5.75, TOP]]];
@@ -34,7 +50,23 @@ export const height = (u, v) => {
     const du = q[0] - p[0], dv = q[1] - p[1], l = hypot(du, dv), t = ((u - p[0]) * du + (v - p[1]) * dv) / l;
     if (t >= 0 && t <= l && abs((u - p[0]) * dv - (v - p[1]) * du) / l <= WIDE) return p[2] + (q[2] - p[2]) * t / l;
   }
+  const [[u0, y0], [u1, y1]] = SPRIT;
+  if (u > u0 && u < u1 && abs(w) < 0.3) return y0 + (y1 - y0) * (u - u0) / (u1 - u0);
   return -Infinity;
+};
+const row = (t, y) => {
+  let i = 1;
+  while (i < t.length - 1 && y > t[i][0]) i++;
+  const [a, b] = [t[i - 1], t[i]], k = min(1, max(0, (y - a[0]) / (b[0] - a[0])));
+  return a.map((n, j) => n + (b[j] - n) * k);
+};
+const deck = (u) => {
+  const d = DECKS.find((k) => u >= k.from && u <= k.to);
+  return d ? read(d.y, u) : u > -0.6 && u < 0.5 ? 2.5 : u > 9.7 && u < 10 ? 2.7 : 99;
+};
+const half = (u) => {
+  const d = DECKS.find((k) => u >= k.from && u <= k.to);
+  return d ? read(d.half, u) + (d === DECKS[0] ? 0.15 : 0.04) : 0;
 };
 const WAYS = [
   { ladder: true, face: [1, 0], at: [[9.2, -1.3], [9.35, -1.3, 3.1], [9.62, -1.3, 4.3], [9.9, -1.3, 4.64], [10.55, -1.3]] },
@@ -45,7 +77,7 @@ const WAYS = [
 ].map(({ ladder, face: [a, b], at }) => {
   const pts = at.map(([u, v, y]) => new V3(...out(u, v, y ?? height(u, v)))), ends = [0];
   for (let i = 1; i < pts.length; i++) ends.push(ends[i - 1] + pts[i].distanceTo(pts[i - 1]));
-  return { ladder, pts, ends, long: ends.at(-1), fx: a * C + b * S, fz: b * C - a * S };
+  return { ladder, pts, ends, long: ends.at(-1), fx: a * C + b * S0, fz: b * C - a * S0 };
 });
 const GRIP = [[-1, 1], [0.02, 0.64], [0.32, 0.5], [0.75, 0.34], [1.25, 0.16], [1.8, 0]], RUNG = 0.6;
 function climb(hero, way, up) {
@@ -136,7 +168,7 @@ export function gangway(pier, trim, poles, ropes) {
     return [a, y - 0.1, b];
   });
 }
-export async function loadShip({ world }) {
+export async function loadShip({ S, world }) {
   const wall = (u0, v0, u1, v1, thick, y0, y1) => {
     const du = u1 - u0, dv = v1 - v0, [x, , z] = out((u0 + u1) / 2, (v0 + v1) / 2);
     world.boxes.push({ x, z, hx: hypot(du, dv) / 2, hz: thick / 2, a: TURN + atan2(-dv, du), y0, y1 });
@@ -151,22 +183,9 @@ export async function loadShip({ world }) {
     world.circles.push({ x, z, r, y0, y1 });
   };
   const box = new THREE.Box3();
-  for (const u of [-14, 25]) for (const v of [-6, 8]) box.expandByPoint(new V3(...out(u, v)));
-  world.floors.push({ x0: 1.1, x1: 2.41, z0: -21.7, z1: -20.45, y: 0 }, { x0: box.min.x, x1: box.max.x, z0: box.min.z, z1: box.max.z, y: 7.82, at: (x, z) => height(...into(x, z)) });
-  const sides = (t, y0, y1, thick) => {
-    for (const s of [-1, 1]) for (let i = 1; i < t.length; i++) {
-      const [a, b] = [t[i - 1], t[i]];
-      wall(a[0], MID + s * (a[1] + thick / 2), b[0], MID + s * (b[1] + thick / 2), thick, y0(a[0]), y1(b[0]));
-    }
-  };
-  DECKS.forEach(({ y, half }, i) => {
-    const low = (u) => read(y, u) - 0.6, high = (u) => read(y, u) + 1.05;
-    if (i) return sides(half, low, high, 0.2);
-    sides([[-0.5, 3.75], ...half.slice(0, 2)], low, high, 0.2);
-    for (const s of [-1, 1]) for (const [a, b] of s < 0 ? [[2, 9.95]] : [[2, STEPS[0] - 0.05], [STEPS[1] + 0.05, 9.95]]) wall(a, MID + s * 4.12, b, MID + s * 4.05, 0.2, 2, 3.6);
-  });
-  sides([[-15.5, 2.6], [-13, 3.6], [-11, 4.7], [-8, 5.4], [-4, 5.9], [2, 6.1], [6, 5.95], [9, 5.6], [11, 5.3], [13, 4.6], [14, 4.2], [15, 3.2], [16, 2], [16.7, 0.2]], () => -5, () => 2.2, 0.3);
-  wall(-15.5, -2.5, -15.5, 2.8, 0.3, -5, 2.2);
+  for (const u of [-19, 30]) for (const v of [-6, 8]) box.expandByPoint(new V3(...out(u, v)));
+  world.floors.push({ x0: 1.1, x1: 2.41, z0: -21.7, z1: -20.45, y: 0 }, { x0: box.min.x, x1: box.max.x, z0: box.min.z, z1: box.max.z, y: 7.82, deck: true, at: (x, z) => height(...into(x, z)) });
+  world.hull = hullOf(S.scene, { into, axis: [C, S0, -S0, C], mid: MID, deck, half, gate: (u, v) => u > 6.7 && u < 8.1 && v > 0 ? 3.3 : 99 });
   block(9.95, 15.2, -3.1, 3.35, 2, 4.4);
   block(9.95, 10.4, -3.1, 3.35, 2, 4.62 - 0.12);
   block(-7.5, -0.5, -2.6, 2.86, 2, 4.6);
@@ -180,9 +199,29 @@ export async function loadShip({ world }) {
   ring(5.6, 9.8, -0.55, 1, 2.3, 3.65);
   ring(6.78, 8.02, 6.2, 7.52, -5, STAGE - 0.05);
   ring(-9.5, -8.95, -0.3, 0.55, 6.5, 8.15);
-  round(-1, MID, 0.75, 4, 12);
-  round(13.8, MID, 0.55, 4, 12);
-  round(-12, MID + 0.05, 0.5, 6, 12);
+  round(-1.07, MID, 0.45, 4, 6.1);
+  for (const pole of POLES) for (let y = pole[0][1]; y < pole.at(-1)[1]; y += 1.2) {
+    const [, u, rad] = row(pole.map(([u, y, rad]) => [y, u, rad]), y + 0.6);
+    round(u, MID + 0.03, rad, y, min(y + 1.2, pole.at(-1)[1]));
+  }
+  world.nets = NETS.flatMap((net) => [-1, 1].map((s) => {
+    const lean = (y) => {
+      const [, u0, u1, v] = row(net, y), [x, , z] = out((u0 + u1) / 2, RIG + s * v);
+      return { x, z, hx: (u1 - u0) / 2, hz: 0.03, a: TURN };
+    };
+    return { ...lean((net[0][0] + net.at(-1)[0]) / 2), y0: net[0][0], y1: net.at(-1)[0], lean };
+  }));
+  for (const [u, v, rad, y] of [[-1.55, 0.18, 1.5, 20.28], [14.28, 0.17, 1.35, 15.72]]) {
+    round(u, v, rad, y - 0.4, y);
+    for (let i = 0; i < 12; i++) {
+      const a = i * PI / 6, w = (rad + 0.1) * 0.27, p = u + cos(a) * (rad + 0.08), q = v + sin(a) * (rad + 0.08);
+      wall(p + sin(a) * w, q - cos(a) * w, p - sin(a) * w, q + cos(a) * w, 0.1, y - 0.1, y + 0.72);
+    }
+  }
+  block(-2.25, -1, -1, 1.35, 34, 34.25);
+  block(13.95, 15.2, -1, 1.35, 29, 29.22);
+  block(-13.7, -12.4, -0.95, 1.4, 24.35, 24.6);
+  for (const [a, b, c, d, y] of YARDS) wall(a, b, c, d, 0.38, y - 0.36, y);
   round(-4.4, MID, 0.9, 4, 6.05);
   return {
     enter(hero, input) {

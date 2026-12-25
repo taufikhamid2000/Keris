@@ -7,8 +7,9 @@ import { ground as shore, landscape } from "./land.js";
 import { loadHero } from "./hero.js";
 import { reacting } from "./poses.js";
 import { say } from "./words.js";
+import { BACK, BAY, CX, CZ, FL, FRONT, HALF, LOFT, loadRooms, TOP } from "./rooms.js";
 const { min, max, abs, sin, cos, hypot, atan2, sign, floor, PI } = Math, V3 = THREE.Vector3;
-const CX = -10.6, CZ = -142, TOP = 6.8, FL = 3.06, BAY = 3.9, HALF = BAY * 8.5, FRONT = 8.6, BACK = -12, VER = 13, PORCH = 20.4, WIDE = 5.85, STAIR = 3.6, RUN = 6.12, GATE = 62, FOOT = 81;
+const VER = 13, PORCH = 20.4, WIDE = 5.85, STAIR = 3.6, RUN = 6.12, GATE = 62, FOOT = 81;
 const ss = (a, b, x) => {
   const t = min(1, max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -26,12 +27,13 @@ const under = (T, x, z) => {
 };
 const ground = (x, z) => {
   const t = ss(GATE + 1, FOOT, z), hill = t ? mix(TOP, shore(CX + x, CZ + z) + 0.03, t) : TOP, side = ss(26, 44, abs(x));
-  const rough = ss(46, 60, abs(x)) + ss(-16, -30, z);
+  const rough = (ss(46, 60, abs(x)) + ss(-16, -30, z)) * (1 - ss(-49, -45, x) * (1 - ss(38, 42, x)) * (1 - ss(0, 6, z)));
   return hill - side * 5 * t + rough * (1.2 + sin(x * 0.21 + z * 0.13) * 0.9) + 0.05 * sin(x * 0.7) * sin(z * 0.6);
 };
 
 const palace = {
-  roof: (h) => h.feet > TOP + 8 && abs(h.x - CX) < 37 && abs(h.z - CZ) < 14.6,
+  loft: (h) => h.feet > TOP + FL + LOFT - 0.6 && abs(h.x - CX) < HALF && abs(h.z - CZ) < 9 && h.feet < TOP + under(TIERS[0], h.x - CX, h.z - CZ) - 1,
+  roof: (h) => h.feet > TOP + 8 && !palace.loft(h) && abs(h.x - CX) < 37 && abs(h.z - CZ) < 14.6,
   throne: (h) => h.feet > TOP + FL + 0.1 && h.feet < TOP + 6 && abs(h.x - CX) < 3.9 && h.z - CZ < -7.6 && h.z - CZ > BACK
 };
 
@@ -219,9 +221,9 @@ export async function loadIstana({ renderer, S, world, folk }) {
     const g = a + r() * (b - a);
     return c.map((k) => k * g);
   };
-  const root = new THREE.Group(), land = new THREE.Group(), body = new THREE.Group(), high = new THREE.Group(), inner = new THREE.Group(), see = [];
+  const root = new THREE.Group(), land = new THREE.Group(), body = new THREE.Group(), high = new THREE.Group(), inner = new THREE.Group(), hall = new THREE.Group(), see = [];
   root.position.set(CX, TOP, CZ);
-  root.add(land, body, high, inner);
+  root.add(land, body, high, inner, hall);
   const many = (to, gb, mat, list, name) => {
     const o = new THREE.InstancedMesh(gb.isBufferGeometry ? gb : gb.build(), mat, list.length);
     list.forEach((e, i) => {
@@ -234,7 +236,7 @@ export async function loadIstana({ renderer, S, world, folk }) {
     return o;
   }, one = (to, gb, mat) => many(to, gb, mat, [new THREE.Matrix4()]);
   const make = () => ({ roof: new GB(), wood: new GB(), carve: new GB(), gold: new GB() });
-  const A = make(), B = make(), C = { wood: new GB(), carve: new GB(), gold: new GB(), cloth: new GB(), roof: new GB() };
+  const A = make(), B = make(), C = { wood: new GB(), carve: new GB(), gold: new GB(), cloth: new GB(), roof: new GB() }, F = { wood: new GB(), carve: new GB() };
   const DARK = [0.52, 0.42, 0.34], POST = [0.62, 0.48, 0.38], CARVE = [1, 0.86, 0.66];
 
   const gable = (o, x, y, z, a, h, deep, k = 1, lift = 0.12) => {
@@ -350,7 +352,7 @@ export async function loadIstana({ renderer, S, world, folk }) {
   const DOORS = [-4, 0, 4], bays = [], doors = [], rails = [];
   for (let i = -8; i <= 8; i++) {
     (DOORS.includes(i) ? doors : bays).push(mat4([i * BAY, FL, FRONT]));
-    bays.push(mat4([i * BAY, FL, BACK], PI));
+    if (i !== -6) bays.push(mat4([i * BAY, FL, BACK], PI));
     if (abs(i) > 1) rails.push(mat4([i * BAY, FL, VER]));
   }
   const deep = FRONT - BACK;
@@ -394,6 +396,7 @@ export async function loadIstana({ renderer, S, world, folk }) {
     skirt(s * WIDE, PORCH - 0.1, 0, PORCH - 0.1);
     skirt(s * HALF, BACK, s * HALF, VER);
   }
+  skirt(-HALF, BACK, HALF, BACK);
   for (let i = 0; i < 18; i++) {
     const y = FL - i * 0.17, z = PORCH + 0.2 + (i + 0.5) * RUN / 18;
     box(A.wood, 0, y - 0.05, z, STAIR * 2, 0.1, 0.4, tone(0.7, 1, [1, 0.82, 0.66]));
@@ -448,15 +451,15 @@ export async function loadIstana({ renderer, S, world, folk }) {
   many(inner, sleeve, M.hallCarve, bands);
   const W = C.wood, HW = [0.72, 0.52, 0.38];
   for (const z of ROWS) {
-    box(W, 0, FL + 5.95, z, HALF * 2, 0.4, 0.3, HW);
-    strip(C.carve, 34, (t) => [mix(-HALF, HALF, t), z], () => FL + 5.15, () => FL + 5.75, CARVE, 1.2, FL + 5.15);
+    box(F.wood, 0, FL + 5.95, z, HALF * 2, 0.4, 0.3, HW);
+    strip(F.carve, 34, (t) => [mix(-HALF, HALF, t), z], () => FL + 5.15, () => FL + 5.75, CARVE, 1.2, FL + 5.15);
   }
-  for (const a of X) for (const s of [-1, 1]) box(W, s * a, FL + 6.35, (BACK + FRONT) / 2, 0.3, 0.4, deep, HW);
+  for (const a of X) for (const s of [-1, 1]) box(F.wood, s * a, FL + 6.35, (BACK + FRONT) / 2, 0.3, 0.4, deep, HW);
   for (let i = 0; i <= 34; i++) for (const s of [-1, 1]) {
     const x = (i - 17) * 1.95 * 0.99, a = [x, under(T0, x, 14) - 0.3, 14], b = [x, under(T0, x, 0.05) - 0.45, 0.05];
-    box(W, x, (a[1] + b[1]) / 2, s * (a[2] + b[2]) / 2, 0.13, 0.2, hypot(a[1] - b[1], 13.95), HW, 0, s * atan2(b[1] - a[1], 13.95));
+    box(F.wood, x, (a[1] + b[1]) / 2, s * (a[2] + b[2]) / 2, 0.13, 0.2, hypot(a[1] - b[1], 13.95), HW, 0, s * atan2(b[1] - a[1], 13.95));
   }
-  for (const t of [0.25, 0.42, 0.6, 0.78, 0.985]) for (const s of [-1, 1]) tube(W, Array.from({ length: 25 }, (_, k) => {
+  for (const t of [0.25, 0.42, 0.6, 0.78, 0.985]) for (const s of [-1, 1]) tube(F.wood, Array.from({ length: 25 }, (_, k) => {
     const p = surf(T0, (k / 12 - 1) * 0.93, t, s);
     p[1] -= 0.2;
     return p;
@@ -481,14 +484,14 @@ export async function loadIstana({ renderer, S, world, folk }) {
   box(W, 0, D + 0.32, -10.4, 2.7, 0.3, 1.5, [0.8, 0.5, 0.34]);
   strip(C.carve, 1, (t) => [mix(-1.35, 1.35, t), -9.64], () => D + 0.18, () => D + 0.48, [2, 1.4, 0.7], 0.6, D + 0.18);
   box(C.gold, 0, D + 0.5, -10.4, 2.8, 0.06, 1.6, [1, 1, 1]);
-  const pillow = (x, y, z, w, h, d, tint) => {
+  const pillow = (x, y, z, w, h, d, tint, to = Q) => {
     const g = new THREE.SphereGeometry(0.5, 14, 10), P = g.attributes.position;
     for (let i = 0; i < P.count; i++) for (const a of ["X", "Y", "Z"]) {
       const v = P["get" + a](i) * 2;
       P["set" + a](i, sign(v) * abs(v) ** 0.55 / 2);
     }
     g.computeVertexNormals();
-    Q.add(g, mat4([x, y, z], 0, [w, h, d]), { tint });
+    to.add(g, mat4([x, y, z], 0, [w, h, d]), { tint });
   };
   pillow(0, D + 0.62, -10.35, 1.7, 0.26, 1.1, YEL);
   for (const s of [-1, 1]) pillow(s * 1.05, D + 0.7, -10.35, 0.34, 0.34, 1.15, RED);
@@ -504,10 +507,10 @@ export async function loadIstana({ renderer, S, world, folk }) {
     C.gold.add(new THREE.CylinderGeometry(0.06, 0.08, 4.5, 8), mat4([x, D + 2.25, z]), { tint: [1, 1, 1] });
     lathe(C.gold, x, D + 4.7, z, 0.6, BUD, [1, 1, 1]);
   }
-  const drape = (a, b, y, drop, sagging, tint, n = 14) => {
+  const drape = (a, b, y, drop, sagging, tint, n = 14, to = Q) => {
     for (let i = 0; i < n; i++) {
       const p = i / n, q = (i + 1) / n, at = (t, k) => [mix(a[0], b[0], t) + 0.05 * sin(t * 40) * k, y - k * (drop - sagging * sin(t * PI)), mix(a[1], b[1], t) + 0.07 * cos(t * 44) * k];
-      face(Q, [at(p, 1), at(q, 1), at(q, 0), at(p, 0)], [[p * 2, 0], [q * 2, 0], [q * 2, 1], [p * 2, 1]], tint.map((c) => c * (0.72 + 0.35 * abs(sin(i * 1.9)))));
+      face(to, [at(p, 1), at(q, 1), at(q, 0), at(p, 0)], [[p * 2, 0], [q * 2, 0], [q * 2, 1], [p * 2, 1]], tint.map((c) => c * (0.72 + 0.35 * abs(sin(i * 1.9)))));
     }
   };
   for (let i = 0; i < 8; i++) for (let k = 0; k < 4; k++) {
@@ -534,8 +537,8 @@ export async function loadIstana({ renderer, S, world, folk }) {
       pillow(s * 4.3, FL + 0.12, z - 0.7, 0.62, 0.22, 0.62, i % 2 ? YEL : RED);
       pillow(s * 4.3, FL + 0.12, z + 0.7, 0.62, 0.22, 0.62, i % 2 ? RED : YEL);
     }
-    for (const a of X.slice(0, 6)) drape([s * a + s * 0.3, -8.8], [s * (a + BAY) - s * 0.3, -8.8], FL + 5.1, 1.5, 1.05, s * a % 2 > 1 ? RED : YEL, 16);
-    for (const [bx, w] of [[13.65, 3.2], [21.45, 3.2]]) {
+    for (const a of X.slice(0, 3)) drape([s * a + s * 0.3, -8.8], [s * (a + BAY) - s * 0.3, -8.8], FL + 5.1, 1.5, 1.05, s * a % 2 > 1 ? RED : YEL, 16);
+    for (const [bx, w] of [[13.65, 3.2]]) {
       flat(s * bx, FL + 0.015, 0.8, 5.6, 4.2, [0.4, 0.29, 0.14]);
       flat(s * bx, FL + 0.025, 0.8, 5, 3.6, bx > 20 ? RED : [0.05, 0.075, 0.16]);
       box(W, s * bx, FL + 0.28, 0.8, w, 0.1, 1.5, [0.9, 0.6, 0.42]);
@@ -547,12 +550,6 @@ export async function loadIstana({ renderer, S, world, folk }) {
         lathe(C.gold, s * bx + k * 0.9, FL + 0.33, 0.8, 1, [[0, 0], [0.2, 0], [0.1, 0.06], [0.1, 0.12], [0.34, 0.2], [0.36, 0.24], [0, 0.21]], [1, 1, 1], 14);
       }
     }
-    for (let i = 0; i < 6; i++) {
-      const x2 = s * (28.6 + i * 0.32);
-      box(W, x2, FL + 1.5, BACK + 0.36, 0.045, 3, 0.045, [0.5, 0.34, 0.25], 0, 0.08);
-      lathe(C.gold, x2, FL + 2.96, BACK + 0.24, 0.5, [[0, 0], [0.05, 0.02], [0.13, 0.2], [0, 0.75]], [0.8, 0.95, 1.2], 4);
-    }
-    box(W, s * 29.4, FL + 1.1, BACK + 0.42, 2.4, 0.12, 0.16, HW);
   }
   for (const s of [-1, 1]) {
     box(A.wood, s * 2.95, FL + 1.25, 9.75, 0.04, 2.5, 0.04, POST);
@@ -573,12 +570,12 @@ export async function loadIstana({ renderer, S, world, folk }) {
   }
   const jars = [], pots = [];
   for (const s of [-1, 1]) {
-    for (const [x, z, k] of [[7.6, -11, 2.6], [8.7, -11.2, 2], [16, -11.1, 2.4], [24.6, -11.2, 2.6], [25.6, -11.1, 1.9], [31.8, 6.9, 2.6], [31.9, -5, 2.3]]) jars.push(mat4([s * x, FL, z], x, k));
+    for (const [x, z, k] of [[7.6, -11, 2.6], [8.7, -11.2, 2], [16, -11.1, 2.4]]) jars.push(mat4([s * x, FL, z], x, k));
     for (const [x, z] of [[2.9, -7.1], [5.6, -10.6]]) pots.push(mat4([s * x, FL + (x < 4 ? 0.34 : 0.17), z], x, 1.7));
   }
   for (const [name, list, how] of [["jar", jars, { color: new THREE.Color(0.2, 0.11, 0.06), roughness: 0.5 }], ["pot", pots, {}]]) {
     const from = S.kit.goods[name][0], m = misty(patch(Object.assign(from.mat.clone(), how), "prop", { shade: 1, glow: warm }));
-    see.push(many(inner, from.geo, m, list));
+    see.push(many(hall, from.geo, m, list));
   }
 
   const lamps = [];
@@ -590,6 +587,8 @@ export async function loadIstana({ renderer, S, world, folk }) {
     for (const [x, z] of [[5.4, 30], [6.4, 40], [6.4, 50], [2.9, 67.5], [2.9, 75]]) lampPosts.push([s * x, z, s]);
     lamps.push([s * 3.9, 3.1, GATE + 0.1, 1.7, 1.7, 30, 3.6]);
   }
+  lamps.push([-21.7, FL + 2.5, BACK - 0.75, 1.5, 1.5, 26, FL + 5.1]);
+  lamps.push([-25, FL + LOFT + 1.75, 2.6, 1.7, 1.6, 40, FL + LOFT + 3.4]);
   lamps.push([15.9, 2.1, SCAFF + 1.3, 1.5, 1.6, 26, 2.75]);
   const extra = make();
   box(extra.wood, 15.9, 1.2, SCAFF + 1.6, 0.15, 3.2, 0.15, POST);
@@ -632,7 +631,11 @@ export async function loadIstana({ renderer, S, world, folk }) {
   for (const s of [-1, 1]) {
     fence(s * 5, GATE, s * SIDE, GATE);
     fence(s * SIDE, REAR, s * SIDE, GATE);
-    fence(s * (HALF + 0.3), REAR, s * SIDE, REAR);
+    if (s > 0) fence(HALF + 0.3, REAR, SIDE, REAR);
+    else {
+      fence(-HALF - 0.3, REAR, -36.9, REAR);
+      fence(-39.9, REAR, -SIDE, REAR);
+    }
     box(extra.wood, s * 4.7, 1.9, GATE, 0.46, 5, 0.46, POST);
     box(extra.wood, s * 4.7, 1.7, GATE - 1.8, 0.34, 4.4, 0.34, POST);
     wallBox(s * 4.45, GATE, s * 5, GATE, 0.46, -1, 5);
@@ -667,7 +670,8 @@ export async function loadIstana({ renderer, S, world, folk }) {
   const palms = [];
   for (let i = 0; i < 74; i++) {
     const s = i % 2 ? 1 : -1, zone = i % 5, x = zone < 3 ? s * (47 + r() * 20) : zone === 3 ? s * (22 + r() * 24) : (r() - 0.5) * 100, z = zone < 3 ? -20 + r() * 84 : zone === 3 ? GATE + 3 + r() * 14 : -24 - r() * 16, k = 0.8 + r() * 0.65;
-    palms.push({ m: mat4([x, ground(x, z) - TOP - 0.2, z], r() * 6.3, k, (r() - 0.5) * 0.16, (r() - 0.5) * 0.16), c: new THREE.Color().setScalar(0.7 + r() * 0.5) });
+    const palm = { m: mat4([x, ground(x, z) - TOP - 0.2, z], r() * 6.3, k, (r() - 0.5) * 0.16, (r() - 0.5) * 0.16), c: new THREE.Color().setScalar(0.7 + r() * 0.5) };
+    if (!(x > -45 && x < 39 && z < 0)) palms.push(palm);
   }
   see.push(many(land, tree, M.leaf, palms));
   const fern = S.kit.goods.ferna[0], shrubs = [];
@@ -680,7 +684,9 @@ export async function loadIstana({ renderer, S, world, folk }) {
   for (const [k, gb] of Object.entries(A)) one(body, gb, M[k]);
   for (const [k, gb] of Object.entries(B)) one(high, gb, M[k]);
   for (const [k, gb] of Object.entries(extra)) one(land, gb, k === "wood" ? M.yard : M[k]);
-  for (const [k, m] of [["wood", M.hall], ["carve", M.hallCarve], ["gold", M.gold], ["cloth", M.cloth]]) one(inner, C[k], m);
+  for (const [k, m] of [["wood", M.hall], ["carve", M.hallCarve], ["gold", M.gold], ["cloth", M.cloth]]) one(hall, C[k], m);
+  one(inner, F.wood, M.hall);
+  see.push(one(inner, F.carve, M.hallCarve));
 
   const pad = (x0, x1, z0, z1, y, f) => world.floors.push({ x0: CX + x0, x1: CX + x1, z0: CZ + z0, z1: CZ + z1, y: TOP + y, ...f && { at: f } });
   pad(-X0, X0, Z0, Z1, 4, (x, z) => ground(x - CX, z - CZ));
@@ -689,23 +695,26 @@ export async function loadIstana({ renderer, S, world, folk }) {
   pad(-STAIR, STAIR, PORCH + 0.2, PORCH + 0.2 + RUN, FL, (x, z) => TOP + FL * max(0, 1 - (z - CZ - PORCH - 0.2) / RUN));
   let who = null;
   const hold = TIERS[1].d + 0.1, side = TIERS[1].w + 0.2;
-  pad(-37, 37, -14.5, 14.62, 7, (x, z) => who?.feet > TOP + 6 && abs(x - CX) < T0.w * (0.94 + 0.05 * (1 - abs(z - CZ) / T0.d)) ? TOP + mix(topY + 0.005, under(T0, x - CX, z - CZ) + 0.08, ss(0, 1.3, hypot(max(0, abs(x - CX - 25) - 1.2), 14.5 - z + CZ))) : -Infinity);
+  pad(-37, 37, -14.5, 14.62, 7, (x, z) => who?.feet > TOP + 6 && !palace.loft(who) && !who.rung && abs(x - CX) < T0.w * (0.94 + 0.05 * (1 - abs(z - CZ) / T0.d)) ? TOP + mix(topY + 0.005, under(T0, x - CX, z - CZ) + 0.08, ss(0, 1.3, hypot(max(0, abs(x - CX - 25) - 1.2), 14.5 - z + CZ))) : -Infinity);
   for (const s of [-1, 1]) {
     wallBox(-side, s * (hold - 0.15), side, s * (hold - 0.15), 0.3, 8, 30);
-    wallBox(s * (side - 0.15), -hold, s * (side - 0.15), hold, 0.3, 8, 30);
+    wallBox(s * (side - 0.15), -8.2, s * (side - 0.15), 8.2, 0.3, 12, 30);
+    for (const q of [-1, 1]) wallBox(s * (side - 0.15), q * 8.2, s * (side - 0.15), q * hold, 0.3, 8, 30);
     wallBox(s * 16.6, 12.6, s * 22.4, 12.6, 1.7, 8, 12.2);
     wallBox(s * 7.9, 8, s * 7.9, 14.6, 0.3, 8, 14);
   }
   for (const [w, d, h] of DAIS) pad(-w / 2, w / 2, BACK, BACK + d + 0.05, FL + h);
   const post = (x, z, a, y0, y1) => world.circles.push({ x: CX + x, z: CZ + z, r: a, y0: TOP + y0, y1: TOP + y1 });
-  for (const z of ROWS) for (const a of X) for (const s of [-1, 1]) post(s * a, z, 0.33, FL - 0.1, FL + 5.2);
+  for (const z of ROWS) for (const a of X) for (const s of [-1, 1]) post(s * a, z, 0.33, FL - 0.1, roofed(s * a, z) - 0.3);
   const gaps = DOORS.map((i) => [i * BAY - 1.55, i * BAY + 1.55]);
   let from = -HALF;
   for (const [a, b] of [...gaps, [HALF, HALF]]) {
     wallBox(from, FRONT, a, FRONT, 0.24, FL - 0.4, FL + 5.2);
     from = b;
   }
-  wallBox(-HALF, BACK, HALF, BACK, 0.24, FL - 0.4, FL + 5.2);
+  wallBox(-HALF, BACK, HALF, BACK, 0.24, -1, FL - 0.3);
+  wallBox(-HALF, BACK, -25.15, BACK, 0.24, FL - 0.4, FL + 5.2);
+  wallBox(-22.85, BACK, HALF, BACK, 0.24, FL - 0.4, FL + 5.2);
   for (const s of [-1, 1]) {
     wallBox(s * HALF, BACK, s * HALF, FRONT, 0.24, -1, FL + 5.2);
     wallBox(s * HALF, FRONT, s * HALF, VER, 0.14, -1, FL + 1);
@@ -716,22 +725,22 @@ export async function loadIstana({ renderer, S, world, folk }) {
     wallBox(s * 22, GATE, s * 22, FOOT + 1, 0.4, -9, 4);
     wallBox(s * 1.6, FOOT, s * 22, FOOT, 0.3, -9, 1);
     for (const z of [15.6, PORCH]) post(s * (WIDE - 0.1), z, 0.27, FL - 0.2, FL + 5);
-    for (const [bx, w] of [[13.65, 3.2], [21.45, 3.2]]) wallBox(s * bx - w / 2, 0.8, s * bx + w / 2, 0.8, 1.5, FL - 0.1, FL + 0.33);
+    for (const [bx, w] of [[13.65, 3.2]]) wallBox(s * bx - w / 2, 0.8, s * bx + w / 2, 0.8, 1.5, FL - 0.1, FL + 0.33);
     post(s * 3.6, -6.9, 0.14, FL, FL + 2.5);
     post(s * 4.3, -8.2, 0.12, FL, FL + 4);
     for (const z of [-11.6, -8.6]) post(s * 2.9, z, 0.12, FL, FL + 5);
-    wallBox(s * 28.3, BACK + 0.45, s * 30.6, BACK + 0.45, 0.5, FL - 0.1, FL + 3);
   }
   for (const m of jars) post(m.elements[12], m.elements[14], 0.13 * m.elements[5] + 0.02, FL - 0.1, FL + 0.9);
   for (const [x, z] of lampPosts) post(x, z, 0.13, ground(x, z) - TOP - 1, ground(x, z) - TOP + 3);
   wallBox(-1.5, -10.7, 1.5, -10.7, 2.2, FL, FL + 3);
 
-  see.push(...[C.carve, C.gold].map((g) => inner.children.find((o) => o.geometry.attributes.position.count === g.p.length / 3)));
+  see.push(...[C.carve, C.gold].map((g) => hall.children.find((o) => o.geometry.attributes.position.count === g.p.length / 3)));
   S.hideInDeck.push(root);
   S.hideInWater.push(root);
   const outer = new THREE.Group();
   outer.add(root);
   outer.visible = false;
+  const rooms = await loadRooms({ renderer, S, world, folk, M, root, hall, land, outer, see, many, one, planks, plank, drape, pillow, roofed, ground, pad, wallBox, post, skin, plain, base, POST, DARK, CARVE, HW, YEL, RED });
   const guests = await Promise.all(COURT.map(async ({ who, at: [x, z], turn, cloth, name, lines }) => {
     const m = await loadHero(renderer, { dir: `people/${who}/`, ...who === "suri" ? { skin: "people/skin_f", bumps: 0.25 } : {} });
     const p = { x: CX + x, y: TOP + FL, z: CZ + z };
@@ -740,7 +749,7 @@ export async function loadIstana({ renderer, S, world, folk }) {
     m.group.rotation.y = turn;
     const circle = { x: p.x, z: p.z, r: 0.24, y0: p.y, y1: p.y + 1.6, person: true };
     world.circles.push(circle);
-    outer.add(m.group);
+    (z < FRONT ? rooms.court : outer).add(m.group);
     see.push(...m.see);
     return { who: "court", crew: false, m, ...p, circle, home: { x: p.x, z: p.z }, body: reacting(m.group, m.bone), flinch: 0, dodge: 0, point: 0, away: new V3(0, 0, 1), step: null, flinchUntil: 0, dodgeUntil: 0, lookFrom: 0, lookUntil: 0, a: turn, look: 0, dy: 0, dp: 0, n: 0, tall: 1.5, name: say(name), lines: lines.map(say) };
   }));
@@ -767,7 +776,7 @@ export async function loadIstana({ renderer, S, world, folk }) {
         light.distance = 13;
       }
     }
-    for (const l of lights) l.near = hypot(l.p.x - hero.x, l.p.z - hero.z);
+    for (const l of lights) l.near = hypot(l.p.x - hero.x, (l.p.y - hero.feet - 2) * 0.8, l.p.z - hero.z);
     const lent = [...lights].sort((a, b) => a.near - b.near).slice(0, home.length + 1), edge = lent.pop().near;
     for (const l of lights) if (l.light && !lent.includes(l)) l.light = null;
     const free = home.map((h) => h.light).filter((o) => !lent.some((l) => l.light === o));
@@ -780,6 +789,7 @@ export async function loadIstana({ renderer, S, world, folk }) {
   return {
     groups: [outer],
     see,
+    enter: rooms.enter,
     update(hero, cam, dt) {
       const x = hero.x - CX, z = hero.z - CZ;
       outer.visible = hero.z < -22;
@@ -792,7 +802,7 @@ export async function loadIstana({ renderer, S, world, folk }) {
       else if (home) release();
       dome.position.set(outer.visible ? cam.position.x : 0, 0, outer.visible ? cam.position.z : 0);
       if (!outer.visible) return;
-      const within = abs(x) < HALF && z < FRONT + 0.4 && hero.feet > TOP + FL - 0.4 && hero.feet < TOP + 6, near = 1 - ss(66, 84, z);
+      const within = abs(x) < HALF && z < FRONT + 0.4 && hero.feet > TOP + FL - 0.4 && (hero.feet < TOP + 6 || !!hero.rung || palace.loft(hero)), near = 1 - ss(66, 84, z);
       indoors += (+within - indoors) * min(1, dt * 2.2);
       S.sun.intensity = sun * mix(mix(1, 0.4, near), 0.05, indoors);
       S.scene.environmentIntensity = sky * (1 - 0.55 * indoors);
@@ -800,6 +810,7 @@ export async function loadIstana({ renderer, S, world, folk }) {
       haze.value = mix(mix(1, 0.4, near), 5, ss(-36, -22, hero.z));
       high.visible = !(cam.position.z < CZ + VER && within);
       inner.visible = z < 56;
+      rooms.update(hero, cam, dt, z < 56);
     }
   };
 }

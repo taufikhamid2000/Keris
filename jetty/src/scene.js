@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { noiseTex, waterNormals, rng } from "./noise.js";
 import { G, patch, Mirror, COMMON, NL } from "./shading.js";
 import { GB, Pier, SACKS, flatten, mat4, rope, sag, wrap, coil, thatch, sack, litter, palm, COL } from "./kit.js";
+import { gangway } from "./ship.js";
 import { light, model, pause, pictures, surface } from "./load.js";
 const V3 = THREE.Vector3, PI = Math.PI, WATER = -1.45, LIT = 8, SHADED = 3;
 const GLASS = { shade: 1, vertPars: "varying vec3 vLocal; varying vec4 vFl;", vert: "vLocal=position; vFl=vec4((modelMatrix*instanceMatrix*vec4(0.,.125,0.,1.)).xyz,length(instanceMatrix[1].xyz));", fragPars: "varying vec3 vLocal; varying vec4 vFl;", extra: `{ float ph=vFl.x*1.7+vFl.z, fl=.92+.08*sin(uTime*9.+ph)*sin(uTime*5.3+ph*2.); vec3 rd=normalize(vWPos-cameraPosition), q=vFl.xyz-cameraPosition; q-=rd*dot(q,rd); q/=vFl.w; vec3 c=vec3(q.x,q.y*(q.y>0.?1.15:.62),q.z); float d2=dot(c,c); vec4 n=texture2D(uNoise,vec2(vLocal.x+vLocal.z,vLocal.y*.55)*2.1+vFl.x), m=texture2D(uNoise,vec2((vLocal.x+vLocal.z)*9.,vLocal.y*1.3)); float dirt=mix(.30,1.18,smoothstep(.2,.75,n.r))*(.74+.42*m.g)*(.55+.45*smoothstep(.02,.09,vLocal.y)); totalEmissiveRadiance+=(vec3(.74,.215,.020)+vec3(3.7,1.35,.17)*exp(-d2*88.)+vec3(13.,6.6,1.5)*exp(-d2*820.))*dirt*fl; }` };
@@ -316,6 +317,10 @@ async function buildScene(renderer, warm) {
   for (const [l, g] of [[l1, 1.5], [l3, 1.6]]) {
     lantern.push(mat4([l.x, l.y - 0.2, l.z], 1, 1.5));
     LAMPS.push({ p: l, glow: g });
+  }
+  for (const [x, y, z] of gangway(pier, trim, poles, ropes)) {
+    lantern.push(mat4([x, y - 0.6, z], 1, 1.15));
+    LAMPS.push({ p: new V3(x, y - 0.4, z), glow: 1.2 });
   }
   const hut = (x, z, w, d, h) => {
     const y = -0.1;

@@ -5,7 +5,7 @@ const turn = (from, to) => atan2(sin(to - from), cos(to - from));
 export function heights(a, x, z, lo, hi) {
   const out = [], add = h => h > lo && h < hi && out.push(h);
   for (const f of a.w.floors) if (gap(f, x, z) <= 0) add(f.at ? f.at(x, z) : f.y);
-  for (const f of a.w.roofs) if (gap(f, x, z) <= 0) add(f.h(x));
+  for (const f of a.w.roofs) if (!f.closed && gap(f, x, z) <= 0) add(f.h(x, z));
   for (const s of a.solids) if (free(s) && s.y1 > lo && s.y1 < hi && !(s.r < 0.25) && gap(s, x, z) <= 0) add(s.y1);
   if (a.hull) add(a.hull.top(x, z, lo, hi));
   return out.sort((p, q) => q - p);

@@ -78,7 +78,7 @@ export function sound(p) {
   };
   const strike = (force, at, pan) => (abs(p.roof(p.x, p.z) - p.feet) < 0.1 ? thatch : wood)(force, at, pan);
   const grip = () => {
-    const { x, y } = p.action.edge ?? {}, straws = p.w.roofs.some((r) => abs(r.h(x) - y) < 0.05);
+    const { x, y, z } = p.action.edge ?? {}, straws = p.w.roofs.some((r) => x > r.x0 - 0.1 && x < r.x1 + 0.1 && z > r.z0 - 0.1 && z < r.z1 + 0.1 && abs(r.h(x, z) - y) < 0.05);
     return straws ? thatch : wood;
   };
   const land = (least) => {

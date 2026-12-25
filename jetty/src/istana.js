@@ -159,6 +159,29 @@ function sheet(d, n) {
 }
 const dot = (...c) => sheet(new Uint8Array(Array(4).fill([...c, 255]).flat()), 2);
 
+function palmTree(r) {
+  const tree = new GB();
+  tube(tree, Array.from({ length: 9 }, (_, i) => [0.9 * (i / 8) ** 2, i / 8 * 9, 0]), (t) => 0.2 - 0.07 * t, 7, [0.1, 0.09, 0.075]);
+  for (let i = 0; i < 17; i++) {
+    const a = i * 2.4 + r(), up = 1.1 - i / 16 * 1.75, len = 3.1 + r() * 0.7;
+    let p = new V3(0.9, 9, 0), d = new V3(cos(a) * cos(up), sin(up), sin(a) * cos(up));
+    for (let k = 0; k < 11; k++) {
+      const q = p.clone().addScaledVector(d, len / 11), n = new V3(-sin(a), 0, cos(a)), l = 0.95 * sin(PI * min(1, 0.18 + k / 12)), g = 0.8 + r() * 0.5;
+      for (const s of [-1, 1]) for (const f of [0, 0.5]) {
+        const o = p.clone().lerp(q, f), e = o.clone().addScaledVector(n, s * l).addScaledVector(d, l * 0.55);
+        e.y -= l * 0.42;
+        face(tree, [o.toArray(), o.clone().addScaledVector(d, 0.09).toArray(), e.toArray()], [[0, 0], [0, 0], [0, 0]], [0.045 * g, 0.075 * g, 0.028 * g]);
+      }
+      p = q;
+      d.y -= 0.045 + k * 0.016;
+      d.normalize();
+    }
+  }
+  return tree;
+}
+let kept;
+const carved = () => kept ??= carving();
+
 const COURT = [
   { who: "jusuh", at: [-2.5, 9.9], turn: 0.25, cloth: [0.75, 0.3, 0.22], name: "Hassan, palace guard", lines: ["This is the Sultan’s hall. Walk softly.", "Seven roofs, one above the other. On a quiet watch I count them."] },
   { who: "rempah", at: [2.5, 9.9], turn: -0.25, cloth: [0.75, 0.3, 0.22], name: "Daud, palace guard", lines: ["Leave your quarrels at the foot of the steps.", "On a clear day you can see the ships from here. Today, only mist."] },
@@ -166,7 +189,7 @@ const COURT = [
   { who: "suri", at: [9.7, 3.1], turn: 2.6, name: "Dang Sari, lady of the court", lines: ["Follow one carved vine with your eye. See if you can find where it ends.", "Sit if you’re tired. The mats are for guests."] }
 ];
 
-export { palace };
+export { BUD, box, carved, dot, face, lathe, palace, palmTree, strip };
 export async function loadIstana({ renderer, S, world, folk }) {
   const fogK = { value: 1 }, haze = { value: 1 }, base = S.kit.mats.thatch;
   const misty = (m, k = fogK) => {
@@ -177,7 +200,7 @@ export async function loadIstana({ renderer, S, world, folk }) {
     };
     return m;
   }, skin = (over, kind = "prop", o = { shade: 1 }, k) => misty(patch(Object.assign(base.clone(), over), kind, o), k);
-  const [cm, cn, ca] = carving(), white = dot(255, 255, 255), level = dot(128, 128, 255), solid = dot(255, 255, 255);
+  const [cm, cn, ca] = carved(), white = dot(255, 255, 255), level = dot(128, 128, 255), solid = dot(255, 255, 255);
   cm.colorSpace = white.colorSpace = THREE.SRGBColorSpace;
   const wood = { map: G.uDetD.value, normalMap: G.uDetN.value }, carve = { map: cm, normalMap: cn, roughnessMap: ca, metalnessMap: ca, aoMap: ca }, plain = { map: white, normalMap: level, roughnessMap: solid, metalnessMap: solid, aoMap: solid };
   const warm = [0.5, 0.21, 0.065], M = {
@@ -640,23 +663,7 @@ export async function loadIstana({ renderer, S, world, folk }) {
     for (const [s, d] of seen) for (let k = 0; k < 3; k++) earth.c[d * 3 + k] = P[s * 3 + k];
   }
   one(land, earth, M.earth);
-  const tree = new GB();
-  tube(tree, Array.from({ length: 9 }, (_, i) => [0.9 * (i / 8) ** 2, i / 8 * 9, 0]), (t) => 0.2 - 0.07 * t, 7, [0.1, 0.09, 0.075]);
-  for (let i = 0; i < 17; i++) {
-    const a = i * 2.4 + r(), up = 1.1 - i / 16 * 1.75, len = 3.1 + r() * 0.7;
-    let p = new V3(0.9, 9, 0), d = new V3(cos(a) * cos(up), sin(up), sin(a) * cos(up));
-    for (let k = 0; k < 11; k++) {
-      const q = p.clone().addScaledVector(d, len / 11), n = new V3(-sin(a), 0, cos(a)), l = 0.95 * sin(PI * min(1, 0.18 + k / 12)), g = 0.8 + r() * 0.5;
-      for (const s of [-1, 1]) for (const f of [0, 0.5]) {
-        const o = p.clone().lerp(q, f), e = o.clone().addScaledVector(n, s * l).addScaledVector(d, l * 0.55);
-        e.y -= l * 0.42;
-        face(tree, [o.toArray(), o.clone().addScaledVector(d, 0.09).toArray(), e.toArray()], [[0, 0], [0, 0], [0, 0]], [0.045 * g, 0.075 * g, 0.028 * g]);
-      }
-      p = q;
-      d.y -= 0.045 + k * 0.016;
-      d.normalize();
-    }
-  }
+  const tree = palmTree(r);
   const palms = [];
   for (let i = 0; i < 74; i++) {
     const s = i % 2 ? 1 : -1, zone = i % 5, x = zone < 3 ? s * (47 + r() * 20) : zone === 3 ? s * (22 + r() * 24) : (r() - 0.5) * 100, z = zone < 3 ? -20 + r() * 84 : zone === 3 ? GATE + 3 + r() * 14 : -24 - r() * 16, k = 0.8 + r() * 0.65;

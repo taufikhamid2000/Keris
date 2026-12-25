@@ -1,4 +1,5 @@
 import { loadSwim } from "./swim.js";
-const PARTS = [loadSwim];
+import { loadBoat } from "./boat.js";
+const PARTS = [loadSwim, loadBoat];
 
 export const loadParts = (kit) => Promise.all(PARTS.map((load) => load(kit)));

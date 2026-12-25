@@ -348,4 +348,10 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 ## Aboard the big ship · 22a85c5 · 25 December 2026
 
 - A gangway leads from the end of the jetty to the ship's main deck, and a ladder leads up from a low stage at the waterline. All four decks can be walked, using the model's own stairs and ladders. Four crew notice the hero, react and talk in English and Malay. The code is in `jetty/src/ship.js`, with the crew in `folk.js`.
-- Checked with screenshots and a scripted walk. Climbing out of the water with real swimming, touch, controller and frame rate are unchecked. No test suites.
+- Checked with screenshots, a scripted walk and climbing out of the water with the real swimming. Touch, controller and frame rate are unchecked. No test suites.
+
+## Swimming at the jetty · 25 December 2026 · a42a7ad
+
+- `jetty/src/swim.js`: he can jump, drop or dive off the jetty and the roofs, swim, dive for 15 seconds, and climb out at any standable edge up to 2.5 m above the water. Posts, the ship's hull and the sea bed stop him.
+- Underwater there is sand, weed, fish and a green tint, drawn only while the camera is under. Two mirror renders are skipped then.
+- Checked with screenshots and scripted runs in Chromium with software rendering. Real phone, controller, graphics card and sound by ear are unchecked. No test suites were run, at the owner's request.

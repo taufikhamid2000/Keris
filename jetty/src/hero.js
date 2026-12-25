@@ -68,7 +68,7 @@ async function loadHero(renderer, { dir: DIR = "hero/", skin = "hero/skin", bump
   for (const m of meshes) tris += m.geometry.index.count / 3;
   const group = new THREE.Group();
   group.add(o);
-  const { act, ease } = M.walk ? acting(group, bone, pose.bones, meshes.find((m) => m.morphTargetInfluences).morphTargetInfluences, () => mixer.update(0)) : {};
+  const { act, ease, swim } = M.walk ? acting(group, bone, pose.bones, meshes.find((m) => m.morphTargetInfluences).morphTargetInfluences, () => mixer.update(0)) : {};
   let v = 0, part = 0, rest = pose.from.t - 0.7;
   const step = M.walk && { walk: M.walk.speed * M.walk.len, run: M.run.speed * M.run.len };
   const move = (speed, dt) => {
@@ -142,7 +142,7 @@ async function loadHero(renderer, { dir: DIR = "hero/", skin = "hero/skin", bump
     renderer.setRenderTarget(null);
     scene.overrideMaterial = om;
   };
-  return { group, meshes, bone, mats, tris, clips: g.animations, mixer, acts, move, act: (name, p, edge) => act(name, p, edge, v), show, shade, see: meshes.filter((m) => m.material === mats.brow) };
+  return { group, meshes, bone, mats, tris, clips: g.animations, mixer, acts, move, act: (name, p, edge) => act(name, p, edge, v), swim, show, shade, see: meshes.filter((m) => m.material === mats.brow) };
 }
 export {
   loadHero

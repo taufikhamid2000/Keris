@@ -100,6 +100,31 @@ function sample(keys, p, out) {
   }
 }
 
+const loop = (keys, p) => {
+  const n = keys.length, i = Math.floor(p * n) % n, t = ss(0, 1, p * n % 1), b = keys[(i + 1) % n];
+  return keys[i].map((v, k) => v + (b[k] - v) * t);
+};
+const ARMS = [[0.1, 1.02, 0.02], [0.42, 0.86, 0.1], [0.5, 0.52, 0.2], [0.17, 0.32, 0.27], [0.1, 0.62, 0.17]];
+const LEGS = [[0.09, -0.85, -0.02, 70], [0.09, -0.85, -0.02, 70], [0.13, -0.74, 0.02, 60], [0.25, -0.42, -0.06, 10], [0.42, -0.66, 0, 0]];
+const swimming = ({ kind, phase = 0, tip = 0, t = 0, high = 0 }) => {
+  if (kind === "tread" || kind === "hover") {
+    const a = phase * 1.5, c = phase * 1.9, up = kind === "hover" ? 0.25 : 0.06, scull = 0.13 * sin(a);
+    const foot = (s, b) => [s * (0.15 + 0.07 * sin(b)), 0.12 + 0.08 * cos(b), -0.06 + 0.17 * cos(b), 28];
+    return [0, 0.85 + up + 0.02 * sin(a), 0, 14 + up * 60, 4, -10, 0, 5 * sin(c), 0, ...foot(1, c).map((v, i) => i === 1 ? v + up : v), ...foot(-1, c + PI).map((v, i) => i === 1 ? v + up : v), 0.44 + scull, 1.16 + up, 0.34, -0.44 - scull, 1.16 + up, 0.34];
+  }
+  const plunge = kind === "plunge", go = plunge ? ss(0.1, 0.5, t) : 1, lean = (plunge ? 12 + 128 * ss(0.12, 1, t) : kind === "crawl" ? 80 : 78) + tip * 57;
+  const hip = plunge ? 0.86 + 0.34 * go : 1.2 + high, hz = 0, C = cos(lean * RAD), D = sin(lean * RAD);
+  const at = (x, u, f) => [x, hip + u * C - f * D, hz + u * D + f * C];
+  if (plunge) return [0, hip, hz, lean, -4, 6, 0, 0, 0, ...at(0.09, -0.82, 0), lean + 30 * go, ...at(-0.09, -0.82, 0), lean + 34 * go, ...at(0.3 - 0.2 * go, 0.4 + 0.62 * go, 0.2 - 0.16 * go), ...at(-0.3 + 0.2 * go, 0.4 + 0.62 * go, 0.2 - 0.16 * go)];
+  if (kind === "breast") {
+    const p = phase / (2 * PI) % 1, [x, u, f] = loop(ARMS, p), [lx, lu, lf, toe] = loop(LEGS, p), rise = 10 * ss(0.35, 0.6, p) * ss(0.95, 0.7, p);
+    return [0, hip, hz, lean - rise, -5, -38 + tip * 20, 0, 0, 0, ...at(lx, lu, lf), lean + toe - rise, ...at(-lx, lu, lf), lean + toe - rise, ...at(x, u, f), ...at(-x, u, f)];
+  }
+  const hand = (s, a) => at(s * (0.19 + 0.13 * max(0, -sin(a))), 0.47 + 0.55 * cos(a), 0.5 * sin(a) * (sin(a) < 0 ? 0.72 : 1));
+  const foot = (s, a) => [...at(s * 0.09, -0.83, 0.13 * sin(a)), lean + 60 + 16 * cos(a)];
+  return [0, hip, hz, lean, -3, -34, 0, 26 * sin(phase), 0, ...foot(1, phase * 3), ...foot(-1, phase * 3 + PI), ...hand(1, phase), ...hand(-1, phase + PI)];
+};
+
 export function acting(group, bone, rest, cloth, play) {
   const bones = Object.values(bone), rests = Object.entries(rest).map(([n, q]) => [bone[n], Q().fromArray(q)]);
   const hold = () => ({ q: bones.map(Q), at: V(), cloth: [...cloth] }), raw = hold(), was = hold(), now = new Array(SIZE).fill(0);
@@ -149,6 +174,7 @@ export function acting(group, bone, rest, cloth, play) {
     if (tuck > 0) goal.lerp(v.set(x, y, z).applyMatrix4(bone.pelvis.matrixWorld), tuck);
   };
   const aim = (tuck, x, y, z) => pole.set(x, y, z).applyQuaternion(group.quaternion).lerp(v.set(x, y, z).applyQuaternion(hips), tuck);
+  let float = 0;
   const solve = (edge, held, over) => {
     for (const [b, r] of rests) b.quaternion.copy(r);
     cloth.fill(0);
@@ -163,7 +189,7 @@ export function acting(group, bone, rest, cloth, play) {
     sides.forEach((o, i) => {
       const f = FEET + i * 4;
       place(f, tuck, o.s * 0.12, -0.3, 0.2);
-      aim(tuck, o.s * 0.22, 0.15, 1);
+      aim(max(tuck, float), o.s * 0.22, 0.15, 1);
       reach(o.leg);
       q2.copy(group.quaternion).multiply(q.setFromAxisAngle(v.set(1, 0, 0), now[f + 3] * RAD));
       if (tuck > 0) q2.slerp(q.setFromAxisAngle(v.set(1, 0, 0), 40 * RAD).premultiply(hips), tuck);
@@ -182,7 +208,8 @@ export function acting(group, bone, rest, cloth, play) {
       }
       const high = goal.y - o.shoulder.getWorldPosition(at).y;
       bent(o.clavicle, 0, 0, o.s * 26 * ss(-0.1, 0.45, high));
-      aim(tuck, o.s * (0.25 + 0.5 * ss(-0.1, 0.35, high)), -0.6, -0.5);
+      if (float > 0.5) aim(1, o.s, -0.1, -0.5);
+      else aim(tuck, o.s * (0.25 + 0.5 * ss(-0.1, 0.35, high)), -0.6, -0.5);
       reach(o.arm);
       if (w <= 0) return;
       o.hand.getWorldQuaternion(q2);
@@ -192,7 +219,7 @@ export function acting(group, bone, rest, cloth, play) {
       for (const [b, n] of o.fingers) b.quaternion.slerp(q.setFromAxisAngle(o.curl, (8 + sin(a) * [58, 34, 22][n - 1]) * RAD), w);
     });
   };
-  let last = null, before = 0, left = 0;
+  let last = null, before = 0, left = 0, since = 0;
   const act = (name, p, edge, speed) => {
     if (name !== last || p < before) {
       if (!last && left <= 0) take(raw);
@@ -224,7 +251,24 @@ export function acting(group, bone, rest, cloth, play) {
     left -= dt / 0.18;
     back(was, ss(0, 1, left));
   };
-  return { act, ease };
+  const swim = (how, dt) => {
+    const want = swimming(how), k = min(1, dt * 11);
+    if (last !== "swim") {
+      if (!last && left <= 0) take(raw);
+      take(was);
+      last = "swim";
+      since = before = 0;
+      want.forEach((v, i) => now[i] = v);
+    }
+    want.forEach((v, i) => now[i] += (v - now[i]) * k);
+    group.updateMatrixWorld();
+    float = ss(35, 60, now[LEAN]);
+    solve(null, [0, 0], false);
+    float = 0;
+    since += dt;
+    back(was, 1 - ss(0, 0.22, since));
+  };
+  return { act, ease, swim };
 }
 
 export function reacting(group, bone) {

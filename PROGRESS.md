@@ -355,3 +355,9 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - `jetty/src/swim.js`: he can jump, drop or dive off the jetty and the roofs, swim, dive for 15 seconds, and climb out at any standable edge up to 2.5 m above the water. Posts, the ship's hull and the sea bed stop him.
 - Underwater there is sand, weed, fish and a green tint, drawn only while the camera is under. Two mirror renders are skipped then.
 - Checked with screenshots and scripted runs in Chromium with software rendering. Real phone, controller, graphics card and sound by ear are unchecked. No test suites were run, at the owner's request.
+
+## A sampan to row · adf4fda
+
+- A wooden sampan is tied up beside the jetty. He gets in with E, sits and paddles it round the harbour and the ship, and climbs out onto any low floor beside it. Keys, touch stick and gamepad all steer it, and prompts are in English and Malay.
+- It reuses the rowing rules in `src/rowing.js` and the hull shape from `src/boats.js`, with the jetty's wood texture and mist. The code is `jetty/src/boat.js` and `jetty/src/rower.js`.
+- Checked in screenshots and with random steering in Chromium. Not tried on a phone, a real controller or a sloping beach, and nobody has listened to it.

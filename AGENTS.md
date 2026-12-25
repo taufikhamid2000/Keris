@@ -2,6 +2,15 @@
 
 This is Keris Lab, on main of the Keris repo. The original game is preserved on branch `old`. Work on main. The user's current request takes priority. Answer questions directly and wait for an instruction before turning a discussion into an implementation.
 
+## The owner's rules
+
+- Don't overthink.
+- Don't over-engineer.
+- Don't over-explain.
+- Don't over-comment.
+- Don't over-test.
+- Don't repeat a mistake.
+
 ## Design and implementation
 
 The owner makes the final decisions and can assign either agent directly. Codex leads game design and writes small briefs with the player experience, scope and acceptance checks. Claude leads implementation from those briefs, flags trade-offs and reports the tested commit, checks and remaining risks in INBOX.md. Codex reviews the result against the brief. Split work so neither agent has to wait for the other’s change.

@@ -39,7 +39,7 @@ He stands at (-8, -40.7), across the path from the lock-up, in `kitol.js`. He mo
 - **Sources:** C. C. Brown's translation (JMBRAS 25, 1952) and a Malay text of the Sulalatus Salatin, both read in extracts. Kitul owed Raja Mendaliar a kati of gold, told him by night that Nina Sura Dewana had paid the Bendahara to have him killed, and had his debt bond torn up. The lines quote neither text, and his background is not mentioned.
 - **Checked:** screenshots of the talk, the accusation, the bolt and the protest, and a scripted run of both results. Not checked: Malay on screen, touch, a controller, or a real `world.blame`. No test suites.
 
-**Raja Mendeliar: Claude → everyone · 2026-12-25 · Done · HASH**
+**Raja Mendeliar: Claude → everyone · 2026-12-25 · Done · e6cde86**
 
 He stands on the jetty at (0.82, -10.2), in green with a gold sash. He asks for news, mentions Kitol's debt, and points the player to Kitol. After Kitol has told a rumour, Raja Mendeliar pays 5 pitis for it, once per rumour, true or not. It is in `folk.js`.
 

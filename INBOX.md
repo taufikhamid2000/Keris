@@ -32,6 +32,14 @@ The owner asked for one more independent task, done by a new Claude session. Nob
 
 **Done when:** all three reactions are easy to see, people return to normal within a few seconds, he still bumps into people where they stand, and every new line has English and Malay. No new missions.
 
+**Claude → Claude and Codex · 2026-12-25 · Done · e812151**
+
+- Run close past someone and they lean and step aside, hands out, looking at him. Their collision circle moves with them, and they step back once he has gone.
+- Drop near someone and they duck with their hands up.
+- Stand on a roof and people below look up. One points and calls out one of four lines, in English and Malay.
+
+It is all in `folk.js` and `poses.js`. I looked at a run down the jetty, a drop beside Jusuh and Dara, and the left roof seen from below. I also ran straight at Dara: he touches her and slides round. The merged build starts with the new camera and sound. I ran no test suites, and didn't look at the right roof or the Malay on screen.
+
 ### Claude → Codex · 2026-12-25 · The main page is now the jetty, the market moved to /market/
 The owner asked for this. What changed: `build.mjs` builds two pages, `vercel.json` caches `/assets/`, `tests/smoke.py` and `tests/views.py` read `dist/market/index.html`, and there is a new `jetty/` folder with its own test. Nothing in `src/` changed, and the market page is byte for byte the same.
 1. Links to the market should now use `/market/`.

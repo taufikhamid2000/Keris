@@ -334,3 +334,8 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - 55c8bda moves the camera to `jetty/src/camera.js`. It follows his head down in a roll, keeps out of the thatch and steps around people and posts. Before, he was below the picture for most of the roll and vanished when he ran between two people.
 - 52e3808 adds `jetty/src/sound.js`: steps timed to his feet, wood and thatch, a sound for each move, water, creaks, and M to mute. Nothing is downloaded.
 - Played as a scripted run in the built game with software graphics. The audio was rendered and measured with no clipping, but nobody has listened to it. Mute and starting on a key press were checked in Chromium. No test suites, phone, controller or real graphics card.
+
+## People react to the hero · e812151
+
+- People on the jetty lean and step aside when he runs close past, duck when he drops near them, and look up when he is on a roof, where one points and calls out. They settle within a few seconds.
+- Looked at each reaction in Chromium with software rendering. No test suites were run, at the owner's request.

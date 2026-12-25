@@ -34,7 +34,7 @@ async function loadFolk(renderer, world) {
     }
     box.style.opacity = 1;
   };
-  let near = null, saying = null, until = 0, clock = 0, first = true, was = false;
+  let near = null, saying = null, until = 0, clock = 0, first = true;
   const speak = () => {
     if (!near) return;
     saying = near;
@@ -46,20 +46,18 @@ async function loadFolk(renderer, world) {
   });
   const update = (hero, cam, dt) => {
     clock += dt;
-    const pad = navigator.getGamepads?.()?.find?.((g) => g && g.mapping === "standard"), a = !!pad?.buttons[0]?.pressed;
-    if (a && !was) speak();
-    was = a;
     near = null;
     let best = 1.95;
     cam.updateMatrixWorld();
     for (const p of list) {
-      const d = hypot(hero.x - p.x, hero.z - p.z);
+      const d = hypot(hero.x - p.x, hero.z - p.z, hero.feet - p.y);
       p.d = d;
       if (d < best) {
         best = d;
         near = p;
       }
     }
+    hero.talk = near ? speak : null;
     if (saying && (saying.d > 2.8 || clock > until)) saying = null;
     list.forEach((p, i) => {
       const g = p.m.group;

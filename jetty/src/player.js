@@ -13,7 +13,7 @@ class Player extends Motion {
     this.keys = new Set();
     this.fresh = new Set();
     this.late = new Set();
-    this.pad = false;
+    this.padA = this.padB = false;
     this.moved = false;
     this.speed = 0;
     this.hero = hero;
@@ -25,7 +25,7 @@ class Player extends Motion {
     this.pitch = max(-1.1, min(0.62, this.pitch - dy));
   }
   listen(c) {
-    const code = (e) => ["KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "ShiftRight", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code);
+    const code = (e) => ["Space", "KeyC", "KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "ShiftRight", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code);
     addEventListener("keydown", (e) => {
       if (code(e) && !e.ctrlKey && !e.metaKey) {
         this.keys.add(e.code);
@@ -38,6 +38,7 @@ class Player extends Motion {
       else this.keys.delete(e.code);
     });
     addEventListener("blur", () => {
+      this.input = null;
       this.keys.clear();
       this.fresh.clear();
       this.late.clear();
@@ -91,12 +92,17 @@ class Player extends Motion {
       this.look(ax(2) * dt * 2.21, ax(3) * dt * 1.78);
       run = run || pad.buttons[7]?.pressed || pad.buttons[10]?.pressed;
     }
+    const a = !!pad?.buttons[0]?.pressed, b = !!pad?.buttons[1]?.pressed;
+    const talk = a && !this.padA && this.talk;
+    if (talk) talk();
+    const up = this.fresh.has("Space") || (a && !this.padA && !talk);
+    const down = this.fresh.has("KeyC") || (b && !this.padB);
+    this.padA = a;
+    this.padB = b;
     this.t += dt;
-    const l = max(1, Math.hypot(x, z)), v = dt * (run ? RUN : WALK) / l, dx = (cos(this.yaw) * x - sin(this.yaw) * z) * v, dz = (-sin(this.yaw) * x - cos(this.yaw) * z) * v, mv = dx || dz ? this.go(dx, dz) : 0;
-    if (dx || dz) {
-      this.heading = Math.atan2(dx, dz);
-      this.moved = true;
-    }
+    const l = max(1, Math.hypot(x, z)), v = dt * (run ? RUN : WALK) / l, dx = (cos(this.yaw) * x - sin(this.yaw) * z) * v, dz = (-sin(this.yaw) * x - cos(this.yaw) * z) * v;
+    const mv = this.advance(dt, dx, dz, !!run && Math.hypot(dx, dz) > WALK * dt, down ? "down" : up ? "up" : null);
+    if (dx || dz || this.action) this.moved = true;
     if (dt > 0) this.stride += (min(1.25, mv / dt / WALK) - this.stride) * min(1, dt * 14);
     this.pace += mv;
     this.speed = dt > 0 ? mv / dt : 0;
@@ -107,11 +113,13 @@ class Player extends Motion {
     }
   }
   pose(dt) {
-    this.turned += Math.atan2(sin(this.heading - this.turned), cos(this.heading - this.turned)) * min(1, dt * 10);
+    if (this.action) this.turned = this.heading;
+    else this.turned += Math.atan2(sin(this.heading - this.turned), cos(this.heading - this.turned)) * min(1, dt * 10);
     const g = this.hero.group;
     g.rotation.set(0, this.turned, 0);
     g.position.set(this.x, this.feet, this.z);
-    this.hero.move(this.speed, dt);
+    if (this.action && this.hero.act) this.hero.act?.(this.action.name, this.p);
+    else this.hero.move(this.speed, dt);
     G.uHeroA.value.set(this.x, this.feet + 0.16, this.z, 0.17);
     G.uHeroB.value.set(this.x, this.feet + 1.5, this.z, 1);
   }

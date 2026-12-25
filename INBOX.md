@@ -35,7 +35,7 @@ Everyone can add lines to `words.js` and `parts.js`.
 - **Now solid:** all palms, veranda posts, far huts, the sampan, wells and pools with hollow middles, and walls and rails that follow their real height. The palace fence follows the ground, so nobody walks under it.
 - **No longer solid:** banana plants, washing and the hanging net.
 - **Helpers:** `shapes.js` makes trunks, gable ends, rings and split walls.
-- **Checked:** maps of what is drawn against what is solid, for every place, and about 240 random runs with jumps, never stuck or through a floor. Guards' routes, the thief's track, horse, elephant and sampan still work. The opening costs the same.
+- **Checked:** maps of what is drawn against what is solid, for every place, and about 200 random runs with the new climbing, never stuck or lost, and 168 tries at getting over the bluff. Guards' routes, the thief's track, horse, elephant and sampan still work. The opening costs the same.
 - **Not checked:** a whole chase, a real phone, graphics card or controller. No test suites.
 
 **Controls: Claude → everyone · 2026-12-25 · Done · f911221**

@@ -1,9 +1,11 @@
 import * as THREE from "three";
 import { loadHero } from "./hero.js";
 import { file } from "./load.js";
+import { reacting } from "./poses.js";
 import { lang, say } from "./words.js";
 const D = Math.PI / 180, { min, max, abs, atan2, hypot, PI } = Math, wrap = (a) => atan2(Math.sin(a), Math.cos(a)), MS = lang === "ms";
 const SPOTS = [["dara", 0.74, 1.6, -58, 0], ["jusuh", -0.72, 0.98, 64, 0], ["awang", -1.3, -2.1, 72, 0.135], ["budin", -0.74, -4.25, 48, 0], ["melur", 1.12, -4.42, -48, 0], ["suri", 1.62, -4.98, -62, 0], ["beras", -0.8, -7.9, 58, 0], ["rempah", 0.76, -12.8, -72, 0], ["steward", -0.66, -13.35, 74, 0]], WOMEN = new Set(["dara", "melur", "suri"]);
+const CALLS = ["Hoi! Get down from there!", "Careful, that thatch is slippery!", "Look, he’s on the roof!", "Mind you don’t fall!"], AIR = new Set(["jump", "leap", "fall"]);
 const v = new THREE.Vector3(), f = new THREE.Vector3(), qp = new THREE.Quaternion(), qd = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), side = new THREE.Vector3();
 const twist = (b, axis, a) => {
   b.parent.getWorldQuaternion(qp);
@@ -46,8 +48,9 @@ async function loadFolk(renderer, world) {
     const words = await talk;
     m.group.position.set(x, y, z);
     m.group.rotation.y = a * D;
-    world.circles.push({ x, z, r: 0.24, y0: y, y1: y + 1.6, person: true });
-    return { who, m, x, z, y, a: a * D, look: 0, dy: 0, dp: 0, n: 0, tall: who === "budin" ? 1.2 : 1.5, name: words[who].name[MS ? 1 : 0], lines: words[who].lines.map((l) => l[MS ? 1 : 0]) };
+    const circle = { x, z, r: 0.24, y0: y, y1: y + 1.6, person: true };
+    world.circles.push(circle);
+    return { who, m, x, z, y, circle, home: { x, z }, body: reacting(m.group, m.bone), flinch: 0, dodge: 0, point: 0, away: new THREE.Vector3(0, 0, 1), step: null, flinchUntil: 0, dodgeUntil: 0, lookFrom: 0, lookUntil: 0, a: a * D, look: 0, dy: 0, dp: 0, n: 0, tall: who === "budin" ? 1.2 : 1.5, name: words[who].name[MS ? 1 : 0], lines: words[who].lines.map((l) => l[MS ? 1 : 0]) };
   }));
   const box = document.createElement("div");
   box.id = "dialog";
@@ -85,6 +88,72 @@ async function loadFolk(renderer, world) {
   addEventListener("keydown", (e) => {
     if (e.code === "KeyE" && !e.repeat) speak();
   });
+  let top = 0, flying = false, perch = null, call = null, calls = 0;
+  const aim = new THREE.Vector3();
+  const go = (p, x, z) => {
+    p.step = { x0: p.x, z0: p.z, x1: x, z1: z, t: 0, left: (x - p.x) * Math.cos(p.m.group.rotation.y) - (z - p.z) * Math.sin(p.m.group.rotation.y) > 0 };
+  };
+  const stepAway = (hero, p) => {
+    if (p.step || hypot(p.x - p.home.x, p.z - p.home.z) > 0.05) return;
+    const { y0 } = p.circle, a = atan2(p.away.x, p.away.z);
+    p.circle.y0 = 99;
+    search: for (const far of [0.32, 0.2]) for (const turn of [0, 0.7, -0.7]) {
+      const x = p.x + Math.sin(a + turn) * far, z = p.z + Math.cos(a + turn) * far;
+      if (!hero.footing(x, z, p.y) || hero.hits(x, z, p.y, 0.22, 1.5)) continue;
+      go(p, x, z);
+      break search;
+    }
+    p.circle.y0 = y0;
+  };
+  const notice = (p, wait, seconds) => {
+    p.lookFrom = clock + wait;
+    p.lookUntil = p.lookFrom + seconds;
+  };
+  const react = (hero, dt) => {
+    const name = hero.action?.name, air = AIR.has(name), landed = flying && (!name || name === "land" || name === "roll") && top - hero.feet > 1;
+    top = air ? max(top, hero.feet) : hero.feet;
+    flying = air;
+    const roof = !name && world.roofs.find((r) => hero.x > r.x0 && hero.x < r.x1 && hero.z > r.z0 && hero.z < r.z1 && abs(r.h(hero.x) - hero.feet) < 0.1);
+    if (hero.feet < 1.2) perch = call = null;
+    if (roof && roof !== perch) {
+      perch = roof;
+      const below = list.filter((p) => hypot(p.x - hero.x, p.z - hero.z) < 10);
+      below.forEach((p, i) => notice(p, 0.12 * i, 4.5));
+      const p = below.sort((a, b) => b.m.group.visible - a.m.group.visible || a.d - b.d)[0];
+      if (p) call = { p, said: say(CALLS[calls++ % CALLS.length]), until: clock + 3.5 };
+    }
+    if (call && clock > call.until) call = null;
+    const hx = Math.sin(hero.heading), hz = Math.cos(hero.heading);
+    for (const p of list) {
+      const dx = p.x - hero.x, dz = p.z - hero.z, d = hypot(dx, dz), ahead = dx * hx + dz * hz, off = dx * hz - dz * hx;
+      if (abs(hero.feet - p.y) < 0.6) {
+        if (landed && d < 3.2) {
+          p.away.set(dx / (d || 1), 0, dz / (d || 1));
+          p.flinchUntil = clock + 0.7;
+          notice(p, 0, 3);
+          if (d < 1.1) stepAway(hero, p);
+        } else if (hero.speed > 3 && name !== "roll" && abs(off) < 1.1 && ahead > -0.2 && ahead < 1.4 && clock > p.dodgeUntil && clock > p.flinchUntil) {
+          const s = off < 0 ? -1 : 1;
+          p.away.set(hz * s + hx * 0.3, 0, -hx * s + hz * 0.3).normalize();
+          p.dodgeUntil = clock + 1.1;
+          notice(p, 0, 2.5);
+          stepAway(hero, p);
+        }
+      }
+      const ease = (k, on) => p[k] += (on - p[k]) * min(1, dt * (on ? 14 : 3.5));
+      ease("flinch", +(clock < p.flinchUntil));
+      ease("dodge", +(clock < p.dodgeUntil && clock > p.flinchUntil));
+      ease("point", +(call?.p === p));
+      if (!p.step && clock > p.lookUntil && p.x !== p.home.x && hypot(hero.x - p.home.x, hero.z - p.home.z) > 0.9) go(p, p.home.x, p.home.z);
+      if (p.step) {
+        const s = p.step, t = s.t = min(1, s.t + dt / 0.4), k = t * t * (3 - 2 * t);
+        p.x = p.circle.x = s.x0 + (s.x1 - s.x0) * k;
+        p.z = p.circle.z = s.z0 + (s.z1 - s.z0) * k;
+        p.m.group.position.set(p.x, p.y, p.z);
+        if (t === 1) p.step = null;
+      }
+    }
+  };
   const update = (hero, cam, dt) => {
     clock += dt;
     if (first) {
@@ -119,15 +188,23 @@ async function loadFolk(renderer, world) {
     if (!!near !== !!hero.talk) document.getElementById("up").textContent = say(near ? "Talk" : "Jump");
     hero.talk = near ? speak : null;
     if (saying && (saying.d > 2.8 || clock > until)) saying = null;
-    list.forEach((p, i) => {
+    react(hero, dt);
+    list.forEach((p) => {
       const g = p.m.group;
       v.set(p.x, p.y + 0.9, p.z).applyMatrix4(cam.matrixWorldInverse);
       const t = Math.tan(cam.fov * PI / 360) * cam.aspect;
       g.visible = first || v.z < 0.6 && v.z > -17 && abs(v.x) < -v.z * t + 1.1;
       if (!g.visible) return;
+      p.body.reset();
       p.m.move(0, dt);
-      const want = p === saying ? 1 : p.d < 2.6 ? 0.8 : 0;
-      p.look += (want - p.look) * min(1, dt * 3.5);
+      p.body.pose({ flinch: p.flinch, dodge: p.dodge, point: p.point, away: p.away, step: p.step, target: aim.set(hero.x, hero.feet + 1.1, hero.z) });
+      const alert = clock > p.lookFrom && clock < p.lookUntil;
+      const want = p === saying || alert ? 1 : p.d < 2.6 ? 0.8 : 0;
+      p.look += (want - p.look) * min(1, dt * (alert ? 8 : 3.5));
+      if (!alert && p !== saying) {
+        const home = wrap(p.a - g.rotation.y);
+        g.rotation.y += Math.sign(home) * min(abs(home), dt * 1.6);
+      }
       if (p.look < 0.02) {
         p.dy *= 0.9;
         p.dp *= 0.9;
@@ -141,24 +218,27 @@ async function loadFolk(renderer, world) {
       const tx = hero.x - v.x, tz = hero.z - v.z, ty = hero.feet + 1.5 - v.y;
       let dy = wrap(atan2(tx, tz) - atan2(f.x, f.z));
       const all = wrap(atan2(tx, tz) - g.rotation.y);
-      if (p === saying && abs(all) > 1) g.rotation.y += Math.sign(all) * min(abs(all) - 0.9, dt * 1.6);
+      if ((p === saying || alert) && abs(all) > 1) g.rotation.y += Math.sign(all) * min(abs(all) - 0.9, dt * (alert ? 3 : 1.6));
       dy = max(-1.15, min(1.15, dy));
-      const dp = max(-0.35, min(0.35, atan2(ty, hypot(tx, tz)) - Math.asin(max(-1, min(1, f.y)))));
+      const dp = max(-0.35, min(alert ? 0.9 : 0.35, atan2(ty, hypot(tx, tz)) - Math.asin(max(-1, min(1, f.y)))));
       p.dy += (dy - p.dy) * min(1, dt * 5);
       p.dp += (dp - p.dp) * min(1, dt * 5);
       const k = p.look;
+      side.set(tz, 0, -tx).normalize();
+      twist(b.spine_03, side, -p.dp * k * 0.2);
       twist(b.spine_03, UP, p.dy * k * 0.2);
       b.spine_03.updateMatrixWorld(true);
+      twist(b.neck_01, side, -p.dp * k * 0.35);
       twist(b.neck_01, UP, p.dy * k * 0.35);
       b.neck_01.updateMatrixWorld(true);
       twist(b.head, UP, p.dy * k * 0.45);
       b.head.updateMatrixWorld(true);
-      side.set(tz, 0, -tx).normalize();
-      twist(b.head, side, -p.dp * k * 0.8);
+      twist(b.head, side, -p.dp * k * 0.45);
     });
     first = false;
     if (saying) show(`<b style="color:#ffd79a;font-weight:600">${saying.name}</b><br>${saying.said}`);
     else if (near) show(`<b class="talkKey" style="color:#ffd79a;font-weight:600">E&nbsp;</b> ${say("Talk to")} ${near.name}`);
+    else if (call && clock > foundUntil) show(`<b style="color:#ffd79a;font-weight:600">${call.p.name}</b><br>${call.said}`);
     else show(clock < foundUntil ? say("You found Budin’s kite. Take it to him just past the sheds.") : null);
   };
   return { list, update, groups: [...list.map((p) => p.m.group), kite, line], meshes: list.flatMap((p) => p.m.meshes), see: list.flatMap((p) => p.m.see), speak, tris: list.reduce((a, p) => a + p.m.tris, 0) };

@@ -226,3 +226,75 @@ export function acting(group, bone, rest, cloth, play) {
   };
   return { act, ease };
 }
+
+export function reacting(group, bone) {
+  const limbs = ["l", "r"].map((s, i) => ({ s: i ? -1 : 1, ...Object.fromEntries(["upperarm", "lowerarm", "hand", "thigh", "calf", "foot"].map((n) => [n, bone[n + "_" + s]])), at: V(), flat: Q() }));
+  const spine = [bone.spine_01, bone.spine_02, bone.spine_03];
+  const bones = [bone.pelvis, ...spine, bone.neck_01, bone.head, ...limbs.flatMap((o) => [o.upperarm, o.lowerarm, o.thigh, o.calf, o.foot])];
+  const kept = bones.map(Q), hip = V(), none = Q(), up = Q(), q = Q(), a = V(), b = V(), to = V(), pole = V(), axis = V(), dir = V();
+  let saved = false;
+  const turn = (o, r) => {
+    o.parent.getWorldQuaternion(up);
+    o.quaternion.premultiply(up).premultiply(r).premultiply(up.invert());
+  };
+  const aim = (o, end, d, w) => {
+    o.getWorldPosition(a);
+    end.getWorldPosition(b).sub(a).normalize();
+    turn(o, q.setFromUnitVectors(b, d).slerp(none, 1 - w));
+  };
+  const local = (x, y, z) => dir.set(x, y, z).normalize().applyQuaternion(group.quaternion);
+  const plant = (o) => {
+    o.thigh.getWorldPosition(a);
+    const m = o.calf.position.length(), n = o.foot.position.length();
+    to.subVectors(o.at, a);
+    const d = min((m + n) * 0.998, to.length()), k = (m * m + d * d - n * n) / (2 * m * d);
+    to.normalize();
+    pole.set(o.s * 0.2, 0, 1).applyQuaternion(group.quaternion);
+    pole.addScaledVector(to, -pole.dot(to)).normalize();
+    dir.copy(to).multiplyScalar(k).addScaledVector(pole, sqrt(max(0, 1 - k * k)));
+    aim(o.thigh, o.calf, dir, 1);
+    o.calf.getWorldPosition(a);
+    aim(o.calf, o.foot, dir.subVectors(o.at, a).normalize(), 1);
+    o.foot.quaternion.copy(o.foot.parent.getWorldQuaternion(up).invert()).multiply(o.flat);
+  };
+  const reset = () => {
+    if (!saved) return;
+    bones.forEach((o, i) => o.quaternion.copy(kept[i]));
+    bone.pelvis.position.copy(hip);
+  };
+  const pose = ({ flinch, dodge, point, away, target, step }) => {
+    bones.forEach((o, i) => kept[i].copy(o.quaternion));
+    hip.copy(bone.pelvis.position);
+    saved = true;
+    if (flinch + dodge + point < 0.01 && !step) return;
+    group.updateMatrixWorld(true);
+    for (const o of limbs) {
+      o.foot.getWorldPosition(o.at);
+      o.foot.getWorldQuaternion(o.flat);
+      if (!step) continue;
+      const lead = (o.s > 0) === step.left, t = min(1, max(0, lead ? step.t / 0.55 : (step.t - 0.45) / 0.55)), lag = ss(0, 1, t) - ss(0, 1, step.t);
+      o.at.x += (step.x1 - step.x0) * lag;
+      o.at.z += (step.z1 - step.z0) * lag;
+      o.at.y += 0.07 * sin(PI * t);
+    }
+    bone.pelvis.position.y -= 0.11 * flinch + 0.03 * dodge + (step ? 0.03 * sin(PI * step.t) : 0);
+    axis.set(away.z, 0, -away.x);
+    for (const o of spine) turn(o, q.setFromAxisAngle(axis, (dodge * 8 + flinch * 5) * RAD));
+    axis.set(1, 0, 0).applyQuaternion(group.quaternion);
+    for (const o of [bone.spine_03, bone.neck_01]) turn(o, q.setFromAxisAngle(axis, flinch * 12 * RAD));
+    const side = target && a.copy(target).sub(group.position).applyQuaternion(q.copy(group.quaternion).invert()).x > 0 ? 1 : -1;
+    for (const o of limbs) {
+      plant(o);
+      aim(o.upperarm, o.lowerarm, local(o.s * 0.5, -0.8, 0.3), dodge * 0.8);
+      aim(o.lowerarm, o.hand, local(o.s * 0.15, 0.25, 0.9), dodge * 0.8);
+      aim(o.upperarm, o.lowerarm, local(o.s * 0.4, -0.45, 0.75), flinch);
+      aim(o.lowerarm, o.hand, local(-o.s * 0.3, 0.9, 0.3), flinch);
+      if (!target || o.s !== side) continue;
+      o.upperarm.getWorldPosition(a);
+      aim(o.upperarm, o.lowerarm, dir.subVectors(target, a).normalize(), point);
+      o.lowerarm.getWorldPosition(a);
+      aim(o.lowerarm, o.hand, dir.subVectors(target, a).normalize(), point);
+    }
+  };
+  return { reset, pose };
+}

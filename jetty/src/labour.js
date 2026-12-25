@@ -8,8 +8,9 @@ export const pack = (o) => {
 };
 const HEELS = { l: [0.1, 0.1, 0, 72], r: [-0.1, 0.1, 0, 72], knee: [0.12, 0, 1], hip: [0.31, 0.06] };
 const CROSS = { hip: [0.14, -0.06], lean: -4, bend: 16, l: [-0.13, 0.08, 0.2, 30], r: [0.13, 0.07, 0.27, 30], knee: [1, 0.35, 0.25] };
+const sat = (o, folded) => folded ? { ...o, ...HEELS, lean: o.lean + 8, L: o.L.map((v, i) => i === 1 ? v + 0.17 : v), R: o.R.map((v, i) => i === 1 ? v + 0.17 : v) } : o;
 const beat = (t, n) => max(0, sin(t * n)) ** 0.6;
-const work = (f, o = {}) => ({ pose: (t) => pack(f(t)), ...o });
+const work = (f, o = {}) => ({ pose: (t, folded) => pack(o.sits ? sat(f(t), folded) : f(t)), ...o });
 export const WORK = {
   stir: work((t) => ({ ...HEELS, lean: 13, bend: 10, head: 18, L: [0.16, 0.42, 0.34], R: [-0.08 + 0.07 * cos(t * 2.2), 0.86, 0.5 + 0.07 * sin(t * 2.2)] }), { tool: "ladle" }),
   prep: work((t) => ({ ...HEELS, lean: 12, bend: 16, head: 24, L: [0.13, 0.26, 0.5], R: [-0.07 + 0.03 * sin(t * 0.7), 0.27 + 0.07 * abs(sin(t * 5)), 0.44], tips: [-0.3, -0.2, 1], palm: [0, -1, 0], w: 0.5 }), { tool: "knife", rate: 18 }),
@@ -18,12 +19,12 @@ export const WORK = {
     const s = sin(t * 1.5), k = beat(t + 2.1, 1.5);
     return { hip: [0.13, -0.05], lean: -2 - 5 * k, bend: 14, head: 22, l: [0.13, 0.1, 0.8, -20], r: [-0.13, 0.1, 0.8, -20], knee: [0.3, 1, 0.1], L: [0.2 + 0.12 * max(0, s), 0.42, 0.42 - 0.08 * k], R: [-0.2 - 0.12 * max(0, -s), 0.42, 0.42 - 0.08 * k], tips: [-0.3, 0, 1], palm: [0, -1, 0], w: 0.7 };
   }),
-  wind: work((t) => ({ ...CROSS, head: 24, L: [0.12, 0.44, 0.34], R: [-0.1 + 0.08 * cos(t * 4), 0.46 + 0.08 * sin(t * 4), 0.36] })),
+  wind: work((t) => ({ ...CROSS, head: 24, L: [0.12, 0.44, 0.34], R: [-0.1 + 0.08 * cos(t * 4), 0.46 + 0.08 * sin(t * 4), 0.36] }), { sits: true }),
   eat: work((t) => {
     const k = 0.5 - 0.5 * cos(t * 1.15), up = k * k * (3 - 2 * k);
-    return { ...CROSS, lean: 2 + 5 * (1 - up), head: 12 + 8 * (1 - up), L: [0.3, 0.24, 0.24], R: [-0.14 + 0.09 * up, 0.24 + 0.46 * up, 0.52 - 0.3 * up] };
-  }),
-  rest: work((t) => ({ ...CROSS, head: 3 + 2 * sin(t * 0.6), L: [0.3, 0.22, 0.26], R: [-0.3, 0.22, 0.26], tips: [0, -0.2, 1], palm: [0, -1, -0.2], w: 0.9 })),
+    return { ...CROSS, lean: 2 + 5 * (1 - up), head: 12 + 8 * (1 - up), L: [0.3, 0.24, 0.24], R: [-0.14 + 0.1 * up, 0.24 + 0.2 * up, 0.52 - 0.15 * up] };
+  }, { sits: true }),
+  rest: work((t) => ({ ...CROSS, head: 3 + 2 * sin(t * 0.6), L: [0.3, 0.22, 0.26], R: [-0.3, 0.22, 0.26], tips: [0, -0.2, 1], palm: [0, -1, -0.2], w: 0.9 }), { sits: true }),
   sleep: work((t) => ({ hip: [0.13, 0], lean: -87, bend: 2 + 1.5 * sin(t * 1.3), head: 10, l: [0.1, 0.09, 0.83, -68], r: [-0.1, 0.09, 0.83, -68], knee: [0.15, 1, 0], L: [0.1, 0.3, -0.2], R: [-0.1, 0.3, -0.18], tips: [-0.8, 0, 0.5], palm: [0, -1, 0], w: 0.8 }), { rate: 4 }),
   draw: work((t) => ({ lean: 12, bend: 10, head: 14, l: [0.14, 0.07, 0.08, 0], r: [-0.14, 0.07, -0.08, 0], L: [0.06, 1.05 - 0.18 * sin(t * 2.4), 0.42], R: [-0.04, 1.05 + 0.18 * sin(t * 2.4), 0.44] }), { up: true, tool: "pail" }),
   pour: work((t) => ({ lean: 24, bend: 14, head: 12, L: [0.13, 0.86, 0.46], R: [-0.13, 0.92 + 0.05 * sin(t * 2), 0.44], tips: [0, -0.2, 1], palm: [0.6, -0.6, 0], w: 0.6 }), { up: true, tool: "pail" }),

@@ -93,7 +93,7 @@ export const FOLK = [
     pound: ["Pound, turn, pound. That is how rice loses its coat.", "You hear that thump? That is supper on its way."],
     eat: ["We share the tray. It tastes better that way."],
     walk: ["Mind the wet stones by the well."] } },
-  { who: "rempah", tone: [0.86, 0.8, 0.76], cloth: [0.55, 0.5, 0.45], name: "Pak Leman, woodcutter", day: [[0, "block", "chop"], [34, "stack", "lay", "wood"], [70, "t2b", "eat"], [120, "block", "chop"], [168, "pile", "lay", "wood"], [180, "m1", "sleep"]], lines: {
+  { who: "rempah", folds: true, tone: [0.86, 0.8, 0.76], cloth: [0.55, 0.5, 0.45], name: "Pak Leman, woodcutter", day: [[0, "block", "chop"], [34, "stack", "lay", "wood"], [70, "t2b", "eat"], [120, "block", "chop"], [168, "pile", "lay", "wood"], [180, "m1", "sleep"]], lines: {
     chop: ["Stand back a little. Chips fly.", "Three fires, all day long. I feed them, they feed us."],
     lay: ["Dry wood at the bottom, wet wood on top."],
     eat: ["A man who cuts wood is allowed a second helping."],

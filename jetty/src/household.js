@@ -440,7 +440,7 @@ export async function loadHousehold(kit) {
   const hung = lamps.map(([x, y, z, k]) => mat4([x, y, z], r() * 3, k)), glass = S.kit.lamp.find((o) => /glass/.test(o.mat.name));
   see.push(many(root, frame, M.wood, hung), many(root, glass.geo, glass.mat, hung));
   const lights = lamps.map(([x, y, z, k, glow, power]) => ({ p: new V3(x, TOP + y + 0.15 * k, z), glow, full: power }));
-  for (const [x, z] of FIRES) lights.push({ p: new V3(x, TOP + 0.5, z + 0.35), glow: 0.8, full: 13 });
+  for (const [x, z] of FIRES) lights.push({ p: new V3(x, TOP + 0.6, z + 0.55), glow: 0.8, full: 7 });
   LAMPS.push(...lights);
 
   many(root, stake, M.wood, stakes);
@@ -578,7 +578,7 @@ export async function loadHousehold(kit) {
     group.rotation.y = h.turn;
     const w = WORK[h.act], tool = h.path ? h.carry : w.tool;
     if (h.path) h.set(walks(h.pace > 0.05 ? h.gait : PI / 2, h.pace > 0.05, h.carry), dt || 1, dt ? 13 : 99);
-    else h.set(w.pose(h.clock), dt || 1, dt ? h.settle > 0 ? 4.5 : w.rate ?? 12 : 99);
+    else h.set(w.pose(h.clock, h.o.woman || h.o.folds), dt || 1, dt ? h.settle > 0 ? 4.5 : w.rate ?? 12 : 99);
     h.settle = max(0, h.settle - dt);
     for (const [n, t] of Object.entries(h.tools)) t.visible = n === tool;
     const t = h.tools[tool];

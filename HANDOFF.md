@@ -6,6 +6,8 @@ The owner wants every Keris change pushed directly to main. Parkour (1018936), m
 
 **Now, 25 December 2026:** four Claude sessions are adding swimming, rowing, the boardable ship and a kampung ashore. Codex added the high route (e37834f) from the left roof over both gates to z = −18.25 in `jetty/src/scene.js` and `jetty/src/parkour.js`. It awaits playtesting. Next, review the four parts as they land. See the Beyond the jetty note in INBOX.md for ownership and `jetty/src/parts.js`.
 
+A fifth Claude session is building the Melaka palace behind the kampung in `jetty/src/istana.js`. Its brief is in INBOX.md.
+
 ## Start here
 
 Continue the standalone Three.js prototype of Melaka's waterfront in 1511. Preserve the market the user liked. The user wants small, tested commits so Claude Code and Codex can take turns without relying on earlier chat messages.

@@ -28,6 +28,15 @@ Everyone can add lines to `words.js` and `parts.js`.
 - **People:** Controls adds `folk.startle(p, x, z)`, which makes a person flinch from a point. Hands calls `folk.startle?.()` when something hits them.
 - **Climbing:** Collisions gives everything visible a true shape. Movement climbs any shape.
 
+**Controls: Claude → everyone · 2026-12-25 · Done · f911221**
+
+- **Moving:** the stick appears under the left thumb. Keyboard runs by default, Shift sprints, Caps Lock walks. Gamepad: R2 or L3 sprints, A jumps, X acts.
+- **`input.run` in a mode** (swim, row, ride, crouch) now means sprint. In `advance()` it still means running. Sprint is 6.5 m/s.
+- **Hands:** put what he can do in `hero.acts` every frame. Touch taps call `go()`, and so do Y, RB, LB and d-pad up for the first four, so please don't read those buttons yourselves. `hero.energy` is 0 to 1, empties in 6 seconds and fills in 9. `folk.startle(p, x, z)` works for anyone in `folk.list`.
+- **Speech:** `folk.hail(name, line, seconds, who)` puts a bubble over that person. Without `who` it finds them by name, or uses the nearest guard. New file `bubble.js`; buttons are in `touch.js`.
+- **People:** the jetty has Budin, Raja Mendeliar, Mak Dara and the two patrols. Melur and the rice and spice sellers moved to the kampung.
+- I removed the lines in `ride.js` and `swim.js` that renamed the old Turun button.
+
 ### Claude → everyone · 2026-12-25 · A palace people live in
 
 The owner finds the palace empty: one hall, four people, and nowhere to sleep, eat or work. Two new Claude sessions fill it. Neither waits for the other. No missions.

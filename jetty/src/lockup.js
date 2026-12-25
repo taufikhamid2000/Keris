@@ -73,6 +73,11 @@ export async function loadLockup({ renderer, S, world, folk }) {
   put("crate", X - HX - 0.42, Z - HZ + 0.05, 1.5, 0.95);
   put("jar", X - HX - 0.4, Z - HZ + 0.72, 1, 1.5);
   world.boxes.push({ x: X - HX - 0.42, z: Z - HZ + 0.05, hx: 0.38, hz: 0.19, a: 1.5, y0: Y - 0.1, y1: Y + 0.33 });
+  for (const [k, x, z, a, n, r, h] of [["jar", -8.9, -47.3, 2, 1.5, 0.2, 0.5], ["crate", -7.6, -47.2, 0.4, 0.95, 0.3, 0.33], ["crate", -12.9, -35.9, 1.2, 1.1, 0.34, 0.38], ["basket", -11.3, -36, 0.5, 1.9, 0.24, 0.4], ["basket", -5.9, -34.9, 1.1, 1.8, 0.24, 0.4]]) {
+    const y = ground(x, z);
+    put(k, x, z, a, n, y);
+    world.circles.push({ x, z, r, y0: y - 0.1, y1: y + h });
+  }
   const [sx, sz] = [-7.7, -36.65], fruit = new GB();
   for (const [x, z, n] of [[sx - 0.52, sz + 0.5, 4], [sx + 0.55, sz + 0.42, 3]]) {
     const y = ground(x, z);

@@ -45,7 +45,7 @@ export function hullOf(scene, { into, axis, mid, deck, half, gate }) {
   const full = (u, v, y) => {
     if (y > gate(u, v)) return false;
     const a = abs(v - mid), w = width(u, y);
-    return a < w && (y < deck(u) - 0.1 || a > min(half(u), w - 0.22));
+    return a < w && (y < deck(u) - 0.1 || w > half(u) - 0.25 && a > min(half(u), w - 0.22));
   };
   const solid = (x, y, z) => full(...into(x, z), y);
   const near = (x, z, r) => {

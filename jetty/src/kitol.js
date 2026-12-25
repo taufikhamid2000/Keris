@@ -29,6 +29,7 @@ export async function loadKitol({ renderer, folk }) {
       } else rest--;
       next();
     }
+    p.urgent = false;
     if (rumour) {
       const end = thief.verdict();
       if (end) {
@@ -37,6 +38,7 @@ export async function loadKitol({ renderer, folk }) {
         wait = rumour.told ? 60 : 20;
         rumour = null;
       } else if (!rumour.told && rest <= 0) p.lines = [rumour.said];
+      p.urgent = !!rumour && !rumour.told && rest <= 0;
       return;
     }
     if (wait > 0 || rest > 1 || hero.mode || hypot(hero.x - X, hero.z - Z) > 26) return;

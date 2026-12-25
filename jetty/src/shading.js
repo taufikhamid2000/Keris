@@ -38,7 +38,7 @@ float fogTau(float y0, float y1, float dist){
 }
 vec3 fogTint(vec3 v){
   float g=max(dot(v,uGlowDir),0.); vec3 c=mix(uFogE,uFogC,.22*pow(g,2.)+.78*pow(g,9.));
-  c=mix(c,uFogT*(.45+.55*g*g),smoothstep(.12,.75,v.y)); c+=vec3(.150,.098,.052)*pow(g,46.); float bk=max(-dot(v.xz,uGlowDir.xz),0.); c+=uFogC*vec3(.24,.27,.30)*pow(bk,2.5); return mix(c,uFogL,smoothstep(.02,-.4,v.y)*.75);
+  c=mix(c,uFogT*(.45+.55*g*g),smoothstep(.12,.75,v.y)); c+=uFogC*vec3(.375,.198,.101)*pow(g,46.); float bk=max(-dot(v.xz,uGlowDir.xz),0.); c+=uFogC*vec3(.24,.27,.30)*pow(bk,2.5); return mix(c,uFogL,smoothstep(.02,-.4,v.y)*.75);
 }
 vec3 airlight(vec3 ro, vec3 rd, float dist){
   vec3 s=vec3(0.); for(int i=0;i<${NL};i++){ vec3 q=ro-uLP[i].xyz; float b=dot(rd,q), h=1./sqrt(max(dot(q,q)-b*b,0.)+uLP[i].w); s+=uLC[i]*h*(atan((dist+b)*h)-atan(b*h))*exp(-.55/h); } return s;

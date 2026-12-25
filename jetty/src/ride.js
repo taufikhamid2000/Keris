@@ -524,7 +524,6 @@ export async function loadRide({ renderer, S, world }) {
     if (best) hero.offer = { text: say(best.ask), label: "Ride", go: () => board(hero, best) };
   };
 
-  let button = false;
   const update = (hero, cam, dt) => {
     mist.value = 1 - 0.85 * min(1, max(0, (-60 - hero.z) / 16));
     if (sat && hero.mode?.name !== "ride") {
@@ -566,8 +565,6 @@ export async function loadRide({ renderer, S, world }) {
       G.uHeroB.value.set(p.x, p.y + 1.5, p.z, 1);
     }
     world.riding = on ? sat.name : null;
-    const hops = on && sat.spec.hop > 0;
-    if (hops !== button) document.getElementById("down").textContent = say((button = hops) ? "Jump" : "Drop");
     offer(hero);
   };
   return { groups, see: groups.slice().filter((_, i) => i % 2), update, herd, land };

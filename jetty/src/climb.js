@@ -245,26 +245,37 @@ export const scale = {
   },
   out(p, a, net) {
     const here = p.here();
-    return this.round(p, a, here, here.facing + PI) || net && this.round(p, a, here, here.facing);
+    const moves = this.round(a, here, here.facing + PI) || net && this.round(a, here, here.facing);
+    if (moves) p.play(moves);
+    return !!moves;
   },
-  round(p, a, here, way) {
+  under(p, a) {
+    const here = p.here();
+    if (p.sacred(p.x, p.z) || !heights(a, p.x, p.z, here.y + 1.2, here.y + 3).length) return null;
+    for (const t of [0, 1, -1, 2, -2, 3, -3, 4]) {
+      const moves = this.round(a, here, here.facing + t * PI / 4);
+      if (moves) return moves;
+    }
+    return null;
+  },
+  round(a, here, way) {
+    const duck = (x, z, y, tall) => a.hits(x, z, y, 0.13, tall, undefined, 0.12);
     const back = { ...here, facing: way };
     for (let d = 0.04; d <= 2.6; d += 0.08) {
       const q = point(back, d);
-      if (a.body(q.x, q.z, here.y - 0.05, undefined, 0.12, 0.13)) return false;
+      if (duck(q.x, q.z, here.y - 0.05, 1.45)) return null;
       const o = point(back, d - 0.12), hs = heights(a, o.x, o.z, here.y + HEIGHT - 0.5, here.y + 3);
       if (!hs.length || heights(a, q.x, q.z, here.y + 0.6, here.y + 3).length) continue;
       const l = ledge(a, { ...point(back, d + 0.24), y: hs[0] - 1.9, facing: way + PI }, 0.6, 1.2, 2.2);
       if (!l) continue;
-      const edge = l.edge, grip = { ...l.grip, y: edge.y - 2, facing: here.facing + turn(here.facing, way + PI) }, via = { ...grip, y: min(here.y - 0.05, grip.y) }, end = { ...l.to, facing: grip.facing };
+      const edge = l.edge, land = a.floor(l.grip.x, l.grip.z, l.grip.y), grip = { ...l.grip, y: max(edge.y - 2, land), facing: here.facing + turn(here.facing, way + PI) }, via = { ...grip, y: max(land, min(here.y - 0.05, grip.y)) }, end = { ...l.to, facing: grip.facing };
       const leap = { ...move("leap", here, grip, { edge, via }), seconds: 0.45 + 0.25 * d };
       if ([0.2, 0.4, 0.6, 0.75, 0.9, 1].some(t => {
         const s = path(leap, t);
-        return a.body(s.x, s.z, s.y, undefined, 0.12, 0.13);
+        return duck(s.x, s.z, s.y, t < 0.7 ? 1.45 : HEIGHT);
       })) continue;
-      p.play([leap, move("catch", grip, grip, { edge }), move("hang", grip, grip, { edge }), move("pull", grip, end, { edge, via: { ...grip, y: edge.y + 0.04 }, over: l.over })]);
-      return true;
+      return [leap, move("catch", grip, grip, { edge }), move("hang", grip, grip, { edge }), move("pull", grip, end, { edge, via: { ...grip, y: edge.y + 0.04 }, over: l.over })];
     }
-    return false;
+    return null;
   }
 };

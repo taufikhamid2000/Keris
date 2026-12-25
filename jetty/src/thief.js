@@ -25,11 +25,11 @@ const between = ([a, b]) => a + random() * (b - a), any = (l) => l[floor(random(
 
 function screen() {
   const style = document.createElement("style");
-  style.textContent = `.cry{position:fixed;left:0;right:0;margin:auto;width:fit-content;top:14px;max-width:min(560px,66vw);padding:10px 16px;border-radius:8px;background:rgba(8,12,14,.66);line-height:1.45;font-size:17px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
+  style.textContent = `.cry{position:fixed;left:0;right:0;margin:auto;width:fit-content;top:calc(12px + env(safe-area-inset-top));max-width:min(300px,44vw);padding:5px 12px;border-radius:8px;background:rgba(8,12,14,.6);line-height:1.35;font-size:14px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
 .cry b{color:#ffd79a;font-weight:600}.cry i{display:inline-block;font-style:normal;color:#ffd79a;margin-right:8px}
 #pitis{position:fixed;left:18px;top:14px;padding:4px 12px;border-radius:8px;background:rgba(8,12,14,.6);color:#ffd79a;opacity:0;transition:opacity .4s;pointer-events:none}
 #shut{position:fixed;inset:0;background:#05080a;opacity:0;transition:opacity .35s;pointer-events:none}
-@media (pointer:coarse){.cry{font-size:15px}}`;
+@media (pointer:coarse){.cry{font-size:13px}}`;
   document.head.append(style);
   const make = (o) => {
     const e = Object.assign(document.createElement("div"), o);
@@ -83,7 +83,7 @@ export async function loadThief({ renderer, S, world, folk }) {
     note = html;
     noteFor = seconds;
   };
-  const talk = (name, words) => `<b>${name}</b><br>${words}`;
+  const speak = (who, words, seconds) => folk.hail(who.name, say(words), seconds, who);
   const enter = (s) => {
     state = s;
     time = 0;
@@ -241,6 +241,9 @@ export async function loadThief({ renderer, S, world, folk }) {
   const tumble = { name: "tackle" };
   const act = {
     name: "arrest",
+    get holds() {
+      return state === "held";
+    },
     step(h, input, dt) {
       if (state === "tackle") {
         time += dt;
@@ -340,16 +343,18 @@ export async function loadThief({ renderer, S, world, folk }) {
   const hearing = () => {
     const [what, whose, , crop] = TAKEN[victim.who], n = 5 + floor(random() * 5);
     verdict = crop && random() < 0.6 ? FRUIT : any([PAY, FINE, HELD]);
-    const name = LOCKUP.officer.name;
-    lines = [say("Taking %1 from %2, and caught red-handed. That is theft.").replace("%1", say(what)).replace("%2", say(whose)), say(verdict), say("And you, well done. Take these %1 pitis for your trouble.").replace("%1", n)].map((l) => talk(name, l));
+    lines = [say("Taking %1 from %2, and caught red-handed. That is theft.").replace("%1", say(what)).replace("%2", say(whose)), say(verdict), say("And you, well done. Take these %1 pitis for your trouble.").replace("%1", n)];
     lines.pay = n;
     line = 0;
-    lineAt = 0;
+    note = null;
     enter("court");
+    utter();
+  };
+  const utter = () => {
+    lineAt = 0.3 + folk.hail(LOCKUP.officer.name, lines[line], 0, LOCKUP.officer);
   };
   const next = () => {
-    lineAt = 0;
-    if (++line < lines.length) return;
+    if (++line < lines.length) return utter();
     closing = 1;
     ui.fade(true);
   };
@@ -388,7 +393,7 @@ export async function loadThief({ renderer, S, world, folk }) {
     bundle.visible = true;
     route(h);
     enter("run");
-    tell(talk(victim.name, say(TAKEN[victim.who][2])), 4);
+    speak(victim, TAKEN[victim.who][2], 4);
   };
   const plant = (h, cam, { x, z, a, guilty, name, look }) => {
     const y = h.floor(x, z, 0.4);
@@ -407,10 +412,10 @@ export async function loadThief({ renderer, S, world, folk }) {
     if (suspect.guilty) {
       route(h);
       enter("run");
-      tell(talk(suspect.name, say("Who told you? It wasn’t me!")), 3);
+      speak(Object.assign(t, { name: suspect.name }), "Who told you? It wasn’t me!", 3);
       return;
     }
-    tell(talk(suspect.name, say("Me, a thief? I have taken nothing! Ask anyone. Guards! This man is lying about me!")), 6);
+    speak(Object.assign(t, { name: suspect.name }), "Me, a thief? I have taken nothing! Ask anyone. Guards! This man is lying about me!", 3);
     world.trust = max(0, (world.trust || 0) - 1);
     world.blame?.(1);
     close("wrong");
@@ -476,7 +481,7 @@ export async function loadThief({ renderer, S, world, folk }) {
       draw(dt);
       if (d > 26 || d > 8 && !seen(cam, t.x, t.y, t.z) || time > 40) hide();
     } else if (state === "court") {
-      lineAt += dt;
+      lineAt -= dt;
       if (closing) {
         closing += dt;
         if (closing > 1.45) {
@@ -486,17 +491,16 @@ export async function loadThief({ renderer, S, world, folk }) {
         }
       } else {
         h.offer = { text: say("Next"), label: "Next", first: true, go: next };
-        if (lineAt > 8) next();
+        if (lineAt < 0) next();
       }
     }
     if (g.visible || state !== "idle") g.visible = state !== "idle" && hypot(t.x - cam.position.x, t.z - cam.position.z) < 36;
     if (thanks && !note && state !== "court" && hypot(thanks.x - h.x, thanks.z - h.z) < 7) {
-      tell(talk(thanks.name, say(any(THANKS))), 5);
+      speak(thanks, any(THANKS), 3);
       thanks = null;
     }
     if (note && (noteFor -= dt) < 0) note = null;
-    if (state === "court") ui.show(lines[min(line, lines.length - 1)]);
-    else if (note) ui.show(note);
+    if (note) ui.show(note);
     else if (state === "run" && d < 30) ui.show(pointer(h, t.x, t.z, say("Thief")));
     else if (state === "held") ui.show(pointer(h, ...LOCKUP.door, say("Lock-up")) + `<span class="talkKey"> · ${say("C lets him go")}</span>`);
     else ui.show(null);

@@ -170,7 +170,7 @@ export class Motion {
     return this.w.floors.some(f => {
       if (gap(f, x, z) > 0) return false;
       const h = f.at ? f.at(x, z) : f.y;
-      return h > y + UP + 0.03 && h < y + HEIGHT - 0.02;
+      return h > y + UP + 0.03 && h < y + HEIGHT + 0.12;
     });
   }
   body(x, z, y, push, step = LOW, r = R) {
@@ -306,9 +306,9 @@ export class Motion {
       to.y = abs(y - from.y) <= STEP ? y : s.y1 - 0.3;
       if (this.holy(a, from, s.y1, y)) continue;
       const via = point(from, max(0, enter), s.y1 + 0.02), over = point(from, leave, via.y);
-      via.p = max(0.12, enter / d);
-      over.p = leave / d;
-      const m = move("vault", from, to, { edge: { ...point(from, near[0]), y: s.y1 }, via, over, seconds: d / speed });
+      via.p = max(0.3, enter / d);
+      over.p = max(via.p + 0.2, leave / d);
+      const m = move("vault", from, to, { edge: { ...point(from, near[0]), y: s.y1 }, via, over, seconds: max(0.4, d / speed) });
       let ok = true;
       for (let i = 1; ok && i <= 16; i++) {
         const q = path(m, i / 16);
@@ -350,6 +350,8 @@ export class Motion {
     const l = ledge(a, from, 1.05, UP, 2.5);
     if (l && !this.holy(a, from, l.edge.y, l.under)) return this.mount(a, l);
     if (scale.start(this, a, 0.3)) return true;
+    const under = scale.under(this, a);
+    if (under) return this.play(under) ?? true;
     if (run) {
       const d = this.lip(from, a);
       const out = point(from, d + 0.15);

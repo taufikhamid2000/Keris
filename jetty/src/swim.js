@@ -5,10 +5,11 @@ import { ledge, scale } from "./climb.js";
 import { SWIM, newSwim, breathe, swimSpeed } from "../../src/swim.js";
 import { createSplash } from "../../src/splash.js";
 import { say } from "./words.js";
+import { air } from "./hours.js";
 const { sin, cos, min, max, abs, hypot, atan2, PI } = Math;
 export const WATER = -1.45, BED = -4.8;
 const FLOAT = WATER - 1.35, SHALLOW = WATER - 0.8, CLIMB = 2.6, UNDER = FLOAT - 0.5;
-const $ = (i) => document.getElementById(i), ahead = (p, a, d) => [p.x + sin(a) * d, p.z + cos(a) * d];
+const ahead = (p, a, d) => [p.x + sin(a) * d, p.z + cos(a) * d];
 
 const LIGHT = `float ripple(vec2 p){ vec2 a=texture2D(uWaterN,p*.21+vec2(.021,.013)*uTime).xy, b=texture2D(uWaterN,p.yx*.27-vec2(.017,.023)*uTime).xy; float l=1.-abs(a.x+b.y-1.)*6.; return pow(clamp(l,0.,1.),3.); }`;
 const WRAP = "vec3 wrap(vec3 p, float s){ p.xz=mod(p.xz-cameraPosition.xz+s*.5,s)+cameraPosition.xz-s*.5; return p; }";
@@ -142,9 +143,8 @@ export async function loadSwim({ S, world }) {
   }
   const deep = new THREE.Group();
   deep.add(below.group);
-  const clear = Object.fromEntries(["uFogC", "uFogE", "uFogT", "uFogL", "uFogP"].map((k) => [k, G[k].value.clone()]));
   const dim = { uFogC: [0.036, 0.098, 0.1], uFogE: [0.02, 0.06, 0.064], uFogT: [0.06, 0.14, 0.14], uFogL: [0.012, 0.036, 0.038], uFogP: [0.3, 0, 1.5, WATER] };
-  let s = null, sunk = false, offered = false, told = 0, tell = 0, out = null, look = 0, label = "";
+  let s = null, sunk = false, told = 0, tell = 0, out = null, look = 0;
 
   const solid = (p, x, z, lo, hi, r = 0.26) => {
     if (lo < -2.5) hi = max(hi, -2.3);
@@ -195,12 +195,14 @@ export async function loadSwim({ S, world }) {
       if (l && !p.holy(a, { ...from, y: WATER }, l.edge.y, l.under)) return l;
     }
     for (const t of [0, 0.6, -0.6, 1.2, -1.2]) if (scale.near(p, a, p.heading + t, 0.9)) return { wall: p.heading + t };
-    return null;
+    const under = scale.under(p, a);
+    return under && { beneath: under };
   };
   const climb = (p) => {
     const l = out, a = p.around(0);
     leave(p);
-    if (l.wall === undefined) p.mount(a, l);
+    if (l.beneath) p.play(scale.under(p, a) ?? l.beneath);
+    else if (l.wall === undefined) p.mount(a, l);
     else {
       p.heading = l.wall;
       scale.start(p, a, 0.9);
@@ -223,7 +225,6 @@ export async function loadSwim({ S, world }) {
 
   const step = (p, { x, z, dx, dz, run, up, down }, dt) => {
     if (dt <= 0) return 0;
-    offered = !!p.offer;
     s.dive -= dt;
     s.plunge -= dt;
     if (down) dive(p);
@@ -254,7 +255,7 @@ export async function loadSwim({ S, world }) {
       p.z = nz;
       break;
     }
-    const base = ground(p, p.x, p.z), feet = min(s.down ? UNDER + 0.25 : max(FLOAT, p.feet), max(base - (idle && p.feet >= base - 0.31 ? 0.3 : 0.93), p.feet + s.vy * dt));
+    const base = ground(p, p.x, p.z), feet = min(s.down ? UNDER + 0.25 : max(FLOAT, p.feet), max(min(base - (idle && p.feet >= base - 0.31 ? 0.3 : 0.93), p.feet + 3 * dt), p.feet + s.vy * dt));
     if (stuck || !solid(p, p.x, p.z, lo(feet), hi(feet))) p.feet = feet;
     else {
       s.vy = 0;
@@ -267,8 +268,8 @@ export async function loadSwim({ S, world }) {
       }
     }
     if (s.down && !s.sink && !held && head > 0.12 && p.feet >= UNDER + 0.2) s.down = false;
-    if (!s.down && base >= SHALLOW && base < p.feet + 1.2 && p.footing(p.x, p.z, base) && !p.hits(p.x, p.z, base)) {
-      p.feet = base;
+    if (!s.down && base >= SHALLOW && base > p.feet + 0.4) p.feet += 3 * dt;
+    if (!s.down && base >= SHALLOW && base <= p.feet + 0.4 && p.footing(p.x, p.z, base) && !p.hits(p.x, p.z, base)) {
       leave(p);
       return hypot(p.x - x0, p.z - z0);
     }
@@ -310,13 +311,11 @@ export async function loadSwim({ S, world }) {
       below.group.visible = wet;
       window.__off[wet ? "add" : "delete"]("water");
       window.__off[wet ? "add" : "delete"]("deck");
-      for (const k in clear) if (wet) G[k].value[G[k].value.isColor ? "setRGB" : "set"](...dim[k]);
-      else G[k].value.copy(clear[k]);
+      for (const k in dim) if (!wet) G[k].value.copy(air[k]);
+      else if (G[k].value.isColor) G[k].value.setRGB(...dim[k]).multiplyScalar(air.deep);
+      else G[k].value.set(...dim[k]);
     }
     if (wet) below.move(cam.position.x, cam.position.z);
-    const next = on ? "Dive" : "Drop";
-    if (next !== label) $("down").textContent = say(label = next);
-    $("up").style.visibility = on && !offered && !out && !s.down ? "hidden" : "";
     tell = max(0, tell - dt);
     if (!on) return bar(1, "");
     const pad = [...navigator.getGamepads?.() ?? []].some((g) => g?.mapping === "standard");

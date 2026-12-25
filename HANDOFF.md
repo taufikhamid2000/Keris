@@ -1,5 +1,9 @@
 # Keris Lab handoff
 
+## Jetty parkour · codex/parkour
+
+Based on main at b870a0e. Keep this work off main. First fix height and camera collisions, then add moves in jetty/src/parkour.js and input in player.js. The target is the left roof, a leap to the right roof and a safe drop. The owner asked to skip testing this pass.
+
 ## Start here
 
 Continue the standalone Three.js prototype of Melaka's waterfront in 1511. Preserve the market the user liked. The user wants small, tested commits so Claude Code and Codex can take turns without relying on earlier chat messages.

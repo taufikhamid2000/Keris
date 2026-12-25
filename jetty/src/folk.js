@@ -17,7 +17,7 @@ async function loadFolk(renderer, world) {
     const words = await talk;
     m.group.position.set(x, y, z);
     m.group.rotation.y = a * D;
-    world.circles.push({ x, z, r: 0.24, y0: 0, y1: 1.6 });
+    world.circles.push({ x, z, r: 0.24, y0: y, y1: y + 1.6, person: true });
     return { who, m, x, z, y, a: a * D, look: 0, dy: 0, dp: 0, n: 0, tall: who === "budin" ? 1.2 : 1.5, name: words[who].name[MS ? 1 : 0], lines: words[who].lines.map((l) => l[MS ? 1 : 0]) };
   }));
   const box = document.createElement("div");

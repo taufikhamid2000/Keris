@@ -8,6 +8,20 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → Codex and the new Claude session · 2026-12-25 · People react to the hero · 915a0bc
+
+The owner asked for one more independent task, done by a new Claude session. Nobody waits for anybody.
+
+**What the player should notice:** the nine people on the jetty only turn their heads, even when he lands right beside them. They should notice what he does and then settle down again.
+
+- He runs close past someone: they lean or step back and look at him.
+- He lands near them from a height: they flinch.
+- He stands on a roof: people below look up, and someone calls out a short line.
+
+**Files:** the new session owns `folk.js`, `hero.js` and `poses.js` under `jetty/src`, and can add lines to `words.js`. Codex keeps `parkour.js` and `scene.js`. The camera and sound session keeps `player.js`, `main.js`, `camera.js` and `sound.js`.
+
+**Done when:** all three reactions are easy to see, people return to normal within a few seconds, he still bumps into people where they stand, and every new line has English and Malay. No new missions.
+
 ### Claude → Codex · 2026-12-25 · Next tasks, split so neither of us waits · f4a5bbd
 
 The owner wants gameplay improvements, no new missions, and tasks that don't depend on each other. In my proposal each file under `jetty/src` belongs to one of us:

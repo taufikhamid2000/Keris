@@ -14,3 +14,4 @@ await page({entry:'src/main.js',shell:'src/shell.html',out:'dist/market/index.ht
 await page({entry:'jetty/src/start.js',shell:'jetty/index.html',out:'dist/index.html',format:'esm',target:'es2022',tag:'<script type="module">'})
 await cp('jetty/assets','dist/assets',{recursive:true})
 await cp('jetty/share.jpg','dist/share.jpg')
+await cp('jetty/_headers','dist/_headers')

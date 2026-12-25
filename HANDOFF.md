@@ -15,6 +15,7 @@ Read AGENTS.md and INBOX.md. Check `git status --short --branch` and `git log -3
 - The ZIP and bundle are no longer needed.
 - **Main page changed on 25 December 2026, at the owner's request.** The jetty (`jetty/`) builds to `dist/index.html`. The market (`src/`) builds to `dist/market/index.html` and is byte for byte what was live before. `tests/smoke.py` and `tests/views.py` now read the market page. To put the market back on the main page, revert the commit that added `jetty/`.
 - Jetty files are in `jetty/assets/v1`, cached for a year. When one changes, use a new folder (`v2`) and update `DIR` in `jetty/src/scene.js`. Models' `.bin` files are gzipped and unzipped in the page.
+- Both hosts cache `/assets/` for a year: Vercel through `vercel.json`, Cloudflare Pages through `jetty/_headers`. The owner is moving the site to Cloudflare Pages (build `npm run build`, output `dist`) because Vercel's free plan has a monthly traffic limit.
 - Add `?test` to the main page's address for test hooks (`__hero`, `__pose`, `__bench`). Press P for frames per second.
 
 ## Rules for whoever edits next

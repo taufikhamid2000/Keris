@@ -10,6 +10,7 @@ test('the main page is the jetty and the market keeps its own page', () => {
   assert.match(read('dist/index.html'),/<script type="module">/)
   assert.match(read('dist/index.html'),/href="market\/"/)
   assert.match(read('dist/market/index.html'),/<script>/)
+  assert.match(read('dist/_headers'),/\/assets\/\*\n  Cache-Control: public, max-age=31536000, immutable/)
 })
 
 test('every model and surface the jetty names is there', () => {

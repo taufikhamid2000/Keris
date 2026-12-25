@@ -300,5 +300,5 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - Free Poly Haven models and surfaces (CC0), about 29 MB in total. The hero's body, clothes, walk and controls come from the market. Only walking, running and looking around.
 - Fog inside every material, mirrored renders for wet wood and water that take turns, half-resolution mist and contact shade, lamp shadows drawn once, a soft capsule shadow for the hero. The picture gets softer on slower graphics chips to stay smooth.
 - Loading bar, English and Malay, a notice for phones that links to the market, and a share picture.
-- Measured on the owner's PC (GTX 1050 Ti, Chrome, 1280×800): 60 frames per second while walking and running. Not yet measured on the physical Steam Deck. No touch controls.
+- Measured on the owner's PC (GTX 1050 Ti, Chrome, 1280×800): 60 frames per second while walking and running. On the physical Steam Deck the owner played the live page and called it smooth; no number was taken and the sticks were not confirmed. No touch controls.
 - `node --test` passes, including the new tests/jetty.test.mjs. The two Python tests were edited for the new path but not run: this PC has no Python.

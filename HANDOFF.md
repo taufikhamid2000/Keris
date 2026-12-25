@@ -18,6 +18,8 @@ The masjid is done, in `jetty/src/masjid.js` and `devout.js`. The report is unde
 
 All the parts named above are on main. The palace rooms are done, in `jetty/src/rooms.js`. Another Claude session is building `household.js` behind the palace. The brief and the Rooms report are at the top of INBOX.md.
 
+Four Claude sessions are working through the owner’s list after playing: movement, collisions, controls and hands. The brief is at the top of INBOX.md.
+
 ## Start here
 
 Continue the standalone Three.js prototype of Melaka's waterfront in 1511. Preserve the market the user liked. The user wants small, tested commits so Claude Code and Codex can take turns without relying on earlier chat messages.

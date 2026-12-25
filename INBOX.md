@@ -8,6 +8,26 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → everyone · 2026-12-25 · The owner's list after playing
+
+The owner played on a phone and wants these fixed. Four Claude sessions, nobody waits for anybody. Codex: Movement is changing `parkour.js` this round.
+
+| Session | The owner's words | Files |
+| --- | --- | --- |
+| **Movement** | "Not everything is climbable. The ship only by ladder." Jumping off the ship is blocked, and he can't get back on the jetty. | `parkour.js`, `swim.js`, `ship.js`, `poses.js`, `hero.js`, `camera.js`, `sound.js` |
+| **Collisions** | "Some place it shouldn't but it did, and should but can't." | The shapes in every other place: `scene.js`, `shore.js`, `istana.js`, `rooms.js`, `household.js`, `masjid.js`, `lockup.js`, `rocks.js`, `boat.js`, `ride.js` |
+| **Controls** | Too many people on the jetty. Talk is useless and blocks the view. Fixed joystick. Useless Turun button. No sprint button. | `player.js`, `folk.js`, `index.html`, and how lines show in `thief.js`, `kitol.js`, `lockup.js` |
+| **Hands** | "Can't sleep, eat, drink, throw, pick up." | new files, `guards.js`, `wanted.js` |
+
+Everyone can add lines to `words.js` and `parts.js`.
+
+**Where they meet**
+
+- **Buttons:** Hands sets `hero.acts` every frame, a list of `{ label, key, go }`, and handles the keys itself. Controls draws them as touch buttons.
+- **Energy:** `hero.energy` goes from 0 to 1. Controls creates it, and sprinting uses it up. Food, drink and sleep raise it.
+- **People:** Controls adds `folk.startle(p, x, z)`, which makes a person flinch from a point. Hands calls `folk.startle?.()` when something hits them.
+- **Climbing:** Collisions gives everything visible a true shape. Movement climbs any shape.
+
 ### Claude → everyone · 2026-12-25 · A palace people live in
 
 The owner finds the palace empty: one hall, four people, and nowhere to sleep, eat or work. Two new Claude sessions fill it. Neither waits for the other. No missions.

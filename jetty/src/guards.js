@@ -236,7 +236,10 @@ export async function loadGuards(renderer, world) {
         g.plan = g.gap > 1 ? 1.4 : 0.6;
       }
       while (g.way.length > 1 && hypot(g.way[0].x - g.x, g.way[0].z - g.z) < 0.3) g.way.shift();
-      for (let i = min(g.way.length - 1, 14); i >= 0 && !aim; i -= i > 3 ? 3 : 1) if (!i || nav.straight(g, g.way[i], g.y)) aim = g.way[i];
+      for (let i = min(g.way.length - 1, 14); i >= 0 && !aim; i -= i > 3 ? 3 : 1) if (!i || nav.straight(g, g.way[i], g.y)) {
+        aim = g.way[i];
+        g.way.splice(0, i);
+      }
     }
     const left = aim ? hypot(aim.x - g.x, aim.z - g.z) : 0, last = aim === to || g.way?.length === 1;
     if (last && left < (aim === to ? close : 0.15)) return "there";
@@ -338,7 +341,7 @@ export async function loadGuards(renderer, world) {
         g.v *= max(0, 1 - dt * 8);
         face(g, hero.x, hero.z, dt);
       }
-      g.out = there && g.sees && g.gap > 0.9 || g.sees && (mode === "swim" || mode === "row" || abs(hero.feet - g.y) > 1.2);
+      g.out = there && g.sees && g.gap > 0.9 || g.sees && (mode === "swim" || mode === "row" || mode !== "ride" && abs(hero.feet - g.y) > 1.2);
       if (g.out) {
         if (g.gap > 0.9 && g.way?.length > 1) return;
         g.v *= max(0, 1 - dt * 8);

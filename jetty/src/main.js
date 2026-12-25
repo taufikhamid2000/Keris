@@ -12,6 +12,7 @@ import { loadParts } from "./parts.js";
 import { picture } from "./picture.js";
 import { progress } from "./load.js";
 import { say } from "./words.js";
+import { air } from "./hours.js";
 const Q = new URLSearchParams(location.search), num = (k, d) => Q.has(k) ? +Q.get(k) : d, still = Q.has("still"), test = still || Q.has("test"), $ = (i) => document.getElementById(i);
 const r = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance", stencil: false });
 r.setPixelRatio(1);
@@ -26,11 +27,6 @@ const gl = r.getContext(), ext = gl.getExtension("WEBGL_debug_renderer_info"), g
 const cam = new THREE.PerspectiveCamera(num("fov", 48), 1, 0.1, 220);
 cam.position.set(num("cx", 0.4), num("cy", 1.55), num("cz", 3.2));
 cam.lookAt(num("tx", 0.22), num("ty", 1.42), -8);
-G.uFogC.value.setRGB(0.4, 0.495, 0.515);
-G.uFogE.value.setRGB(0.046, 0.074, 0.088);
-G.uFogT.value.setRGB(0.12, 0.168, 0.19);
-G.uFogL.value.setRGB(0.04, 0.06, 0.068);
-G.uFogP.value.set(0.025, 0.034, 1.5, -1.45);
 progress((part) => {
   const fill = $("fill");
   if (!fill) return;
@@ -81,12 +77,12 @@ function lamps(t) {
   }
   rank.sort((a, b) => LAMPS[b].k - LAMPS[a].k);
   rank.forEach((n, i) => {
-    const l = LAMPS[n], f = 0.93 + 0.07 * Math.sin(t * 7.3 + n * 2.1) * Math.sin(t * 4.1 + n), k = l.k * f;
+    const l = LAMPS[n], f = 0.93 + 0.07 * Math.sin(t * 7.3 + n * 2.1) * Math.sin(t * 4.1 + n), k = l.k * f * air.lamp;
     if (i < NL) {
       G.uLP.value[i].set(l.p.x, l.p.y, l.p.z, 0.045);
       G.uLC.value[i].set(k, 0.5 * k, 0.17 * k);
     }
-    if (l.light) l.light.intensity = l.power * f;
+    if (l.light) l.light.intensity = l.power * f * air.lamp;
   });
 }
 let primed = false, turn = 0;

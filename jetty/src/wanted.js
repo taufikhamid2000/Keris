@@ -7,18 +7,22 @@ const WARN = {
   shove: ["You there! Stop shoving people about.", "Enough! Keep your hands to yourself."],
   roof: ["You on the roof! Get down from there!", "That is the Sultan’s roof, not a hill. Come down."],
   horse: ["That is not your horse. Get down!"],
+  throw: ["You there! Stop throwing things at people.", "Enough! Put that down, now."],
+  theft: ["You there! Pay for what you take."],
   blame: ["You there! People are complaining about you."]
 };
-const THRONE = ["Away from the throne!"], HORSE = ["Come back with that horse!"], ELEPHANT = ["He has taken the Sultan’s elephant! Block the way out!"], CHASE = ["Stop! In the Sultan’s name!", "After him!"];
+const THRONE = ["Away from the throne!"], HORSE = ["Come back with that horse!"], ELEPHANT = ["He has taken the Sultan’s elephant! Block the way out!"], STEAL = ["Stop, thief!"], HUH = ["What was that?", "Did you hear something? Over there."], CHASE = ["Stop! In the Sultan’s name!", "After him!"];
 const OUT = { swim: ["Get out of that water!", "He has to come out sometime."], row: ["Bring that sampan back!"], high: ["Come down from there!", "We can wait all night."] };
 const LOST = ["Where did he go?", "He can’t be far. Look around."];
 const COOL = 9, HOUSE = { x: -14.8, z: -42, yaw: -1.6 }, PATH = { x: -7.2, z: -48.5, yaw: 3.1 }, JETTY = { x: 0, z: 5.2, yaw: 0 };
-let asked = 0, cause = "shove";
+let asked = 0, cause = "shove", sounds = [];
 
 export const trouble = (level, why = "blame") => {
   asked = max(asked, level);
   cause = why;
 };
+
+export const noise = (x, z, reach) => sounds.push([x, z, reach]);
 
 function icons() {
   const box = document.createElement("div");
@@ -75,7 +79,7 @@ export async function loadWanted({ renderer, world, folk }) {
     hunted = folk.busy = true;
     g.pointing = 1.2;
     quiet = 0;
-    speak(ridden ? ridden.name === "horse" ? HORSE : ELEPHANT : cause === "throne" ? THRONE : CHASE);
+    speak(ridden ? ridden.name === "horse" ? HORSE : ELEPHANT : cause === "throne" ? THRONE : cause === "theft" ? STEAL : CHASE);
     cause = "blame";
   };
   const answer = (hero) => {
@@ -149,6 +153,7 @@ export async function loadWanted({ renderer, world, folk }) {
     if (throne && !throned) trouble(2, "throne");
     throned = throne;
     answer(hero);
+    for (const s of sounds.splice(0)) if (guards.hear(...s, hero) && !hunted) speak(HUH, 2.2, 4);
     if (hero.speed > 3 && !hero.mode && !hero.action) hard = clock + 0.25;
     for (const g of guards.list) if (barges(hero, g, clock < hard) && !(clock < g.sore)) {
       g.sore = clock + 1.5;

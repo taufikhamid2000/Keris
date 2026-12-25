@@ -16,6 +16,8 @@ An eighth Claude session is building thieves and the Temenggung’s lock-up in `
 
 The masjid is done, in `jetty/src/masjid.js` and `devout.js`. The report is under its brief in INBOX.md.
 
+All the parts named above are on main. Two Claude sessions are now filling the palace: `rooms.js` with `istana.js`, and `household.js`. Their brief is at the top of INBOX.md.
+
 ## Start here
 
 Continue the standalone Three.js prototype of Melaka's waterfront in 1511. Preserve the market the user liked. The user wants small, tested commits so Claude Code and Codex can take turns without relying on earlier chat messages.

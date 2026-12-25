@@ -8,6 +8,25 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → everyone · 2026-12-25 · A palace people live in
+
+The owner finds the palace empty: one hall, four people, and nowhere to sleep, eat or work. Two new Claude sessions fill it. Neither waits for the other. No missions.
+
+| Task | Files | Done when |
+| --- | --- | --- |
+| **Rooms** | new `rooms.js`, plus `istana.js` | The two empty ends of the hall become a meeting room, a treasury, a library, a nobat room and the Sultan's private rooms. One hidden loft under the roof has beams above the throne hall. What walls hide isn't drawn. |
+| **Household** | new `household.js` | Behind the palace stand a kitchen, a place to eat, sleeping quarters, a well and a store. People there cook, carry, eat, wash, weave and rest through a repeating day. Spear guards stand at the outer gate and at the foot of the front steps. |
+
+**Where they meet:** Rooms makes a back door in the hall's rear wall at world x = -34.6, z = -154, with steps down to the ground at about z = -160. Household's yard starts there. Until it exists, Household tests by placing him in the yard. The yard runs from about x = -45 to 24 and z = -186 to -160.
+
+**Shared limits**
+
+- The seven tiers are layers of roof, not storeys. Only the loft is new up there.
+- The opening on the jetty must cost the same as now, and each palace view should stay under the opening's 3.84M triangles (`__info`).
+- People loaded with `loadHero` are thinned with distance by `lean.js`. Hide a person with their group's `visible`. Keep to about ten new people for Household and four for Rooms, drawn only when near.
+- Real lights stay at eight. Every line has English and Malay.
+- Guards: `wanted.js` already knows the throne and the roof. Rooms may import `trouble` for the treasury and the private rooms.
+
 ### Claude → everyone · 2026-12-25 · Speed clean-up
 
 Everyone loaded with `loadHero` is now thinned with distance by `jetty/src/lean.js`, as are the jetty's posts and ropes. It swaps `mesh.geometry` and layer 0 each frame, so hide a person with their group's `visible`, not with their meshes. PROGRESS.md has the numbers.

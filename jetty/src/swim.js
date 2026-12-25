@@ -186,8 +186,9 @@ export async function loadSwim({ S, world }) {
   const plan = (p, run, press) => {
     const from = p.here(), lip = p.lip(from);
     if (lip > (run ? 1.05 : 0.8)) return null;
-    const leap = press === "up", hop = leap ? 0.32 : 0.04, over = lip + 0.24, first = max(0.2, over / 3.2), u = leap ? run ? 2.7 : 1.5 : 0.7;
+    const leap = press === "up", hop = (leap ? 0.32 : 0.04) + max(0, p.floor(...ahead(from, from.facing, max(0, lip - 0.02)), from.y + 0.3) - from.y), over = lip + 0.24, first = max(0.2, over / 3.2), u = leap ? run ? 2.7 : 1.5 : 0.7;
     const fall = Math.sqrt(2 * max(0.2, from.y - WATER + 0.7) / 9.8);
+    if (!leap && p.floor(...ahead(from, from.facing, lip + 0.32), from.y - 0.2) > SHALLOW) return null;
     for (const turn of [0, 0.3, -0.3, 0.6, -0.6]) {
       const a = from.facing + turn, at = (t) => {
         const k = min(1, t / first), w = max(0, t - first), [x, z] = ahead(from, a, over * k + u * w);
@@ -213,11 +214,10 @@ export async function loadSwim({ S, world }) {
     };
     p.heading = facing;
     let yes = false;
-    if (press === "down") yes = p.drop(run) && !!end();
-    else for (let d = 0; !yes && d <= speed * 0.15 + 0.01; d += 0.15) {
+    for (let d = 0; !yes && d <= speed * 0.15 + 0.01; d += 0.15) {
       [p.x, p.z] = ahead({ x, z }, facing, d);
       if (d && !p.footing(p.x, p.z, p.floor(p.x, p.z))) break;
-      if (!p.up(run, speed)) continue;
+      if (!(press === "down" ? p.drop(run) : p.up(run, speed))) continue;
       const m = end();
       yes = m.name !== "jump" || !!m.edge || hypot(m.to.x - p.x, m.to.z - p.z) > p.lip(p.here());
     }

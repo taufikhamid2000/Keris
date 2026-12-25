@@ -11,11 +11,11 @@ Read AGENTS.md and INBOX.md. Check `git status --short --branch` and `git log -3
 - The repo is `taufikhamid2000/Keris`, branch **main**. The user chose this over a separate keris-lab repo.
 - The original Next.js Keris game is preserved, unchanged, on branch `old` (22a54cb). Do not edit it unless the user asks.
 - Use `refs/tags/market-baseline` for the first playable version at `b5b8989`. The branch `refs/heads/market-baseline` points to the same commit. Use the full ref to avoid ambiguity.
-- Vercel deploys main to keris.taufikhamid.com as a static site, using vercel.json: `npm run build`, with output in `dist`. Every push to main is live.
+- Cloudflare Pages (project `keris`, also at keris-26v.pages.dev) deploys main to keris.taufikhamid.com since 25 December 2026: `npm run build`, with output in `dist`. Every push to main is live. Vercel still builds a copy from vercel.json as a spare. To go back, point the `keris` CNAME at cname.vercel-dns.com.
 - The ZIP and bundle are no longer needed.
 - **Main page changed on 25 December 2026, at the owner's request.** The jetty (`jetty/`) builds to `dist/index.html`. The market (`src/`) builds to `dist/market/index.html` and is byte for byte what was live before. `tests/smoke.py` and `tests/views.py` now read the market page. To put the market back on the main page, revert the commit that added `jetty/`.
 - Jetty files are in `jetty/assets/v1`, cached for a year. When one changes, use a new folder (`v2`) and update `DIR` in `jetty/src/scene.js`. Models' `.bin` files are gzipped and unzipped in the page.
-- Both hosts cache `/assets/` for a year: Vercel through `vercel.json`, Cloudflare Pages through `jetty/_headers`. The owner is moving the site to Cloudflare Pages (build `npm run build`, output `dist`) because Vercel's free plan has a monthly traffic limit.
+- Both hosts cache `/assets/` for a year: Vercel through `vercel.json`, Cloudflare Pages through `jetty/_headers`. The site moved to Cloudflare Pages because Vercel's free plan has a monthly traffic limit. No file may be larger than 25 MiB there.
 - Add `?test` to the main page's address for test hooks (`__hero`, `__pose`, `__bench`). Press P for frames per second.
 
 ## Rules for whoever edits next

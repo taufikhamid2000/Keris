@@ -167,7 +167,7 @@ async function loadFolk(renderer, world) {
     const name = hero.action?.name, air = AIR.has(name), landed = flying && (!name || name === "land" || name === "roll") && top - hero.feet > 1;
     top = air ? max(top, hero.feet) : hero.feet;
     flying = air;
-    const roof = !name && world.roofs.find((r) => hero.x > r.x0 && hero.x < r.x1 && hero.z > r.z0 && hero.z < r.z1 && abs(r.h(hero.x) - hero.feet) < 0.1);
+    const roof = !name && world.roofs.find((r) => hero.x > r.x0 && hero.x < r.x1 && hero.z > r.z0 && hero.z < r.z1 && abs(r.h(hero.x, hero.z) - hero.feet) < 0.1);
     if (hero.feet < 1.2) perch = call = null;
     if (roof && roof !== perch) {
       perch = roof;

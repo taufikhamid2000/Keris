@@ -338,7 +338,7 @@ function sack(seed, w, h, fill, settled) {
 function palm(gb, gbPole, base, top, seed, size = 1) {
   const r = rng(seed), B = new V3(...base), T = new V3(...top), mid = B.clone().lerp(T, 0.55);
   mid.x += (B.x - T.x) * 0.22;
-  const c = new THREE.CatmullRomCurve3([B, mid, T]), g = new THREE.TubeGeometry(c, 26, 0.13 * size, 8), P = g.attributes.position, U = g.attributes.uv;
+  const c = new THREE.CatmullRomCurve3([B, mid, T]), stem = c.getSpacedPoints(6), g = new THREE.TubeGeometry(c, 26, 0.13 * size, 8), P = g.attributes.position, U = g.attributes.uv;
   for (let i = 0; i < P.count; i++) {
     const t = U.getX(i), q = c.getPointAt(t), k = (1.35 - 0.5 * t) * (1 + 0.06 * Math.sin(t * 150));
     P.setXYZ(i, q.x + (P.getX(i) - q.x) * k, q.y + (P.getY(i) - q.y) * k, q.z + (P.getZ(i) - q.z) * k);
@@ -366,6 +366,7 @@ function palm(gb, gbPole, base, top, seed, size = 1) {
     for (let k = 0; k < tu.count; k++) tu.setXY(k, tu.getY(k) * 0.05, tu.getX(k));
     gb.add(tg, new M4(), { tint: [0.8, 0.85, 0.5] });
   }
+  return stem;
 }
 export {
   COL,

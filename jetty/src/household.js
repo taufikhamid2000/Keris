@@ -12,6 +12,7 @@ import { reacting } from "./poses.js";
 import { DAY, FOLK, NODES, SPOTS, route } from "./chores.js";
 import { CARRY, WORK, walks } from "./labour.js";
 import { sentries } from "./sentry.js";
+import { fronds, hoop, wedge } from "./shapes.js";
 import { say } from "./words.js";
 const { min, max, abs, sin, cos, hypot, atan2, round, PI } = Math, V3 = THREE.Vector3, M4 = THREE.Matrix4, WHITE = new THREE.Color(1, 1, 1);
 const TOP = 6.8, YARD = { x0: -53.6, x1: 19, z0: -185, z1: -140 };
@@ -113,6 +114,12 @@ export async function loadHousehold(kit) {
   };
   const roof = ({ x0, x1, z0, z1, f, h, rise }) => {
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, a = (x1 - x0) / 2 + 0.75, b = (z1 - z0) / 2, over = 0.95, y = f + h, high = y + rise, low = y - over * rise / b * 0.62;
+    const at = (x, z) => {
+      const u = abs(x - cx) / a, t = max(0, 1 - abs(z - cz) / (b + over));
+      return mix(low, high, t ** 1.12) + 0.32 * u ** 2.4 * (0.3 + 0.7 * t);
+    };
+    world.roofs.push({ x0: cx - a, x1: cx + a, z0: cz - b - over, z1: cz + b + over, h: (x, z) => TOP + at(x, z) + 0.08 });
+    for (const x of [x0, x1]) wedge((p, q, lo, hi) => block(x - 0.06, x + 0.06, p, q, lo, hi), z0, z1, y, (z) => at(x, z) - 0.08);
     const P = (s) => (u, t) => [cx + u * a, mix(low, high, t ** 1.12) + 0.32 * abs(u) ** 2.4 * (0.3 + 0.7 * t), cz + s * (b + over) * (1 - t)];
     for (const s of [-1, 1]) {
       const p = P(s);
@@ -160,7 +167,7 @@ export async function loadHousehold(kit) {
       from = b;
       if (a === b) continue;
       if (lo) panel(...at(a), ...at(b), f, f + lo);
-      if (lo) hit(a, b, f - 0.3, f + h);
+      hit(a, b, lo ? f - 0.3 : f + hi, f + h);
       panel(...at(a), ...at(b), f + hi, f + h);
       for (const d of [a, b]) {
         const [x, z] = at(d);
@@ -302,7 +309,7 @@ export async function loadHousehold(kit) {
     box(A.clay, cx + cos(a) * 0.82, 0.06 + k * 0.17, cz + sin(a) * 0.82, 0.24, 0.16, 0.37, tone(STONE, 0.7, 1.4), -a);
   }
   A.water.add(new THREE.CircleGeometry(0.75, 20), mat4([cx, 0.2, cz], 0, 1, -PI / 2), { tint: [0.02, 0.035, 0.035] });
-  round_(cx, cz, 0.96, -0.3, 0.72);
+  hoop((o) => world.boxes.push({ ...o, y0: TOP - 0.3, y1: TOP + 0.65 }), cx, cz, 0.96, 0.26);
   for (const s of [-1, 1]) bar(A.wood, [cx + s * 1.12, -0.3, cz], [cx + s * 0.95, 2.2, cz], 0.07, POST), round_(cx + s * 1.1, cz, 0.09, -0.3, 2.2);
   bar(A.wood, [cx - 1.15, 2.12, cz], [cx + 1.15, 2.12, cz], 0.06, POST);
   box(A.clay, -10.3, 0.07, -164.2, 1, 0.2, 1, [0.17, 0.165, 0.15], 0.1);
@@ -317,7 +324,6 @@ export async function loadHousehold(kit) {
     }
     g.computeVertexNormals();
     A.cloth.add(g, new M4(), { tint });
-    block(x - w / 2, x + w / 2, -160.35, -160.25, 0.6, 1.85);
   }
 
   {
@@ -372,7 +378,7 @@ export async function loadHousehold(kit) {
     const l = hypot(x1 - x0, z1 - z0), n = round(l / 0.4);
     for (let i = 0; i <= n; i++) stakes.push({ m: mat4([mix(x0, x1, i / n), -0.3, mix(z0, z1, i / n)], r() * 6, [1, 0.88 + r() * 0.12, 1], (r() - 0.5) * 0.05, (r() - 0.5) * 0.05), c: new THREE.Color().setScalar(0.6 + r() * 0.45) });
     for (const y of [0.9, 2]) box(A.wood, (x0 + x1) / 2, y, (z0 + z1) / 2, abs(x1 - x0) + 0.1, 0.12, abs(z1 - z0) + 0.1, DARK);
-    block(min(x0, x1) - 0.15, max(x0, x1) + 0.15, min(z0, z1) - 0.15, max(z0, z1) + 0.15, -1, 4);
+    block(min(x0, x1) - 0.15, max(x0, x1) + 0.15, min(z0, z1) - 0.15, max(z0, z1) + 0.15, -1, 2.6);
   };
   fence(YARD.x0, YARD.z1, YARD.x0, YARD.z0);
   fence(YARD.x0, YARD.z0, YARD.x1, YARD.z0);
@@ -393,7 +399,8 @@ export async function loadHousehold(kit) {
   }
 
   const palms = Array.from({ length: 22 }, (_, i) => ({ m: mat4([i < 15 ? -53 + i * 5 + r() * 2 : 20.5 + r() * 1.5, -0.2, i < 15 ? -186.2 - r() * 1.2 : -184 + (i - 15) * 4.2], r() * 6.3, 0.75 + r() * 0.5, (r() - 0.5) * 0.12, (r() - 0.5) * 0.12), c: new THREE.Color().setScalar(0.7 + r() * 0.5) }));
-  palms.push(...[[-29.5, -181], [16.5, -164], [0.8, -178.5], [-44.6, -181.5]].map(([x, z]) => (round_(x, z, 0.19, -0.3, 4), { m: mat4([x, -0.2, z], r() * 6.3, 0.95 + r() * 0.2), c: WHITE })));
+  palms.push(...[[-29.5, -181], [16.5, -164], [0.8, -178.5], [-44.6, -181.5]].map(([x, z]) => ({ m: mat4([x, -0.2, z], r() * 6.3, 0.95 + r() * 0.2), c: WHITE })));
+  for (const p of palms) fronds(world, p.m, root.position);
   const fern = S.kit.goods.ferna[0], ferns = Array.from({ length: 80 }, (_, i) => {
     const side = i % 5;
     return mat4(side < 3 ? [mix(-53, 18.5, r()), 0, -184.6 + r() * 0.8] : side === 3 ? [-53.2 + r() * 0.5, 0, mix(-184, -141, r())] : [18.6 - r() * 0.7, 0, mix(-184, -156, r())], r() * 6, 1.2 + r() * 1.4);

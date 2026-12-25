@@ -106,7 +106,7 @@ function paths(hero, own) {
       if (i && i < n && eyes.hits(x, z, y - 0.06, 0.05, 0.12)) return false;
       let k = 0;
       for (const list of [me.w.floors, me.w.roofs]) for (const f of list) {
-        const h = x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1 ? f.h ? f.h(x) : f.at ? f.at(x, z) : f.y : -Infinity, side = h === -Infinity ? 0 : y > h ? 1 : -1;
+        const h = x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1 ? f.h ? f.h(x, z) : f.at ? f.at(x, z) : f.y : -Infinity, side = h === -Infinity ? 0 : y > h ? 1 : -1;
         if (side && over[k] && side !== over[k]) return false;
         over[k++] = side;
       }

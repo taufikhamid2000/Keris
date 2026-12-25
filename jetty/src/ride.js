@@ -49,18 +49,17 @@ function terrain(world) {
     const out = [], far = 5, lo = s.y + 0.2, hi = s.y + spec.tall;
     for (const o of [...world.boxes, ...world.circles]) if (o.y0 < hi && o.y1 > lo && !s.circles.includes(o) && hypot(max(0, abs(o.x - s.x) - (o.r ?? hypot(o.hx, o.hz))), max(0, abs(o.z - s.z) - (o.r ?? hypot(o.hx, o.hz)))) < far) out.push(o);
     for (const f of world.floors) if (planks(f) && inside(f, s.x, s.z, far)) out.push(block(f));
-    for (const f of world.roofs) if (inside(f, s.x, s.z, far)) {
-      const n = 12, w = (f.x1 - f.x0) / n;
-      for (let i = 0; i < n; i++) if (min(f.h(f.x0 + i * w), f.h(f.x0 + (i + 1) * w)) < hi + 0.1) out.push({ x: f.x0 + (i + 0.5) * w, z: (f.z0 + f.z1) / 2, hx: w / 2, hz: (f.z1 - f.z0) / 2, a: 0 });
-    }
     return out;
   };
   const under = (x, z, y, tall) => world.floors.some((f) => {
     if (planks(f) || !inside(f, x, z)) return false;
     const h = f.at ? f.at(x, z) : f.y;
     return h > y + (slim(f) ? 0.2 : 0.75) && h < y + tall;
+  }) || world.roofs.some((f) => {
+    const h = inside(f, x, z) ? f.h(x, z) : -Infinity;
+    return h > y + 0.75 && h < y + tall + 0.1;
   });
-  const outside = (x, z) => z < -61.3 && z > -79.8 && (x < -32.5 || x > 11.3) || !!world.sanctuary?.some((f) => inside(f, x, z));
+  const outside = (x, z) => !!world.sanctuary?.some((f) => inside(f, x, z));
   const bad = (x, z, y, d, { wade, tall }) => {
     if (under(x, z, y, tall) || outside(x, z)) return true;
     const h = floor(x, z, y + abs(d) * 0.5);

@@ -7,6 +7,7 @@ import { ground as shore, inland, landscape, trail } from "./land.js";
 import { BUD, box, carved, dot, face, lathe, palmTree, strip } from "./istana.js";
 import { loadHero } from "./hero.js";
 import { devout, drumming, LENGTH, prayer, still, sweeping, walking } from "./devout.js";
+import { fronds, hoop } from "./shapes.js";
 import { say } from "./words.js";
 const { min, max, abs, sin, cos, hypot, atan2, PI } = Math, V3 = THREE.Vector3;
 const CX = -51, CZ = -47, LV = 0.72, F = 0.9, H = 7.2, WALL = 4.1, SX = 8.5, BACK = -8.5, FRONT = 11.9, RUN = 1.5, STEP = 1.75, YARD = 13.5, GATE = 18, END = -14.2;
@@ -192,7 +193,12 @@ export async function loadMasjid({ renderer, S, world, folk }) {
     }
   };
   const spin = (k, x, z, cx = 0, cz = 0) => [[cx + x, cz + z], [cx + z, cz - x], [cx - x, cz - z], [cx - z, cz + x]][k];
-  const hip = (T, { cx = 0, cz = 0, k = 1, trim = 0.34, nu = 20, inside = false } = {}) => {
+  const cover = (x0, x1, z0, z1, h, closed) => world.roofs.push({ x0: CX + z0, x1: CX + z1, z0: CZ - x1, z1: CZ - x0, h: (x, z) => LV + h(...into(x, z)) + 0.06, closed });
+  const hip = (T, { cx = 0, cz = 0, k = 1, trim = 0.34, nu = 20, inside = false, closed = true } = {}) => {
+    cover(cx - T.a, cx + T.a, cz - T.a, cz + T.a, (x, z) => {
+      const p = abs(x - cx), q = abs(z - cz), e = max(p, q);
+      return e > T.a + 1e-6 || e < T.b - 0.3 ? -Infinity : rise(T, e) + lift(e ? min(p, q) / e : 0, min(1, (T.a - e) / (T.a - T.b))) * k;
+    }, closed);
     const P = (s) => (u, t) => {
       const e = mix(T.a, T.b, t), [x, z] = spin(s, u * e, e, cx, cz);
       return [x, rise(T, e) + lift(u, t) * k, z];
@@ -252,6 +258,7 @@ export async function loadMasjid({ renderer, S, world, folk }) {
   const peak = TIERS[2].y + TIERS[2].h;
   crown(0, peak - 0.22, 0, 1.15);
   const lean = (x, z) => F + mix(3.42, 2.1, (z - 7.9) / 4.8);
+  cover(-8.3, 8.3, 7.9, 12.7, lean, true);
   courses(A.roof, (u, t) => [u * 8.3, mix(lean(0, 12.7), lean(0, 7.9), t), mix(12.7, 7.9, t)], 9, 22);
   strip(A.carve, 20, (t) => [mix(-8.3, 8.3, t), 12.72], () => lean(0, 12.7) - 0.26, () => lean(0, 12.7) + 0.1, [1.4, 1.12, 0.76], 0.72, lean(0, 12.7) - 0.26);
   for (const s of [-1, 1]) face(A.wood, [[s * 8.2, F + 2.02, 12.66], [s * 8.2, F + 3.4, 7.9], [s * 8.2, F + 3.2, 7.9], [s * 8.2, F + 1.84, 12.66]], [[0, 0], [0, 3], [0.15, 3], [0.15, 0]], DARK);
@@ -304,15 +311,16 @@ export async function loadMasjid({ renderer, S, world, folk }) {
     }
     const o = s % 2 ? -1 : 1, [px, pz] = spin(s, 0, H);
     if (s === 2) {
-      for (const k of [-1, 1]) wallBox(k * 0.85, -H, k * H, -H, 0.24, F - 0.4, F + 5);
+      for (const k of [-1, 1]) wallBox(k * 0.85, -H, k * H, -H, 0.24, F - 0.4, F + 4.4);
       continue;
     }
     let from = -H;
     for (const c of [...s ? [0] : [-bay, 0, bay], null]) {
       const to = c === null ? H : c - 0.98;
-      s ? wallBox(px, from, px, to, 0.24, F - 0.4, F + 5) : wallBox(from, H, to, H, 0.24, F - 0.4, F + 5);
+      s ? wallBox(px, from, px, to, 0.24, F - 0.4, F + 4.4) : wallBox(from, H, to, H, 0.24, F - 0.4, F + 4.4);
       from = to + 1.96;
       if (c === null) continue;
+      s ? wallBox(px, to, px, from, 0.24, F + 2.6, F + 4.4) : wallBox(to, H, from, H, 0.24, F + 2.6, F + 4.4);
       for (const k of [-1, 1]) s ? wallBox(px, k * 1.05, px + Math.sign(px), k * 1.05, 0.1, F, F + 2.6) : wallBox(c + k * 1.05, H, c + k * 1.05, H + 1, 0.1, F, F + 2.6);
     }
   }
@@ -420,12 +428,12 @@ export async function loadMasjid({ renderer, S, world, folk }) {
   pad(-0.9, 0.9, N, BACK + 0.05, F);
   for (const s of [-1, 1]) {
     for (let i = 0; i < 5; i++) box(C.hall, s * 0.97, F + 1.65, -H - 0.18 - i * 0.35, 0.08, 3.3, 0.345, tone(0.75, 1, [1, 0.76, 0.58]));
-    wallBox(s * 0.97, -H, s * 0.97, N, 0.12, F - 1, F + 4);
+    wallBox(s * 0.97, -H, s * 0.97, N, 0.12, F - 1, F + 3.3);
     lathe(C.gold, s * 1.02, F, -H + 0.24, 1, [[0, 0], [0.13, 0], [0.13, 0.08], [0.07, 0.16], [0.06, 1], [0.09, 1.08], [0.06, 1.16], [0.06, 2.1], [0.12, 2.24], [0, 2.26]], ONE, 12);
     strip(C.hallCarve, 1, (t) => [s * mix(1.16, 1.5, t), -H + 0.13], () => F + 0.1, () => F + 3.2, CARVE, 1.1, F);
     box(C.gold, s * 1.53, F + 1.65, -H + 0.13, 0.04, 3.2, 0.05, ONE);
   }
-  wallBox(-0.97, N, 0.97, N, 0.12, F - 1, F + 4);
+  wallBox(-0.97, N, 0.97, N, 0.12, F - 1, F + 3.3);
   for (let i = 0; i < 6; i++) box(C.hall, -0.81 + i * 0.324, F + 1.65, N, 0.32, 3.3, 0.08, tone(0.75, 1, [1, 0.76, 0.58]));
   strip(C.hallCarve, 1, (t) => [mix(-0.74, 0.74, t), N + 0.06], () => F + 0.5, () => F + 2.6, [1.2, 0.95, 0.66], 1.48, F + 0.5);
   const arch = (x) => 2.5 - 0.62 * (1 - Math.sqrt(max(0, 1 - (x / 0.93) ** 2)));
@@ -463,7 +471,11 @@ export async function loadMasjid({ renderer, S, world, folk }) {
   }
   lathe(C.gold, MX, F + 3.68, -6.61, 0.42, BUD, ONE, 8);
   cloth(MX, F + 1.32, -6.6, 0.8, 0.7, [0.1, 0.2, 0.12]);
-  wallBox(MX, -4.88, MX, -7.1, 1.02, F - 0.1, F + 3);
+  for (let i = 0; i < 4; i++) wallBox(MX - 0.43, -5.05 - i * 0.3, MX + 0.43, -5.05 - i * 0.3, 0.3, F - 0.1, F + 0.26 * (i + 1));
+  wallBox(MX - 0.49, -6.62, MX + 0.49, -6.62, 0.96, F - 0.1, F + 1.3);
+  for (const s of [-1, 1]) for (const [a, b, y] of [[-4.95, -5.55, 1.2], [-5.55, -6.15, 1.8], [-6.15, -7.08, 1.3]]) wallBox(MX + s * 0.47, a, MX + s * 0.47, b, 0.08, F - 0.1, F + y);
+  for (const s of [-1, 1]) for (const z of [-6.17, -7.05]) post(MX + s * 0.47, z, 0.05, F + 1.2, F + 2.75);
+  wallBox(MX - 0.6, -6.61, MX + 0.6, -6.61, 1.2, F + 2.6, F + 3.2);
 
   const TINTS = [[0.4, 0.29, 0.14], [0.34, 0.25, 0.13]];
   for (const [k, z] of [-4.75, -2.95, -1.15, 0.65, 2.45].entries()) for (const [x, w] of k === 0 ? [[-0.85, 6.2]] : [[0, 9.6]]) {
@@ -523,7 +535,11 @@ export async function loadMasjid({ renderer, S, world, folk }) {
     box(A.stone, KX, 0.55, 7.1 + s * 2.05, 3.08, 0.08, 0.4, [0.46, 0.4, 0.34]);
   }
   box(A.water, KX, 0.42, 7.1, 2.5, 0.02, 4, ONE);
-  wallBox(KX, 4.85, KX, 9.35, 3.1, -1, 0.59);
+  for (const s of [-1, 1]) {
+    wallBox(KX + s * 1.34, 4.85, KX + s * 1.34, 9.35, 0.4, -1, 0.59);
+    wallBox(KX - 1.54, 7.1 + s * 2.05, KX + 1.54, 7.1 + s * 2.05, 0.4, -1, 0.59);
+  }
+  cover(KX - 2.35, KX + 2.35, 4.1, 10.1, (x) => 3.15 - abs(x - KX) * 0.468);
   const dippers = [];
   for (const z of [5.4, 6.5, 7.6, 8.7]) {
     slab(KX + 1.75, KX + 2.4, z - 0.28, z + 0.28, -0.2, 0.1, 0.4);
@@ -546,34 +562,40 @@ export async function loadMasjid({ renderer, S, world, folk }) {
   beam(A.wood, [KX, 3.22, 4.05], [KX, 3.22, 10.15], 0.18, 0.12, [0.42, 0.34, 0.29]);
   lathe(A.stone, KX, 0, 1.6, 1, [[0.95, -0.2], [0.95, 0.72], [0.98, 0.76], [0.98, 0.84], [0.72, 0.84], [0.72, 0.2]], [0.4, 0.25, 0.17], 20);
   A.water.add(new THREE.CylinderGeometry(0.72, 0.72, 0.02, 20), mat4([KX, 0.4, 1.6]));
-  post(KX, 1.6, 0.98, -1, 0.84);
-  for (const s of [-1, 1]) box(A.wood, KX + s * 1.05, 1, 1.6, 0.12, 2.4, 0.12, POST);
+  {
+    const [x, z] = out(KX, 1.6);
+    hoop((o) => world.boxes.push({ ...o, y0: LV - 1, y1: LV + 0.84 }), x, z, 0.98, 0.26);
+  }
+  for (const s of [-1, 1]) {
+    box(A.wood, KX + s * 1.05, 1, 1.6, 0.12, 2.4, 0.12, POST);
+    post(KX + s * 1.05, 1.6, 0.07, -0.2, 2.2);
+  }
   beam(A.wood, [KX - 1.2, 2.2, 1.6], [KX + 1.2, 2.2, 1.6], 0.11, 0.11, POST);
   beam(A.wood, [KX, 2.2, 1.6], [KX, 1.2, 1.6], 0.025, 0.025, [0.8, 0.62, 0.42]);
   lathe(A.wood, KX, 0.92, 1.6, 1, [[0, 0], [0.13, 0], [0.16, 0.28], [0.14, 0.28], [0.11, 0.05], [0, 0.05]], [0.85, 0.6, 0.42], 12);
 
   const fenceTop = 1.02;
-  const wall = (x0, z0, x1, z1, tall) => {
+  const wall = (x0, z0, x1, z1) => {
     const l = hypot(x1 - x0, z1 - z0), n = Math.round(l / 0.7), dx = abs(x1 - x0) > 0.1;
     for (let j = 0; j < 4; j++) for (let i = 0; i < n + j % 2; i++) {
       const a = max(0, (i - j % 2 * 0.5) / n), b = min(1, (i + 1 - j % 2 * 0.5) / n), m = (a + b) / 2, w = l * (b - a) - 0.025, d = 0.4 + r() * 0.03;
       box(A.stone, mix(x0, x1, m), -0.12 + j * 0.27, mix(z0, z1, m), dx ? w : d, 0.25, dx ? d : w, tone(0.18, 0.4, [1, 0.58, 0.38]));
     }
     box(A.stone, (x0 + x1) / 2, fenceTop - 0.03, (z0 + z1) / 2, dx ? l + 0.5 : 0.52, 0.1, dx ? 0.52 : l + 0.5, [0.34, 0.27, 0.21]);
-    wallBox(x0, z0, x1, z1, 0.46, -2, tall ? 7 : fenceTop);
+    wallBox(x0, z0, x1, z1, 0.5, -2, fenceTop + 0.02);
   };
   for (const s of [-1, 1]) {
     wall(s * 1.7, GATE, s * YARD, GATE);
-    wall(s * YARD, END, s * YARD, GATE, s > 0);
+    wall(s * YARD, END, s * YARD, GATE);
     slab(s * 1.7 - 0.36, s * 1.7 + 0.36, GATE - 0.36, GATE + 0.36, -0.2, 2, 0.36);
     box(A.stone, s * 1.7, 1, GATE, 0.6, 2.05, 0.6, [0.32, 0.2, 0.14]);
-    wallBox(s * 1.34, GATE, s * 2.06, GATE, 0.72, -1, 4);
+    wallBox(s * 1.34, GATE, s * 2.06, GATE, 0.72, -1, 2.05);
   }
-  wall(-YARD, END, YARD, END, true);
+  wall(-YARD, END, YARD, END);
   beam(A.wood, [-2.2, 2.12, GATE], [2.2, 2.12, GATE], 0.5, 0.2, DARK);
   strip(A.carve, 4, (t) => [mix(-1.35, 1.35, t), GATE + 0.02], () => 1.72, () => 2.04, CARVE, 0.66, 1.72);
-  hip({ a: 2.15, b: 1.05, y: 2.2, h: 0.75, n: 4 }, { cz: GATE, k: 0.5, trim: 0.2, nu: 8 });
-  hip({ a: 1.35, b: 0.04, y: 3.1, h: 1.35, n: 5 }, { cz: GATE, k: 0.45, trim: 0.18, nu: 6 });
+  hip({ a: 2.15, b: 1.05, y: 2.2, h: 0.75, n: 4 }, { cz: GATE, k: 0.5, trim: 0.2, nu: 8, closed: false });
+  hip({ a: 1.35, b: 0.04, y: 3.1, h: 1.35, n: 5 }, { cz: GATE, k: 0.45, trim: 0.18, nu: 6, closed: false });
   for (const s of [-1, 1]) for (const t of [-1, 1]) box(A.wood, s * 0.95, 2.95, GATE + t * 0.95, 0.12, 0.7, 0.12, POST);
   crown(0, 4.4, GATE, 0.42);
 
@@ -715,16 +737,14 @@ export async function loadMasjid({ renderer, S, world, folk }) {
     for (const [s, d] of seen) for (let k = 0; k < 3; k++) gb.c[d * 3 + k] = K[s * 3 + k];
     many(land, gb, M.earth);
   }
-  world.floors.push({ x0: -66.4, x1: -29.5, z0: -60.9, z1: -20, y: LV + 0.4, at: (x, z) => inland(x, z) < -9.4 ? -Infinity : terrain(x, z) });
-  const [bz0, bz1] = [-61.1, -20];
-  world.boxes.push({ x: -47.9, z: bz0, hx: 18.7, hz: 0.15, a: 0, y0: -3, y1: 8 }, { x: -66.4, z: (bz0 + bz1) / 2, hx: 0.15, hz: (bz1 - bz0) / 2, a: 0, y0: -3, y1: 8 });
+  world.floors.push({ x0: -85.9, x1: -29.4, z0: -61.4, z1: -14.1, y: LV + 0.4, at: (x, z) => inland(x, z) < -9.4 ? -Infinity : terrain(x, z) });
   (world.sanctuary ??= []).push({ x0: -66.4, x1: -31.5, z0: -61.2, z1: -32.5 });
 
   const palms = [], ferns = [], spot = (x, z, s = 0) => [x, terrain(x, z) - s, z];
   for (let i = 0; i < 44; i++) {
     const west = i < 30, x = west ? -68 - r() * 17 : -66 + r() * 34, z = west ? -60 + r() * 33 : -30.8 + r() * 2.6;
     palms.push({ m: mat4(spot(x, z, 0.2), r() * 6.3, 0.75 + r() * 0.6, (r() - 0.5) * 0.16, (r() - 0.5) * 0.16), c: new THREE.Color().setScalar(0.7 + r() * 0.5) });
-    if (!west) world.circles.push({ x, z, r: 0.2, y0: 0, y1: 5 });
+    fronds(world, palms.at(-1).m, land.position);
   }
   see.push(many(land, palmTree(r), M.leaf, palms));
   for (let i = 0; i < 90; i++) {

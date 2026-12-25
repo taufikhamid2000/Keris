@@ -237,7 +237,9 @@ export async function loadRooms({ renderer, S, world, folk, M, root, hall, land,
   const jars = [], chests = {}, chestW = new GB(), chestG = new GB();
   const store = (name, kind, x, z, k, y = 0, ry = x * 3) => {
     jars.push([name, kind, mat4([x, FL + y, z], ry, k)]);
-    if (y < 0.1) post(x, z, kind === "crate" ? 0.3 * k : 0.13 * k + 0.02, FL - 0.1, FL + 0.8);
+    if (y > 0.1) return;
+    if (kind === "crate") wallBox(x - cos(ry) * 0.4 * k, z + sin(ry) * 0.4 * k, x + cos(ry) * 0.4 * k, z - sin(ry) * 0.4 * k, 0.4 * k, FL - 0.1, FL + 0.34 * k);
+    else post(x, z, 0.13 * k + 0.02, FL - 0.1, FL + ({ basket: 0.2, vase: 0.44 }[kind] ?? 0.31) * k);
   };
   box(chestW, 0, 0.24, 0, 1, 0.48, 0.56, ONE);
   chestW.add(new THREE.CylinderGeometry(0.28, 0.28, 1, 10, 1, false, 0, PI), mat4([0, 0.48, 0], 0, [1, 0.62, 1], 0, PI / 2), { tint: ONE });
@@ -722,7 +724,8 @@ export async function loadRooms({ renderer, S, world, folk, M, root, hall, land,
       for (const [z, y] of [[BACK - 0.35, 0], [z0, 0], [(z0 + z1) / 2, -rise / 2], [z1 + 0.05, -rise]]) wood(o, u, y + 0.35, z, 0.13, 1.35, 0.13, POST);
       wood(o, u, 0.95, BACK - 0.75, 0.1, 0.09, 1.4, POST);
       for (const z of [BACK - 0.7, z0]) wood(o, u, -1.7, z, 0.18, 3.6, 0.18, POST);
-      wallBox(u, BACK, u, z1 - 0.1, 0.14, -1, FL + 1);
+      wallBox(u, BACK, u, z0, 0.14, -1, FL + 1);
+      for (let k = 0; k < 6; k++) wallBox(u, mix(z0, z1, k / 6), u, mix(z0, z1, (k + 1) / 6), 0.14, -1, FL * (1 - (k + 0.5) / 6) + 1);
     }
     pad(x - 1.4, x + 1.4, z0, BACK + 0.1, FL);
     pad(x - 1.4, x + 1.4, z1, z0, FL, (_, z) => TOP + FL * (1 - (z0 - z + CZ) / run));

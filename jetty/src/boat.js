@@ -179,8 +179,8 @@ function push(s, x, z, r) {
   return [a * c + h * b, -a * b + h * c];
 }
 
-function harbour(world, scene) {
-  const solids = [...SCENERY, ...world.boxes, ...world.circles], slopes = [];
+function harbour(world, scene, own) {
+  const solids = [...SCENERY, ...world.boxes.filter((s) => !own.includes(s)), ...world.circles], slopes = [];
   for (const f of world.floors) {
     if (f.at) slopes.push(f);
     else if (f.y < 1.2 && f.y > -1.7) solids.push(block((f.x0 + f.x1) / 2, (f.z0 + f.z1) / 2, (f.x1 - f.x0) / 2, (f.z1 - f.z0) / 2));
@@ -212,10 +212,6 @@ function harbour(world, scene) {
     }
     return null;
   };
-  const edge = (x, z) => {
-    const dx = x - 6, dz = z + 18, d = hypot(dx, dz);
-    return d > 47 ? [dx / d * (47 - d), dz / d * (47 - d)] : null;
-  };
   const settle = (b, still) => {
     let most = 0;
     for (let i = still ? 7 : 0; i < 8; i++) {
@@ -232,7 +228,6 @@ function harbour(world, scene) {
         };
         for (const s of solids) if (s.y0 === undefined || (s.y0 < 0.3 && s.y1 > -1.6)) shove(push(s, b.x + ax, b.z + az, r));
         shove(beach(b.x + ax, b.z + az, r));
-        shove(edge(b.x + ax, b.z + az));
       }
       if (most < 0.004) break;
     }
@@ -252,7 +247,10 @@ export async function loadBoat({ S, world }) {
   body.add(hull);
   body.rotation.order = "YXZ";
   const b = { x: -2.05, z: 3.75, hd: PI, speed: 0, roll: 0, rolling: 0, pitch: 0 }, inHull = (x, y, z, out = new V3()) => body.localToWorld(out.set(x, y, z));
-  const place = (t) => {
+  const shell = [[-1.65, 0.3, 0.6], [0, 0.5, 1.1], [1.65, 0.3, 0.6]].map(([z, hx, hz]) => ({ x: 0, z: 0, hx, hz, a: 0, y0: 0, y1: 0, off: z }));
+  world.boxes.push(...shell);
+  const place = (t, afloat = true) => {
+    for (const s of shell) Object.assign(s, { x: b.x + sin(b.hd) * s.off, z: b.z + cos(b.hd) * s.off, a: b.hd, y0: afloat ? WATER - 0.4 : -1000, y1: afloat ? WATER + FLOOR : -1000 });
     body.position.set(b.x, WATER + 0.014 * sin(t * 1.3), b.z);
     body.rotation.set(b.pitch + 0.009 * sin(t * 0.9 + 1), b.hd + PI, b.roll + 0.02 * sin(t * 1.1));
     body.updateMatrixWorld(true);
@@ -381,7 +379,7 @@ export async function loadBoat({ S, world }) {
     },
     pose(hero, dt) {
       const g = hero.hero.group, k = stroke(phase, power, side);
-      place(clock);
+      place(clock, false);
       inHull(0, FLOOR, SEAT, g.position);
       g.quaternion.copy(body.quaternion);
       hero.turned = b.hd + PI;
@@ -411,7 +409,7 @@ export async function loadBoat({ S, world }) {
     if (hypot(at.x, max(0, abs(at.z) - 1.6)) < (swum ? 1.4 : 1.75)) hero.offer = { text: say("Row the sampan"), label: "Row", first: swum, go: () => board(hero) };
   };
   const update = (hero, cam, dt) => {
-    free ??= harbour(world, S.scene);
+    free ??= harbour(world, S.scene, shell);
     clock += dt;
     b.rolling += (-b.roll * 14 - b.rolling * 2.4) * dt;
     b.roll += b.rolling * dt;

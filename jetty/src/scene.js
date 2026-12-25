@@ -317,7 +317,7 @@ async function buildScene(renderer, warm) {
   rope(ropes, [[0.6, 3.4, S * 3], [0.6, 2.7, S * 3 - 0.08]], 0.01);
   for (const sx of [-1, 1]) for (let k = 1; k < 6; k++) {
     const x = sx * 1.22;
-    rope(ropes, sag([x, 0.6, S * k], [x, 0.58, S * (k + 1)], 0.2 + 0.03 * k), 0.019, [0.9, 0.86, 0.8]);
+    if (sx < 0 || k > 1) rope(ropes, sag([x, 0.6, S * k], [x, 0.58, S * (k + 1)], 0.2 + 0.03 * k), 0.019, [0.9, 0.86, 0.8]);
     rope(ropes, wrap([x, 0.5, S * k], 0.125, 3, 0.035, k * sx + 9), 0.018);
     pier.pole(poles, "p" + k % 3, [x, -2.6, S * k], [x, 0.84, S * k], 0.95, [0.85, 0.8, 0.75], k * 2.1 + sx);
   }
@@ -348,6 +348,23 @@ async function buildScene(renderer, warm) {
   solid(-4.1, -3.9, -1.5, -3.8, 0, 4);
   solid(-4.1, -3.9, -4, 0.98, 0, 4);
   solid(-3.12, -3.85, -2.24, -1.4, 0.1, 1.1);
+  const stageY = 1.3;
+  solid(1.2, 3.38, 3.9, 5.62, 0, stageY);
+  for (let i = 0; i < 10; i++) {
+    const size = pier.planks.isl[i % pier.planks.isl.length].size;
+    const m = mat4([2.55, stageY, 3.38 + (i + 0.5) * 0.224], i % 2 * PI, [2.7 / size.x, 1, 0.22 / size.z]);
+    pier.plank(trim, i, m, [0.95, 0.82, 0.66]);
+  }
+  for (const x of [1.46, 3.64]) {
+    pier.pole(poles, "sq1", [x, 1.15, 3.34], [x, 1.15, 5.66], 1);
+    for (const z of [3.6, 5.4]) {
+      pier.pole(poles, "p1", [x, -2.6, z], [x, 1.14, z], 1.12);
+      rope(ropes, wrap([x, 0.95, z], 0.13, 4, 0.034, z), 0.018);
+    }
+  }
+  place("crate", [3.6, stageY, 5.08], PI / 2);
+  place("crate", [3.6, stageY + 0.35, 5.06], 1.48, 0.96);
+  place("barrel01", [3.5, stageY, 4.12], 0.6);
   WORLD.roofs.push({ x0: -4.6, x1: -1, z0: -4.5, z1: 1.8, h: hL }, { x0: 1.8, x1: 4.8, z0: -0.6, z1: 1.95, h: hR });
   await pause();
   const add = (gb, m, cast = true) => {

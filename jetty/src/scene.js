@@ -356,7 +356,7 @@ async function buildScene(renderer, warm) {
   place("crate", [0.86, 0.37, 10.9], -0.1, 1, 0, 0, [0.85, 0.82, 0.8]);
   place("basket", [-0.2, 0, 10.25], 0.7, 1.7);
   place("bucket", [0.95, 0, 10.2], 2, 1.05);
-  place("barrel02", [0.92, 0, -21.9], 3, 0.96);
+  place("barrel02", [-0.86, 0, -22.4], 3, 0.96);
   place("jar", [-0.98, 0, -21.5], 1, 1.9);
   await pause();
   hut(6.6, 14.5, 3.6, 3.4, 2.2);

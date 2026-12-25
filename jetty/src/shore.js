@@ -507,6 +507,7 @@ export async function loadShore({ renderer, S, world }) {
   add(fallen.build(), M.thatch, void 0, { late: true });
   await pause();
 
+  let gate;
   const fence = new Yard(0, 0, 0, 0);
   {
     const run = (ax, az, bx, bz) => {
@@ -527,8 +528,9 @@ export async function loadShore({ renderer, S, world }) {
     const bars = new Yard(-10.6, -61);
     for (const y of [0.4, 0.8]) bars.pole("p1", [-1.5, y, 0.08], [1.5, y + 0.03, 0.08], 0.4);
     bars.done();
-    all.children.at(-1).name = "back gate";
-    world.boxes.push({ x: -10.6, z: -61, hx: 1.4, hz: 0.05, a: 0, y0: -1, y1: 1.4, gate: true });
+    const shut = { x: -10.6, z: -61, hx: 1.4, hz: 0.05, a: 0, y0: -1, y1: 1.4 };
+    world.boxes.push(shut);
+    gate = { bars: all.children.at(-1), shut };
   }
 
   post(1.75, -30.4, 2.4, 1, { power: 12, glow: 1.2 });
@@ -614,6 +616,11 @@ export async function loadShore({ renderer, S, world }) {
     if (queue.length) {
       queue.shift().shadow.needsUpdate = true;
       renderer.shadowMap.needsUpdate = true;
+    }
+    if (gate && tick % 12 === 0 && world.floors.some((f) => -10.6 > f.x0 && -10.6 < f.x1 && -62.2 > f.z0 && -62.2 < f.z1 && (f.at ? f.at(-10.6, -62.2) : f.y) > -1)) {
+      gate.bars.removeFromParent();
+      gate.shut.y0 = gate.shut.y1 = -1000;
+      gate = null;
     }
     if (tick++ % 12 === 0) for (const [o, g] of shy) {
       ball.copy(o.boundingSphere ?? o.geometry.boundingSphere).applyMatrix4(g.matrixWorld);

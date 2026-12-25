@@ -1,38 +1,14 @@
 import * as THREE from "three";
 import { G, COMMON } from "./shading.js";
 import { rng } from "./noise.js";
-import { MOVES } from "./parkour.js";
+import { ledge, scale } from "./climb.js";
 import { SWIM, newSwim, breathe, swimSpeed } from "../../src/swim.js";
 import { createSplash } from "../../src/splash.js";
 import { say } from "./words.js";
 const { sin, cos, min, max, abs, hypot, atan2, PI } = Math;
 export const WATER = -1.45, BED = -4.8;
-const FLOAT = WATER - 1.35, SHALLOW = WATER - 0.8, CLIMB = 2.5, UNDER = FLOAT - 0.5;
+const FLOAT = WATER - 1.35, SHALLOW = WATER - 0.8, CLIMB = 2.6, UNDER = FLOAT - 0.5;
 const $ = (i) => document.getElementById(i), ahead = (p, a, d) => [p.x + sin(a) * d, p.z + cos(a) * d];
-
-function hullOf(scene) {
-  let mesh;
-  scene.traverse((o) => {
-    if (/ship.*hull/.test(o.material?.name ?? "")) mesh = o;
-  });
-  if (!mesh) return () => false;
-  mesh.updateWorldMatrix(true, false);
-  const P = mesh.geometry.attributes.position, wide = new Map(), back = mesh.matrixWorld.clone().invert(), v = new THREE.Vector3(), scale = mesh.getWorldScale(v).x;
-  const key = (x, y) => Math.floor(x / 0.4) * 100 + Math.floor(y / 0.4);
-  for (let i = 0; i < P.count; i++) {
-    const x = P.getX(i), y = P.getY(i);
-    if (y > 1) continue;
-    for (const a of [-0.4, 0, 0.4]) for (const b of [-0.4, 0]) {
-      const k = key(x + a, y + b);
-      wide.set(k, max(wide.get(k) ?? 0, abs(P.getZ(i))));
-    }
-  }
-  return (x, y, z, r) => {
-    v.set(x, y, z).applyMatrix4(back);
-    const w = wide.get(key(v.x, v.y));
-    return w !== undefined && abs(v.z) < w + r / scale;
-  };
-}
 
 const LIGHT = `float ripple(vec2 p){ vec2 a=texture2D(uWaterN,p*.21+vec2(.021,.013)*uTime).xy, b=texture2D(uWaterN,p.yx*.27-vec2(.017,.023)*uTime).xy; float l=1.-abs(a.x+b.y-1.)*6.; return pow(clamp(l,0.,1.),3.); }`;
 const WRAP = "vec3 wrap(vec3 p, float s){ p.xz=mod(p.xz-cameraPosition.xz+s*.5,s)+cameraPosition.xz-s*.5; return p; }";
@@ -166,127 +142,69 @@ export async function loadSwim({ S, world }) {
   }
   const deep = new THREE.Group();
   deep.add(below.group);
-  const hull = hullOf(S.scene), clear = Object.fromEntries(["uFogC", "uFogE", "uFogT", "uFogL", "uFogP"].map((k) => [k, G[k].value.clone()]));
+  const clear = Object.fromEntries(["uFogC", "uFogE", "uFogT", "uFogL", "uFogP"].map((k) => [k, G[k].value.clone()]));
   const dim = { uFogC: [0.036, 0.098, 0.1], uFogE: [0.02, 0.06, 0.064], uFogT: [0.06, 0.14, 0.14], uFogL: [0.012, 0.036, 0.038], uFogP: [0.3, 0, 1.5, WATER] };
   let s = null, sunk = false, offered = false, told = 0, tell = 0, out = null, look = 0, label = "";
 
   const solid = (p, x, z, lo, hi, r = 0.26) => {
     if (lo < -2.5) hi = max(hi, -2.3);
-    return p.hits(x, z, lo, r, hi - lo) || hull(x, lo, z, r) || hull(x, hi, z, r) || hull(x, (lo + hi) / 2, z, r);
+    return p.hits(x, z, lo, r, hi - lo);
   };
-  const hill = (x, z) => world.floors.reduce((y, f) => f.at && f.x1 - f.x0 > 30 && f.z1 - f.z0 > 20 && x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1 ? max(y, f.at(x, z)) : y, BED);
+  const hill = (x, z) => world.floors.reduce((y, f) => f.at && !f.deck && f.x1 - f.x0 > 30 && f.z1 - f.z0 > 20 && x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1 ? max(y, f.at(x, z)) : y, BED);
   const ground = (p, x, z) => max(hill(x, z), p.floor(x, z, WATER - 0.15));
   const inside = (x, z) => abs(x) < 90 && z > -110 && z < 90;
   const open = (p, x, z) => inside(x, z) && ground(p, x, z) < SHALLOW - 0.3 && !solid(p, x, z, WATER - 0.6, WATER + 0.35);
-  const covered = (x, z, y0, y1) => world.floors.some((f) => {
-    if (x < f.x0 - 0.1 || x > f.x1 + 0.1 || z < f.z0 - 0.1 || z > f.z1 + 0.1) return false;
-    const y = f.at ? f.at(x, z) : f.y;
-    return y > y0 && y < y1;
-  });
-
-  const plan = (p, run, press) => {
-    const from = p.here(), lip = p.lip(from);
-    if (lip > (run ? 1.05 : 0.8)) return null;
-    const leap = press === "up", hop = (leap ? 0.32 : 0.04) + max(0, p.floor(...ahead(from, from.facing, max(0, lip - 0.02)), from.y + 0.3) - from.y), over = lip + 0.24, first = max(0.2, over / 3.2), u = leap ? run ? 2.7 : 1.5 : 0.7;
-    const fall = Math.sqrt(2 * max(0.2, from.y - WATER + 0.7) / 9.8);
-    if (!leap && p.floor(...ahead(from, from.facing, lip + 0.32), from.y - 0.2) > SHALLOW) return null;
-    for (const turn of [0, 0.3, -0.3, 0.6, -0.6]) {
-      const a = from.facing + turn, at = (t) => {
-        const k = min(1, t / first), w = max(0, t - first), [x, z] = ahead(from, a, over * k + u * w);
-        return { x, z, y: from.y + hop * sin(k * PI / 2) - 4.9 * w * w };
-      };
-      const end = first + fall + 0.05, last = at(end);
-      if (!open(p, last.x, last.z)) continue;
-      let free = true;
-      for (let i = 1; free && i <= 40; i++) {
-        const t = end * i / 40, q = at(t);
-        free = !p.hits(q.x, q.z, max(q.y, WATER - 0.6), 0.2, 1.5) && !hull(q.x, q.y + 0.8, q.z, 0.2) && !(t > first && covered(q.x, q.z, q.y + 0.02, q.y + 1.5)) && !(t > first && p.floor(q.x, q.z, q.y) > max(q.y, SHALLOW));
-      }
-      if (free) return { at, a, first, u, head: leap && run };
-    }
-    return null;
-  };
-  const parkour = (p, run, speed, press, facing) => {
-    const { x, z, heading } = p, end = () => {
-      const [m] = p.moves;
-      p.moves = [];
-      p.elapsed = 0;
-      return m;
-    };
-    p.heading = facing;
-    let yes = false;
-    for (let d = 0; !yes && d <= speed * 0.15 + 0.01; d += 0.15) {
-      [p.x, p.z] = ahead({ x, z }, facing, d);
-      if (d && !p.footing(p.x, p.z, p.floor(p.x, p.z))) break;
-      if (!(press === "down" ? p.drop(run) : p.up(run, speed))) continue;
-      const m = end();
-      yes = m.name !== "jump" || !!m.edge || hypot(m.to.x - p.x, m.to.z - p.z) > p.lip(p.here());
-    }
-    Object.assign(p, { x, z, heading });
-    return yes;
-  };
-
   const begin = (p, state) => {
-    s = { ...newSwim(), down: false, sink: 0, wish: 0, vx: 0, vz: 0, vy: 0, stroke: 0, lap: 0, lean: 0, wet: false, t: 0, go: null, ...state };
+    s = { ...newSwim(), down: false, sink: 0, wish: 0, vx: 0, vz: 0, vy: 0, stroke: 0, lap: 0, lean: 0, wet: false, t: 0, dive: 0, plunge: 0, ...state };
     p.input = null;
     p.buffer = 0;
     out = null;
     if (told++ < 2) tell = 9;
     return mode;
   };
-  const enter = (p, { dx, dz, run, up, down }) => {
+  const enter = (p) => {
+    p.sea ??= waters;
     if (p.moves.length) return null;
     if (p.feet < SHALLOW - 0.05 && ground(p, p.x, p.z) < SHALLOW) return begin(p, { wet: true });
-    const press = down ? "down" : up ? "up" : null, going = dx || dz, facing = going ? atan2(dx, dz) : p.heading;
-    if (!press) {
-      if (!going || p.feet > WATER + 0.2) return null;
-      const [x, z] = ahead(p, facing, 0.4);
-      return !p.footing(x, z, p.floor(x, z)) && open(p, x, z) ? (Object.assign(p, { x, z, heading: facing }), begin(p, { wet: true })) : null;
+    return null;
+  };
+  const waters = {
+    level: WATER,
+    open: (x, z) => inside(x, z) && hill(x, z) < SHALLOW,
+    enter(p, { vx, vz, vy, diving, soft }) {
+      p.moves = [];
+      p.action = null;
+      p.elapsed = 0;
+      const force = min(1, abs(vy) / 9);
+      p.mode = begin(p, { vx: vx * 0.6, vz: vz * 0.6, vy: soft ? vy : -2 - 3.4 * force, dive: diving ? 0.55 : 0, plunge: soft ? 0 : 0.35 });
+      if (soft) return;
+      p.heard?.push("splash");
+      splash.burst(p.x, p.z, 0.8 + 0.8 * force);
+      splash.ripple(p.x, p.z, 0.9);
+    },
+    splash(p, fell) {
+      p.heard?.push("splash");
+      splash.burst(p.x, p.z, min(1, 0.3 + fell * 0.15));
     }
-    const speed = going ? run ? 4.3 : 2.32 : 0;
-    if (parkour(p, !!(run && going), speed, press, facing)) return null;
-    const was = p.heading;
-    p.heading = facing;
-    const go = plan(p, !!(run && going), press);
-    if (!go) {
-      p.heading = was;
-      return null;
-    }
-    p.heading = go.a;
-    p.heard.push("leap");
-    return begin(p, { go });
   };
 
   const edgeNear = (p) => {
-    for (const turn of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) for (const reach of [0.55, 0.8, 1.05]) {
-      const a = p.heading + turn, [x, z] = ahead(p, a, reach);
-      let y = WATER + CLIMB;
-      for (let n = 0; n < 5; n++) {
-        y = p.floor(x, z, y - 0.18);
-        if (!(y > SHALLOW)) break;
-        if (p.footing(x, z, y) && !p.hits(x, z, y)) {
-          let d = reach;
-          while (d > 0.02 && abs(p.floor(...ahead(p, a, d - 0.04), y) - y) < 0.12) d -= 0.04;
-          const [ex, ez] = ahead(p, a, d), [gx, gz] = ahead(p, a, d - 0.3);
-          const top = max(y, WATER) + 1.3;
-          if (d > 0.02 && !p.hits(gx, gz, WATER - 0.5, 0.16, y + 0.5 - WATER) && !covered(gx, gz, WATER - 0.4, top) && !covered(p.x, p.z, WATER - 0.4, WATER + 0.9)) return { a, edge: { x: ex, y, z: ez }, grip: { x: gx, z: gz }, to: { x, y, z } };
-        }
-        y -= 0.02;
-      }
+    const a = p.around(0);
+    for (const t of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) {
+      const from = { x: p.x, y: p.feet, z: p.z, facing: p.heading + t }, l = ledge(a, from, 1.05, SHALLOW - p.feet, WATER + CLIMB - p.feet);
+      if (l && !p.holy(a, { ...from, y: WATER }, l.edge.y, l.under)) return l;
     }
+    for (const t of [0, 0.6, -0.6, 1.2, -1.2]) if (scale.near(p, a, p.heading + t, 0.9)) return { wall: p.heading + t };
     return null;
   };
   const climb = (p) => {
-    const { a, edge, grip, to } = out, facing = a, spot = (q, y) => ({ x: q.x, y, z: q.z, facing });
-    const move = (name, from, to, extra) => ({ name, from, to, seconds: MOVES[name].seconds, edge, ...extra });
-    const from = spot(p, p.feet), end = spot(to, to.y), via = spot(grip, edge.y + 0.04), low = spot(grip, max(p.feet, edge.y - 2)), rise = edge.y - low.y;
-    p.moves = [
-      { ...move("catch", from, low), seconds: 0.2 + 0.22 * max(0, low.y - from.y) },
-      rise <= 1.4 ? move("climb", low, end, { via }) : move("pull", low, end, { via })
-    ];
-    p.elapsed = 0;
-    p.heading = facing;
+    const l = out, a = p.around(0);
     leave(p);
+    if (l.wall === undefined) p.mount(a, l);
+    else {
+      p.heading = l.wall;
+      scale.start(p, a, 0.9);
+    }
     p.heard.push("out");
     splash.burst(p.x, p.z, 0.6);
   };
@@ -303,24 +221,11 @@ export async function loadSwim({ S, world }) {
     tell = min(tell, 3);
   };
 
-  const fly = (p, dt) => {
-    const { x, z } = p, q = s.go.at(s.t += dt);
-    Object.assign(p, { x: q.x, z: q.z, feet: q.y });
-    if (q.y + (s.go.head ? 0.4 : 0.1) < WATER && !s.wet) {
-      s.wet = true;
-      p.heard.push("splash");
-      splash.burst(q.x, q.z, 1.5);
-      splash.ripple(q.x, q.z, 0.9);
-    }
-    if (q.y < WATER - 0.7 || s.t > s.go.first && ground(p, q.x, q.z) > q.y) {
-      Object.assign(s, { vx: sin(s.go.a) * s.go.u, vz: cos(s.go.a) * s.go.u, vy: s.go.head ? -1.4 : -2.2, go: null });
-    }
-    return hypot(p.x - x, p.z - z);
-  };
   const step = (p, { x, z, dx, dz, run, up, down }, dt) => {
     if (dt <= 0) return 0;
     offered = !!p.offer;
-    if (s.go) return fly(p, dt);
+    s.dive -= dt;
+    s.plunge -= dt;
     if (down) dive(p);
     if (up && s.down) s.down = false;
     else if (up) s.wish = 0.5;
@@ -337,11 +242,11 @@ export async function loadSwim({ S, world }) {
     s.sink = max(0, s.sink - dt);
     const bed = ground(p, p.x, p.z), idle = hypot(s.vx, s.vz) < 0.5;
     const want = s.down ? held || s.sink ? -SWIM.descend : idle && p.feet < bed - 0.3 ? 0.8 : sin(head) * speed : max(-0.4, min(SWIM.rise, (FLOAT - p.feet) * 4));
-    s.vy += (want - s.vy) * min(1, dt * 4);
+    s.vy += (want - s.vy) * min(1, dt * (s.plunge > 0 ? 1.5 : 4));
     if (push > 0.05) p.heading = atan2(dx, dz);
 
     const lo = (q) => max(q + 0.95, BED), hi = (q) => q + 1.55, stuck = solid(p, p.x, p.z, lo(p.feet), hi(p.feet)), wedged = stuck && solid(p, p.x, p.z, lo(p.feet), hi(p.feet), 0.16), pace = hypot(s.vx, s.vz), a = atan2(s.vx, s.vz), { x: x0, z: z0 } = p;
-    const fits = (nx, nz, y) => inside(nx, nz) && (wedged || !solid(p, nx, nz, lo(y), hi(y), stuck ? 0.16 : 0.26)) && (ground(p, nx, nz) < y + 0.95 || !s.down && ground(p, nx, nz) >= SHALLOW && p.footing(nx, nz, ground(p, nx, nz)) && !p.hits(nx, nz, ground(p, nx, nz)));
+    const fits = (nx, nz, y) => inside(nx, nz) && (wedged || !solid(p, nx, nz, lo(y), hi(y), stuck ? 0.16 : 0.26)) && (ground(p, nx, nz) < y + 0.95 || !s.down && ground(p, nx, nz) >= SHALLOW && ground(p, nx, nz) < y + 1.2 && p.footing(nx, nz, ground(p, nx, nz)) && !p.hits(nx, nz, ground(p, nx, nz)));
     if (pace > 0.02) for (const t of [0, 0.5, -0.5, 1, -1, 1.35, -1.35]) {
       const [nx, nz] = ahead(p, a + t, pace * cos(t) * dt);
       if (!fits(nx, nz, p.feet)) continue;
@@ -362,7 +267,7 @@ export async function loadSwim({ S, world }) {
       }
     }
     if (s.down && !s.sink && !held && head > 0.12 && p.feet >= UNDER + 0.2) s.down = false;
-    if (!s.down && base >= SHALLOW && p.footing(p.x, p.z, base) && !p.hits(p.x, p.z, base)) {
+    if (!s.down && base >= SHALLOW && base < p.feet + 1.2 && p.footing(p.x, p.z, base) && !p.hits(p.x, p.z, base)) {
       p.feet = base;
       leave(p);
       return hypot(p.x - x0, p.z - z0);
@@ -389,16 +294,12 @@ export async function loadSwim({ S, world }) {
   };
   const pose = (p, dt) => {
     if (!s) return;
-    if (s.go && !s.go.head) {
-      p.hero.act("fall", min(1, 0.15 + s.t * 0.9), null);
-      return;
-    }
-    if (s.go) return p.hero.swim({ kind: "plunge", t: min(1, s.t / (s.go.first + 0.45)) }, dt);
+    if (s.dive > 0) return p.hero.swim({ kind: "plunge", t: 1 }, dt);
     const pace = hypot(s.vx, s.vz), climbing = -atan2(s.vy, max(0.5, pace));
     p.hero.swim({ kind: pace < 0.5 && !(s.down && s.vy < -0.6) ? s.down ? "hover" : "tread" : s.fast ? "crawl" : "breast", phase: s.stroke, tip: s.down ? max(-0.9, min(1.1, climbing)) : 0, high: s.down ? 0 : 0.1 }, dt);
   };
   const mode = { name: "swim", step, pose, get under() {
-    return !!s?.down || !!s && !s.go && s.wasWet;
+    return !!s?.down || !!s?.wasWet;
   } };
 
   const update = (p, cam, dt) => {
@@ -415,12 +316,11 @@ export async function loadSwim({ S, world }) {
     if (wet) below.move(cam.position.x, cam.position.z);
     const next = on ? "Dive" : "Drop";
     if (next !== label) $("down").textContent = say(label = next);
-    $("up").style.visibility = on && !s.go && !offered && !out && !s.down ? "hidden" : "";
+    $("up").style.visibility = on && !offered && !out && !s.down ? "hidden" : "";
     tell = max(0, tell - dt);
     if (!on) return bar(1, "");
     const pad = [...navigator.getGamepads?.() ?? []].some((g) => g?.mapping === "standard");
     bar(s.breath / SWIM.breath, !tell || matchMedia("(pointer:coarse)").matches ? "" : say(pad ? "B dives, A comes up or climbs out" : "C dives, Space comes up or climbs out, Shift swims faster"));
-    if (s.go) return;
     if (s.down) {
       out = null;
       p.offer = { text: say("Swim up"), label: "Surface", go: () => s && (s.down = false) };

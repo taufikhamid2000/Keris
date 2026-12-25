@@ -62,6 +62,10 @@ const POSES = {
     [0.86, { hip: [0.82, -0.04], lean: 16, bend: 12, l: [0.11, 0.16, 0.24, -5], r: [-0.11, 0.12, 0.32, -10], L: [0.44, 1.3, 0.36], R: [-0.44, 1.3, 0.34] }],
     [1, { hip: [0.8, -0.03], lean: 16, bend: 12, l: [0.12, 0.07, 0.12, 0], r: [-0.12, 0.07, 0.08, 0], L: [0.42, 1.2, 0.38], R: [-0.42, 1.2, 0.36] }]
   ],
+  scale: [
+    [0, HANG],
+    [1, HANG]
+  ],
   fall: [
     [0, { hip: [0.84, 0], lean: 10, l: [0.1, 0.06, -0.12, 30], r: [-0.1, 0.18, 0.18, 10], L: [0.4, 1, 0.12], R: [-0.4, 1, 0.08] }],
     [0.3, { hip: [0.84, 0], lean: 8, bend: 6, l: [0.11, 0.1, -0.14, 45], r: [-0.12, 0.2, 0.2, 15], L: [0.6, 1.1, 0.14], R: [-0.6, 1.04, 0.08] }],
@@ -139,7 +143,7 @@ export function acting(group, bone, rest, cloth, play) {
     bone.pelvis.position.lerp(h.at, w);
     h.cloth.forEach((n, i) => cloth[i] += (n - cloth[i]) * w);
   };
-  const m = new THREE.Matrix4(), e = new THREE.Euler(), third = V(), up = Q(), q = Q(), q2 = Q(), hips = Q();
+  const m = new THREE.Matrix4(), m2 = new THREE.Matrix4(), e = new THREE.Euler(), third = V(), up = Q(), q = Q(), q2 = Q(), hips = Q();
   const at = V(), to = V(), out = V(), axis = V(), one = V(), two = V(), goal = V(), pole = V(), grip = V(), tips = V(), palm = V(), v = V();
   const basis = (x, y, r) => r.setFromRotationMatrix(m.makeBasis(x, y, third.crossVectors(x, y)));
   const turn = (b, r) => b.quaternion.copy(b.parent.getWorldQuaternion(up).invert()).multiply(r);
@@ -175,7 +179,7 @@ export function acting(group, bone, rest, cloth, play) {
   };
   const aim = (tuck, x, y, z) => pole.set(x, y, z).applyQuaternion(group.quaternion).lerp(v.set(x, y, z).applyQuaternion(hips), tuck);
   let float = 0;
-  const solve = (edge, held, over) => {
+  const solve = (edge, held, over, grips) => {
     for (const [b, r] of rests) b.quaternion.copy(r);
     cloth.fill(0);
     const tuck = min(1, max(0, now[TUCK])), fold = now[BEND] / 3, twist = now[TWIST];
@@ -197,7 +201,14 @@ export function acting(group, bone, rest, cloth, play) {
       place(HANDS + i * 3, tuck, o.s * 0.2, 0, 0.4);
       const w = held[i];
       let a = 0;
-      if (w > 0) {
+      if (grips) {
+        const g = grips[i];
+        a = 0.5;
+        tips.set(-o.s * 0.12, 1, 0).applyQuaternion(group.quaternion);
+        palm.set(sin(g.a), 0, cos(g.a));
+        tips.addScaledVector(palm, -palm.dot(tips)).normalize();
+        goal.set(g.x, g.y, g.z).addScaledVector(palm, -0.035 - g.off).addScaledVector(tips, -0.08);
+      } else if (w > 0) {
         a = ss(0.25, -0.15, o.shoulder.getWorldPosition(at).y - edge.y) * 74 * RAD;
         tips.set(-o.s * 0.22 * cos(a), sin(a), cos(a)).normalize().applyQuaternion(group.quaternion);
         palm.set(0, -cos(a), sin(a)).applyQuaternion(group.quaternion);
@@ -268,7 +279,32 @@ export function acting(group, bone, rest, cloth, play) {
     since += dt;
     back(was, 1 - ss(0, 0.22, since));
   };
-  return { act, ease, swim };
+  const cling = (limbs, dt) => {
+    if (last !== "scale") {
+      if (!last && left <= 0) take(raw);
+      take(was);
+      last = "scale";
+      since = before = 0;
+    }
+    group.updateMatrixWorld();
+    const [L, R, l, r] = limbs, y = group.position.y, k = min(1, dt * 12);
+    const side = (g) => v.set(g.x, g.y, g.z).applyMatrix4(m2.copy(group.matrixWorld).invert());
+    const lift = min(0.12, max(-0.12, ((L.y + R.y) / 2 - y - 1.79) * 0.5)), sway = (L.y - R.y) * 14;
+    const zh = (side(L).z + side(R).z) / 2, zf = (side(l).z + side(r).z) / 2, tip = max(-0.25, min(0.75, (zh - zf) / 1.5));
+    const want = row([0, { hip: [0.92 + lift - 0.08 * max(0, tip), max(-0.1, min(0.4, zf - 0.28 + 0.75 * tip))], lean: 9 + Math.atan(tip) / RAD, bend: 3, head: -16 - 20 * tip, tilt: max(-7, min(7, -sway * 0.5)), twist: max(-9, min(9, -sway)) }]);
+    [l, r].forEach((g, i) => {
+      const f = FEET + i * 4, q = side(g);
+      want[f] = q.x;
+      want[f + 1] = q.y;
+      want[f + 2] = q.z - 0.14 - (g.off ?? 0);
+      want[f + 3] = -24;
+    });
+    for (let i = 1; i < SIZE; i++) now[i] = since && (i < FEET) ? now[i] + (want[i] - now[i]) * k : want[i];
+    solve(null, [1, 1], false, [L, R].map((g) => ({ ...g, off: g.off ?? 0 })));
+    since += dt;
+    back(was, 1 - ss(0, 0.2, since));
+  };
+  return { act, ease, swim, cling };
 }
 
 export function reacting(group, bone) {

@@ -117,6 +117,8 @@ export function sound(p) {
   let arm = 1;
   const heard = {
     leap: () => (strike(0.55), swish(0.07, 0.4)),
+    grab: () => p.action?.edge && grip()(0.16, 0, (arm = -arm) * 0.12),
+    clutch: () => p.action?.edge && (grip()(0.55, 0.02, -0.1), grip()(0.45, 0.06, 0.1)),
     splash: () => {
       tone(130, 42, 0.32, 0.6);
       brush(900, 380, 0.5, 0.55, 0.55, 0, 0, 0.008);

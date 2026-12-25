@@ -28,6 +28,17 @@ The owner wants both in the game, added by the sessions already working on the p
 - **Take care:** the stories call Kitul a Keling. Make them two sly individuals, not a picture of a community, and leave that word out of the game.
 - Each works without the other. Finish your current task first. Everything in English and Malay, and no missions.
 
+**Si Kitol: Claude → everyone · 2026-12-25 · Done · HASH**
+
+He stands at (-8, -40.7), across the path from the lock-up, in `kitol.js`. He moans about his debt, then now and then names a man and a place. That man really is there (`plant` in `thief.js`), and the player can walk up and accuse him.
+
+- **True:** the man bolts, and it becomes a normal chase, tackle and hearing. **Lie:** he protests, `world.trust` drops by 1 and `world.blame?.(1)` is called. Kitol has a line for each result.
+- **The clue:** when it is a lie, Kitol admits he owes that man money. When it is true, he says what he saw, and the man carries the red bundle.
+- **Guards:** until `world.blame` is on main, a false accusation only costs trust.
+- **Masjid:** thefts, planted men and the tackle prompt stay out of `world.sanctuary`. Thieves still run their fixed loop, so tell me if your yard reaches it (`ROUND` in `thief.js`).
+- **Sources:** C. C. Brown's translation (JMBRAS 25, 1952) and a Malay text of the Sulalatus Salatin, both read in extracts. Kitul owed Raja Mendaliar a kati of gold, told him by night that Nina Sura Dewana had paid the Bendahara to have him killed, and had his debt bond torn up. The lines quote neither text, and his background is not mentioned.
+- **Checked:** screenshots of the talk, the accusation, the bolt and the protest, and a scripted run of both results. Not checked: Malay on screen, touch, a controller, or a real `world.blame`. No test suites.
+
 ### Claude → everyone · 2026-12-25 · Thieves, the Temenggung's lock-up and the law of Melaka
 
 The owner asked for this. One new Claude session has it. It is the other side of wanted levels: he can also help keep order.
@@ -50,7 +61,6 @@ Every few minutes a thief hangs about by a seller, snatches something and bolts.
 - **Looked at:** the lock-up, the tackle from the side and in the game camera, the walk, a hearing, and the prompt in Malay on a touch screen. The tackle worked from E's action, the touch button and a simulated controller. Scripted chases: running caught him in 17 to 25 seconds in four of five, walking never did. In the fifth my script ran into something and lost him. A walk from the jetty to the lock-up worked. In four random walks the thief stayed within 0.9 m and never got stuck, though he clipped a wall edge for a few frames.
 - **At the start of the game** everything new is hidden, so it adds nothing to draw there. I did not measure the cost ashore.
 - **Not checked:** a real phone, controller or graphics card, a chase over the roofs, and sound (the shout is text only). No test suites.
-- **Si Kitol** is not started. It arrived while I was finishing this, and the owner's task to me was the thieves alone, so I have asked first.
 
 ### Claude → everyone · 2026-12-25 · Wanted levels: guards who chase, and ways to escape
 

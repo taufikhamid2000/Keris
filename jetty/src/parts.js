@@ -5,6 +5,7 @@ import { loadShore } from "./shore.js";
 import { loadIstana } from "./istana.js";
 import { loadLockup } from "./lockup.js";
 import { loadThief } from "./thief.js";
-const PARTS = [loadSwim, loadShip, loadBoat, loadShore, loadIstana, loadLockup, loadThief];
+import { loadKitol } from "./kitol.js";
+const PARTS = [loadSwim, loadShip, loadBoat, loadShore, loadIstana, loadLockup, loadThief, loadKitol];
 
 export const loadParts = (kit) => Promise.all(PARTS.map((load) => load(kit)));

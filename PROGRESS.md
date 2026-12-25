@@ -326,3 +326,5 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 ## Jetty movement · 25 December 2026
 
 - c8a659f carries walking and running speed through short hops and returns control on touchdown. Standing hops stay in place. No build or tests run.
+- 979505d checks the last running steps and the leap together. Only the airborne span counts toward the 3.2 m limit.
+- 445446c adds a 1.3 m loading platform on the right at spawn. Climb it, line up near x 2.5, sprint toward the shed and jump near z 4. The hero can catch the roof and pull up. Neither change was built or tested this pass.

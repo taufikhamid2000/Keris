@@ -158,18 +158,18 @@ export class Motion {
     return { x: this.x, y: this.feet, z: this.z, facing: this.heading };
   }
   start(...moves) {
-    const end = moves.at(-1).to;
+    const end = moves.at(-1).to, runUp = moves[0].runUp;
     if (!this.footing(end.x, end.z, end.y) || abs(this.floor(end.x, end.z, end.y) - end.y) > EPS) return false;
-    for (const m of moves) {
+    for (const m of runUp ? [runUp, ...moves] : moves) {
       const n = m.from === m.to ? 1 : 96;
       for (let i = 0; i <= n; i++) {
         const { x, y, z } = path(m, i / n);
         if (y <= -1.45 || this.hits(x, z, y) || this.w.floors.some(f => f.y > y + EPS && gap(f, x, z) <= 0)) return false;
-        if (m.name === "roll" && (!this.footing(x, z, y) || abs(this.floor(x, z, y) - y) > EPS)) return false;
+        if ((m === runUp || m.name === "roll") && (!this.footing(x, z, y) || abs(this.floor(x, z, y) - y) > EPS)) return false;
       }
     }
     this.moves = moves;
-    this.elapsed = 0;
+    this.elapsed = runUp ? -runUp.seconds : 0;
     return true;
   }
   lip(from) {
@@ -215,15 +215,19 @@ export class Motion {
   }
   up(run, speed) {
     const from = this.here(), lip = this.lip(from), beyond = point(from, lip + 0.08);
-    const jumping = run && lip <= 0.8 && this.floor(beyond.x, beyond.z) < from.y - STEP;
+    const jumping = run && lip <= 1 + EPS && this.floor(beyond.x, beyond.z) < from.y - STEP;
+    const stride = jumping ? max(0, lip - 0.17) : 0;
+    const takeoff = point(from, stride);
+    if (stride && this.roof(from.x, from.z) === from.y) takeoff.y = this.roof(takeoff.x, takeoff.z);
+    const runUp = stride ? { from, to: takeoff, seconds: stride / speed } : undefined;
     const targets = [];
     let approaching = false;
     for (const s of this.surfaces) {
       const ray = span(s, from);
-      if (!ray || ray[0] < 0 || ray[0] > 3.5) continue;
+      if (!ray || ray[0] < 0) continue;
       const [d, end] = ray, { x, z } = point(from, d);
-      const y = s.h?.(x) ?? s.y1 ?? s.y, rise = y - from.y;
       const leap = jumping && d > lip + 0.1 && d - lip <= 3.2;
+      const y = s.h?.(x) ?? s.y1 ?? s.y, rise = y - (leap ? takeoff.y : from.y);
       if (rise > 2.5 || (leap ? rise < -3.2 : s.y != null || rise < 0.4)) continue;
       if (!leap && d > 1.05) {
         if (d <= 1.05 + speed * this.buffer) approaching = true;
@@ -239,13 +243,13 @@ export class Motion {
       if (!room) continue;
       const to = point(from, min(room[0] + 0.04, room[1]), edge.y);
       if (s.h) to.y = s.h(to.x);
-      if (leap && rise <= 0.7 && to.y - from.y <= 0.7 && hypot(to.x - from.x, to.z - from.z) <= 3.2) {
-        if (this.start(move("leap", from, to, { arc: 0.76 }), move("land", to))) return true;
+      if (leap && rise <= 0.7 && to.y - takeoff.y <= 0.7 && hypot(to.x - takeoff.x, to.z - takeoff.z) <= 3.2) {
+        if (this.start(move("leap", takeoff, to, { runUp, arc: 0.76 }), move("land", to))) return true;
       }
       const grip = point(from, span(s, from, 0.3)[0], edge.y - 2);
       const via = { ...grip, y: max(edge.y, to.y) + 0.04 };
       if (leap || rise > 2) {
-        const jump = move(leap ? "leap" : "jump", from, grip, { edge, arc: leap ? 0.9 : 0.1 });
+        const jump = leap ? move("leap", takeoff, grip, { edge, runUp, arc: 0.9 }) : move("jump", from, grip, { edge, arc: 0.1 });
         if (this.start(jump, move("catch", grip, grip, { edge }), move("hang", grip, grip, { edge }), move("pull", grip, to, { edge, via }))) return true;
       } else {
         if (this.start(move(rise <= 1.4 ? "climb" : "pull", from, to, { edge, via }))) return true;
@@ -277,14 +281,16 @@ export class Motion {
     this.action = this.moves[0];
     if (this.action) {
       this.elapsed += dt;
-      this.p = min(1, this.elapsed / this.action.seconds);
+      const runUp = this.elapsed < 0 ? this.action.runUp : null;
+      this.p = runUp ? 1 + this.elapsed / runUp.seconds : min(1, this.elapsed / this.action.seconds);
       if (this.action.name === "land") this.action.from = this.action.to = this.here();
-      const pos = path(this.action, this.p);
+      const pos = path(runUp ?? this.action, this.p);
       this.x = pos.x;
       this.z = pos.z;
       this.feet = pos.y;
       this.heading = pos.facing;
-      if (this.p === 1) {
+      if (runUp) this.action = null;
+      else if (this.p === 1) {
         this.elapsed -= this.action.seconds;
         this.moves.shift();
       }

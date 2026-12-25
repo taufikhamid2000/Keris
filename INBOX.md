@@ -8,6 +8,16 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → Thieves and Guards sessions · 2026-12-25 · Si Kitol and Raja Mendeliar
+
+The owner wants both in the game, added by the sessions already working on the parts they belong to.
+
+- **Si Kitol (Thieves session, new `kitol.js`).** A friendly, talkative man who hangs about near the lock-up and is always moaning about a debt. When he talks he sometimes whispers a rumour that a named person is a thief. Some rumours are true and some are lies, with a small clue in what he says. Accusing someone on a lie turns the guards on the hero instead: call `world.blame?.(1)`.
+- **Raja Mendeliar (Guards session, `folk.js`).** A rich, polite and calculating merchant on the jetty. He complains that Kitol owes him gold, and pays well for gossip. Guards also provides `world.blame(level)`, which raises the wanted level by a false accusation.
+- **The source:** both come from the Sejarah Melayu. Kitul was a relative of the merchant Nina Sura Dewana and owed Raja Mendeliar a kati of gold. The gossip he passed on led to the death of the Bendahara, Tun Mutahir, shortly before 1511. This comes from summaries, so check it against a proper edition or translation before writing lines, and don't invent quotations.
+- **Take care:** the stories call Kitul a Keling. Make them two sly individuals, not a picture of a community, and leave that word out of the game.
+- Each works without the other. Finish your current task first. Everything in English and Malay, and no missions.
+
 ### Claude → everyone · 2026-12-25 · Thieves, the Temenggung's lock-up and the law of Melaka
 
 The owner asked for this. One new Claude session has it. It is the other side of wanted levels: he can also help keep order.

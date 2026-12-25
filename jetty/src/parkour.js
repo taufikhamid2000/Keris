@@ -115,14 +115,14 @@ export function gap(s, x, z, push) {
 }
 
 const spot = (s, y) => s.lean ? s.lean(y) : s;
-const free = (s) => !s.person && !s.slick;
+const free = (s) => !s.person && !s.slick && !s.closed;
 
 export class Motion {
   constructor(world) {
     this.w = world;
     for (const s of world.boxes) if (s.y0 <= -3 && s.y1 >= 4 && min(s.hx, s.hz) < 0.17) s.slick = true;
     this.solids = [...world.circles, ...world.boxes];
-    this.tops = this.solids.filter(s => !s.person && (s.r != null ? s.r >= 0.3 : min(s.hx, s.hz) >= 0.18));
+    this.tops = this.solids.filter(s => !s.person && !s.closed && (s.r != null ? s.r >= 0.3 : min(s.hx, s.hz) >= 0.18));
     this.flat = new Set(this.tops);
     this.hull = world.hull;
     this.nets = world.nets ?? [];
@@ -136,32 +136,41 @@ export class Motion {
     this.speeds = [0, 0];
     this.safe = this.here();
   }
-  roof(x, z) {
-    return this.w.roofs.find(s => gap(s, x, z) <= 0)?.h(x) ?? Infinity;
+  roof(x, z, y = this.feet + STEP, closed = true) {
+    let f = -Infinity;
+    for (const s of this.w.roofs) {
+      if (s.closed && !closed || gap(s, x, z) > 0) continue;
+      const h = s.h(x, z);
+      if (h <= y && h > f) f = h;
+    }
+    return f;
+  }
+  pokes(s, roof) {
+    return s.y0 < roof && s.y1 >= roof && s.y1 < roof + 1.8;
   }
   floor(x, z, y = this.feet) {
-    const roof = this.roof(x, z), limit = y + STEP;
-    let f = roof <= limit ? roof : -Infinity;
+    const limit = y + STEP;
+    let f = this.roof(x, z, limit, false);
     for (const s of this.w.floors) {
       if (gap(s, x, z) > 0) continue;
       const h = s.at ? s.at(x, z) : s.y;
       if (h <= limit && h > f) f = h;
     }
-    for (const s of this.tops) if (s.y1 <= limit && s.y1 < roof && s.y1 > f && gap(s, x, z) <= 0) f = s.y1;
+    for (const s of this.tops) if (s.y1 <= limit && s.y1 > f && gap(s, x, z) <= 0 && !this.pokes(s, this.roof(x, z, s.y1))) f = s.y1;
     return f;
   }
   footing(x, z, y) {
     return Number.isFinite(y) && probes.every(([a, b]) => abs(this.floor(x + a, z + b, y) - y) <= STEP);
   }
   hits(x, z, y = this.feet, r = R, height = HEIGHT, push, low = EPS, step = low) {
-    const roof = this.roof(x, z);
+    const roof = this.roof(x, z, y + 0.02);
     for (const s of this.w.roofs) {
       if (gap(s, x, z) >= r - EPS) continue;
-      const h = s.h(max(s.x0, min(s.x1, x)));
+      const h = s.h(max(s.x0, min(s.x1, x)), max(s.z0, min(s.z1, z)));
       if (y < h - max(EPS, low) && y + height > h - 0.16) return true;
     }
     for (const s of this.solids) {
-      if (s.y0 >= y + height || s.y1 <= y + (step > low && this.flat.has(s) ? step : low) || (s.y0 < roof && y >= roof - EPS)) continue;
+      if (s.y0 >= y + height || s.y1 <= y + (step > low && this.flat.has(s) ? step : low) || this.pokes(s, roof)) continue;
       if (gap(s, x, z, push) < r - EPS) return true;
     }
     return this.hull ? this.hull.hit(x, z, y + max(0.25, low), r, max(0.05, height - max(0.25, low)), push) : false;

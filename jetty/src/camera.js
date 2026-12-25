@@ -5,7 +5,7 @@ const ease = (a, b, k) => a + (b - a) * min(1, k);
 
 export function camera(p) {
   const big = Object.assign(Object.create(p), { solids: p.solids.filter((s) => !s.person && (s.r ?? max(s.hx, s.hz)) >= 0.3) });
-  const thatch = (x, y, z) => p.w.roofs.some((r) => x > r.x0 - 0.3 && x < r.x1 + 0.3 && z > r.z0 - 0.3 && z < r.z1 + 0.3 && y > r.h(x) - 0.5 && y < r.h(x) + 0.3);
+  const thatch = (x, y, z) => p.w.roofs.some((r) => x > r.x0 - 0.3 && x < r.x1 + 0.3 && z > r.z0 - 0.3 && z < r.z1 + 0.3 && y > r.h(x, z) - 0.5 && y < r.h(x, z) + 0.3);
   let low = 0.2, high = 99, wet = false;
   const plank = (x, y, z) => wet && p.w.floors.some((f) => {
     const h = f.at ? f.at(x, z) : f.y;

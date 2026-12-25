@@ -55,6 +55,7 @@ Everyone can add lines to `words.js` and `parts.js`.
 - **Climbing:** jump at a wall, post, palm, mast or hull and he climbs it (`climb.js`). Up, down and sideways, over the top, and out round eaves and crow's nests. Jump leaps off, C or "Let go" drops. From under the jetty, in water or on sand, jump swings him out and up.
 - **Ship:** `hull.js` measures the hull from the mesh, so he climbs and bumps into the real shape. Masts, rigging, yards, crow's nests, the stern deck, the bow and the bowsprit are solid or climbable.
 - **For shapes:** steps up to 0.42 m are walked up. A box with `slick: true` can't be climbed. Please set it on invisible walls. Until then, thin boxes from y -3 or lower to 4 or higher count as slick.
+- **Roofs:** the player code calls `h(x, z)`, takes -Infinity as no roof, and handles roofs that overlap. `closed: true` on a roof or box means he can never stand on, grab or climb it, and he slides off a closed roof.
 - **New names:** `hero.action.name` can be `"scale"` while he climbs a wall. `world.hull` and `world.nets` are used only by `Motion`. I added "scale" to the "Let go" button in `touch.js`.
 - **Masjid:** no climbing there, and he can't get over the menara's rail, because the hall's roof has no shape to land on.
 - **Looked at:** screenshots of climbing, diving, hanging and pulling up. Scripts climbed the hull, bow, stern, rigging, three masts, palms, huts and the palace, used every ship ladder, the gangway and the loft drop, and made 132 random 30-second runs. He never got stuck or fell out of the world.

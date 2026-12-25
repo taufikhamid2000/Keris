@@ -7,7 +7,7 @@ import { loadSteed } from "./steeds.js";
 import { say } from "./words.js";
 const { sin, cos, abs, min, max, hypot, sign, atan2, PI } = Math, V3 = THREE.Vector3, WATER = -1.45, NEAR = 46, FETCH = 62;
 
-export const HOMES = { horse: [-8.6, -32.2, 0.75], elephant: [-4.5, -48.9, -0.1] };
+export const HOMES = { horse: [-8.6, -32.2, 0.75], elephant: [-18.5, -103, 0.5] };
 
 const KIT = {
   horse: { spec: HORSE, body: horseBody, ask: "Ride the horse", side: 0.62, boom: 3.7, eye: 2.25, reach: 1.5, rise: 0.95 },
@@ -241,7 +241,7 @@ export async function loadRide({ renderer, S, world }) {
     Object.assign(walker(s, h.spec, (x, z, y) => {
       const f = land.floor(x, z, y);
       return Number.isFinite(f) ? f : y;
-    }), { x: h.x, z: h.z, yaw: h.yaw, y: land.floor(h.x, h.z, 4), circles: h.circles });
+    }), { x: h.x, z: h.z, yaw: h.yaw, y: land.floor(h.x, h.z, 20), circles: h.circles });
     s.plant();
     h.live = h.body(s);
     h.shade = shadow(s, land.floor, h.spec.big > 1 ? 10 : 6.5);
@@ -512,7 +512,7 @@ export async function loadRide({ renderer, S, world }) {
       if (spot) hero.offer = { text: say("Get down") + how, label: "Get down", first: true, go: () => leaving = true };
       return;
     }
-    if (hero.mode || hero.action) return;
+    if (hero.mode || hero.action || hero.offer?.first) return;
     let best = null, near = 1e9;
     for (const h of herd) {
       if (!h.steed || abs(hero.feet - h.steed.y) > 0.9) continue;
@@ -522,6 +522,7 @@ export async function loadRide({ renderer, S, world }) {
     if (best) hero.offer = { text: say(best.ask), label: "Ride", go: () => board(hero, best) };
   };
 
+  let button = false;
   const update = (hero, cam, dt) => {
     const on = sat && hero.mode?.name === "ride";
     if (on) film(hero, cam, dt);
@@ -554,6 +555,8 @@ export async function loadRide({ renderer, S, world }) {
       G.uHeroA.value.set(p.x, p.y + 0.95, p.z, 0.17);
       G.uHeroB.value.set(p.x, p.y + 1.5, p.z, 1);
     }
+    const hops = on && sat.spec.hop > 0;
+    if (hops !== button) document.getElementById("down").textContent = say((button = hops) ? "Jump" : "Drop");
     offer(hero);
   };
   return { groups, see: groups.slice().filter((_, i) => i % 2), update, herd, land };

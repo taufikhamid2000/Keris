@@ -2,9 +2,17 @@ import * as THREE from "three";
 import { loadHero } from "./hero.js";
 import { file } from "./load.js";
 import { reacting } from "./poses.js";
+import { height, into, out } from "./ship.js";
 import { lang, say } from "./words.js";
 const D = Math.PI / 180, { min, max, abs, atan2, hypot, PI } = Math, wrap = (a) => atan2(Math.sin(a), Math.cos(a)), MS = lang === "ms";
 const SPOTS = [["dara", 0.74, 1.6, -58, 0], ["jusuh", -0.72, 0.98, 64, 0], ["awang", -1.3, -2.1, 72, 0.135], ["budin", -0.74, -4.25, 48, 0], ["melur", 1.12, -4.42, -48, 0], ["suri", 1.62, -4.98, -62, 0], ["beras", -0.8, -7.9, 58, 0], ["rempah", 0.76, -12.8, -72, 0], ["steward", -0.66, -13.35, 74, 0]], WOMEN = new Set(["dara", "melur", "suri"]);
+const CREW = [
+  { who: "jusuh", at: [5.9, 3], to: [7.6, 4.6], skin: [0.8, 0.74, 0.7], cloth: [0.62, 0.7, 0.8], name: "Salleh, deckhand", lines: ["Mind the ropes, they trip everyone once.", "We scrub this deck at dawn and it’s dirty by noon.", "The ladder over the side goes down to the water. Handy if you fall in."] },
+  { who: "awang", at: [-2.9, 1.7], to: [3, 1], skin: [0.92, 0.84, 0.78], cloth: [1, 0.52, 0.45], name: "Nakhoda Idris, master of the ship", lines: ["Welcome aboard. Touch nothing that is tied down.", "We wait for the wind to turn. It never asks if we are ready.", "Gujarat cloth in, Maluku cloves out. That is our whole life."] },
+  { who: "beras", at: [-10.3, -0.8], to: [-6, 1], skin: [0.72, 0.64, 0.58], cloth: [0.62, 0.7, 0.55], name: "Tok Man, helmsman", lines: ["From here I can feel every plank of her.", "Steer by the stars, and by your stomach."] },
+  { who: "rempah", at: [12.4, 1.9], to: [24, 3], skin: [1.12, 1.04, 0.98], cloth: [0.85, 0.74, 0.5], name: "Jamal, lookout", lines: ["I saw you on the jetty long before you saw me.", "In this mist you hear a ship before you see it."] }
+];
+const HAILS = ["Oi, someone’s coming aboard!", "Come up, come up! Watch your step!"];
 const CALLS = ["Hoi! Get down from there!", "Careful, that thatch is slippery!", "Look, he’s on the roof!", "Mind you don’t fall!"], AIR = new Set(["jump", "leap", "fall"]);
 const v = new THREE.Vector3(), f = new THREE.Vector3(), qp = new THREE.Quaternion(), qd = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), side = new THREE.Vector3();
 const twist = (b, axis, a) => {
@@ -43,14 +51,22 @@ function redKite() {
 }
 async function loadFolk(renderer, world) {
   const talk = file("people/lines.json").then((b) => JSON.parse(new TextDecoder().decode(b)));
-  const list = await Promise.all(SPOTS.map(async ([who, x, z, a, y]) => {
+  const crew = CREW.map((c) => {
+    const [x, y, z] = out(...c.at, height(...c.at)), to = out(...c.to);
+    return [c.who, x, z, atan2(to[0] - x, to[2] - z) / D, y, c];
+  });
+  const list = await Promise.all([...SPOTS, ...crew].map(async ([who, x, z, a, y, c]) => {
     const m = await loadHero(renderer, { dir: `people/${who}/`, ...WOMEN.has(who) ? { skin: "people/skin_f", bumps: 0.25 } : {} });
     const words = await talk;
+    if (c) {
+      m.mats.skin.color.multiply(new THREE.Color(...c.skin));
+      m.mats.cloth.color.setRGB(...c.cloth);
+    }
     m.group.position.set(x, y, z);
     m.group.rotation.y = a * D;
     const circle = { x, z, r: 0.24, y0: y, y1: y + 1.6, person: true };
     world.circles.push(circle);
-    return { who, m, x, z, y, circle, home: { x, z }, body: reacting(m.group, m.bone), flinch: 0, dodge: 0, point: 0, away: new THREE.Vector3(0, 0, 1), step: null, flinchUntil: 0, dodgeUntil: 0, lookFrom: 0, lookUntil: 0, a: a * D, look: 0, dy: 0, dp: 0, n: 0, tall: who === "budin" ? 1.2 : 1.5, name: words[who].name[MS ? 1 : 0], lines: words[who].lines.map((l) => l[MS ? 1 : 0]) };
+    return { who: c ? "crew" : who, crew: !!c, m, x, z, y, circle, home: { x, z }, body: reacting(m.group, m.bone), flinch: 0, dodge: 0, point: 0, away: new THREE.Vector3(0, 0, 1), step: null, flinchUntil: 0, dodgeUntil: 0, lookFrom: 0, lookUntil: 0, a: a * D, look: 0, dy: 0, dp: 0, n: 0, tall: who === "budin" ? 1.2 : 1.5, name: c ? say(c.name) : words[who].name[MS ? 1 : 0], lines: c ? c.lines.map(say) : words[who].lines.map((l) => l[MS ? 1 : 0]) };
   }));
   const box = document.createElement("div");
   box.id = "dialog";
@@ -88,7 +104,7 @@ async function loadFolk(renderer, world) {
   addEventListener("keydown", (e) => {
     if (e.code === "KeyE" && !e.repeat) speak();
   });
-  let shown = say("Jump"), top = 0, flying = false, perch = null, call = null, calls = 0;
+  let shown = say("Jump"), top = 0, flying = false, perch = null, call = null, calls = 0, aboard = false, hails = 0;
   const aim = new THREE.Vector3();
   const go = (p, x, z) => {
     p.step = { x0: p.x, z0: p.z, x1: x, z1: z, t: 0, left: (x - p.x) * Math.cos(p.m.group.rotation.y) - (z - p.z) * Math.sin(p.m.group.rotation.y) > 0 };
@@ -122,6 +138,14 @@ async function loadFolk(renderer, world) {
       const p = below.sort((a, b) => b.m.group.visible - a.m.group.visible || a.d - b.d)[0];
       if (p) call = { p, said: say(CALLS[calls++ % CALLS.length]), until: clock + 3.5 };
     }
+    const deck = hero.feet > 2.2 && Number.isFinite(height(...into(hero.x, hero.z)));
+    if (deck && !aboard) {
+      const watch = list.filter((p) => p.crew && hypot(p.x - hero.x, p.z - hero.z) < 9);
+      watch.forEach((p, i) => notice(p, 0.25 * i, 5));
+      const p = watch.sort((a, b) => a.d - b.d)[0];
+      if (p) call = { p, said: say(HAILS[hails++ % HAILS.length]), until: clock + 3.5 };
+    }
+    aboard = deck || aboard && hero.feet > 0.5;
     if (call && clock > call.until) call = null;
     const hx = Math.sin(hero.heading), hz = Math.cos(hero.heading);
     for (const p of list) {

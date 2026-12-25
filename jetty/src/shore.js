@@ -441,6 +441,8 @@ export async function loadShore({ renderer, S, world }) {
       const p = new V3(cos(a) * 0.03 + (small ? 0.28 : 0), stalk ? stalk * (small ? 0.5 : 0.95) : 0, sin(a) * 0.03 + (small ? 0.16 : 0));
       if (!stalk) p.set((q() - 0.5) * 0.22, -0.03, (q() - 0.5) * 0.22);
       blade(gb, p, d, side, new V3().crossVectors(side, d).multiplyScalar(-1).normalize(), len * (0.65 + q() * 0.5) * (small ? 0.6 : 1), w * (0.8 + q() * 0.4), bend * (0.7 + q() * 0.6), tint.map((c) => c * k), q(), q(), stalk ? 7 : 3, (q() - 0.5) * 0.5);
+      const n = gb.p.length;
+      if (stalk) for (let c = 1; c < 4; c++) gb.p[n - 10 + c] = gb.p[n - 4 + c] = gb.p[n - 7 + c];
     }
     return gb.build();
   };
@@ -471,7 +473,7 @@ export async function loadShore({ renderer, S, world }) {
   const banana = leafy(13, 1.9, 0.34, 1.15, 1.15, 9, [0.5, 0.66, 0.27], 1.6);
   {
     const list = [], tints = [];
-    for (const [x, z, s] of [[-5, -31.6, 0.9], [-9.8, -36.6, 1], [-18.9, -39.2, 1.15], [-18.6, -47.4, 1], [-1.6, -42.2, 0.95], [5.4, -44, 1.1], [-0.6, -56, 1.15], [-8.2, -56.6, 1.1], [-13.4, -49.6, 0.9], [-24.6, -43.4, 0.9], [-24.6, -39.6, 1.05], [-22.2, -39.4, 0.85], [-24.2, -35, 1.1], [2.8, -56.6, 1.15]]) {
+    for (const [x, z, s] of [[-5, -31.6, 0.9], [-9.8, -36.6, 1], [-18.9, -39.2, 1.15], [-18.6, -47.4, 1], [-1.6, -42.2, 0.95], [5.4, -44, 1.1], [-0.6, -56, 1.15], [-8.2, -56.6, 1.1], [-13.4, -49.6, 0.9], [-24.6, -39.6, 1.05], [-24.2, -35, 1.1], [2.8, -56.6, 1.15]]) {
       list.push(mat4([x, ground(x, z), z], r() * 6, s));
       tints.push([0.9 + r() * 0.2, 1, 0.9]);
       world.circles.push({ x, z, r: 0.18, y0: ground(x, z) - 0.2, y1: ground(x, z) + 1.6 * s });
@@ -532,7 +534,8 @@ export async function loadShore({ renderer, S, world }) {
 
   for (const [k, list] of Object.entries(props)) {
     const o = goods[k][0];
-    add(o.geo, own(o.mat), list.map((l) => l[0]), { tints: list.map((l) => l[1]), cast: !k.startsWith("fern"), late: /fern|basket|pot|vase|bucket/.test(k) });
+    const mat = own(o.mat), each = /barrel|jar|basket|crate/.test(k) ? list.map((l) => [l]) : [list];
+    for (const some of each) add(o.geo, mat, some.map((l) => l[0]), { tints: some.map((l) => l[1]), cast: !k.startsWith("fern"), late: /fern|basket|pot|vase|bucket/.test(k), reach: each.length > 1 ? 19 : 44 });
   }
   for (const { geo, mat } of lamp) add(geo, own(mat), lanterns, { late: true });
   const flock = hens([[-6, -46.5], [-7.4, -51.4], [-9.6, -40], [-8.8, -47.4], [-3.6, -50.4], [-17, -49.4]], M.thatch, ground);

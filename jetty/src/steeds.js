@@ -60,12 +60,13 @@ const LOOK = `cav=1.;
 const EXTRA = `{ float o=vFx.x, f=pow(1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.),3.), soft=step(vFx.w*255.,.5)*.8+step(3.5,vFx.w*255.)*step(vFx.w*255.,4.5)*.5; reflectedLight.indirectDiffuse*=o*(1.+f*soft); reflectedLight.indirectSpecular*=o; reflectedLight.directDiffuse*=mix(1.,o,.65)*(1.+.5*f*soft); reflectedLight.directSpecular*=o; }`;
 
 let crack = null;
+export const mist = { value: 1 };
 export function hideMaterial(big) {
   crack ??= cracks();
   const m = patch(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 1 }), "plain", { shade: 0.32, extra: EXTRA }), base = m.onBeforeCompile;
   m.onBeforeCompile = (s, r) => {
     base(s, r);
-    Object.assign(s.uniforms, { uCrack: { value: crack }, uBig: { value: big } });
+    Object.assign(s.uniforms, { uFogK: mist, uCrack: { value: crack }, uBig: { value: big } });
     s.vertexShader = s.vertexShader.replace("void main() {", "attribute vec4 fx; varying vec3 vR, vRN; varying vec4 vFx; varying vec2 vQ;\nvoid main() {").replace("#include <begin_vertex>", "#include <begin_vertex>\nvR=position; vRN=normal; vFx=fx; vQ=uv;");
     s.fragmentShader = s.fragmentShader.replace("void main() {", PARS + "void main() {").replace("cav=1.;\n", LOOK);
   };

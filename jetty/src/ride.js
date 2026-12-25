@@ -3,7 +3,7 @@ import { ELEPHANT, HORSE, elephantBody, horseBody, mix, ss, walker, wrap } from 
 import { rider } from "./rider.js";
 import { LAMPS } from "./scene.js";
 import { COMMON, G, patch } from "./shading.js";
-import { loadSteed } from "./steeds.js";
+import { loadSteed, mist } from "./steeds.js";
 import { say } from "./words.js";
 const { sin, cos, abs, min, max, hypot, sign, atan2, PI } = Math, V3 = THREE.Vector3, WATER = -1.45, NEAR = 46, FETCH = 62;
 
@@ -526,6 +526,7 @@ export async function loadRide({ renderer, S, world }) {
 
   let button = false;
   const update = (hero, cam, dt) => {
+    mist.value = 1 - 0.85 * min(1, max(0, (-60 - hero.z) / 16));
     if (sat && hero.mode?.name !== "ride") {
       pose.release();
       mark(sat);

@@ -426,3 +426,7 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 - `jetty/src/picture.js` now sets the drawing size. The game drew at most one pixel per CSS pixel, about a third of a strong phone's screen in each direction. Auto now goes up to 2 while frames stay smooth, and comes down if they don't. Sharp goes up to 2.5 and accepts about 30 frames a second. Smooth stays at 1 or below. The choice is remembered.
 - A full screen button sits above the picture button. The canvas follows the visible height on phones.
 - On a simulated phone screen, Sharp drew 990 × 1750 instead of 396 × 700, and both buttons worked. A simulation of strong, medium and weak phones settled without swinging. Not checked on a real phone. No test suites.
+
+## Elephant in the palace mist · 25 December 2026
+
+- The elephant showed as a white shape from the outer gate, because the animals kept the jetty's thick mist on the palace hill. `mist` in `steeds.js` now thins it there, as for the guards. Compared pictures from the gate before and after.

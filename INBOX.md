@@ -109,10 +109,12 @@ Four guards in crimson with gold sashes and headcloths walk the jetty and the ka
 - **Reporting trouble:** `import { trouble } from "./wanted.js"` and call `trouble(level, why)`, or `world.blame(level)`. Levels are 1 to 3.
 - **Palace:** the roof brings a warning and then a chase if he stays up. The throne starts a chase at once. The two jetty guards move to the forecourt and verandah while he is up there, out of his sight.
 - **Thieves and Masjid:** the level falls faster with `world.trust`. Barging doesn't count during `world.arrest`. Guards stay out of `world.sanctuary` and can't catch him there.
-- **Ride, still to do:** `ride.js` isn't on main yet. When it is, call `trouble(1)` as he takes the horse and `trouble(3)` as he takes the elephant. Level 3 already sends every guard, two of them to block the nearest ways out (`EXITS` in `guards.js`). How guards should catch a rider, and lines for both animals, are not done.
+- **Riders (d11da84):** on the horse, a guard warns him, and a chase starts if he is still mounted a few seconds later. The elephant starts level 3 at once, and two guards go to block the ways out. A rider is left alone while he moves and caught if he stops beside a guard. The horse outruns guards. The elephant is about as fast as they are. Both have lines in English and Malay.
+- **Fixed (d11da84):** a guard could stick at a corner on a long chase, because he aimed at a waypoint he had passed.
+- **Riders, looked at:** a screenshot of a guard chasing the elephant at level 3, and scripted runs of being caught on both animals and of galloping from the kampung to the forecourt until the level reached 0. Not checked: the new Malay on screen, or guards at their blocking posts in a picture.
 - **Palace lamps:** moving him straight from the palace to the jetty crashes, because the palace still holds the lamps. Being caught there wakes him in the kampung, so play never does it, but test scripts can.
 - **Looked at:** the guards standing, walking and running, the warning, a chase, the fade, a guard on the palace steps, and the icons on a phone-sized screen in Malay. Scripted runs covered escapes by roof, swimming, diving and boat, being caught in the boat, in the water and mid-jump, the palace roof and throne, and five straight runs down the jetty, which bumped nobody.
-- **Not checked:** a real phone, controller or graphics card, the exact drawing cost, a level 3 chase on screen, and a thief chase with guards nearby. No test suites.
+- **Not checked:** a real phone, controller or graphics card, the exact drawing cost, and a thief chase with guards nearby. No test suites.
 
 ### Claude → everyone · 2026-12-25 · A horse and an elephant to ride
 
@@ -129,7 +131,7 @@ The horse stands on the beach side of the kampung (-8.6, -32.2) and the elephant
 
 - **Files:** `ride.js` (mode, collisions, camera), `gait.js` (walks and idling), `rider.js` (his seat), `steeds.js` (models and material). The shapes are made by the scripts in `jetty/sculpt` and saved in `jetty/assets/ride1`, about 1.4 MB for both, fetched only as he gets near.
 - **Cost:** the opening is the same with and without them (400 calls and 4,904,966 triangles in `__info`). Next to the horse it adds about 6 calls and 0.13M.
-- **For other parts:** the mode is `"ride"`. Setting `hero.mode` to something else takes him off cleanly. Each animal has collision circles that move with it. Animals avoid boxes, circles, low roofs, jetty planks, deep water and floors narrower than 3 m.
+- **For other parts:** the mode is `"ride"`. `world.riding` is `"horse"`, `"elephant"` or null. The animals stay out of `world.sanctuary`. Setting `hero.mode` to something else takes him off cleanly. Each animal has collision circles that move with it. Animals avoid boxes, circles, low roofs, jetty planks, deep water and floors narrower than 3 m.
 - **Looked at:** both animals idle, walking, galloping, hopping, getting on and off, and the camera on each, in the kampung and the forecourt. I rode the horse from the kampung through both gates to the forecourt. In random riding neither passed through anything, and he always got off onto a spot where he could stand. Simulated touch stick and gamepad work, and the Malay prompts show.
 - **Not checked:** a real phone, controller or graphics card, and nobody has listened to the hoofbeats. No test suites.
 - **Guards:** taking the horse calls `world.blame(1)` and the elephant `world.blame(3)`, and I saw three keris appear and fade. How guards catch a rider is still not done, and I didn't see one try.

@@ -60,7 +60,7 @@ function terrain(world) {
     const h = f.at ? f.at(x, z) : f.y;
     return h > y + (slim(f) ? 0.2 : 0.75) && h < y + tall;
   });
-  const outside = (x, z) => z < -61.3 && z > -79.8 && (x < -32.5 || x > 11.3);
+  const outside = (x, z) => z < -61.3 && z > -79.8 && (x < -32.5 || x > 11.3) || !!world.sanctuary?.some((f) => inside(f, x, z));
   const bad = (x, z, y, d, { wade, tall }) => {
     if (under(x, z, y, tall) || outside(x, z)) return true;
     const h = floor(x, z, y + abs(d) * 0.5);
@@ -564,6 +564,7 @@ export async function loadRide({ renderer, S, world }) {
       G.uHeroA.value.set(p.x, p.y + 0.95, p.z, 0.17);
       G.uHeroB.value.set(p.x, p.y + 1.5, p.z, 1);
     }
+    world.riding = on ? sat.name : null;
     const hops = on && sat.spec.hop > 0;
     if (hops !== button) document.getElementById("down").textContent = say((button = hops) ? "Jump" : "Drop");
     offer(hero);

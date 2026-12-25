@@ -17,6 +17,11 @@ const POSES = {
     [0.55, { hip: [0.85, 0], lean: 8, l: [0.12, 0.17, -0.06, 30], r: [-0.12, 0.23, 0.08, 20], L: [0.38, 1.2, 0.26], R: [-0.38, 1.2, 0.24] }],
     [1, { hip: [0.8, 0], lean: 12, bend: 8, l: [0.12, 0.07, 0.06, 0], r: [-0.12, 0.07, -0.02, 0], L: [0.38, 1.12, 0.28], R: [-0.38, 1.12, 0.26] }]
   ],
+  stride: [
+    [0, { hip: [0.86, 0], lean: 10, twist: 8, l: [0.1, 0.07, -0.4, 55], r: [-0.1, 0.34, 0.24, 10], L: [0.3, 1.12, 0.34], R: [-0.34, 0.98, -0.2] }],
+    [0.45, { hip: [0.9, 0], lean: 10, twist: 8, l: [0.1, 0.3, -0.46, 60], r: [-0.1, 0.26, 0.42, 0], L: [0.36, 1.2, 0.36], R: [-0.42, 1.05, -0.2] }],
+    [1, { hip: [0.82, 0], lean: 12, bend: 5, l: [0.1, 0.3, -0.22, 45], r: [-0.1, 0.07, 0.16, -4], L: [0.32, 1.05, 0.22], R: [-0.34, 0.98, -0.02] }]
+  ],
   catch: [
     [0, HANG],
     [1, { ...HANG, hip: [1, 0.05], lean: -14, bend: 10, head: -6, l: [0.1, 0.17, 0.3, 30], r: [-0.1, 0.24, 0.24, 30] }]
@@ -95,17 +100,19 @@ function sample(keys, p, out) {
   }
 }
 
-export function acting(group, bone, rest, play) {
+export function acting(group, bone, rest, cloth, play) {
   const bones = Object.values(bone), rests = Object.entries(rest).map(([n, q]) => [bone[n], Q().fromArray(q)]);
-  const hold = () => ({ q: bones.map(Q), at: V() }), raw = hold(), was = hold(), now = new Array(SIZE).fill(0);
+  const hold = () => ({ q: bones.map(Q), at: V(), cloth: [...cloth] }), raw = hold(), was = hold(), now = new Array(SIZE).fill(0);
   const take = (h) => {
     bones.forEach((b, i) => h.q[i].copy(b.quaternion));
     h.at.copy(bone.pelvis.position);
+    cloth.forEach((n, i) => h.cloth[i] = n);
   };
   const back = (h, w) => {
     if (w <= 0) return;
     bones.forEach((b, i) => b.quaternion.slerp(h.q[i], w));
     bone.pelvis.position.lerp(h.at, w);
+    h.cloth.forEach((n, i) => cloth[i] += (n - cloth[i]) * w);
   };
   const m = new THREE.Matrix4(), e = new THREE.Euler(), third = V(), up = Q(), q = Q(), q2 = Q(), hips = Q();
   const at = V(), to = V(), out = V(), axis = V(), one = V(), two = V(), goal = V(), pole = V(), grip = V(), tips = V(), palm = V(), v = V();
@@ -144,6 +151,7 @@ export function acting(group, bone, rest, play) {
   const aim = (tuck, x, y, z) => pole.set(x, y, z).applyQuaternion(group.quaternion).lerp(v.set(x, y, z).applyQuaternion(hips), tuck);
   const solve = (edge, held, over) => {
     for (const [b, r] of rests) b.quaternion.copy(r);
+    cloth.fill(0);
     const tuck = min(1, max(0, now[TUCK])), fold = now[BEND] / 3, twist = now[TWIST];
     bone.pelvis.position.set(0, now[HIP], now[HIP + 1]);
     bent(bone.pelvis, now[LEAN], -twist / 2, now[TILT]);
@@ -185,7 +193,7 @@ export function acting(group, bone, rest, play) {
     });
   };
   let last = null, before = 0, left = 0;
-  const act = (name, p, edge) => {
+  const act = (name, p, edge, speed) => {
     if (name !== last || p < before) {
       if (!last && left <= 0) take(raw);
       take(was);
@@ -193,7 +201,7 @@ export function acting(group, bone, rest, play) {
     }
     before = p;
     group.updateMatrixWorld();
-    sample(KEYS[name], p, now);
+    sample(KEYS[name === "jump" && !edge && speed > 1 ? "stride" : name], p, now);
     const { seconds, touch, release } = MOVES[name], over = name === "vault";
     let w = 0;
     if (edge && touch === null) {
@@ -210,8 +218,7 @@ export function acting(group, bone, rest, play) {
       left = 1;
     }
     if (left <= 0) return play();
-    bones.forEach((b, i) => b.quaternion.copy(raw.q[i]));
-    bone.pelvis.position.copy(raw.at);
+    back(raw, 1);
     play();
     take(raw);
     left -= dt / 0.18;

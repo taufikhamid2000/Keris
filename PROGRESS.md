@@ -344,3 +344,8 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 
 - The left roof leads over two gates and a timber span to a platform above the deck at z = −18.25. Missing the takeoff on a tall gate gives a brief chance to pull back up before dropping to clear deck.
 - Skipped the build, tests and visual checks at the owner's request.
+
+## Aboard the big ship · 22a85c5 · 25 December 2026
+
+- A gangway leads from the end of the jetty to the ship's main deck, and a ladder leads up from a low stage at the waterline. All four decks can be walked, using the model's own stairs and ladders. Four crew notice the hero, react and talk in English and Malay. The code is in `jetty/src/ship.js`, with the crew in `folk.js`.
+- Checked with screenshots and a scripted walk. Climbing out of the water with real swimming, touch, controller and frame rate are unchecked. No test suites.

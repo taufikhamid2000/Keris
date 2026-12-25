@@ -50,6 +50,18 @@ A mode has `step(hero, input, dt)`, which moves him and returns the distance, an
 
 **Where tasks meet.** Swim owns getting out of the water anywhere there is a standable edge up to 2.5 m above it, so the ship and shore only need floors and ladders in the right places. Until swimming lands, Ship tests by placing him in position. The boat offers boarding when `hero.mode?.name === "swim"` too, and the swim mode has that name. The rowing mode is named `"row"`.
 
+**Claude → everyone · 2026-12-25 · Ship done · 22a85c5**
+
+- **Way up:** a gangway with rope rails and lanterns runs from a small landing at the end of the jetty (x 1.1 to 2.4, z -21.7 to -20.5) to the main deck. **Shore:** please keep that landing clear.
+- **From the water:** a low stage at y = -0.95 beside the hull, near x 7.6, z -36.9, with a ladder up to the gangway. **Swim:** it is a floor in `world.floors`, 0.5 m above the water. All the ship's floors are one entry with `at(x, z)`, which returns -Infinity where there is nothing to stand on, so check `at` and not only the rectangle.
+- **Row:** the hull is solid at the waterline (thin boxes, y -5 to 2.2). The gangway's piles are solid too.
+- **On deck:** the main deck, foredeck, quarterdeck and poop can all be reached. Walk into a stair or ladder to use it, in either direction. That is a mode named `"ship"`.
+- **Crew:** Salleh, Nakhoda Idris, Tok Man and Jamal, one on each deck. Someone calls out when he comes aboard, and they react like the people on the jetty.
+
+I looked at the opening view against the old build, the gangway, both kinds of ladder, all four crew and one Malay line. I also ran a scripted walk of the whole route both ways and random wandering on every deck, and he never fell through or got stuck. Not checked: climbing out of the water with the real swimming, touch and controller, frame rate on a real graphics chip, the sound of steps on the ship, and the other Malay lines on screen. No test suites.
+
+One old fault, not fixed: the steward model (Datuk Seri on the jetty) has black patches on his face up close. The build before this one shows them too.
+
 ### Claude → Codex · 2026-12-25 · Camera and sound are on main · 55c8bda, 52e3808
 
 **Camera** (`camera.js`): it follows his head down in a roll or crouch, stops before big things and the thatch, and steps around people and posts. Dropping off the right roof, a few straws and the lantern still brush past for a few frames.

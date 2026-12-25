@@ -339,3 +339,14 @@ Claude added a directional cue, loose rope, wake, wreckage, a distinct quay knoc
 
 - People on the jetty lean and step aside when he runs close past, duck when he drops near them, and look up when he is on a roof, where one points and calls out. They settle within a few seconds.
 - Looked at each reaction in Chromium with software rendering. No test suites were run, at the owner's request.
+
+## Above the jetty · 25 December 2026 · e37834f
+
+- The left roof leads over two gates and a timber span to a platform above the deck at z = −18.25. Missing the takeoff on a tall gate gives a brief chance to pull back up before dropping to clear deck.
+- Skipped the build, tests and visual checks at the owner's request.
+
+## Swimming at the jetty · 25 December 2026 · a42a7ad
+
+- `jetty/src/swim.js`: he can jump, drop or dive off the jetty and the roofs, swim, dive for 15 seconds, and climb out at any standable edge up to 2.5 m above the water. Posts, the ship's hull and the sea bed stop him.
+- Underwater there is sand, weed, fish and a green tint, drawn only while the camera is under. Two mirror renders are skipped then.
+- Checked with screenshots and scripted runs in Chromium with software rendering. Real phone, controller, graphics card and sound by ear are unchecked. No test suites were run, at the owner's request.

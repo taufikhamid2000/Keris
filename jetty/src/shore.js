@@ -134,7 +134,7 @@ export async function loadShore({ renderer, S, world }) {
 
   const land = landscape(patch);
   const earth = add(land.geo, own(land.mat));
-  world.floors.push({ ...EDGE, y: 1, at: (x, z) => inland(x, z) < -4.2 ? -Infinity : ground(x, z) });
+  world.floors.push({ ...EDGE, y: 1, at: (x, z) => inland(x, z) < -8.2 ? -Infinity : ground(x, z) });
   await pause();
 
   const post = (x, z, h, side, o) => {

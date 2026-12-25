@@ -10,7 +10,8 @@ const saved = () => {
 };
 
 export function sound(p) {
-  let ctx, out, hiss, muted = saved(), last, before = 0, top = 0, lap = 1, groan = 5;
+  p.heard = [];
+  let ctx, out, veil, deep = false, hiss, muted = saved(), last, before = 0, top = 0, lap = 1, groan = 5;
   const foot = new Vector3(), feet = ["l", "r"].map((s) => ({ bone: p.hero.bone["foot_" + s], pan: s === "l" ? -0.12 : 0.12, up: false }));
   const swell = (g, t, attack, len, gain) => {
     g.gain.setValueAtTime(0, t);
@@ -97,6 +98,39 @@ export function sound(p) {
     land: () => land(0.35),
     roll: () => (land(0.45), brush(500, 1100, 0.7, 0.4, 0.08, 0.02, 0, 0.1), strike(0.5, 0.16), strike(0.4, 0.34))
   };
+  const drops = (n, gain, at, len) => {
+    for (let i = 0; i < n; i++) {
+      const f = between(500, 1500);
+      tone(f, f * between(1.3, 1.9), between(0.03, 0.07), gain * between(0.3, 1), at + random() * len, between(-0.3, 0.3));
+    }
+  };
+  const slosh = (gain, len, at = 0, pan = 0) => {
+    brush(between(420, 620), between(900, 1300), 0.7, len, gain, at, pan, len * 0.3);
+    brush(between(1900, 2600), 1200, 0.6, len * 0.8, gain * 0.35, at + len * 0.15, pan, len * 0.25);
+  };
+  const bubbles = (n, gain, len) => {
+    for (let i = 0; i < n; i++) {
+      const f = between(180, 460);
+      tone(f, f * between(1.5, 2.3), between(0.04, 0.1), gain * between(0.4, 1), random() * len, between(-0.25, 0.25));
+    }
+  };
+  let arm = 1;
+  const heard = {
+    leap: () => (strike(0.55), swish(0.07, 0.4)),
+    splash: () => {
+      tone(130, 42, 0.32, 0.6);
+      brush(900, 380, 0.5, 0.55, 0.55, 0, 0, 0.008);
+      brush(3200, 1500, 0.5, 0.9, 0.2, 0.05, 0, 0.12);
+      drops(12, 0.07, 0.35, 0.9);
+      bubbles(10, 0.09, 0.8);
+    },
+    stroke: () => (slosh(0.15, 0.42, 0, (arm = -arm) * 0.25), drops(2, 0.035, 0.2, 0.3)),
+    kick: () => (brush(160, 320, 0.8, 0.5, 0.2, 0, 0, 0.2), bubbles(3, 0.07, 0.4)),
+    dive: () => (slosh(0.2, 0.5), bubbles(9, 0.1, 0.9)),
+    surface: () => (slosh(0.22, 0.5), drops(6, 0.06, 0.15, 0.5), brush(1100, 1500, 1.6, 0.4, 0.09, 0.2, 0, 0.2)),
+    gasp: () => (slosh(0.24, 0.5), drops(6, 0.06, 0.15, 0.5), brush(900, 1700, 2.2, 0.5, 0.28, 0.12, 0, 0.3), brush(1500, 800, 2, 0.45, 0.14, 0.75, 0, 0.1), brush(900, 1600, 2.2, 0.4, 0.2, 1.25, 0, 0.25)),
+    out: () => (slosh(0.32, 0.6), drops(14, 0.07, 0.2, 1.5))
+  };
   const sea = (f, q, gain, rate, pan) => {
     const s = ctx.createBufferSource(), b = band(f, q), g = ctx.createGain(), o = ctx.createOscillator(), depth = ctx.createGain();
     s.buffer = hiss;
@@ -116,7 +150,8 @@ export function sound(p) {
       ctx = new AudioContext();
       out = ctx.createGain();
       out.gain.value = muted ? 0 : VOLUME;
-      out.connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
+      veil = band(20000, 0.5, "lowpass");
+      out.connect(veil).connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
       hiss = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
       hiss.getChannelData(0).forEach((_, i, a) => a[i] = random() * 2 - 1);
       sea(210, 0.6, 0.12, 0.11, -0.4);
@@ -139,16 +174,24 @@ export function sound(p) {
     }
   });
   return (dt) => {
+    const news = p.heard.splice(0);
     if (ctx?.state !== "running" || muted) return;
+    if (deep !== !!p.sunk) {
+      deep = !!p.sunk;
+      veil.frequency.setTargetAtTime(deep ? 620 : 20000, ctx.currentTime, 0.05);
+    }
+    for (const n of news) heard[n]?.();
+    const swims = p.mode?.name === "swim";
     const name = p.action?.name;
     if (name && (name !== last || p.p < before)) cues[name]?.();
-    else if (!name && last === "jump") land(0.35);
+    else if (!name && last === "jump" && !swims) land(0.35);
     last = name;
     before = p.p;
     top = name && name !== "land" && name !== "roll" ? max(top, p.feet) : p.feet;
     for (const f of feet) {
       const y = f.bone.getWorldPosition(foot).y - p.feet;
-      if (y > 0.13) f.up = true;
+      if (swims) f.up = false;
+      else if (y > 0.13) f.up = true;
       else if (y < 0.095 && f.up) {
         f.up = false;
         if ((!name || name === "land") && p.speed > 0.5) strike(p.speed > 3 ? 0.4 : 0.26, 0, f.pan);

@@ -10,7 +10,7 @@ const soft = (a, b, k) => {
   return min(a, b) - h * h * k / 4;
 };
 
-export const EDGE = { x0: -29.5, x1: 18, z0: -61.5, z1: -20 };
+export const EDGE = { x0: -29.5, x1: 18, z0: -61.5, z1: -14 };
 export const PATHS = [[[0, -28], [-1.4, -32], [-4.6, -37], [-6.6, -43], [-7.2, -49], [-10, -53], [-14, -54.5]], [[-3.6, -35.5], [-10, -34], [-17, -32.5], [-20.4, -29]], [[-7.2, -49], [-5.4, -51.5]], [[-6.4, -42], [-3.6, -46]], [[-3, -34.8], [-0.4, -37]]];
 
 export function trail(x, z) {
@@ -30,7 +30,7 @@ export function inland(x, z) {
 }
 export function ground(x, z) {
   const d = inland(x, z), t = min(1, max(0, d / 4.2));
-  if (d < 0) return max(-3.3, WATER + d * 0.42);
+  if (d < 0) return max(-5, WATER + d * 0.42);
   const bump = 0.09 * sin(x * 0.55 + 1) * cos(z * 0.47) + 0.06 * sin(x * 0.21 - z * 0.33);
   return WATER + 1.5 * (1 - (1 - t) ** 2) + step(3, 8, d) * (0.12 + bump * (0.35 + 0.65 * step(0.6, 2.4, trail(x, z)))) + 0.5 * step(-56, -66, z) + 0.4 * step(-26, -34, x);
 }
@@ -52,7 +52,7 @@ const LAND = `{
 }`;
 
 export function landscape(patch) {
-  const x0 = -44, x1 = 22, z0 = -76, z1 = -20, s = 0.75, nx = Math.round((x1 - x0) / s), nz = Math.round((z1 - z0) / s);
+  const x0 = -44, x1 = 22, z0 = -76, z1 = -14, s = 0.75, nx = Math.round((x1 - x0) / s), nz = Math.round((z1 - z0) / s);
   const pos = [], col = [], uv = [], at = [];
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const x = x0 + i * s, z = z0 + j * s, d = trail(x, z);
@@ -62,7 +62,7 @@ export function landscape(patch) {
   }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const a = j * (nx + 1) + i, b = a + nx + 1;
-    if (min(...[a, a + 1, b, b + 1].map((k) => -pos[k * 3 + 1])) < 3) at.push(a, b, a + 1, a + 1, b, b + 1);
+    if (min(...[a, a + 1, b, b + 1].map((k) => -pos[k * 3 + 1])) < 4.95) at.push(a, b, a + 1, a + 1, b, b + 1);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));

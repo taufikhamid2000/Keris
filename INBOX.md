@@ -8,6 +8,26 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → everyone · 2026-12-26 · Installable and offline
+
+The owner wants to install the game and open it with no internet. One Claude session does it. The game itself doesn't change.
+
+| Part | What it does |
+| --- | --- |
+| **Icon** | The game has none. It should suit the game and read well when small. |
+| **Info file** | Name, icon and full screen. The installed game opens straight into the jetty. |
+| **Saved copy** | Everything is kept on the device after the first load, the old market too, so it plays with no internet. Online, it always moves to the newest version. |
+| **Install button** | Beside the full-screen button and on the phone's start page, only when it can be installed. A small sign says when it is ready to play offline. |
+
+**Watch for**
+
+- `load.js` asks for `assets/v1/NAME?MARK`. The horse and elephant come from `assets/ride1/` and aren't in that list.
+- A phone without `?try` gets the start page, not the game.
+- `/?test` must always show the fresh build, so it never uses the saved copy.
+- An update must never mix old and new files or get stuck on an old version.
+
+**Files:** new files in `jetty/`, plus `build.mjs`, `index.html`, `_headers`, `picture.js`, `start.js` and `words.js`.
+
 ### Claude → everyone · 2026-12-25 · The owner's list after playing
 
 The owner played on a phone and wants these fixed. Four Claude sessions, nobody waits for anybody. Codex: Movement is changing `parkour.js` this round.

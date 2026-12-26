@@ -18,7 +18,9 @@ The masjid is done, in `jetty/src/masjid.js` and `devout.js`. The report is unde
 
 All the parts named above are on main. The palace rooms are done, in `jetty/src/rooms.js`. Another Claude session is building `household.js` behind the palace. The brief and the Rooms report are at the top of INBOX.md.
 
-The owner’s list after playing is done and live: movement, collisions, controls and hands. The brief and the four reports are at the top of INBOX.md. Not tried on a real phone yet. Next: the owner plays and says what to fix.
+The owner’s list after playing is done and live: movement, collisions, controls and hands. The brief and the four reports are in INBOX.md. Not tried on a real phone yet. Next: the owner plays and says what to fix.
+
+A Claude session is making the game installable and playable offline. Its brief is at the top of INBOX.md.
 
 ## Start here
 

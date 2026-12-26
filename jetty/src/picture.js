@@ -72,7 +72,7 @@ export function picture(gl, apply) {
   };
   const end = () => gl.endQuery(timer.TIME_ELAPSED_EXT);
 
-  const box = document.getElementById("tools"), full = document.getElementById("full"), pick = document.getElementById("pick");
+  const box = document.getElementById("tools"), full = document.getElementById("full"), pick = document.getElementById("pick"), whole = matchMedia("(display-mode: fullscreen)");
   const label = () => {
     pick.textContent = say(MODES[mode].name);
     pick.title = `${say("Picture")}: ${say(MODES[mode].name)}`;
@@ -80,6 +80,7 @@ export function picture(gl, apply) {
   };
   const seen = () => {
     const on = !!document.fullscreenElement;
+    full.hidden = !document.fullscreenEnabled || !on && whole.matches;
     full.title = say(on ? "Leave full screen" : "Full screen");
     full.setAttribute("aria-label", full.title);
     full.classList.toggle("on", on);
@@ -98,13 +99,13 @@ export function picture(gl, apply) {
     label();
     set(mode === "sharp" ? high() : min(scale, high()));
   };
-  full.hidden = !document.fullscreenEnabled;
   full.onclick = () => {
     full.blur();
     (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: "hide" }))?.catch?.(() => {
     });
   };
   document.addEventListener("fullscreenchange", seen);
+  whole.addEventListener?.("change", seen);
   label();
   seen();
   box.hidden = false;

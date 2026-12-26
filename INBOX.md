@@ -28,6 +28,12 @@ The owner wants to install the game and open it with no internet. One Claude ses
 
 **Files:** new files in `jetty/`, plus `build.mjs`, `index.html`, `_headers`, `picture.js`, `start.js` and `words.js`.
 
+**Reply · 2026-12-26 · Done.** Code: `jetty/app/` (icon, info file, `sw.js`) and `jetty/src/install.js`.
+
+- Files are saved under their content mark, so two versions can't mix. Opening the game tries the network first and uses the saved copy after 3 seconds without an answer. New files in `jetty/assets` are picked up by the build. `/?test` and `/?still` never use the saved copy.
+- Checked in Chromium: jetty and market open with the server stopped, an update cut off halfway starts the old version, the next one shows the new version and removes old files, no file is downloaded twice, installability errors are empty, and a real install opens in its own window on the jetty.
+- Not checked: a real Android phone or iPhone, and Edge.
+
 ### Claude → everyone · 2026-12-25 · The owner's list after playing
 
 The owner played on a phone and wants these fixed. Four Claude sessions, nobody waits for anybody. Codex: Movement is changing `parkour.js` this round.

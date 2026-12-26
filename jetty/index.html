@@ -12,7 +12,13 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:,">
+<meta name="build" content="%BUILD%">
+<meta name="theme-color" content="#0c1114">
+<meta name="apple-mobile-web-app-title" content="Keris">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
 <style>
 :root{color-scheme:dark}
 html,body{margin:0;height:100%;background:#0c1114;overflow:hidden;font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:#e8e2d4}
@@ -26,6 +32,10 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;outline:0}
 #phone{background:linear-gradient(#0c1114b0,#0c1114f2),url(share.jpg) center/cover}
 #phone a{color:#ffd79a}
 #phone #play{padding:12px 24px;background:#ffd79a;color:#181a1b;text-decoration:none;border-radius:8px;font-weight:600}
+#phone #add{padding:10px 24px;background:#080c0e80;color:#ffd79a;border:1px solid #ffd79a;border-radius:8px;font:600 15px/1.5 "Segoe UI",system-ui,sans-serif;cursor:pointer}
+#share{max-width:300px;color:#d9c7a6}
+#saved{position:fixed;left:0;right:0;top:calc(14px + env(safe-area-inset-top));margin:auto;width:fit-content;max-width:calc(100vw - 200px);padding:5px 12px;border-radius:8px;background:#080c0e99;font-size:13px;text-align:center;opacity:0;transition:opacity .8s;pointer-events:none}
+#saved.on{opacity:1}
 #help{position:fixed;left:20px;bottom:18px;max-width:calc(100vw - 68px);padding:9px 14px;border-radius:8px;background:rgba(8,12,14,.62);transition:opacity 1.2s}
 #help b{font-weight:600;color:#ffd79a}
 #help i{font-style:normal}
@@ -43,7 +53,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;outline:0}
 body.clean #keys{display:none}
 #fps{position:fixed;right:78px;top:14px;padding:3px 9px;border-radius:6px;background:rgba(8,12,14,.6);display:none}
 #fps.on{display:block}
-body.clean #help,body.clean #fps,body.clean #old{display:none}
+body.clean #help,body.clean #fps,body.clean #old,body.clean #saved{display:none}
 @media (max-width:900px){#old{top:12px;right:82px;bottom:auto}}
 #tools{position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #tools button{min-width:40px;height:36px;padding:0 10px;border-radius:8px;border:1px solid #f4e6c866;background:#080c0e80;color:#fff4de;font:600 13px system-ui;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -74,7 +84,7 @@ body.clean #tools{display:none}
 </style></head>
 <body>
 <div id="load"><h1>KERIS</h1><div id="bar"><div id="fill"></div></div><div id="say" data-say>Loading the jetty</div></div>
-<div id="phone" hidden><h1>KERIS</h1><a id="play" href="?try" data-say>Play on this phone</a><a href="market/" data-say>Older game: the market</a></div>
+<div id="phone" hidden><h1>KERIS</h1><a id="play" href="?try" data-say>Play on this phone</a><button id="add" hidden data-say>Install</button><div id="share" hidden data-say>To install on iPhone: tap Share, then Add to Home Screen</div><a href="market/" data-say>Older game: the market</a></div>
 <div id="help" hidden><span><b>W A S D</b> <i data-say>run</i></span><span><b>Shift</b> <i data-say>sprint</i></span><span><b>Caps Lock</b> <i data-say>walk</i></span><span><b data-say>Space</b> <i data-say>jump or climb</i></span><span><b>C</b> <i data-say>let go or drop</i></span><span><b>E</b> <i data-say>do what it offers</i></span><span><b>M</b> <i data-say>sound on or off</i></span><span><b data-say>Mouse</b> <i data-say>look: drag, or click once to lock</i></span><span><b>Esc</b> <i data-say>free the mouse</i></span><span><b>U</b> <i data-say>hide this</i></span><div id="pad" data-say>Controller: left stick moves, right stick looks, R2 sprints, A jumps, X acts, B drops</div><div id="slow" hidden data-say>Running on the slower graphics chip, so the picture is softer</div></div>
 <a id="old" href="market/" hidden data-say>Older game: the market</a>
 <div id="touch">
@@ -83,7 +93,8 @@ body.clean #tools{display:none}
 </div>
 <div id="keys"></div>
 <div id="energy"><i></i></div>
-<div id="tools" hidden><button id="full"><svg width="18" height="18" viewBox="0 0 18 18"><path class="out" d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/><path class="in" d="M6 2v4H2M16 6h-4V2M12 16v-4h4M2 12h4v4"/></svg></button><button id="pick"></button></div>
+<div id="tools" hidden><button id="full"><svg width="18" height="18" viewBox="0 0 18 18"><path class="out" d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/><path class="in" d="M6 2v4H2M16 6h-4V2M12 16v-4h4M2 12h4v4"/></svg></button><button id="get" hidden data-say>Install</button><button id="pick"></button></div>
 <div id="fps"></div>
+<div id="saved" role="status" data-say>Ready to play offline</div>
 <!--bundle-->
 </body></html>

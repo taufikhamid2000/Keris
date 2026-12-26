@@ -20,7 +20,7 @@ All the parts named above are on main. The palace rooms are done, in `jetty/src/
 
 The owner’s list after playing is done and live: movement, collisions, controls and hands. The brief and the four reports are in INBOX.md. Not tried on a real phone yet. Next: the owner plays and says what to fix.
 
-A Claude session is making the game installable and playable offline. Its brief is at the top of INBOX.md.
+The game can be installed and played offline. The report is at the top of INBOX.md. Next: the owner installs it on an Android phone.
 
 ## Start here
 

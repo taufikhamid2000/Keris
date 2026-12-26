@@ -1,5 +1,10 @@
 # Progress
 
+## Installable and offline · 26 December 2026
+
+- The game has an icon, an Install button and a saved copy, so the jetty and the market open with no internet. Online it always opens the newest version. See `jetty/app/sw.js` and `jetty/src/install.js`. `node jetty/app/icon.mjs` redraws the icon.
+- Tried in Chromium with the server stopped, with an update cut off halfway and with a full update. Not tried on a real phone.
+
 ## True shapes everywhere · 25 December 2026
 
 - What is drawn and what is solid now match in the kampung, the palace and its yard, the masjid, the jetty and the sampan. Every roof, palm, fence and well has its real shape and height. Plants, washing and nets don't stop him.

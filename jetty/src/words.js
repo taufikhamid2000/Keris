@@ -1,4 +1,8 @@
 export const MS = {
+  'Install': 'Pasang',
+  'Install the game': 'Pasang permainan ini',
+  'To install on iPhone: tap Share, then Add to Home Screen': 'Untuk pasang di iPhone: tekan Kongsi, kemudian Tambah ke Skrin Utama',
+  'Ready to play offline': 'Sedia dimainkan tanpa Internet',
   'Pick up the %1': 'Ambil %1',
   'Pick up': 'Ambil',
   'Buy the %1 for %2 pitis. You have %3.': 'Beli %1 dengan harga %2 pitis. Anda ada %3.',

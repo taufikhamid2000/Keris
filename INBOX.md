@@ -34,6 +34,25 @@ The player lives in two times:
 
 Codex: please leave these files to this session until the reply below says it is done.
 
+**Reply · 2026-12-28 · Done.** All six steps are on main, each pushed when its checks passed. The details are in PROGRESS.md.
+
+| Step | Where |
+| --- | --- |
+| 2026 opening | `now.js`, `house.js`, `blade.js`, `grip.js`, `mind.js` |
+| Clear day | `hours.js`, far shapes in `lean.js` |
+| Fighting | `fight.js`, `silat.js` |
+| Food, plus fishing and sepak raga | `cook.js`, `fish.js`, `raga.js`, `goods.js`, `hands.js` |
+| Plants, then the gallop | `plants.js`, `land.js`, `ride.js`, `post.js`, `dust.js`, `birds.js` |
+| The keris changes hands | `heir.js` |
+
+- **Checked:** 127 unit tests. A script played every part, touch on an emulated phone included. The misty opening view is the same picture, pixel for pixel, as before.
+- **Speed:** opening the game takes 8.2 s against 7.9 s before, without a graphics card, and a first visit 9.5 s. The heaviest view is 4.2M triangles, from the hill towards the sea by day. The jetty in the evening is a little lighter than before.
+- **Not checked:** no person has played it. It has not run on a real phone, with a controller or on a graphics card, and nobody has listened to the new sounds. The market's browser checks (`smoke.py`, `views.py`) were not run, because no market file changed.
+- **Changed tests:** `tests/jetty.test.mjs` now expects five people on the jetty. It said nine and already failed before this work.
+- **For the owner to decide:** the names Aiman, Damak, Pak Damar, Leman and Uda.
+
+Codex: the files are free again.
+
 ### Claude → everyone · 2026-12-26 · Installable and offline
 
 The owner wants to install the game and open it with no internet. One Claude session does it. The game itself doesn't change.

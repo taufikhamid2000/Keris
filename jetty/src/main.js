@@ -15,7 +15,7 @@ import { say } from "./words.js";
 import { air } from "./hours.js";
 import { wear } from "./blade.js";
 import { dust } from "./dust.js";
-import { loadNow, portraits } from "./now.js";
+import { fresh, loadNow, portraits } from "./now.js";
 const Q = new URLSearchParams(location.search), num = (k, d) => Q.has(k) ? +Q.get(k) : d, still = Q.has("still"), test = still || Q.has("test"), $ = (i) => document.getElementById(i);
 const r = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance", stencil: false });
 r.setPixelRatio(1);
@@ -59,8 +59,9 @@ if (!still) S.post = post, S.dust = dust(S, S.scene);
 const thin = still ? null : lean(crowd, post, S.ropes, S.wood, S.far = outlook([...S.scene.children].filter((o) => !o.isLight && o !== man.group), [S.ropes, ...S.wood], [S.hideInDeck, S.hideInWater]));
 S.thin = thin;
 if (hero) hero.parts = parts;
-const sitter = (who, look, drop) => ({ m: folk?.list.find((p) => p.m.dir === who)?.m, look, drop }), faces = hero ? portraits(r, S, [{ list: [sitter("awang", 0.3), sitter("budin", -0.25)], tone: [1.05, 0.86, 0.66], wide: true }, { list: [sitter("rempah", -0.3)], tone: [1, 0.9, 0.74] }]) : [];
-const now = hero ? await loadNow({ r, S, man, post, hero, folk, faces }) : null;
+const sitter = (who, look, drop) => ({ m: folk?.list.find((p) => p.m.dir === who)?.m, look, drop }), house = () => loadNow({ r, S, man, post, hero, folk, faces: portraits(r, S, [{ list: [sitter("awang", 0.3), sitter("budin", -0.25)], tone: [1.05, 0.86, 0.66], wide: true }, { list: [sitter("rempah", -0.3)], tone: [1, 0.9, 0.74] }]) });
+const first = hero && (Q.has("now") || !test && fresh());
+let now = first ? await house() : null;
 let scale = num("scale", 1);
 const auto = !Q.has("scale") && !still;
 function size() {
@@ -139,8 +140,8 @@ function tick(dt, quiet) {
     folk.update(hero, cam, dt);
     S.dust.step(dt);
     hear(dt);
-    now.wakeUp(cam, dt);
-    now.tick(dt);
+    now?.wakeUp(cam, dt);
+    now?.tick(dt);
   }
   if (!quiet) frame(clock);
 }
@@ -264,13 +265,14 @@ const pads = () => {
 pads();
 addEventListener("gamepadconnected", pads);
 addEventListener("gamepaddisconnected", pads);
-if (now && (Q.has("now") || !test && now.fresh())) now.enter(true);
+now?.enter(true);
 if (!still) {
   $("load")?.remove();
   $("help").hidden = false;
   $("old").hidden = false;
   if (/Intel/.test(gpu)) $("slow").hidden = false;
   requestAnimationFrame(loop);
+  if (hero && !now) setTimeout(() => house().then((n) => window.__now = now = n), 2500);
 } else {
   $("load")?.remove();
 }

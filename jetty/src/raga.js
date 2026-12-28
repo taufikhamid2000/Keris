@@ -27,18 +27,26 @@ export async function loadRaga({ renderer, S, world, folk }) {
   const read = async (n) => JSON.parse(new TextDecoder().decode(await file(n + "/pose.json")));
   const [mine, own] = await Promise.all([read("hero"), read("people/budin")]), group = new THREE.Group(), see = [], size = own.pelvis[1] / mine.pelvis[1];
   const seat = (i) => [C.x + sin(SEAT[i]) * C.r, C.z + cos(SEAT[i]) * C.r];
-  const boys = await Promise.all([{ name: "Leman", cloth: [1.05, 0.7, 0.3], skin: [0.92, 0.84, 0.78] }, { name: "Uda", cloth: [0.42, 0.62, 0.72], skin: [0.8, 0.72, 0.66] }].map(async (o, i) => {
-    const m = await loadHero(renderer, { dir: "people/budin/" }), [x, z] = seat(i);
-    m.mats.cloth.color.setRGB(...o.cloth);
-    m.mats.skin.color.multiply(new THREE.Color(...o.skin));
-    group.add(m.group);
-    see.push(...m.see);
-    const b = { x, z, y: ground(x, z), yaw: atan2(C.x - x, C.z - z), name: say(o.name), tall: 1.28 };
-    m.group.position.set(b.x, b.y, b.z);
-    m.group.rotation.y = b.yaw;
+  const boys = [{ name: "Leman", cloth: [1.05, 0.7, 0.3], skin: [0.92, 0.84, 0.78] }, { name: "Uda", cloth: [0.42, 0.62, 0.72], skin: [0.8, 0.72, 0.66] }].map((o, i) => {
+    const [x, z] = seat(i), b = { x, z, y: ground(x, z), yaw: atan2(C.x - x, C.z - z), name: say(o.name), tall: 1.28 };
     world.circles.push({ x, z, r: 0.2, y0: b.y, y1: b.y + 1.2, person: true });
-    return { m, b, k: size, puppet: puppet(m, own.bones), move: null, pose: null, t: 9, kick: 0 };
-  }));
+    return { o, m: null, b, k: size, puppet: null, move: null, pose: null, t: 9, kick: 0 };
+  });
+  let ready = false, called = false;
+  const bring = async () => {
+    called = true;
+    for (const n of boys) {
+      const m = await loadHero(renderer, { dir: "people/budin/" }), { b, o } = n;
+      m.mats.cloth.color.setRGB(...o.cloth);
+      m.mats.skin.color.multiply(new THREE.Color(...o.skin));
+      m.group.position.set(b.x, b.y, b.z);
+      m.group.rotation.y = b.yaw;
+      group.add(m.group);
+      S.thin?.base.push(...m.see);
+      Object.assign(n, { m, puppet: puppet(m, own.bones) });
+    }
+    ready = true;
+  };
   const me = { k: 1, t: 9, kick: 0, pose: null };
   const weave = new GB(), R = 0.088, frame = new V3(), quat = new THREE.Quaternion();
   weave.add(new THREE.SphereGeometry(R * 0.9, 14, 10), new THREE.Matrix4(), { tint: [0.1, 0.065, 0.03] });
@@ -64,7 +72,7 @@ export async function loadRaga({ renderer, S, world, folk }) {
   document.head.append(style);
   document.body.append(score);
 
-  let h = null, self = null, count = 0, best = 0, state = "fly", t = 0, T = 1.3, from = 0, to = 1, pressed = -1, cool = 0, w = 0, leaving = 0, told = 0, spin = 0, quiet = 0, joined = 0, fair = false, clock = 0;
+  let h = null, self = null, count = 0, best = 0, state = "fly", t = 0, T = 1.3, from = 0, to = 1, pressed = -1, cool = 0, w = 0, leaving = 0, told = 0, spin = 0, quiet = 0, joined = 0, fair = false, clock = 0, clock2 = 0;
   const A = new V3(), B = new V3(), at = new V3(), v = new V3(), m4 = new THREE.Matrix4(), turnQ = new THREE.Quaternion(), axis = new V3(1, 0, 0);
   try {
     best = +localStorage.getItem("keris-raga") || 0;
@@ -212,7 +220,9 @@ export async function loadRaga({ renderer, S, world, folk }) {
       send(0);
     }
     const d = hypot(C.x - cam.position.x, C.z - cam.position.z);
-    group.visible = air.name !== "night" && d < 24 * air.reach && cam.position.z < -28;
+    if (!called && (cam.position.z < -10 || clock2 > 9) && dt > 0) bring().catch(() => called = false);
+    clock2 += dt;
+    group.visible = ready && air.name !== "night" && d < 24 * air.reach && cam.position.z < -28;
     if (joined && !playing()) joined = 0, count = 0, score.style.opacity = 0;
     if (!group.visible) return playing() && quit();
     clock += dt;
@@ -257,7 +267,9 @@ export async function loadRaga({ renderer, S, world, folk }) {
       quiet = clock + 2.4;
     } };
   };
-  return { groups: [group], see, update, raga: { kick, get state() {
+  return { groups: [group], see, update, raga: { kick, get ready() {
+    return ready;
+  }, get state() {
     return { state, to, t, T, count, best, playing: playing(), left: +(T - t).toFixed(2) };
   } } };
 }

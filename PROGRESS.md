@@ -6,6 +6,7 @@
 - Pak Damar knows every silat move, hits harder and takes about half the damage, but tires sooner. Guards leave Hang Wan alone whatever he does, and the dock thugs avoid him. Nobody minds Mak Som's stall while he is her, so the fruit is free, but she tires fastest.
 - He stays that person when he goes to 2026 and back, rides, fights and fishes.
 - The new body copies the hero's skeleton each frame, so every move works without new animation. Things held in the hand can sit a few centimetres off on Mak Som, who is shorter.
+- The villagers who are only ashore, and the 2026 house for returning players, now load just after the start. Opening the game takes 8.2 s against 7.9 s before tonight, without a graphics card.
 - Fixed on the way: the depth pass and the mirrors switched everything they had hidden back on, including lawns and the fishing float that should stay hidden. The jetty in the evening now draws 3.57M triangles (3.59M before the fix).
 
 ## Speed on the horse, and birds · 28 December 2026

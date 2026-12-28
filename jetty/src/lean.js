@@ -155,7 +155,13 @@ export function outlook(groups, skip, hide = []) {
 export function lean(crowd, post, ropes, wood, far) {
   const beams = wood.flatMap((g) => g.children).map((o) => ({ o, full: o.geometry, low: lighter(o.geometry, 0.03) }));
   const base = [...post.noPre, ropes], coils = ropes.children.map((o) => ({ o, s: o.geometry.boundingSphere }));
-  const people = crowd.map(({ group, meshes }) => ({ group, d: 0, body: meshes.filter((m) => m.geometry.index.count > 3000).map((m) => ({ m, full: m.geometry, low: lighter(m.geometry, 0.02) })), face: meshes.filter((m) => m.geometry.index.count <= 3000) }));
+  const people = [], meet = () => {
+    while (people.length < crowd.length) {
+      const { group, meshes } = crowd[people.length];
+      people.push({ group, d: 0, body: meshes.filter((m) => m.geometry.index.count > 3000).map((m) => ({ m, full: m.geometry, low: lighter(m.geometry, 0.02) })), face: meshes.filter((m) => m.geometry.index.count <= 3000) });
+    }
+  };
+  meet();
   const draw = (o, on) => on ? o.layers.enable(0) : o.layers.disable(0);
   const reach = (cam, far) => {
     for (const { o, s } of coils) o.visible = s.distanceToPoint(cam.position) < far;
@@ -185,6 +191,7 @@ export function lean(crowd, post, ropes, wood, far) {
     }
   };
   const view = (cam) => {
+    meet();
     reach(cam, ROPE);
     for (const { o, full, low } of beams) o.geometry = full.boundingBox.distanceToPoint(cam.position) < WOOD ? full : low;
     post.noPre = [...base];

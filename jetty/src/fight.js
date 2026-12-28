@@ -495,17 +495,26 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
     if (target === f) target = null;
   };
 
-  const men = await Promise.all([{ who: "steward", cloth: [0.5, 0.47, 0.44], skin: [0.88, 0.8, 0.74], name: "Pak Damar, silat teacher" }, ...THUGS].map(async (o, i) => {
-    const dir = `people/${o.who}/`, m = await loadHero(renderer, { dir }), pose = await read("people/" + o.who), b = { x: 0, z: 0, y: -40, yaw: 0, name: say(o.name), tall: 1.55 };
-    m.mats.cloth.color.setRGB(...o.cloth);
-    m.mats.skin.color.multiply(new THREE.Color(...o.skin));
-    m.group.visible = false;
-    group.add(m.group);
-    see.push(...m.see);
+  const men = [{ who: "steward", cloth: [0.5, 0.47, 0.44], skin: [0.88, 0.8, 0.74], name: "Pak Damar, silat teacher" }, ...THUGS].map((o, i) => {
+    const b = { x: 0, z: 0, y: -40, yaw: 0, name: say(o.name), tall: 1.55 };
     const circle = { x: 0, z: 0, r: 0.24, y0: -1000, y1: -1000, person: true, mover: true };
     world.circles.push(circle);
-    return { m, b, circle, pose, i, f: null, puppet: puppet(m, pose.bones), move: null, v: 0 };
-  }));
+    return { o, m: null, b, circle, pose: null, i, f: null, puppet: null, move: null, v: 0 };
+  });
+  let ready = false, called = false;
+  const bring = async () => {
+    called = true;
+    for (const n of men) {
+      const [m, pose] = await Promise.all([loadHero(renderer, { dir: `people/${n.o.who}/` }), read("people/" + n.o.who)]);
+      m.mats.cloth.color.setRGB(...n.o.cloth);
+      m.mats.skin.color.multiply(new THREE.Color(...n.o.skin));
+      m.group.visible = false;
+      group.add(m.group);
+      S.thin?.base.push(...m.see);
+      Object.assign(n, { m, pose, puppet: puppet(m, pose.bones) });
+    }
+    ready = true;
+  };
   const [teacher, ...gang] = men;
   Object.assign(teacher.b, { x: RING.x - 0.5, z: RING.z - 1.1, y: ground(RING.x - 0.5, RING.z - 1.1), yaw: 0.5 });
   const court = ring(S);
@@ -601,7 +610,7 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
     });
   };
   const thugs = (cam, dt) => {
-    const calm = world.holder !== "wan" && !h.mode && !h.action && !(law?.level > 0) && !world.arrest && !bout, open = air.name !== "day" && h.z < 14 && h.z > -58 && h.feet < 1.2;
+    const calm = ready && world.holder !== "wan" && !h.mode && !h.action && !(law?.level > 0) && !world.arrest && !bout, open = air.name !== "day" && h.z < 14 && h.z > -58 && h.feet < 1.2;
     if (mood === "away") {
       if (h.moved && calm && open && (world.pitis ?? 0) > 2 && (gangT -= dt) < 0) ambush(cam), gangT = max(gangT, 12);
       return;
@@ -722,12 +731,13 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
       else if (f && lively) f.idle = undefined;
     }
     if (dt > 0) {
+      if (!called && (cam.position.z < -10 || clock > 7)) bring().catch(() => called = false);
       if (!hunted && !lively && !bout) h.health = min(max(0.5, h.health), h.health + dt * 0.02);
       for (const f of [...foes]) if (f.kind !== "guard") brain(f, dt);
       const near = hypot(h.x - teacher.b.x, h.z - teacher.b.z);
       court.visible = hypot(h.x - RING.x, h.z - RING.z) < 26 * air.reach && cam.position.z < -20;
-      teacher.m.group.visible = !teacher.gone && near < 26 * air.reach && cam.position.z < -20;
-      if (!teacher.f && teacher.m.group.visible) {
+      if (ready) teacher.m.group.visible = !teacher.gone && near < 26 * air.reach && cam.position.z < -20;
+      if (!teacher.f && ready && teacher.m.group.visible) {
         const hx = RING.x - 0.5, hz = RING.z - 1.1, e0 = hypot(hx - teacher.b.x, hz - teacher.b.z), e = e0 > 6 ? 0 : e0;
         if (e0 > 6 && near > 22) Object.assign(teacher.b, { x: hx, z: hz, y: ground(hx, hz) });
         teacher.v = e > 0.15 ? 1.3 : 0;
@@ -737,7 +747,7 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
       }
       thugs(cam, dt);
     }
-    if (teacher.m.group.visible) place(teacher, dt);
+    if (ready && teacher.m.group.visible) place(teacher, dt);
     if (mood !== "away") gang.forEach((n) => place(n, dt));
     if (lively) {
       target = act ? target : nearest(SEE) ?? (target?.down ? null : target);
@@ -766,7 +776,9 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
     }
     show(cam);
   };
-  return { groups: [group], see, update, fight: { foes, strike, swap, spar, teacher, get skill() {
+  return { groups: [group], see, update, fight: { foes, strike, swap, spar, teacher, get ready() {
+    return ready;
+  }, get skill() {
     return skill;
   }, set skill(n) {
     skill = n;

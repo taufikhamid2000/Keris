@@ -107,6 +107,13 @@ function voices() {
   };
 }
 
+export const fresh = () => {
+  try {
+    return localStorage.getItem(KEY) !== "1";
+  } catch {
+    return true;
+  }
+};
 export async function loadNow({ r, S, man, post, hero, folk, faces = [] }) {
   const scene = new THREE.Scene(), h = await buildHouse({ vase: S.kit?.goods.vase?.[0] }), { root } = h, V = voices();
   scene.fog = S.scene.fog;
@@ -563,12 +570,6 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
     if (clock > until) thought.style.opacity = 0;
     if (arrived < 3) V.mix(false);
     head.step(hero, dt);
-  }, fresh() {
-    try {
-      return localStorage.getItem(KEY) !== "1";
-    } catch {
-      return true;
-    }
   } };
   const head = mind(think, folk), back = document.getElementById("back");
   Object.assign(hero, { home, fallen, tell: think, glare, chime: () => V.play("ring") });

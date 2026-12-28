@@ -38,7 +38,7 @@ export async function loadHeirs({ renderer, S, world, folk }) {
   const person = (k) => k === "damar" ? fight?.teacher : folk.list.find((p) => p.who === { damak: "damak", som: "som", wan: "officer" }[k]);
   const spot = (k) => {
     const p = person(k);
-    return p && !p.gone ? p.b ?? p : null;
+    return p?.m && !p.gone ? p.b ?? p : null;
   };
   const vanish = (k) => {
     const p = person(k);

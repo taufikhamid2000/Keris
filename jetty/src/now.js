@@ -571,7 +571,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
     }
   } };
   const head = mind(think, folk), back = document.getElementById("back");
-  Object.assign(hero, { home, fallen, tell: think });
+  Object.assign(hero, { home, fallen, tell: think, glare, chime: () => V.play("ring") });
   if (back) {
     back.title = say("Let go of the keris and wake in 2026");
     back.onclick = () => (back.blur(), home());

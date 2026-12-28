@@ -126,7 +126,7 @@ class Player extends Motion {
     this.fast = going && (typed ? !this.stroll : push > (this.fast ? 0.7 : 0.8));
     this.sprinting = sprint && !riding && this.mode?.name !== "caught" && this.mode?.name !== "arrest";
     if (this.sprinting) {
-      this.energy = max(0, this.energy - dt / LASTS);
+      this.energy = max(0, this.energy - dt / LASTS * (this.tire ?? 1));
       this.winded = 0.6;
       if (!this.energy) this.spent = true, this.latched = false;
     } else if ((this.winded -= dt) < 0) this.energy = min(1, this.energy + dt / BACK);

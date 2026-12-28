@@ -282,11 +282,12 @@ class Mirror {
     P[10] = c.z + 1;
     P[14] = c.w;
     v.projectionMatrixInverse.copy(v.projectionMatrix).invert();
+    const shown = hide.map((o) => o.visible);
     hide.forEach((o) => o.visible = false);
     r.setRenderTarget(this.rt);
     r.clear();
     r.render(scene, v);
-    hide.forEach((o) => o.visible = true);
+    hide.forEach((o, i) => o.visible = shown[i]);
     r.setRenderTarget(null);
   }
 }

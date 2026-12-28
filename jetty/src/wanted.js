@@ -83,8 +83,9 @@ export async function loadWanted({ renderer, world, folk }) {
     cause = "blame";
   };
   const answer = (hero) => {
-    const to = asked;
+    const to = world.holder === "wan" ? 0 : asked;
     asked = 0;
+    if (world.holder === "wan" && (level || hunted)) calm();
     if (!to || hero.mode === held || safe && !hunted) return;
     if (to > 1) return (to > level || !hunted) && chase(hero, to);
     if (hunted) return;

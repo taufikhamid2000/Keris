@@ -172,5 +172,8 @@ export function wear(man) {
     (on ? palm : k.group).add(k.blade);
   }, show(on) {
     hip.visible = palm.visible = on;
+  }, sink(k) {
+    hip.matrix.setPosition(BELT[0], BELT[1] - (1 - k) * 0.98, BELT[2]);
+    hip.matrixWorldNeedsUpdate = true;
   } };
 }

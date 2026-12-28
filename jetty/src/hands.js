@@ -106,7 +106,7 @@ export async function loadHands({ S, world, folk }) {
     if (!folk.list.some((p) => p.who === seller)) return;
     make(k, x, (z < -28.9 ? ground(x, z) : 0) + up, z, { price, seller, ware: w });
   };
-  const seller = (o) => folk.list.find((p) => p.who === o.seller && hypot(p.x - o.x, p.z - o.z) < 5);
+  const seller = (o) => folk.list.find((p) => p.who === o.seller && !p.gone && hypot(p.x - o.x, p.z - o.z) < 5);
   const wake = (o) => Object.assign(o, { price: 0, seller: null, ware: null, bunch: null });
   const refill = (o) => {
     if (o.ware) later.push([clock + 45, o.ware]);

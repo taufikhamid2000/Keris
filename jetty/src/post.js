@@ -122,11 +122,12 @@ class Post {
     r.setRenderTarget(this.main);
     r.clear();
     if (this.noPre && !(this.off && this.off.has("pre"))) {
+      const shown = this.noPre.map((o) => o.visible);
       this.noPre.forEach((o) => o.visible = false);
       scene.overrideMaterial = this.depthOnly;
       r.render(scene, cam);
       scene.overrideMaterial = null;
-      this.noPre.forEach((o) => o.visible = true);
+      this.noPre.forEach((o, i) => o.visible = shown[i]);
     }
     r.render(scene, cam);
     S.uNF.value.set(cam.near, cam.far);

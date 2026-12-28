@@ -49,7 +49,7 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
     skill = +localStorage.getItem("keris-silat") || 0;
   } catch {
   }
-  const armed = () => !!belt?.drawn, hear = (n) => h.heard?.push(n), base = () => armed() ? DRAWN : GUARD;
+  const known = () => world.holder === "damar" ? 3 : skill, armed = () => !!belt?.drawn, hear = (n) => h.heard?.push(n), base = () => armed() ? DRAWN : GUARD;
   const speak = (who, line, seconds = 2.6) => {
     if (clock < quiet) return;
     quiet = clock + 3.4;
@@ -88,7 +88,7 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
       freeze = 0.05;
       return hear("block");
     }
-    const lethal = armed() && !f.friendly, hit = m.hurt + (f.st === "dizzy" ? 1 : 0);
+    const lethal = armed() && !f.friendly, hit = m.hurt + (f.st === "dizzy" ? 1 : 0) + (world.holder === "damar" ? 1 : 0);
     f.hp -= hit;
     const firm = f.st === "wind" && f.t > 0.14 && !m.push && !m.trip && f.hp > 0;
     if (!firm) f.st = "hurt", f.t = 0;
@@ -165,13 +165,13 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
   const fire = () => {
     const f = nearest(3.2);
     target = f ?? target;
-    if (f && f.st === "dizzy" && !armed() && skill > 0 && hypot(f.b.x - h.x, f.b.z - h.z) < 1.9 && f.held) {
+    if (f && f.st === "dizzy" && !armed() && known() > 0 && hypot(f.b.x - h.x, f.b.z - h.z) < 1.9 && f.held) {
       f.held = false;
       f.st = "thrown";
       f.t = 0;
       return begin("throw");
     }
-    if (guarding && skill > 1 && !armed()) return begin("sweep");
+    if (guarding && known() > 1 && !armed()) return begin("sweep");
     if (clock - chained > 0.95) chain = 0;
     begin((armed() ? EDGE : CHAIN)[chain % 3]);
     chain++;
@@ -208,7 +208,7 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
       h.spent = true;
     }
     const cost = m.name === "thrust" ? 0.2 : 0.13;
-    h.health = max(f.friendly ? 0.12 : 0, h.health - cost * (f.soft ?? 1));
+    h.health = max(f.friendly ? 0.12 : 0, h.health - cost * (f.soft ?? 1) * (world.holder === "damar" ? 0.55 : 1));
     hurt = { t: 0 };
     act = next = null;
     guarding = false;
@@ -601,7 +601,7 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
     });
   };
   const thugs = (cam, dt) => {
-    const calm = !h.mode && !h.action && !(law?.level > 0) && !world.arrest && !bout, open = air.name !== "day" && h.z < 14 && h.z > -58 && h.feet < 1.2;
+    const calm = world.holder !== "wan" && !h.mode && !h.action && !(law?.level > 0) && !world.arrest && !bout, open = air.name !== "day" && h.z < 14 && h.z > -58 && h.feet < 1.2;
     if (mood === "away") {
       if (h.moved && calm && open && (world.pitis ?? 0) > 2 && (gangT -= dt) < 0) ambush(cam), gangT = max(gangT, 12);
       return;
@@ -725,17 +725,19 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
       if (!hunted && !lively && !bout) h.health = min(max(0.5, h.health), h.health + dt * 0.02);
       for (const f of [...foes]) if (f.kind !== "guard") brain(f, dt);
       const near = hypot(h.x - teacher.b.x, h.z - teacher.b.z);
-      court.visible = teacher.m.group.visible = near < 26 * air.reach && cam.position.z < -20;
-      if (!teacher.f && court.visible) {
-        const hx = RING.x - 0.5, hz = RING.z - 1.1, e = hypot(hx - teacher.b.x, hz - teacher.b.z);
+      court.visible = hypot(h.x - RING.x, h.z - RING.z) < 26 * air.reach && cam.position.z < -20;
+      teacher.m.group.visible = !teacher.gone && near < 26 * air.reach && cam.position.z < -20;
+      if (!teacher.f && teacher.m.group.visible) {
+        const hx = RING.x - 0.5, hz = RING.z - 1.1, e0 = hypot(hx - teacher.b.x, hz - teacher.b.z), e = e0 > 6 ? 0 : e0;
+        if (e0 > 6 && near > 22) Object.assign(teacher.b, { x: hx, z: hz, y: ground(hx, hz) });
         teacher.v = e > 0.15 ? 1.3 : 0;
         if (e > 0.15) teacher.b.x += (hx - teacher.b.x) / e * 1.3 * dt, teacher.b.z += (hz - teacher.b.z) / e * 1.3 * dt;
         teacher.b.yaw += wrap((near < 7 ? atan2(h.x - teacher.b.x, h.z - teacher.b.z) : e > 0.15 ? atan2(hx - teacher.b.x, hz - teacher.b.z) : 0.5) - teacher.b.yaw) * min(1, dt * 4);
-        if (near < 2.3 && !h.mode && !h.action && !(law?.level > 0)) h.offer = { text: say("Spar with Pak Damar"), label: "Spar", first: true, go: spar };
+        if (near < 2.3 && e0 < 6 && !h.mode && !h.action && !(law?.level > 0)) h.offer = { text: say("Spar with Pak Damar"), label: "Spar", first: true, go: spar };
       }
       thugs(cam, dt);
     }
-    if (court.visible) place(teacher, dt);
+    if (teacher.m.group.visible) place(teacher, dt);
     if (mood !== "away") gang.forEach((n) => place(n, dt));
     if (lively) {
       target = act ? target : nearest(SEE) ?? (target?.down ? null : target);
@@ -764,7 +766,7 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
     }
     show(cam);
   };
-  return { groups: [group], see, update, fight: { foes, strike, swap, spar, get skill() {
+  return { groups: [group], see, update, fight: { foes, strike, swap, spar, teacher, get skill() {
     return skill;
   }, set skill(n) {
     skill = n;

@@ -108,7 +108,7 @@ async function loadFolk(renderer, world) {
   const chat = () => {
     if (voice.who || hero.mode || hero.action || self.busy || world.arrest || hero.speed > 5) return;
     let best = null, near = 3.4;
-    for (const p of list) if (p.d < near && p.m.group.visible && (eager(p) || clock > hush && p.d < 2.6 && !(clock < p.quiet))) best = p, near = eager(p) ? p.d - 3 : p.d;
+    for (const p of list) if (!p.gone && p.d < near && p.m.group.visible && (eager(p) || clock > hush && p.d < 2.6 && !(clock < p.quiet))) best = p, near = eager(p) ? p.d - 3 : p.d;
     if (!best) return;
     const rank = +eager(best);
     best.said = line(best);
@@ -258,6 +258,7 @@ async function loadFolk(renderer, world) {
     react(hero, dt);
     list.forEach((p) => {
       const g = p.m.group;
+      if (p.gone) return g.visible = false;
       v.set(p.x, p.y + 0.9, p.z).applyMatrix4(cam.matrixWorldInverse);
       const t = Math.tan(cam.fov * PI / 360) * cam.aspect;
       g.visible = first || v.z < 0.6 && v.z > -17 * air.reach && abs(v.x) < -v.z * t + 1.1;

@@ -202,5 +202,5 @@ export function lean(crowd, post, ropes, wood, far) {
       }
     }
   };
-  return { mirror, view, whole };
+  return { mirror, view, whole, base };
 }

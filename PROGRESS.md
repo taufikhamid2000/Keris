@@ -1,5 +1,13 @@
 # Progress
 
+## He becomes whoever holds the keris · 28 December 2026
+
+- Next to Pak Damar, Mak Som or Hang Wan he can hand over the keris (H). A flash, and he looks at the person he just was from the other one's eyes, in their body (`jetty/src/heir.js`). The one left behind stays there, confused, and can be given the keris back.
+- Pak Damar knows every silat move, hits harder and takes about half the damage, but tires sooner. Guards leave Hang Wan alone whatever he does, and the dock thugs avoid him. Nobody minds Mak Som's stall while he is her, so the fruit is free, but she tires fastest.
+- He stays that person when he goes to 2026 and back, rides, fights and fishes.
+- The new body copies the hero's skeleton each frame, so every move works without new animation. Things held in the hand can sit a few centimetres off on Mak Som, who is shorter.
+- Fixed on the way: the depth pass and the mirrors switched everything they had hidden back on, including lawns and the fishing float that should stay hidden. The jetty in the evening now draws 3.57M triangles (3.59M before the fix).
+
 ## Speed on the horse, and birds · 28 December 2026
 
 - The horse now gallops at 9.8 m/s (it was 7.6). From a trot to a gallop the view widens and drops, everything but horse and rider blurs in the direction it moves (`pRush` in `post.js`), hooves throw up dust or water (`dust.js`) and wind rises. None of it runs when he stands or walks.

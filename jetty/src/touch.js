@@ -98,11 +98,15 @@ export function touch(p, canvas) {
     const names = (offer ? "!" : "") + list.map((a) => a.label).join("|");
     if (names !== shown) {
       shown = names;
+      p.grip = false;
       more.replaceChildren(...list.map(({ label }, i) => {
         const b = document.createElement("button");
         b.textContent = say(label);
         if (offer && !i) b.className = "main";
-        button(b, () => list[i]?.go());
+        button(b, () => {
+          p.grip = !!list[i]?.hold;
+          list[i]?.go();
+        }, () => p.grip = false);
         return b;
       }));
     }

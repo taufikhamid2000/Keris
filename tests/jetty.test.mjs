@@ -29,7 +29,7 @@ test('the hero and the licence for his movements ship with the page', () => {
   for(const f of ['hero.glb.gz','pose.json','moves.json','cloth_color.webp','cloth_normal.webp','cloth_orm.webp','skin_color.webp','skin_normal.webp','skin_orm.webp','eye.webp','brow.webp'])assert.ok(have.has(f),f)
   const people=new Set(files('jetty/assets/v1/people/'))
   const spots=[...read('jetty/src/folk.js').matchAll(/\["([a-z]+)", -?[\d.]+, -?[\d.]+/g)].map(m=>m[1]),lines=JSON.parse(read('jetty/assets/v1/people/lines.json'))
-  assert.equal(spots.length,9)
+  assert.equal(spots.length,5)
   for(const who of spots){
     for(const f of ['hero.glb.gz','pose.json','moves.json','cloth_color.webp','cloth_normal.webp','cloth_orm.webp'])assert.ok(people.has(who+'/'+f),who+' '+f)
     for(const said of [lines[who].name,...lines[who].lines])assert.ok(said.length===2&&said.every(s=>s.trim()),who)

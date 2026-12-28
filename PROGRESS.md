@@ -1,5 +1,14 @@
 # Progress
 
+## The man from 2026 · 28 December 2026
+
+- A new player starts in 2026, in first person, in a grandfather's house in Melaka on a rainy night. He reads his mother's messages, unwraps a keris and holds a button to draw it. The years run back to 1511 with the names of his forefathers. Things in the room vanish when the year passes the time they were made, and the city outside shrinks to the old town, the fort and the sailing ships. Letting go slides the blade back.
+- He wakes on the jetty in third person. K, the 2026 button or the controller's View button takes him back. 1511 waits while he is away.
+- In 1511 he has short thoughts about places and people he knows from school, once each. They were checked against sources: the fort built from mosque and tomb stones, the palace museum, the replica ship and what "Si Kitol" means today.
+- Later visits start on the jetty. The opening can be skipped.
+- The jetty at evening is pixel for pixel the same and costs the same. Loading takes a little longer (8.3 to 9.9 seconds in the software test).
+- Tried with a keyboard and an emulated phone with touch. Not tried on a real phone, controller or graphics card, and nobody has listened to the sound.
+
 ## Installable and offline · 26 December 2026
 
 - The game has an icon, an Install button and a saved copy, so the jetty and the market open with no internet. Online it always opens the newest version. See `jetty/app/sw.js` and `jetty/src/install.js`. `node jetty/app/icon.mjs` redraws the icon.

@@ -117,7 +117,9 @@ class Player extends Motion {
     const push = min(1, Math.hypot(x, z)), going = push > 0.02, up = this.fresh.has("Space") || hit(0), down = this.fresh.has("KeyC") || hit(1);
     if (!going) this.latched = false;
     if (this.fresh.has("KeyE") || hit(2)) this.offer?.go();
+    this.gripped = this.keys.has("KeyE") || !!held[2] || !!this.grip;
     [3, 5, 4, 12].forEach((b, i) => hit(b) && this.acts?.[i]?.go());
+    if (hit(8)) this.home?.();
     this.pads = held;
     this.t += dt;
     const riding = this.mode?.name === "ride", sprint = going && (dash || this.latched) && !this.spent;

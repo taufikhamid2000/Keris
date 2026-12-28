@@ -22,7 +22,7 @@ The owner’s list after playing is done and live: movement, collisions, control
 
 The game can be installed and played offline. The report is at the top of INBOX.md. Next: the owner installs it on an Android phone.
 
-**Now, 28 December 2026:** one Claude session is adding the man from 2026, then a clear day, fighting, food, plants and the gallop. The brief and order are at the top of INBOX.md. **Active step:** the 2026 opening in `jetty/src/now.js` and `blade.js`. It is done when a new player starts in the house in 2026, draws the keris with keyboard, touch or controller, wakes on the jetty, and can go back; `?test` still opens the jetty directly. **Next action:** build the keris, then the room.
+**Now, 28 December 2026:** one Claude session is adding the man from 2026, then a clear day, fighting, food, plants and the gallop. The brief and order are at the top of INBOX.md. The 2026 opening is live: `jetty/src/now.js` (what happens), `house.js` (the room and the city), `blade.js` (the keris), `grip.js` (hands), `mind.js` (what he thinks in 1511). `?test` opens the jetty directly and `?test&now` opens the house. **Active step:** a clear day he can wake up to, in `hours.js`, `post.js`, `scene.js` and `shore.js`. It is done when sleeping can lead to a blue sky with real sunlight and long views, the jetty at evening is unchanged, and no view costs more than the opening. **Next action:** add the hour and look at every place in it.
 
 ## Start here
 

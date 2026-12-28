@@ -157,6 +157,9 @@ const SURF = {
   leaf: `{ vec4 a=texture2D(uNoise,vWPos.xz*.9); diffuseColor.rgb*=mix(vec3(.75,.80,.55),vec3(1.25,1.2,.8),a.g); roughnessFactor=.42; }`,
   thatch: `{ vec4 a=texture2D(uNoise,vWPos.xz*.35); diffuseColor.rgb*=mix(vec3(.60,.54,.45),vec3(1.15,1.02,.82),a.g); roughnessFactor=.5+.35*a.b; }`,
   wall: `{ vec4 a=texture2D(uNoise,vWPos.zy*.22+vWPos.x*.27), b=texture2D(uNoise,vWPos.xy*.7+vWPos.z*.6); float low=1.-smoothstep(.1,1.1,vWPos.y); float d=clamp(smoothstep(.35,.7,a.r*.6+b.g*.4)*.55+low*.55,0.,.9); diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.62,.55,.46),diffuseColor.rgb*vec3(.17,.17,.14),d); roughnessFactor=mix(roughnessFactor,.45,d*.6); }`,
+  pamor: `{ vec2 q=vPam; vec4 w=texture2D(uNoise,q*vec2(.30,.16)+.4); vec2 k=q*vec2(.42,.17)+(w.rg-.5)*.16; float f=texture2D(uNoise,k).r*.8+texture2D(uNoise,q*vec2(1.7,.6)+.3).g*.2, r=abs(fract(f*17.)*2.-1.), edge=vColor.r, m=smoothstep(.46,.74,r)*(1.-edge);
+    float e=.01, fx=texture2D(uNoise,k+vec2(e,0.)).r, fy=texture2D(uNoise,k+vec2(0.,e)).r, f0=texture2D(uNoise,k).r; vec2 g=vec2(fx-f0,fy-f0)*sign(fract(f*17.)-.5)*smoothstep(.3,.6,r)*(1.-smoothstep(.6,.9,r)); normal=normalize(normal+(viewMatrix*vec4(g,0.,0.)).xyz*5.*(1.-edge));
+    diffuseColor.rgb=mix(mix(vec3(.17,.17,.185),vec3(.66,.65,.62),m),vec3(.60,.60,.60),edge); roughnessFactor=mix(mix(.5,.3,m),.26,edge); }`,
   rope: `{ vec4 a=texture2D(uNoise,vWPos.xz*.7+vWPos.y*.6); diffuseColor.rgb*=mix(vec3(.30,.27,.23),vec3(.62,.56,.46),a.g); }`,
   water: `{
     vec2 p=vWPos.xz; float t=uTime, dist=length(vWPos-cameraPosition); vec2 n=(texture2D(uWaterN,p*.11+vec2(.006,.011)*t).xy-.502)*1.3+(texture2D(uWaterN,p.yx*.31+vec2(-.013,.009)*t).xy-.502)*.9+(texture2D(uWaterN,p*.035-vec2(.003,.002)*t).xy-.502)*1.4;

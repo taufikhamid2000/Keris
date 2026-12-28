@@ -73,6 +73,7 @@ async function loadFolk(renderer, world) {
       m.mats.cloth.color.setRGB(...c.cloth);
       if (c.map) m.mats.cloth.map = c.map;
     }
+    m.dir = who;
     m.group.position.set(x, y, z);
     m.group.rotation.y = a * D;
     const circle = { x, z, r: 0.24, y0: y, y1: y + 1.6, person: true };

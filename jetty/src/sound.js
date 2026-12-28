@@ -175,9 +175,12 @@ export function sound(p) {
     } catch {
     }
   });
+  let gone = false;
   return (dt) => {
     const news = p.heard.splice(0);
     if (ctx?.state !== "running" || muted) return;
+    if (gone !== !!p.away) out.gain.setTargetAtTime((gone = !!p.away) ? 0 : VOLUME, ctx.currentTime, gone ? 0.12 : 0.7);
+    if (gone) return;
     if (deep !== !!p.sunk) {
       deep = !!p.sunk;
       veil.frequency.setTargetAtTime(deep ? 620 : 20000, ctx.currentTime, 0.05);

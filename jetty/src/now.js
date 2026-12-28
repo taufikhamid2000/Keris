@@ -1,0 +1,671 @@
+import * as THREE from "three";
+import { LENGTH, keris } from "./blade.js";
+import { grips } from "./grip.js";
+import { ROOM, buildHouse } from "./house.js";
+import { air, hour } from "./hours.js";
+import { mind } from "./mind.js";
+import { G, NL } from "./shading.js";
+import { say } from "./words.js";
+const { sin, cos, min, max, abs, hypot, floor, round, random, PI } = Math, V3 = THREE.Vector3, Y = 40, EYE = 1.56, KEY = "keris-2026";
+const ss = (a, b, x) => {
+  const t = min(1, max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+export const LINE = [["Aiman", 2000], ["Rosli", 1972], ["Osman", 1945], ["Zainal", 1919], ["Kassim", 1894], ["Dollah", 1868], ["Sulaiman", 1843], ["Jaafar", 1817], ["Ismail", 1791], ["Talib", 1765], ["Bakar", 1740], ["Hassan", 1714], ["Daud", 1688], ["Ibrahim", 1662], ["Yusuf", 1637], ["Ahmad", 1611], ["Omar", 1585], ["Ali", 1560], ["Megat", 1534], ["Seri", 1511], ["Damak", 1485]];
+const when = (p) => 2026 - 515 * p ** 3;
+const CHAT = ["Have you got to Tok’s house yet?", "The keris in the yellow cloth is yours now. He wanted you to have it.", "He always said, don’t draw it unless you’re ready to listen."];
+const LOOK = [
+  { at: [-2.37, 1.64, -0.25], near: 1.9, label: "Look at the photos", say: "Ayah, Tok, Tok’s father. After that, nobody remembers the names." },
+  { at: [2.12, 1.05, 0.42], near: 1.5, label: "Look at the vase", say: "Tok said this came off a ship, hundreds of years ago. We all laughed at him." },
+  { at: [-2.37, 1.42, 0.86], near: 1.5, label: "Look at the congkak board", say: "Tok never lost at congkak. We’re fairly sure he cheated." },
+  { at: [0.52, 0.83, -1.66], near: 1.45, label: "Look at the glasses", say: "His glasses. I keep thinking he’ll come back for them." },
+  { at: [1.6, 1.62, -2.18], near: 1.6, label: "Look at the calendar", say: "He circled the 24th of August. The day Melaka fell. He did that every year." },
+  { at: [0, 1.75, -2.2], near: 1.7, label: "Look out of the window", say: "Taming Sari Tower. In this city even the tower is named after a keris." }
+];
+
+function voices() {
+  let ctx, out, hiss, rain, blow, muted = false;
+  const filter = (f, q, type = "bandpass") => {
+    const b = ctx.createBiquadFilter();
+    b.type = type;
+    b.frequency.value = f;
+    b.Q.value = q;
+    return b;
+  };
+  const loop = (f, q, gain, type) => {
+    const s = ctx.createBufferSource(), g = ctx.createGain();
+    s.buffer = hiss;
+    s.loop = true;
+    g.gain.value = gain;
+    s.connect(filter(f, q, type)).connect(g).connect(out);
+    s.start(0, random() * 2);
+    return g;
+  };
+  const wake = () => {
+    try {
+      muted = localStorage.getItem("keris-mute") === "1";
+    } catch {
+    }
+    if (!window.AudioContext) return false;
+    if (!ctx) {
+      ctx = new AudioContext();
+      out = ctx.createGain();
+      out.gain.value = 0;
+      out.connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
+      hiss = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+      hiss.getChannelData(0).forEach((_, i, a) => a[i] = random() * 2 - 1);
+      rain = [loop(5200, 0.4, 0.05), loop(1500, 0.5, 0.05), loop(260, 0.6, 0.07, "lowpass")];
+      blow = loop(230, 0.8, 0.05);
+    }
+    if (ctx.state === "suspended" && !document.hidden) ctx.resume();
+    return ctx.state === "running" && !muted;
+  };
+  const env = (g, t, attack, len, gain) => {
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(gain, t + attack);
+    g.gain.exponentialRampToValueAtTime(1e-4, t + len);
+  };
+  const tone = (f0, f1, len, gain, at = 0, attack = 0.003) => {
+    const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + len);
+    env(g, t, attack, len, gain);
+    o.connect(g).connect(out);
+    o.start(t);
+    o.stop(t + len);
+  };
+  const puff = (f0, f1, q, len, gain, at = 0, attack = 0.004) => {
+    const t = ctx.currentTime + at, s = ctx.createBufferSource(), b = filter(f0, q), g = ctx.createGain();
+    s.buffer = hiss;
+    b.frequency.setValueAtTime(f0, t);
+    b.frequency.exponentialRampToValueAtTime(f1, t + len);
+    env(g, t, attack, len, gain);
+    s.connect(b).connect(g).connect(out);
+    s.start(t, random() * 2, len);
+  };
+  const cues = {
+    drum: (k) => (tone(96 - 22 * k, 44, 0.5, 0.5 + 0.35 * k), puff(420, 180, 0.8, 0.09, 0.22)),
+    buzz: () => [0, 0.42].forEach((t) => [0, 0.03, 0.06, 0.09, 0.12, 0.15, 0.18].forEach((d) => tone(168, 160, 0.03, 0.05, t + d))),
+    cloth: () => [0, 0.32].forEach((t) => puff(900, 2600, 0.6, 0.42, 0.1, t, 0.2)),
+    take: () => (puff(1800, 900, 0.8, 0.12, 0.1), tone(320, 210, 0.08, 0.09)),
+    scrape: (k) => puff(3300 + 2600 * k + random() * 500, 4200 + 2600 * k, 3, 0.09, 0.03 + 0.05 * k),
+    ring: () => [[523, 0.16, 3.4], [1187, 0.12, 2.9], [1961, 0.09, 2.3], [2794, 0.06, 1.7], [4210, 0.035, 1.1]].forEach(([f, g, l]) => tone(f, f * 0.998, l, g)),
+    whoosh: () => puff(200, 2400, 0.5, 1.5, 0.34, 0, 1.1),
+    home: () => puff(2400, 240, 0.5, 1.2, 0.26, 0, 0.1),
+    step: () => (tone(108, 60, 0.09, 0.11), puff(700, 380, 0.8, 0.05, 0.05))
+  };
+  return {
+    play: (n, k) => wake() && cues[n]?.(k),
+    mix: (on, wet, turn) => {
+      if (!wake() && !ctx) return;
+      const t = ctx.currentTime;
+      out.gain.setTargetAtTime(on && !muted ? 0.85 : 0, t, on ? 0.4 : 0.15);
+      if (!on) return;
+      rain.forEach((g, i) => g.gain.setTargetAtTime([0.05, 0.05, 0.07][i] * wet, t, 0.12));
+      blow.gain.setTargetAtTime(turn * (0.035 + 0.03 * sin(t * 9)), t, 0.05);
+    }
+  };
+}
+
+export async function loadNow({ r, S, man, post, hero, folk, faces = [] }) {
+  const scene = new THREE.Scene(), h = await buildHouse({ vase: S.kit?.goods.vase?.[0] }), { root } = h, V = voices();
+  scene.fog = S.scene.fog;
+  scene.environment = S.scene.environment;
+  scene.environmentRotation.copy(S.scene.environmentRotation);
+  root.position.y = Y;
+  scene.add(root);
+  faces.forEach((t, i) => t && Object.assign(h.faces[i].m.material, { map: t, needsUpdate: true }));
+
+  const lamp = (x, y, z, c, power, shadow) => {
+    const l = new THREE.PointLight(new THREE.Color(...c), power, 9, 2);
+    l.position.set(x, y, z);
+    if (shadow) {
+      l.castShadow = true;
+      l.shadow.mapSize.set(512, 512);
+      l.shadow.bias = -6e-3;
+      l.shadow.normalBias = 0.02;
+      l.shadow.radius = 3.5;
+      l.shadow.camera.near = 0.06;
+    }
+    root.add(l);
+    return l;
+  };
+  const tube = lamp(-2.2, 2.4, -0.25, [0.8, 0.95, 1], 0, true), desk = lamp(-0.33, 1.23, -1.81, [1, 0.68, 0.36], 0, true), flame = lamp(2.16, 1.29, 0.12, [1, 0.5, 0.17], 0, true);
+  const neon = [lamp(-0.7, 1.7, -2.75, [1, 0.24, 0.3], 0), lamp(0.75, 1.85, -2.75, [0.25, 0.7, 1], 0)], fill = lamp(0.3, 2, 0.9, [1, 0.8, 0.6], 0), cell = lamp(0.47, 0.95, -1.42, [0.75, 0.88, 1], 0), soul = lamp(0, 1.3, -0.5, [1, 0.62, 0.22], 0);
+  const sun = new THREE.DirectionalLight(new THREE.Color(0.6, 0.75, 1), 0);
+  sun.position.set(-2.6, 5.4, -7);
+  sun.target.position.set(0.2, 0, 0.4);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -3.2, right: 3.2, top: 3.2, bottom: -3.2, near: 1, far: 15 });
+  sun.shadow.bias = -6e-4;
+  sun.shadow.normalBias = 0.02;
+  sun.shadow.radius = 4;
+  root.add(sun, sun.target);
+  const lights = [tube, desk, flame];
+
+  const k = keris(), blade = k.group;
+  blade.matrixAutoUpdate = false;
+  root.add(blade);
+  blade.traverse((o) => o.castShadow = o.isMesh);
+  const hands = grips(man), arms = arm(man), watch = strap(h, man);
+
+  const card = document.createElement("div"), style = document.createElement("style"), years = document.createElement("div"), thought = document.createElement("div"), flash = document.createElement("div"), chat = document.createElement("div");
+  style.textContent = `#years,#thought,#place{position:fixed;left:0;right:0;margin:auto;text-align:center;pointer-events:none;opacity:0;text-shadow:0 1px 14px #000c,0 0 3px #000a}
+#years{top:13vh;font:400 min(15vh,96px)/1 Georgia,serif;letter-spacing:.06em;color:#f7e8c8;transition:opacity .35s}
+#years span{display:block;margin-top:.55em;font-size:min(3.6vh,24px);letter-spacing:.09em;color:#ffcf8a}
+#thought{bottom:22vh;max-width:min(560px,86vw);font:italic 400 min(2.9vh,20px)/1.45 Georgia,serif;color:#f4ead6;transition:opacity .5s}
+#place{top:38vh;font:400 min(6.4vh,44px)/1.2 Georgia,serif;letter-spacing:.2em;text-indent:.2em;color:#f7e8c8;transition:opacity 1.2s}
+#flash{position:fixed;inset:0;background:radial-gradient(circle,#fff8e6,#ffd79a);opacity:0;pointer-events:none}
+#chat{position:fixed;left:0;right:0;bottom:15vh;margin:auto;width:min(350px,86vw);padding:10px 14px 14px;border-radius:20px;background:#10161be8;border:1px solid #ffffff1c;box-shadow:0 12px 40px #000a;opacity:0;transform:translateY(16px);transition:opacity .3s,transform .3s;pointer-events:none;font:15px/1.4 system-ui,sans-serif;color:#eef2f3}
+#chat.on{opacity:1;transform:none}
+#chat b{display:block;margin-bottom:8px;font-size:13px;color:#9fd8b8}
+#chat p{margin:0 0 7px;padding:8px 12px;width:fit-content;border-radius:4px 14px 14px 14px;background:#25323a}
+body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old,body.now #up,body.now #dash,body.now #low,body.now #help,body.now #back{display:none!important}
+@media (pointer:coarse){#thought{bottom:34vh}#chat{bottom:26vh}}`;
+  document.head.append(style);
+  for (const [o, id] of [[years, "years"], [thought, "thought"], [card, "place"], [flash, "flash"], [chat, "chat"]]) {
+    o.id = id;
+    document.body.append(o);
+  }
+  const talk = document.createElement("b");
+  talk.textContent = "Mak";
+  chat.append(talk, ...CHAT.map((t) => {
+    const p = document.createElement("p");
+    p.textContent = say(t);
+    return p;
+  }));
+  const draws = (g, w, H) => {
+    g.fillStyle = "#0d1418";
+    g.fillRect(0, 0, w, H);
+    g.fillStyle = "#dfe9ea";
+    g.textAlign = "center";
+    g.font = "300 84px system-ui,sans-serif";
+    g.fillText("9:47", w / 2, 170);
+    g.font = "500 24px system-ui,sans-serif";
+    g.fillText(say("Monday, 24 August"), w / 2, 214);
+    CHAT.forEach((t, i) => {
+      g.fillStyle = "#263239";
+      g.beginPath();
+      g.roundRect(22, 280 + i * 108, w - 44, 92, 18);
+      g.fill();
+      g.textAlign = "left";
+      g.fillStyle = "#9fd8b8";
+      g.font = "700 21px system-ui,sans-serif";
+      g.fillText("Mak", 40, 312 + i * 108);
+      g.fillStyle = "#e8eef0";
+      g.font = "400 20px system-ui,sans-serif";
+      const s = say(t);
+      g.fillText(s.length > 31 ? s.slice(0, 30) + "…" : s, 40, 344 + i * 108);
+    });
+  };
+  h.screen(draws);
+
+  let state = "off", p = 0, was = 0, t = 0, clock = 0, seen = false, unwrapped = 0, lift = 0, year = 2026, name = "", x = 0, z = 1.45, pace = 0, foot = 0, still = 0, until = 0, sway = new V3(), kept = null, wild = 0, met = false, arrived = 9, rung = 0, first = true, leaving = false;
+  const think = (line, seconds = 0) => {
+    thought.textContent = say(line);
+    thought.style.opacity = 1;
+    until = clock + (seconds || 1.8 + line.length * 0.058);
+  };
+  const title = (line, seconds = 3) => {
+    card.textContent = say(line);
+    card.style.opacity = 1;
+    setTimeout(() => card.style.opacity = 0, seconds * 1e3);
+  };
+  const paintAll = () => {
+    for (const f of h.fades) {
+      const k = 1 - ss(f.born, f.end, year);
+      if (f.gone.value === k && f.was === k) continue;
+      f.gone.value = f.was = k;
+      for (const o of f.list) o.visible = k < 1;
+    }
+    for (const c of h.city) {
+      c.m.opacity = ss(c.born, c.end, year) * (1 - ss(c.died - 14, c.died, year));
+      c.o.visible = c.m.opacity > 0;
+    }
+    h.phone.visible = year > 2024;
+    h.moon.m.opacity = 1 - ss(1920, 1975, year);
+    for (const g of h.glass) {
+      g.o.visible = year > 1931;
+      g.m.color.setScalar(g.k * ss(1931, 1990, year) * (0.25 + 0.75 * ss(2005, 2026, year)));
+    }
+  };
+
+  const cam3 = new THREE.PerspectiveCamera(), eye = new V3(), lay = new THREE.Matrix4(), raised = new THREE.Matrix4(), one = new V3(1, 1, 1), A = new V3(), B = new V3(), C = new V3(), from = new THREE.Quaternion(), to = new THREE.Quaternion(), pa = new V3(), pb = new V3(), m4 = new THREE.Matrix4();
+  lay.makeBasis(new V3(0, 0, -1), new V3(1, 0, 0), new V3(0, -1, 0)).setPosition(0.13, ROOM.desk + 0.024, ROOM.lay);
+  const pose = (dt) => {
+    const tall = min(1, max(0, (1.25 - cam3.aspect) / 0.7)), ang = (0.3 + 0.75 * tall) + 0.05 * sin(clock * 0.9), pull = p * LENGTH * 1.03;
+    A.set(-cos(ang), -sin(ang), -0.16).normalize();
+    B.set(0.02 * (1 - tall) - 0.06 * tall + sway.x, -0.105 - 0.05 * tall + sway.y + 0.004 * sin(clock * 1.3), -0.4 - 0.1 * tall).addScaledVector(A, -pull * 0.42);
+    A.transformDirection(cam3.matrixWorld);
+    B.applyMatrix4(cam3.matrixWorld).sub(root.position);
+    C.set(0, 0, 1).transformDirection(cam3.matrixWorld);
+    const up = A.clone().negate(), side = new V3().crossVectors(up, C).normalize(), face = new V3().crossVectors(side, up);
+    raised.makeBasis(side, up, face).setPosition(B);
+    lay.decompose(pa, from, one);
+    raised.decompose(pb, to, one);
+    const e = ss(0.38, 1, lift);
+    blade.matrix.compose(pa.lerp(pb, e), from.slerp(to, e), one.set(1, 1, 1));
+    k.blade.position.y = pull;
+    blade.updateMatrixWorld(true);
+    man.group.position.set(x, Y + 0.02, z);
+    man.group.rotation.set(0, hero.yaw + PI, 0);
+    man.move(0, dt);
+    man.bone.head.scale.setScalar(1e-3);
+    const near = ss(0, 0.34, lift);
+    if (lift > 0) {
+      const axis = A.set(0, -1, 0).transformDirection(blade.matrixWorld).clone(), hilt = k.blade.localToWorld(new V3(0.004, 0.05, 0)), body = k.sheath.localToWorld(new V3(0, -0.082, 0));
+      const low = (v, dx) => v.lerpVectors(new V3(dx, -0.62, -0.22).applyMatrix4(cam3.matrixWorld), v.clone(), near);
+      hands.hold(1, low(hilt, 0.3), axis, { elbow: [0.9, -0.5, -0.2], curl: 0.35 + 0.65 * near });
+      hands.hold(0, low(body, -0.3), axis.negate(), { elbow: [0.9, -0.6, 0], off: 0.038, curl: 0.35 + 0.65 * near });
+    }
+    arms.visible = lift > 0;
+    watch.visible = lift > 0 && watch.fade.gone.value < 1;
+  };
+
+  const glare = (on, ms) => {
+    flash.style.transition = `opacity ${ms}ms`;
+    flash.style.opacity = on;
+  };
+  const home = () => {
+    if (api.on || leaving || hero.mode || hero.action) return;
+    leaving = true;
+    V.play("home");
+    glare(1, 380);
+    setTimeout(() => {
+      leaving = false;
+      hero.mode || hero.action ? glare(0, 300) : enter(false);
+    }, 420);
+  };
+  const enter = (start) => {
+    if (state !== "off") return;
+    kept = { yaw: hero.yaw, pitch: hero.pitch, mode: hero.mode, fov: 48 };
+    first = start;
+    api.on = true;
+    hero.away = true;
+    hero.mode = mode;
+    hero.offer = null;
+    hero.acts = [];
+    hero.yaw = 0;
+    hero.pitch = -0.06;
+    x = 0;
+    z = start ? 1.45 : -0.55;
+    document.body.classList.add("now");
+    man.group.removeFromParent();
+    scene.add(man.group);
+    man.group.visible = true;
+    for (const m of man.meshes) {
+      m.userData.seen = m.visible;
+      m.visible = false;
+    }
+    G.uHeroB.value.w = 0;
+    p = start ? 0 : 1;
+    lift = start ? 0 : 1;
+    unwrapped = start ? 0 : 1;
+    h.open(unwrapped);
+    state = start ? "free" : "back";
+    t = 0;
+    r.shadowMap.needsUpdate = true;
+    if (start) title("Melaka, 2026", 4.5);
+  };
+  const leave = () => {
+    state = "off";
+    api.on = false;
+    hero.away = false;
+    hero.mode = null;
+    hero.offer = null;
+    Object.assign(hero, { yaw: kept.yaw, pitch: kept.pitch });
+    document.body.classList.remove("now");
+    man.group.removeFromParent();
+    S.scene.add(man.group);
+    man.bone.head.scale.setScalar(1);
+    for (const m of man.meshes) m.visible = m.userData.seen;
+    arms.visible = watch.visible = false;
+    hour(air.name);
+    post.pTone.material.uniforms.uExp.value = 1.25;
+    years.style.opacity = 0;
+    chat.classList.remove("on");
+    r.shadowMap.needsUpdate = true;
+    arrived = 0;
+    try {
+      localStorage.setItem(KEY, "1");
+    } catch {
+    }
+  };
+  const cross = () => {
+    state = "cross";
+    t = 0;
+    V.play("ring");
+    V.play("whoosh");
+    glare(1, 420);
+  };
+
+  const spot = () => {
+    const f = [-sin(hero.yaw) * cos(hero.pitch), sin(hero.pitch), -cos(hero.yaw) * cos(hero.pitch)];
+    let best = null, top = 0.86;
+    for (const o of [{ keris: true, at: [0.02, 0.84, ROOM.lay], near: 1.6 }, { phone: true, at: [0.47, 0.82, -1.42], near: 1.4 }, ...LOOK]) {
+      const [u, v, w] = [o.at[0] - x, o.at[1] - EYE, o.at[2] - z], d = hypot(u, v, w), on = (u * f[0] + v * f[1] + w * f[2]) / d;
+      if (d < o.near && on > top) top = on, best = o;
+    }
+    return best;
+  };
+  const mode = {
+    name: "now",
+    step(_, input, dt) {
+      if (state !== "free" && state !== "hold") return 0;
+      let nx = x + input.dx * 0.72, nz = z + input.dz * 0.72;
+      nx = max(-ROOM.x + 0.3, min(ROOM.x - 0.3, nx));
+      nz = max(-ROOM.z + 0.3, min(ROOM.z - 0.3, nz));
+      for (const [a, b, u, v] of [[0, -1.62, 0.95, 0.56], [2.05, -0.3, 0.52, 0.8], [-1.08, -1.12, 0.52, 0.5]]) {
+        const du = u - abs(nx - a), dv = v - abs(nz - b);
+        if (du > 0 && dv > 0) du < dv ? nx = a + (nx < a ? -u : u) : nz = b + (nz < b ? -v : v);
+      }
+      const d = hypot(nx - x, nz - z);
+      x = nx;
+      z = nz;
+      if ((pace += d) > 0.62) pace = 0, V.play("step");
+      return d;
+    }
+  };
+
+  const step = (dt) => {
+    clock += dt;
+    t += dt;
+    if (clock > until) thought.style.opacity = 0;
+    const grip = state === "hold" && hero.gripped;
+    hero.step(dt);
+    hero.offer = null;
+    hero.acts = [];
+    if (state === "off") return;
+    was = p;
+    if (state === "free") {
+      const o = spot();
+      if (first) hero.acts.push({ label: say("Skip"), key: "X", go: () => (p = 1, cross()) });
+      if (o?.keris) hero.offer = unwrapped < 1 ? { text: say("Unwrap the yellow cloth"), label: "Unwrap", go: () => (state = "open", t = 0, V.play("cloth"), chat.classList.remove("on")) } : { text: say("Pick up the keris"), label: "Pick up", go: () => (state = "lift", t = 0, V.play("take"), chat.classList.remove("on")) };
+      else if (o?.phone) hero.offer = { text: say("Read the messages"), label: "Read", go: () => (chat.classList.toggle("on"), met = true) };
+      else if (o) hero.offer = { text: say(o.label), label: "Look", go: () => think(o.say) };
+      if (!o?.phone) chat.classList.remove("on");
+      if (!met && clock > 3.4 && clock - rung > 9) rung = clock, V.play("buzz");
+    }
+    if (state === "open") {
+      unwrapped = min(1, t / 1.7);
+      h.open(unwrapped);
+      r.shadowMap.needsUpdate = true;
+      if (unwrapped === 1) state = "free";
+    }
+    if (state === "lift") {
+      lift = min(1, t / 1.9);
+      if (lift === 1) state = "hold", t = 0;
+    }
+    if (state === "hold") {
+      hero.offer = { text: say("Hold to draw the keris"), label: "Hold to draw", hold: true, go() {} };
+      if (!first && p < 0.02 && !grip) hero.acts.push({ label: say("Put it down"), key: "G", go: () => (state = "down", t = 0) });
+      p = grip ? min(1, p + dt * (0.1 + 0.2 * p)) : max(0, p - dt * 0.65);
+      if (p === 1) cross();
+    }
+    if (state === "down") {
+      lift = max(0, 1 - t / 1.2);
+      if (!lift) state = "free";
+    }
+    if (state === "back") {
+      p = max(0, 1 - ss(0, 2.6, t) * 1.0001);
+      if (t < dt * 2) glare(0, 700);
+      if (p <= 1e-4) p = 0, state = "hold";
+    }
+    if (state === "cross" && t > 0.5) return leave(), setTimeout(() => glare(0, 1900), 80);
+    year = when(p);
+    const speed = dt > 0 ? (p - was) / dt : 0, who = LINE.find(([, b]) => b <= year - 19 || b === 1485) ?? LINE.at(-1), i = LINE.indexOf(who);
+    if (p > 0.004 && who[0] !== name) {
+      if (name) V.play("drum", min(1, i / 20));
+      name = who[0];
+      years.dataset.n = i;
+    }
+    if (p <= 0.004) name = "";
+    years.style.opacity = +(p > 0.02 && state !== "cross");
+    years.innerHTML = `${round(year)}<span>${LINE[i][0]}${LINE[i + 1] ? ` bin ${LINE[i + 1][0]}` : ""}</span>`;
+    if (abs(speed) > 0.02 && random() < dt * 16) V.play("scrape", p);
+    wild += abs(speed) * dt * 60;
+    V.mix(true, ss(1931, 2026, year) * (state === "cross" ? 0 : 1), ss(1983, 1990, year));
+    paintAll();
+    const flick = min(1, abs(speed) * 7), day = 0.5 + 0.5 * sin(wild * 1.7);
+    tube.intensity = 5 * ss(1972, 1974, year) * (year < 1990 && year > 1971 && sin(clock * 47) > 0.2 ? 0.45 : 1);
+    desk.intensity = 1.9 * ss(1965, 1968, year);
+    const lit = ss(1896, 1899, year) * (1 - ss(1938, 1962, year)), thick = 1 - ss(1511, 1870, year);
+    flame.intensity = 2.6 * lit * (0.92 + 0.08 * sin(clock * 11) * sin(clock * 5.3));
+    neon[0].intensity = 0.75 * ss(1985, 1995, year) * (0.72 + 0.28 * sin(clock * 0.9));
+    neon[1].intensity = 0.8 * ss(1985, 2010, year) * (0.7 + 0.3 * sin(clock * 0.57 + 2));
+    fill.intensity = 0.7 * ss(1955, 1974, year) + 0.16 * lit;
+    cell.intensity = 0.035 * +(year > 2024);
+    soul.intensity = 0.05 * ss(0.4, 1, lift) + 0.75 * ss(0.35, 1, p) ** 2;
+    blade.getWorldPosition(soul.position).sub(root.position).y += 0.14;
+    soul.position.z += 0.12;
+    sun.intensity = 0.22 + flick * day * 3.4 * ss(1931, 1990, year) + 0.5 * (1 - ss(1520, 1931, year));
+    sun.color.setRGB(0.6 + 0.4 * flick * day, 0.75, 1 - 0.35 * flick * day);
+    scene.environmentIntensity = 0.13 - 0.06 * (1 - ss(1511, 1931, year));
+    G.uFogP.value.set(0.012 + 0.12 * thick, 0, 1.5, -1.45);
+    G.uFogC.value.setRGB(0.4, 0.42, 0.4).multiplyScalar(0.25 + 1.1 * thick);
+    G.uFogE.value.setRGB(0.07, 0.085, 0.09).multiplyScalar(0.4 + thick);
+    G.uFogT.value.setRGB(0.1, 0.13, 0.14).multiplyScalar(0.3 + thick);
+    G.uFogL.value.setRGB(0.04, 0.05, 0.05);
+    h.fan.rotation.y += dt * 5.2 * ss(1983, 1992, year);
+    const min60 = 47 + clock / 60 - (2026 - year) * 31;
+    h.hands.minute.rotation.z = 1.002 - min60 * PI / 30;
+    h.hands.hour.rotation.z = -0.951 - (9 + min60 / 60) * PI / 6;
+    h.hands.second.rotation.z = 3.03 - floor(clock) * PI / 30;
+    h.glass[1].map.offset.y += dt * 0.055;
+    h.leaves.o.rotation.z = 0.006 * sin(clock * 0.8);
+    for (const m of h.mist) {
+      m.a += dt * m.go * (1 + abs(speed) * 30);
+      if (m.a > 1.7) m.a -= 3.4;
+      m.o.position.set(sin(m.a) * m.d, m.o.position.y, -cos(m.a) * m.d);
+      m.o.rotation.y = -m.a;
+      m.o.visible = (m.m.opacity = (0.13 + 0.6 * (1 - ss(1511, 1625, year))) * (1 - ss(1890, 1931, year)) * ss(1.7, 1.2, abs(m.a))) > 0;
+    }
+    still += dt;
+    const live = year > 1983 && year < 2027 || lit > 0 || lift > 0;
+    lights.forEach((l) => l.shadow.autoUpdate = l.shadow.needsUpdate = l.intensity > 0 && (l !== flame || lit > 0));
+    if (live && (still > 0.045 || dt === 0)) still = 0, r.shadowMap.needsUpdate = true;
+  };
+  const look = (cam, dt) => {
+    kept.fov = cam.fov === 60 || cam.fov === 74 ? kept.fov : cam.fov;
+    const fov = cam.aspect < 0.8 ? 74 : 60;
+    if (cam.fov !== fov) cam.fov = fov, cam.updateProjectionMatrix();
+    const bob = 0.008 * sin(pace / 0.62 * PI * 2);
+    cam.position.set(x, Y + EYE + bob, z);
+    cam.rotation.set(hero.pitch - 0.1 * ss(0, 1, lift) * (1 - ss(0.1, 0.5, p)), hero.yaw, 0, "YXZ");
+    cam.updateMatrixWorld();
+    cam3.copy(cam);
+    cam3.updateMatrixWorld();
+    pose(dt);
+  };
+  const light12 = () => {
+    for (let i = 0; i < NL; i++) {
+      const l = [tube, desk, flame, soul][i], v = G.uLP.value[i];
+      if (!l) {
+        v.set(0, -99, 0, 0.1);
+        G.uLC.value[i].set(0, 0, 0);
+        continue;
+      }
+      l.getWorldPosition(eye);
+      v.set(eye.x, eye.y, eye.z, 0.05);
+      const k = l.intensity * [0.0011, 0.0035, 0.004, 0.007][i];
+      G.uLC.value[i].set(l.color.r * k, l.color.g * k, l.color.b * k);
+    }
+  };
+  const draw = (time) => {
+    G.uTime.value = time;
+    G.uFogCamY.value = Y + EYE;
+    G.uLite.value = 0;
+    G.uReflOn.value = 0;
+    light12();
+    r.info.reset();
+    const pre = post.noPre;
+    post.noPre = null;
+    post.render(scene, cam3);
+    post.noPre = pre;
+  };
+  const wakeUp = (cam, dt) => {
+    if (arrived > 6) return;
+    if (!arrived) {
+      cam.fov = kept.fov;
+      cam.updateProjectionMatrix();
+      title("Melaka, 1511", 4);
+      if (first) head.wake();
+    }
+    arrived += dt;
+    const e = ss(0.5, 3.1, arrived);
+    if (e < 1) {
+      man.bone.head.getWorldPosition(eye);
+      eye.x -= sin(hero.yaw) * 0.12;
+      eye.z -= cos(hero.yaw) * 0.12;
+      eye.y += 0.05;
+      cam.position.lerpVectors(eye, A.copy(cam.position), e);
+      cam.updateMatrixWorld();
+      hero.me.body.visible = e > 0.24;
+    }
+  };
+  const api = { on: false, enter, step, look, draw, wakeUp, think, scene, get state() {
+    return { state, p, lift, year, x, z };
+  }, set(o) {
+    if ("p" in o) p = was = o.p;
+    if ("lift" in o) lift = o.lift;
+    if ("x" in o) x = o.x;
+    if ("z" in o) z = o.z;
+    if (o.open) unwrapped = 1, h.open(1);
+    if (o.state) state = o.state;
+  }, tick(dt) {
+    clock += dt;
+    if (clock > until) thought.style.opacity = 0;
+    if (arrived < 3) V.mix(false);
+    head.step(hero, dt);
+  }, fresh() {
+    try {
+      return localStorage.getItem(KEY) !== "1";
+    } catch {
+      return true;
+    }
+  } };
+  const head = mind(think, folk), back = document.getElementById("back");
+  hero.home = home;
+  if (back) {
+    back.title = say("Let go of the keris and wake in 2026");
+    back.onclick = () => (back.blur(), home());
+  }
+  addEventListener("keydown", (e) => e.code === "KeyK" && !e.repeat && !e.ctrlKey && !e.metaKey && home());
+  paintAll();
+  post.compile(scene);
+  return api;
+}
+
+export function portraits(r, S, people) {
+  const size = [240, 300], target = new THREE.WebGLRenderTarget(size[0] * 2, size[1] * 2, { samples: 4 }), cam = new THREE.PerspectiveCamera(24, size[0] / size[1], 0.1, 20), data = new Uint8Array(size[0] * size[1] * 16), at = new V3(), spots = [new THREE.PointLight(0xffffff, 0, 9, 2), new THREE.PointLight(0xffffff, 0, 9, 2)], scene = new THREE.Scene();
+  const { environment, fog } = S.scene, fogP = G.uFogP.value.clone();
+  Object.assign(scene, { environment, fog, environmentIntensity: 0.55 });
+  for (let i = 0; i < 8; i++) {
+    const l = spots[i] ?? new THREE.PointLight(0xffffff, 0, 9, 2);
+    l.castShadow = i > 4;
+    l.shadow.autoUpdate = false;
+    scene.add(l);
+  }
+  const key = new THREE.DirectionalLight(0xffffff, 0);
+  key.castShadow = true;
+  key.shadow.autoUpdate = false;
+  scene.add(key);
+  G.uFogP.value.set(0, 0, 1.5, -1.45);
+  const shot = ({ m, look = 0, drop = 0 }, tone) => {
+    const home = m.group.parent, was = [m.group.position.clone(), m.group.rotation.y, m.group.visible];
+    scene.add(m.group);
+    m.group.position.set(0, 60, 0);
+    m.group.rotation.y = look;
+    m.group.visible = true;
+    m.move(0, 0.4);
+    m.group.updateMatrixWorld(true);
+    m.bone.head.getWorldPosition(at);
+    cam.position.set(0, at.y + 0.02 + drop, 1.9);
+    cam.lookAt(0, at.y - 0.03 + drop, 0);
+    cam.updateMatrixWorld();
+    spots[0].position.set(-0.7, at.y + 0.25, 1.5);
+    spots[0].intensity = 5;
+    spots[1].position.set(1.2, at.y - 0.1, 1.1);
+    spots[1].intensity = 1.6;
+    r.setRenderTarget(target);
+    r.setClearColor(0x2a2a2a, 1);
+    r.clear();
+    r.render(scene, cam);
+    r.readRenderTargetPixels(target, 0, 0, size[0] * 2, size[1] * 2, data);
+    r.setRenderTarget(null);
+    r.setClearColor(0, 1);
+    home?.add(m.group);
+    m.group.position.copy(was[0]);
+    m.group.rotation.y = was[1];
+    m.group.visible = was[2];
+    const c = Object.assign(document.createElement("canvas"), { width: size[0], height: size[1] }), g = c.getContext("2d"), img = g.createImageData(...size);
+    for (let y = 0; y < size[1]; y++) for (let x = 0; x < size[0]; x++) {
+      const i = ((size[1] * 2 - 1 - y * 2) * size[0] * 2 + x * 2) * 4, o = (y * size[0] + x) * 4, l = (data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11) / 255, n = min(1, l ** 0.5 * 1.16) * 208 + 14 + (random() - 0.5) * 13;
+      img.data.set([n * tone[0] + 14, n * tone[1] + 10, n * tone[2] + 6, 255], o);
+    }
+    g.putImageData(img, 0, 0);
+    return c;
+  };
+  const out = people.map(({ list, tone, wide }) => {
+    const W = wide ? 420 : size[0], H = wide ? 246 : size[1], c = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = c.getContext("2d"), n = list.length, w = W / n;
+    list.forEach((p, i) => {
+      const o = shot(p, tone), k = w / H, cut = min(size[0], size[1] * k), tall = cut / k;
+      g.drawImage(o, (size[0] - cut) / 2, (size[1] - tall) * 0.35, cut, tall, i * w, 0, w, H);
+    });
+    const s = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.66);
+    s.addColorStop(0, "rgba(20,12,6,0)");
+    s.addColorStop(1, "rgba(20,12,6,.7)");
+    g.fillStyle = s;
+    g.fillRect(0, 0, W, H);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  });
+  G.uFogP.value.copy(fogP);
+  target.dispose();
+  return out;
+}
+function arm(man) {
+  const skin = man.meshes.find((m) => m.material === man.mats.skin), dry = Object.assign(skin.material.clone(), { onBeforeCompile: skin.material.onBeforeCompile, customProgramCacheKey: skin.material.customProgramCacheKey, roughness: 1.4 }), g = skin.geometry, J = g.attributes.skinIndex, W = g.attributes.skinWeight, I = g.index, out = [];
+  const mine = new Set(skin.skeleton.bones.map((b, i) => /lowerarm|hand|index|middle|ring|pinky|thumb|forearm/.test(b.name) ? i : -1));
+  const ok = (i) => {
+    let a = 0;
+    for (let k = 0; k < 4; k++) if (mine.has(J.getComponent(i, k))) a += W.getComponent(i, k);
+    return a > 0.25;
+  };
+  for (let i = 0; i < I.count; i += 3) {
+    const t = [0, 1, 2].map((k) => I.getX(i + k));
+    if (t.every(ok)) out.push(...t);
+  }
+  const geo = new THREE.BufferGeometry();
+  for (const [n, a] of Object.entries(g.attributes)) geo.setAttribute(n, a);
+  geo.setIndex(out);
+  const o = new THREE.SkinnedMesh(geo, dry);
+  o.bind(skin.skeleton, skin.bindMatrix);
+  o.frustumCulled = o.visible = false;
+  skin.parent.add(o);
+  return o;
+}
+function strap(h, man) {
+  const f = h.fade(1989, 0.2), g = new THREE.Group(), v = new V3(), hand = man.bone.hand_l;
+  const out = man.bone.middle_01_l.position.clone().normalize(), across = new V3().subVectors(man.bone.index_01_l.position, man.bone.pinky_01_l.position).normalize().negate(), back = new V3().crossVectors(across, out).normalize().negate(), side = new V3().crossVectors(out, back);
+  h.watch.updateMatrixWorld(true);
+  h.watch.traverse((o) => {
+    if (!o.isMesh) return;
+    const geo = o.geometry.clone().applyMatrix4(o.matrixWorld), P = geo.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      v.fromBufferAttribute(P, i);
+      const a = v.z < 0 ? v.z / 0.089 * PI : v.z / 0.128 * PI, x = v.x, y = v.y;
+      v.copy(out).multiplyScalar(x - 0.022).addScaledVector(back, cos(a) * (0.0215 + y)).addScaledVector(side, sin(a) * (0.0295 + y));
+      P.setXYZ(i, v.x, v.y, v.z);
+    }
+    geo.computeVertexNormals();
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(P.count * 3).fill(1), 3));
+    h.show(geo, h.dress(o.material, f), f, false, g);
+  });
+  g.fade = f;
+  g.visible = false;
+  hand.add(g);
+  return g;
+}

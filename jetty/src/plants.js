@@ -123,7 +123,7 @@ export function banana(seed, { tall = 2.1, fruit = false, low = false } = {}) {
   }
   for (let i = 0; i < (low ? 2 : 4); i++) {
     const a = r() * 6.3;
-    g.leaf({ at: top.clone().add(new V3(cos(a) * 0.05, -0.2 - r() * 0.15, sin(a) * 0.05)), dir: aim(a, -0.35), len: 0.9 + r() * 0.6, wide: 0.17, bend: 2.6, segs: 6, shape: (t) => 0.5 + 0.7 * sin(t * PI) + 0.2 * sin(t * 23 + i), fold: 0.7, tint: [0.17, 0.105, 0.045], tip: [0.11, 0.065, 0.03], flex: [0.1, 0.7], twist: r() - 0.5 });
+    g.leaf({ at: top.clone().add(new V3(cos(a) * 0.05, -0.2 - r() * 0.15, sin(a) * 0.05)), dir: aim(a, -0.35), len: 0.8 + r() * 0.6, wide: 0.12, bend: 3.4, segs: 8, shape: (t) => max(0.12, 0.45 + 0.6 * sin(t * PI) + 0.3 * sin(t * 31 + i * 2)), fold: 1, tint: [0.115, 0.07, 0.032], tip: [0.07, 0.042, 0.02], flex: [0.1, 0.7], twist: r() - 0.5 });
   }
   if (fruit) {
     const a = 0.6, d = aim(a, 0), hang = [top.clone(), top.clone().addScaledVector(d, 0.22).add(new V3(0, 0.12, 0)), top.clone().addScaledVector(d, 0.46).add(new V3(0, -0.16, 0)), top.clone().addScaledVector(d, 0.5).add(new V3(0, -0.72, 0)), top.clone().addScaledVector(d, 0.5).add(new V3(0, -1.02, 0))];
@@ -293,6 +293,31 @@ export function shrub(seed, { size = 0.6, leaf = 0.1, wide = 0.045, tint = [0.04
     else flower[bloom](g, p.addScaledVector(n, 0.02), n.clone().add(new V3(0, 0.35, 0)).normalize(), r);
   }
   return g.build(low ? null : () => shrub(seed, { size, leaf, wide, tint, bloom, blooms, count, low: true }));
+}
+
+export function emblica(seed, low = false) {
+  const g = new Sprout(seed), { r } = g, bark = (t) => blend([0.15, 0.12, 0.085], [0.2, 0.17, 0.12], t), ends = [];
+  const top = new V3(0.35, 2.1, 0.1);
+  g.tube([new V3(0, -0.3, 0), new V3(-0.1, 0.8, 0.06), top], [0.17, 0.11], low ? 5 : 9, bark, [0, 0.03], low ? 1 : 4);
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.05 + r() * 0.4, out = 1.2 + r() * 0.7, from = top.clone().add(new V3(0, -r() * 0.4, 0)), end = from.clone().add(new V3(cos(a) * out, 1.5 + r() * 1.3, sin(a) * out)), mid = from.clone().lerp(end, 0.5).add(new V3(cos(a) * 0.25, -0.1, sin(a) * 0.25));
+    g.tube([from, mid, end], [0.07, 0.022], low ? 3 : 6, bark, [0.03, 0.2], low ? 1 : 3);
+    ends.push([mid, a], [end, a]);
+    for (let k = 0; k < 3; k++) {
+      const b = a + (k - 1) * 0.8 + r() * 0.3, p = mid.clone().lerp(end, 0.25 + k * 0.3), e = p.clone().add(new V3(cos(b) * (0.7 + r() * 0.4), 0.25 + r() * 0.5, sin(b) * (0.7 + r() * 0.4)));
+      if (!low) g.tube([p, p.clone().lerp(e, 0.5).add(new V3(0, 0.08, 0)), e], [0.022, 0.009], 4, bark, [0.12, 0.3], 1);
+      ends.push([e, b], [p.clone().lerp(e, 0.55), b]);
+    }
+  }
+  for (const [p, a] of ends) for (let k = 0; k < (low ? 9 : 34); k++) {
+    const b = a + (r() - 0.5) * 5.2, e = (r() - 0.42) * 1.5, d = aim(b, e), at = p.clone().addScaledVector(d, 0.05 + r() * 0.3), light = min(1.25, max(0.5, 0.35 + (at.y - 1.9) * 0.24)) * (0.75 + r() * 0.5), c = tone(r() < 0.07 ? [0.2, 0.2, 0.04] : [0.075, 0.13, 0.026], light);
+    g.kite({ at, dir: d, side: new V3(-sin(b), (r() - 0.5) * 0.6, cos(b)), len: (low ? 0.62 : 0.34) * (0.75 + r() * 0.5), wide: low ? 0.24 : 0.092, bend: 0.75, tint: c, tip: tone(c, 1.35), flex: [0.3, 0.65] });
+  }
+  if (!low) for (let i = 0; i < 46; i++) {
+    const [p] = ends[floor(r() * ends.length)], b = r() * 6.3;
+    g.ball(p.clone().add(new V3(cos(b) * 0.16, -0.06 - r() * 0.12, sin(b) * 0.16)), 0.02, [0.4, 0.46, 0.13], 0.4, 0.95, 0);
+  }
+  return g.build(low ? null : () => emblica(seed, true));
 }
 
 const BLADES = `

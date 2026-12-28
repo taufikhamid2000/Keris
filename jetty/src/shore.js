@@ -8,7 +8,7 @@ import { air } from "./hours.js";
 import { LAMPS } from "./scene.js";
 import { along, trunk, wedge } from "./shapes.js";
 import { pause } from "./load.js";
-import { banana, coconut, keladi, lalang, pandan, pinang, serai, shrub, turf } from "./plants.js";
+import { banana, coconut, emblica, keladi, lalang, pandan, pinang, serai, shrub, turf } from "./plants.js";
 const V3 = THREE.Vector3, M4 = THREE.Matrix4, { sin, cos, min, max, abs, hypot, PI } = Math;
 const KINDS = ["thatch", "walls", "poles", "trim", "rope", "wood"], WHITE = new THREE.Color(1, 1, 1);
 
@@ -423,7 +423,7 @@ export async function loadShore({ renderer, S, world }) {
     put("bucket", plot.x + 1.9, plot.z + 2.6);
   }
 
-  const taken = (x, z, m) => [[-17.6, -8.6, -46.4, -39.4], [-1, 5, -49.8, -44.2], [-20.6, -13.6, -58.6, -51.8], [-6.7, -2, -56.6, -51.8], [-2.2, 2.6, -39.7, -37], [-26.2, -20.6, -45, -38], [-17, -10.6, -38.2, -36.2], [-10.7, -8.5, -32, -27.2], [-16.2, -12.6, -31.6, -29.6], [-21.2, -19.6, -31, -22]].some(([a, b, c, d]) => x > a - m && x < b + m && z > c - m && z < d + m);
+  const taken = (x, z, m) => [[-10, -6.4, -58.2, -54.6], [-17.6, -8.6, -46.4, -39.4], [-1, 5, -49.8, -44.2], [-20.6, -13.6, -58.6, -51.8], [-6.7, -2, -56.6, -51.8], [-2.2, 2.6, -39.7, -37], [-26.2, -20.6, -45, -38], [-17, -10.6, -38.2, -36.2], [-10.7, -8.5, -32, -27.2], [-16.2, -12.6, -31.6, -29.6], [-21.2, -19.6, -31, -22]].some(([a, b, c, d]) => x > a - m && x < b + m && z > c - m && z < d + m);
   const free = (x, z, m = 0.4, way = 1.1) => inland(x, z) > 3.2 && trail(x, z) > way && !taken(x, z, m);
 
   const crown = [[3, [1.7, 8.4, 0.5]], [8, [2.6, 7.2, -0.8]]].map(([seed, top]) => {
@@ -436,6 +436,7 @@ export async function loadShore({ renderer, S, world }) {
     const { leaf, wood, bole } = crown[i % 2], m = mat4([x, ground(x, z), z], a, s);
     S.leaves.push(add(leaf, M.plant, [m], { late: true }));
     stem.push(add(wood, M.pole, [m], { cast: true }));
+    (world.crowns ??= []).push(new V3(...(i % 2 ? [2.6, 7, -0.8] : [1.7, 8.2, 0.5])).applyMatrix4(m));
     trunk(world, bole.map((p) => p.clone().applyMatrix4(m)), 0.145 * s);
   }
 
@@ -466,9 +467,10 @@ export async function loadShore({ renderer, S, world }) {
   const trees = [banana(3), banana(5, { fruit: true }), banana(9, { tall: 2.5 })];
   {
     const each = trees.map(() => [[], []]);
-    for (const [i, [x, z, s]] of [[-5, -31.6, 0.9], [-9.8, -36.6, 1], [-18.9, -39.2, 1.15], [-18.6, -47.4, 1], [-1.6, -42.2, 0.95], [5.4, -44, 1.1], [-0.6, -56, 1.15], [-8.2, -56.6, 1.1], [-13.4, -49.6, 0.9], [-24.6, -39.6, 1.05], [-24.2, -35, 1.1], [2.8, -56.6, 1.15]].entries()) {
-      const [list, tints] = each[i % 3];
-      list.push(mat4([x, ground(x, z), z], r() * 6, s));
+    for (const [i, [x, z, s]] of [[-5, -31.6, 0.9], [-9.8, -36.6, 1], [-18.9, -39.2, 1.15], [-18.6, -47.4, 1], [-1.6, -42.2, 0.95], [5.4, -44, 1.1], [-0.6, -56, 1.15], [-5.4, -59.4, 1.1], [-13.4, -49.6, 0.9], [-24.6, -39.6, 1.05], [-24.2, -35, 1.1], [2.8, -56.6, 1.15]].entries()) {
+      const [list, tints] = each[i % 3], m = mat4([x, ground(x, z), z], r() * 6, s);
+      list.push(m);
+      if (i % 3 === 1) (world.bunches ??= []).push(new V3(0.42, 1.36, 0.28).applyMatrix4(m));
       tints.push([0.9 + r() * 0.2, 1, 0.9]);
     }
     each.forEach(([list, tints], i) => scatter(trees[i], M.plant, list, tints, { cast: true, late: true }));
@@ -501,6 +503,11 @@ export async function loadShore({ renderer, S, world }) {
   const nut = [pinang(4, 6.4), pinang(8, 5.5)], [grove, hue] = some(13, [0.9, 1.15], wide, (x, z) => free(x, z, 0.7, 1.6) && hypot(x + 24.3, z + 54.6) > 3.6);
   for (const i of [0, 1]) S.leaves.push(scatter(nut[i], M.plant, grove.filter((_, k) => k % 2 === i), hue.filter((_, k) => k % 2 === i), { late: true }));
   for (const m of grove) trunk(world, Array.from({ length: 4 }, (_, k) => new V3(0, k * 1.7, 0).applyMatrix4(m)), 0.085);
+  {
+    const m = mat4([-16.2, ground(-16.2, -48.2), -48.2], 0.8, 1.1);
+    S.leaves.push(add(emblica(1400), M.plant, [m], { late: true }));
+    trunk(world, [[0, -0.3, 0], [-0.1, 0.8, 0.06], [0.35, 2.1, 0.1], [0.5, 2.7, 0.15]].map((p) => new V3(...p).applyMatrix4(m)), 0.16);
+  }
   const lawn = turf(land.map, own, (x, z) => taken(x, z, -0.2) || hypot(x + 24.3, z + 54.6) < 2.75);
   for (const o of lawn.meshes) {
     all.add(o);
@@ -570,6 +577,7 @@ export async function loadShore({ renderer, S, world }) {
   }
   const flame = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }));
   flame.position.copy(cook.at(-0.45, 0.06, 0.1));
+  world.hearth = flame.position.clone();
   all.add(flame);
   see.push(flame);
 

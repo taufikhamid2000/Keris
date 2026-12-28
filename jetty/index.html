@@ -64,7 +64,8 @@ body.clean #help,body.clean #fps,body.clean #old,body.clean #saved{display:none}
 body.clean #tools{display:none}
 #touch{display:none}
 @media (pointer:coarse){
-  #help,#old,.talkKey,#keys{display:none!important}
+  #help,#old,.talkKey{display:none!important}
+  #keys{bottom:auto;top:calc(16vh + env(safe-area-inset-top));font-size:15px}
   #help:not([hidden])~#touch{display:block}
   #touch{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   #stick,#stick i{position:fixed;border-radius:50%;pointer-events:none}

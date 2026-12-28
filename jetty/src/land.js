@@ -56,7 +56,7 @@ const LAND = `{
   if(uEarthOn>.5){ vec3 na=texture2D(uEarthN,qa).xyz*2.-1., nb=texture2D(uEarthN,qb).xyz*2.-1.; earth=mix(texture2D(uEarth,qa).rgb,texture2D(uEarth,qb).rgb,qm)*mix(vec3(.18,.235,.32),vec3(.40,.53,.72),uClear)*(.62+.76*b.r)*(.8+.4*e.g); pn=mix(vec2(na.x,-na.y)*R,vec2(-nb.y,nb.x),qm); }
   vec3 green=mix((mossC*.6+mossF*.55)*vec3(.50,.40,.30)*(.3+.9*c.b*(.5+e.r)),mix(vec3(.040,.058,.014),vec3(.105,.135,.030),clamp(c.b*.6+e.r*.5,0.,1.))*(.6+.8*mossF.g*2.),.55);
   float sand=1.-smoothstep(-.75,-.12,y+edge*.5); vec3 shoreC=mix(vec3(.060,.050,.040),vec3(.155,.130,.100),b.b*.5+e.r*.5)*(1.+1.1*uClear);
-  float wash=1.-smoothstep(-1.38,-1.02,y+edge*.25), pud=smoothstep(.62,.69,b.g*.55+a.b*.5+path*.04-.085*uClear)*(1.-grass)*(1.-sand);
+  float wash=1.-smoothstep(-1.38,-1.02,y+edge*.25), pud=smoothstep(.62,.69,b.g*.55+a.b*.5+path*.04-.2*uClear)*(1.-grass)*(1.-sand);
   diffuseColor.rgb=mix(mix(earth,green,grass),shoreC,sand)*mix(1.,.45,max(wash,pud*.8));
   roughnessFactor=mix(mix(.86,.95,grass),.24,max(wash*.8,pud)); roughnessFactor=mix(roughnessFactor,.5,sand*(1.-wash)*c.r);
   float h0=c.r*.6+e.r*.4; vec2 g=vec2(texture2D(uNoise,mat2(.8,.6,-.6,.8)*(p+vec2(.04,0.))*.83+b.xy*.1).r*.6+mix(texture2D(uNoise,R*(p+vec2(.04,0.))*2.3),texture2D(uNoise,R*R*(p+vec2(.04,0.))*3.6+.37),.5).r*.4-h0, texture2D(uNoise,mat2(.8,.6,-.6,.8)*(p+vec2(0.,.04))*.83+b.xy*.1).r*.6+mix(texture2D(uNoise,R*(p+vec2(0.,.04))*2.3),texture2D(uNoise,R*R*(p+vec2(0.,.04))*3.6+.37),.5).r*.4-h0);

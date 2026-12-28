@@ -1,5 +1,13 @@
 # Progress
 
+## Fishing, cooking and sepak raga · 28 December 2026
+
+- Fishing from the jetty (`jetty/src/fish.js`): three rods lean against the posts. Cast, pull when the float goes under, hold to reel in and let go when the fish runs. Mackerel, needlefish, sea bass and stingray, weighed in kati, with his heaviest remembered. Mak Dara buys them.
+- Grilling at the kampung fire (`cook.js`): hold a fish, a dried fish or bananas over the flame and take it off when it turns golden. Good food restores more and keeps him going for two and a half minutes. He can share it with anyone, which earns trust.
+- He can pick bananas from the trees and knock coconuts down with a stone: aim at them from about nine steps away. Durians lie by the palace path. A melaka tree stands in the kampung with its sour fruit.
+- Sepak raga by the palace path (`raga.js`): two boys, Leman and Uda, pass a rattan ball. He can join and kick as the ring on the ground closes. His best count is remembered.
+- Played by a script, with good and bad timing, and with touch on an emulated phone. Not tried by a person, on a real phone or with a controller. Nobody has listened to the new sounds.
+
 ## Plants, grass and ground · 28 December 2026
 
 - New plants in `jetty/src/plants.js`: banana (some with fruit), coconut, areca palm, ixora, hibiscus, taro, pandan, lemongrass and tall grass. All grew in Melaka by 1511. Light passes through the leaves, they sway, and they fade when the camera is inside one.

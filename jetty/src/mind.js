@@ -10,6 +10,12 @@ const THOUGHTS = [
   { at: near(0.82, -10.2, 2.4, 0, 1), line: "Raja Mendeliar. He’s in my history textbook. It doesn’t end well." },
   { at: near(-10.6, -84, 6, 6, 4), line: "We came here on a school trip, to a copy of this. Nobody told us how big it was." },
   { at: near(-10.6, -139, 7, 9, 5), line: "The throne. In the museum it has a rope in front of it." },
+  { at: near(-13.4, -67, 3.2, 1, 6), line: "Durian. At least some things never change." },
+  { at: near(-16.2, -48.2, 2.6), line: "Pokok melaka. This tree is why the city has its name. In my time there’s a plastic one at the bus station." },
+  { at: (h) => h.did?.has("fish"), line: "Dad and I used to fish off Pulau Besar. Same water." },
+  { at: (h) => h.did?.has("raga"), line: "In my time there’s a net, and we play Thailand for the gold medal." },
+  { at: (h) => h.did?.has("nut"), line: "One stone, one coconut. Nobody at the office would believe this." },
+  { at: (h) => h.did?.has("ate"), line: "No plate, no phone, no rush. Best fish I’ve ever had." },
   { at: (h) => !!h.w.sanctuary?.some((s) => h.x > s.x0 && h.x < s.x1 && h.z > s.z0 && h.z < s.z1), line: "They’ll pull this mosque down and build the fort with its stones. I’ve taken selfies at that gate." }
 ];
 
@@ -23,6 +29,7 @@ export function mind(think, folk) {
     },
     step(hero, dt) {
       clock += dt;
+      hero.did ??= new Set();
       if (woke >= 0 && first.length && (woke += dt) > first[0][0]) first.shift()[1]();
       if (clock < hush || hero.mode?.name === "caught" || hero.parts.find((p) => p.guards)?.level > 1) return;
       const t = THOUGHTS.find((o) => !done.has(o) && o.at(hero));

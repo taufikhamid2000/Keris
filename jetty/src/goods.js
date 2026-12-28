@@ -7,13 +7,19 @@ export const KINDS = {
   stone: { name: "stone", mid: 0.045, r: 0.05, speed: 13, bounce: 0.28, noise: 16 },
   coconut: { name: "coconut", mid: 0.1, r: 0.1, speed: 11, bounce: 0.36, noise: 14, drink: 0.35, left: "husk" },
   husk: { name: "empty coconut", mid: 0.095, r: 0.1, speed: 11.5, bounce: 0.36, noise: 14 },
-  banana: { name: "bananas", mid: 0.05, r: 0.08, speed: 11, bounce: 0.12, noise: 6, eat: 0.25 },
+  banana: { name: "bananas", mid: 0.05, r: 0.08, speed: 11, bounce: 0.12, noise: 6, eat: 0.25, grill: 0.5 },
   mango: { name: "mango", mid: 0.045, r: 0.05, speed: 12.5, bounce: 0.2, noise: 7, eat: 0.2 },
-  fish: { name: "dried fish", mid: 0.018, r: 0.05, speed: 10, bounce: 0.1, noise: 6, eat: 0.35 },
+  fish: { name: "dried fish", mid: 0.018, r: 0.05, speed: 10, bounce: 0.1, noise: 6, eat: 0.35, grill: 0.5 },
   nasi: { name: "rice parcel", mid: 0.04, r: 0.07, speed: 10.5, bounce: 0.08, noise: 6, eat: 0.6 },
   pot: { name: "small pot", mid: 0.085, r: 0.09, speed: 10, bounce: 0, noise: 22, breaks: true },
   shard: { mid: 0.012, r: 0.02, bounce: 0.3, noise: 0 },
-  cup: { mid: 0.03, r: 0.05 }
+  cup: { mid: 0.03, r: 0.05 },
+  kembung: { name: "mackerel", mid: 0.03, r: 0.05, speed: 11, bounce: 0.08, noise: 5, eat: 0.06, grill: 0.42, sell: 2 },
+  siakap: { name: "sea bass", mid: 0.045, r: 0.07, speed: 10, bounce: 0.06, noise: 6, eat: 0.08, grill: 0.75, sell: 3 },
+  todak: { name: "needlefish", mid: 0.03, r: 0.05, speed: 12, bounce: 0.06, noise: 5, eat: 0.06, grill: 0.5, sell: 2.5 },
+  pari: { name: "stingray", mid: 0.03, r: 0.09, speed: 8.5, bounce: 0.02, noise: 7, eat: 0.04, grill: 0.95, sell: 2.5 },
+  durian: { name: "durian", mid: 0.12, r: 0.13, speed: 8.5, bounce: 0.12, noise: 15, eat: 0.7 },
+  melaka: { name: "melaka fruit", mid: 0.018, r: 0.03, speed: 13, bounce: 0.3, noise: 4, eat: 0.12 }
 };
 export const PLACES = [
   ["coconut", 0.62, 2.7], ["coconut", 0.42, 2.45], ["stone", 0.9, 4.2], ["stone", 0.76, 4.34], ["stone", 0.98, 4.42],
@@ -24,6 +30,8 @@ export const PLACES = [
   ["fish", -13.9, -30.5, 2], ["fish", -14.5, -30.55, 2], ["fish", -15.2, -30.8, 2], ["fish", -20.1, -24.1], ["pot", -21.5, -23.3],
   ["pot", -3.6, -54.9, 2], ["mango", -3.45, -54.45, 2], ["pot", -5.6, -52.4], ["stone", -8.6, -50.3], ["stone", -8.4, -50.5], ["mango", -14, -41.4, 3], ["pot", -15.7, -40.9, 3],
   ["stone", -9.4, -57.6], ["stone", -11.7, -64], ["stone", -9.6, -70, 9], ["stone", -12.2, -84, 9], ["stone", -9.2, -98, 9], ["coconut", -14, -104, 9],
+  ["melaka", -16.9, -49.3, 3], ["melaka", -15.3, -49, 3], ["melaka", -16.7, -47.1, 3],
+  ["durian", -13.4, -66.6, 9], ["durian", -14.1, -67.3, 9], ["durian", -7.2, -73.8, 9],
   ["coconut", -28.8, -180.4, 9], ["coconut", 1.5, -178.2, 9], ["coconut", -43.9, -180.8, 9], ["mango", -26.4, -166.4, 8], ["pot", -16.4, -166.3, 8], ["pot", -13.6, -163.2, 8], ["stone", -31.2, -160.9, 8], ["stone", -31, -161.2, 8], ["mango", -36.9, -173.4, 8], ["nasi", -20.6, -167.6, 8],
   ...[["coconut", 4.6, -3.45, 4], ["mango", 2.35, -3.3, 4], ["fish", 8.7, -2.6, 4], ["pot", 5.2, 3.55, 4], ["stone", 0.9, 2.2, 4]].map(([k, u, v, h]) => {
     const [x, , z] = out(u, v);
@@ -57,6 +65,33 @@ export function shapes() {
       gb.add(new THREE.CircleGeometry(0.03, 12), mat4([0, 0.188, 0], 0, 1, -PI / 2), { tint: [0.04, 0.03, 0.02] });
     } else gb.add(new THREE.ConeGeometry(0.03, 0.025, 7), mat4([0, 0.22, 0]), { tint: [0.24, 0.16, 0.08] });
   };
+  const swimmer = (gb, long, tall, wide, back, belly, beak = 0) => {
+    const g = new THREE.SphereGeometry(1, 14, 18).rotateX(PI / 2), P = g.attributes.position, o = gb.p.length;
+    for (let i = 0; i < P.count; i++) {
+      const z = P.getZ(i), k = z > 0 ? 1 - 0.28 * z * z : 1 - 0.55 * z * z;
+      P.setXYZ(i, P.getX(i) * wide * k, P.getY(i) * tall * k, z * long);
+    }
+    g.computeVertexNormals();
+    gb.add(g, mat4([0, wide + 0.004, 0], 0, 1, 0, PI / 2 - 0.12), { tint: back });
+    for (let i = o; i < gb.p.length; i += 3) {
+      const low = Math.min(1, Math.max(0, (gb.p[i] + tall * 0.25) / tall)), eye = Math.hypot(gb.p[i + 2] - long * 0.74, gb.p[i] + tall * 0.12) < long * 0.045;
+      for (let k = 0; k < 3; k++) gb.c[i + k] = eye ? 0.02 : back[k] + (belly[k] - back[k]) * low;
+    }
+    const fin = (pts, tint) => {
+      const f = new THREE.BufferGeometry();
+      f.setAttribute("position", new THREE.Float32BufferAttribute(pts.flat(), 3));
+      f.setAttribute("uv", new THREE.Float32BufferAttribute(pts.flatMap(() => [0, 0]), 2));
+      f.setIndex(Array.from({ length: pts.length - 2 }, (_, k) => [0, k + 1, k + 2]).flat());
+      f.computeVertexNormals();
+      gb.add(f, mat4([0, 0, 0]), { tint });
+    };
+    const y = wide + 0.004, dark = back.map((c) => c * 0.75);
+    fin([[0, y, -long * 0.86], [-tall * 1.15, y + 0.006, -long * 1.24], [-tall * 0.25, y, -long * 1.08], [tall * 1.05, y + 0.004, -long * 1.24]], dark);
+    fin([[-tall * 0.8, y, long * 0.25], [-tall * 1.5, y, -long * 0.02], [-tall * 0.72, y, -long * 0.42]], dark);
+    fin([[tall * 0.8, y, -long * 0.05], [tall * 1.35, y, -long * 0.3], [tall * 0.6, y, -long * 0.5]], dark);
+    fin([[0, y + wide * 0.9, long * 0.36], [tall * 0.35, y + wide * 1.1, long * 0.08], [tall * 0.62, y + wide * 0.8, long * 0.16]], dark);
+    if (beak) gb.add(new THREE.ConeGeometry(tall * 0.3, beak, 6), mat4([0, y, long + beak * 0.4], 0, 1, PI / 2), { tint: dark });
+  };
   return {
     stone: make((gb) => {
       const g = new THREE.IcosahedronGeometry(0.052, 1), P = g.attributes.position, seen = new Map();
@@ -81,6 +116,33 @@ export function shapes() {
       ball(gb, 1, [0.045, 0.016, 0.14], tint, [0, 0.018, 0], 10);
       gb.add(new THREE.ConeGeometry(0.05, 0.075, 4), mat4([0, 0.018, -0.16], 0, [1, 1, 0.16], PI / 2), { tint: [0.34, 0.25, 0.15] });
       ball(gb, 0.007, 1, [0.03, 0.02, 0.02], [0.02, 0.03, 0.1], 6);
+    }),
+    kembung: make((gb) => swimmer(gb, 0.17, 0.05, 0.026, [0.08, 0.15, 0.19], [0.42, 0.44, 0.43])),
+    siakap: make((gb) => swimmer(gb, 0.24, 0.085, 0.042, [0.13, 0.135, 0.1], [0.42, 0.39, 0.29])),
+    todak: make((gb) => swimmer(gb, 0.34, 0.036, 0.024, [0.05, 0.14, 0.16], [0.42, 0.45, 0.45], 0.2)),
+    pari: make((gb) => {
+      const g = new THREE.SphereGeometry(1, 20, 10), P = g.attributes.position;
+      for (let i = 0; i < P.count; i++) {
+        const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.atan2(x, z), r = Math.hypot(x, z), wing = 0.17 + 0.075 * Math.abs(sin(a)) ** 1.5 - 0.02 * cos(a * 2);
+        P.setXYZ(i, sin(a) * r * wing * 1.12, 0.03 + y * 0.03 * (1.1 - r * 0.85) + 0.012 * r * r, cos(a) * r * wing);
+      }
+      g.computeVertexNormals();
+      const N = g.attributes.normal, o = gb.p.length;
+      gb.add(g, mat4([0, 0, 0]), { tint: [0.27, 0.21, 0.15] });
+      for (let i = o; i < gb.p.length; i += 3) if (gb.n[i + 1] < -0.1) gb.c[i] = 0.5, gb.c[i + 1] = 0.47, gb.c[i + 2] = 0.41;
+      gb.add(new THREE.ConeGeometry(0.012, 0.42, 5), mat4([0, 0.035, -0.36], 0, 1, -PI / 2), { tint: [0.2, 0.16, 0.12] });
+      for (const s of [-1, 1]) ball(gb, 0.011, 1, [0.03, 0.025, 0.02], [s * 0.035, 0.062, 0.1], 7);
+    }),
+    durian: make((gb) => {
+      ball(gb, 0.105, [1, 1.12, 1], [0.24, 0.23, 0.07], [0, 0.12, 0], 14);
+      for (let i = 0; i < 150; i++) {
+        const y = 1 - 2 * (i + 0.5) / 150, a = i * 2.39996, r = Math.sqrt(1 - y * y), n = new THREE.Vector3(r * cos(a), y * 1.12, r * sin(a)), g = new THREE.ConeGeometry(0.0125, 0.03, 4), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n.clone().normalize());
+        gb.add(g, new THREE.Matrix4().compose(n.multiplyScalar(0.112).add(new THREE.Vector3(0, 0.12, 0)), q, new THREE.Vector3(1, 1, 1)), { tint: i % 3 ? [0.3, 0.29, 0.085] : [0.2, 0.21, 0.06] });
+      }
+      gb.add(new THREE.CylinderGeometry(0.011, 0.014, 0.07, 6), mat4([0, 0.265, 0]), { tint: [0.2, 0.14, 0.07] });
+    }),
+    melaka: make((gb) => {
+      for (const [x, z] of [[0, 0], [0.034, 0.012], [0.012, 0.036]]) ball(gb, 0.018, [1.05, 0.95, 1.05], [0.42, 0.5, 0.14], [x, 0.018, z], 9);
     }),
     nasi: make((gb) => {
       gb.add(new THREE.CylinderGeometry(0.045, 0.085, 0.085, 4), mat4([0, 0.0425, 0], PI / 4, [1.15, 1, 0.8]), { tint: [0.13, 0.22, 0.05] });

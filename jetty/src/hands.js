@@ -49,7 +49,7 @@ export async function loadHands({ S, world, folk }) {
   };
   const white = dot(255, 255, 255), full = dot(255, 255, 255);
   white.colorSpace = THREE.SRGBColorSpace;
-  const mat = misty(patch(Object.assign(base.clone(), { map: white, normalMap: dot(128, 128, 255), roughnessMap: full, metalnessMap: full, aoMap: full }), "thatch", { shade: 0.6 }));
+  const LIT = new Set(["crouch", "grill"]), warm = new THREE.Color(), mat = misty(patch(Object.assign(base.clone(), { map: white, normalMap: dot(128, 128, 255), roughnessMap: full, metalnessMap: full, aoMap: full }), "thatch", { shade: 0.6 }));
   const meshes = {}, many = (geo, m, n) => {
     const o = new THREE.InstancedMesh(geo, m, n);
     for (let i = 0; i < n; i++) o.setColorAt(i, new THREE.Color(1, 1, 1));
@@ -88,7 +88,7 @@ export async function loadHands({ S, world, folk }) {
     return o;
   };
   let who = null, self = null, held = null, act = null, clock = 0, spot = null, sold = 0, spite = -99, stolen = 0, lines = 0, cup = false;
-  const any = (list) => say(list[lines++ % list.length]), named = (k) => say(KINDS[k].name);
+  const any = (list) => say(list[lines++ % list.length]), named = (k) => say(KINDS[k].name), ripe = (o) => (o?.done ?? 0) > 1.35 ? "burnt %1" : (o?.done ?? 0) > 0.72 ? "grilled %1" : "", title = (o) => ripe(o) ? say(ripe(o)).replace("%1", named(o.kind)) : named(o.kind);
   const level = () => who.parts.find((p) => p.guards)?.level ?? 0;
   const stock = (all) => {
     for (let i = items.length; i--;) if (items[i].state === "gone" || all && items[i] !== held && !items[i].fixed) items.splice(i, 1);
@@ -98,19 +98,21 @@ export async function loadHands({ S, world, folk }) {
       if (y > WATER) make(k, x, y, z);
     }
     for (const w of WARES) shelve(w);
+    for (const p of world.bunches ?? []) grow(p);
   };
+  const grow = (p) => make("banana", p.x, p.y, p.z, { bunch: p });
   const shelve = (w) => {
     const [k, seller, x, z, price, up] = w;
     if (!folk.list.some((p) => p.who === seller)) return;
     make(k, x, (z < -28.9 ? ground(x, z) : 0) + up, z, { price, seller, ware: w });
   };
   const seller = (o) => folk.list.find((p) => p.who === o.seller && hypot(p.x - o.x, p.z - o.z) < 5);
-  const wake = (o) => Object.assign(o, { price: 0, seller: null, ware: null });
+  const wake = (o) => Object.assign(o, { price: 0, seller: null, ware: null, bunch: null });
   const refill = (o) => {
     if (o.ware) later.push([clock + 45, o.ware]);
     wake(o);
   };
-  const later = [];
+  const later = [], sprouting = [];
 
   const ready = () => !act && !who.action && (!who.mode || who.mode.name === "crouch");
   const start = (name, more) => act = { name, t: 0, ...more };
@@ -217,10 +219,17 @@ export async function loadHands({ S, world, folk }) {
     const x = who.x - sin(yaw) * 0.2, z = who.z - cos(yaw) * 0.2;
     if (who.hits(o.x, o.z, o.y - 0.05, 0.08, 0.1)) Object.assign(o, { x, z, y: who.feet + 1.45 });
     o.state = "fly";
-    o.size = 1;
+    o.shook = false;
+    o.bite = 1;
     o.hits = 0;
     o.t = 0;
     o.v.copy(f).multiplyScalar(k.speed);
+    const sight = new V3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch)), eye = new V3(who.x, who.feet + 1.5, who.z), nuts = pitch > 0.22 && (world.crowns ?? []).map((c) => ({ c, d: c.distanceTo(eye), on: c.clone().sub(eye).normalize().dot(sight) })).filter((n) => n.d < 17 && n.on > 0.955).sort((a, b) => b.on - a.on)[0];
+    if (nuts) {
+      const t = max(0.55, nuts.d / 13), wild = () => (random() - 0.5) * 0.06 * nuts.d;
+      o.v.set(nuts.c.x + wild() - o.x, nuts.c.y + wild() - o.y, nuts.c.z + wild() - o.z).divideScalar(t);
+      o.v.y += FALL * t / 2;
+    }
     o.w.set(cos(yaw), 0, -sin(yaw)).multiplyScalar(-9);
   };
   const knock = (o, speed) => {
@@ -258,6 +267,18 @@ export async function loadHands({ S, world, folk }) {
     for (let i = 0; i < n && o.state === "fly"; i++) {
       o.v.y -= FALL * h;
       const x = o.x + o.v.x * h, y = o.y + o.v.y * h, z = o.z + o.v.z * h, speed = o.v.length();
+      const nuts = o.kind !== "shard" && !o.shook && y > 4 && world.crowns?.find((q) => hypot(q.x - x, q.y - y, q.z - z) < 0.62);
+      if (nuts) {
+        o.shook = true;
+        o.v.multiplyScalar(-0.2);
+        who.heard?.push("rustle");
+        for (let k = 0; k < 1 + (random() < 0.4); k++) {
+          const n = make("coconut", nuts.x + (random() - 0.5) * 0.4, nuts.y - 0.35, nuts.z + (random() - 0.5) * 0.4, { state: "fly", t: 0, hits: 0, shook: true });
+          n.v.set((random() - 0.5) * 0.9, -0.5, (random() - 0.5) * 0.9);
+        }
+        who.did?.add("nut");
+        continue;
+      }
       const c = o.kind !== "shard" && who.solids.find((s) => s.person && hypot(s.x - x, s.z - z) < s.r + k.r && y > s.y0 && y < s.y1 + 0.12);
       if (c) {
         strike(o, c, speed);
@@ -337,10 +358,15 @@ export async function loadHands({ S, world, folk }) {
       if (g.count === g.instanceMatrix.count) return;
       pos.set(0, -k.mid * o.size, 0).applyQuaternion(o.q);
       pos.set(o.x + pos.x, o.y + pos.y, o.z + pos.z);
-      g.setMatrixAt(g.count++, m4.compose(pos, o.q, one.setScalar(o.size)));
+      if (k.grill) {
+        const d = o.done ?? 0, a = min(1, d), b = min(1, max(0, (d - 1.05) / 0.55));
+        g.setColorAt(g.count, warm.setRGB(1 + 0.25 * a - 1.13 * b, 1 - 0.3 * a - 0.6 * b, 1 - 0.66 * a - 0.25 * b));
+        g.instanceColor.needsUpdate = true;
+      }
+      g.setMatrixAt(g.count++, m4.compose(pos, o.q, one.setScalar(o.size * (o.bite ?? 1))));
     };
     for (const o of items) {
-      if (o === held && (cup || who.mode && who.mode.name !== "crouch" || !who.me.body.visible)) continue;
+      if (o === held && (cup || who.mode && !LIT.has(who.mode.name) || !who.me.body.visible)) continue;
       if (hypot(o.x - cam.position.x, o.z - cam.position.z) < NEAR * air.reach && abs(o.y - cam.position.y) < ROOM) put(o);
     }
     if (cup) {
@@ -394,7 +420,7 @@ export async function loadHands({ S, world, folk }) {
     clock += dt;
     haze.value = 1 - 0.85 * ss(-60, -76, hero.z);
     if (act && (hero.action || hero.mode && hero.mode.name !== "crouch")) {
-      if (held) held.size = 1;
+      if (held) held.bite = 1;
       act = null;
     }
     if (act && dt > 0) {
@@ -404,6 +430,7 @@ export async function loadHands({ S, world, folk }) {
         if (held) lay(held, o.x, o.y - KINDS[o.kind].mid, o.z);
         held = o;
         o.state = "held";
+        if (o.bunch) sprouting.push([clock + 100, o.bunch]), wake(o);
       }
       if (name === "put" && past(0.25) && held) {
         lay(held, act.at.x, act.at.y, act.at.z);
@@ -416,9 +443,12 @@ export async function loadHands({ S, world, folk }) {
           shoot();
         }
       }
-      if (name === "eat" && held) held.size = 1 - 0.28 * [0.55, 1.18, 1.8].filter((n) => next > n).length;
+      if (name === "eat" && held) held.bite = 1 - 0.28 * [0.55, 1.18, 1.8].filter((n) => next > n).length;
       if (name === "eat" && past(1.95)) {
-        feed(hero, KINDS[held.kind].eat);
+        const k = KINDS[held.kind], d = held.done ?? 0, good = d > 0.72 && d < 1.35, big = min(1.6, 0.8 + (held.kati ?? 1) * 0.15);
+        feed(hero, good ? k.grill * big : d >= 1.35 ? 0.04 : k.eat);
+        if (good) hero.fed = 150;
+        hero.eaten?.(held, good);
         held.state = "gone";
         held = null;
       }
@@ -443,6 +473,7 @@ export async function loadHands({ S, world, folk }) {
     }
     if (items.some((o) => o.state === "gone")) stock(false);
     for (let i = later.length; i--;) if (clock > later[i][0] && hypot(later[i][1][2] - hero.x, later[i][1][3] - hero.z) > 3) shelve(later.splice(i, 1)[0][1]);
+    for (let i = sprouting.length; i--;) if (clock > sprouting[i][0] && hypot(sprouting[i][1].x - hero.x, sprouting[i][1].z - hero.z) > 4) grow(sprouting.splice(i, 1)[0][1]);
     splash.step(dt);
     seek(hero);
     hero.acts = [];
@@ -459,11 +490,18 @@ export async function loadHands({ S, world, folk }) {
       else if (p) {
         hero.offer = { text: say("Buy the %1 for %2 pitis. You have %3.").replace("%1", named(o.kind)).replace("%2", o.price).replace("%3", world.pitis), label: `${say("Buy")} · ${o.price} pitis`, first: true, go: () => buy(o) };
         if (!held) hero.acts.push({ label: say("Steal"), key: "R", go: () => steal(o) });
-      } else hero.offer = { text: say("Pick up the %1").replace("%1", named(o.kind)), label: "Pick up", first: true, go: () => take(o) };
+      } else hero.offer = { text: say("Pick up the %1").replace("%1", title(o)), label: "Pick up", first: true, go: () => take(o) };
     }
     draw(cam);
   };
-  return { groups: [group, spray], see: [...group.children, spray], hands: { items, stock: () => stock(true), get held() {
+  return { groups: [group, spray], see: [...group.children, spray], hands: { items, make, take, name: (o) => title(o), stock: () => stock(true), get held() {
     return held;
+  }, give(o) {
+    if (held && held !== o) lay(held, ...down());
+    held = o;
+    o.state = "held";
+  }, lose() {
+    if (held) held.state = "gone";
+    held = null;
   } }, update };
 }

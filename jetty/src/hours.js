@@ -6,7 +6,7 @@ const HOURS = {
   evening: { uFogC: [0.4, 0.495, 0.515], uFogE: [0.046, 0.074, 0.088], uFogT: [0.12, 0.168, 0.19], uFogL: [0.04, 0.06, 0.068], uFogP: [0.025, 0.034, 1.5, -1.45], tint: [0.72, 0.86, 1], sun: 1, sky: 0.26, lamp: 1, deep: 1 },
   night: { uFogC: [0.085, 0.12, 0.175], uFogE: [0.009, 0.016, 0.027], uFogT: [0.015, 0.025, 0.043], uFogL: [0.007, 0.012, 0.018], uFogP: [0.021, 0.028, 1.5, -1.45], tint: [0.5, 0.68, 1], sun: 0.32, sky: 0.075, lamp: 1.15, deep: 0.35 },
   morning: { uFogC: [1.75, 1.18, 0.68], uFogE: [0.26, 0.33, 0.38], uFogT: [0.34, 0.52, 0.72], uFogL: [0.15, 0.17, 0.17], uFogP: [0.008, 0.016, 1.5, -1.45], tint: [1, 0.74, 0.46], sun: 5.5, sky: 0.5, lamp: 0.3, deep: 2 },
-  day: { uFogC: [0.56, 0.64, 0.78], uFogE: [0.36, 0.45, 0.6], uFogT: [0.16, 0.26, 0.5], uFogL: [0.26, 0.34, 0.42], uFogP: [0.0007, 0.0008, 1.5, -1.45], tint: [1, 0.9, 0.75], sun: 9, sky: 2.1, lamp: 0, deep: 2.8, clear: 1, reach: 2.6 }
+  day: { uFogC: [0.56, 0.64, 0.78], uFogE: [0.36, 0.45, 0.6], uFogT: [0.16, 0.26, 0.5], uFogL: [0.26, 0.34, 0.42], uFogP: [0.0007, 0.0008, 1.5, -1.45], tint: [1, 0.9, 0.76], sun: 11.5, sky: 1.55, lamp: 0, deep: 2.8, clear: 1, reach: 2.6 }
 };
 const FOG = ["uFogC", "uFogE", "uFogT", "uFogL", "uFogP"], SUN = new THREE.Vector3(0.4, 0.74, 0.54).normalize(), WIDE = 28, BOUNCE = [0.4, 0.31, 0.2];
 const TURN = 0.5947 - atan2(SUN.x, -SUN.z) / (2 * PI);

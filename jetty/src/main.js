@@ -54,7 +54,7 @@ if (man) {
 post.pComp.material.uniforms.uDbg.value = num("dbg", 0);
 if (Q.has("exp")) post.pTone.material.uniforms.uExp.value = num("exp");
 const hero = still ? null : new Player(WORLD, r.domElement, man), view = hero && camera(hero), hear = hero && sound(hero);
-const thin = still ? null : lean(crowd, post, S.ropes, S.wood, S.far = outlook([...S.scene.children].filter((o) => !o.isLight && o !== man.group), [S.ropes, ...S.wood]));
+const thin = still ? null : lean(crowd, post, S.ropes, S.wood, S.far = outlook([...S.scene.children].filter((o) => !o.isLight && o !== man.group), [S.ropes, ...S.wood], [S.hideInDeck, S.hideInWater]));
 if (hero) hero.parts = parts;
 const sitter = (who, look, drop) => ({ m: folk?.list.find((p) => p.m.dir === who)?.m, look, drop }), faces = hero ? portraits(r, S, [{ list: [sitter("awang", 0.3), sitter("budin", -0.25)], tone: [1.05, 0.86, 0.66], wide: true }, { list: [sitter("rempah", -0.3)], tone: [1, 0.9, 0.74] }]) : [];
 const now = hero ? await loadNow({ r, S, man, post, hero, folk, faces }) : null;

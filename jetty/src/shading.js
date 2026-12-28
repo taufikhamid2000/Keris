@@ -165,12 +165,50 @@ const SURF = {
   pamor: `{ vec2 q=vPam; vec4 w=texture2D(uNoise,q*vec2(.30,.16)+.4); vec2 k=q*vec2(.42,.17)+(w.rg-.5)*.16; float f=texture2D(uNoise,k).r*.8+texture2D(uNoise,q*vec2(1.7,.6)+.3).g*.2, r=abs(fract(f*17.)*2.-1.), edge=vColor.r, m=smoothstep(.46,.74,r)*(1.-edge);
     float e=.01, fx=texture2D(uNoise,k+vec2(e,0.)).r, fy=texture2D(uNoise,k+vec2(0.,e)).r, f0=texture2D(uNoise,k).r; vec2 g=vec2(fx-f0,fy-f0)*sign(fract(f*17.)-.5)*smoothstep(.3,.6,r)*(1.-smoothstep(.6,.9,r)); normal=normalize(normal+(viewMatrix*vec4(g,0.,0.)).xyz*5.*(1.-edge));
     diffuseColor.rgb=mix(mix(vec3(.17,.17,.185),vec3(.66,.65,.62),m),vec3(.60,.60,.60),edge); roughnessFactor=mix(mix(.5,.3,m),.26,edge); }`,
+  plant: `{
+    if(distance(vWPos,cameraPosition)<.75+.8*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))))) discard; float kind=floor(vUv.y*.1), along=vUv.y-kind*10., ac=abs(vUv.x); vec4 a=texture2D(uNoise,vWPos.xz*.17+vWPos.y*.11);
+    diffuseColor.rgb*=mix(vec3(.82,.86,.72),vec3(1.2,1.12,.95),a.g);
+    if(kind==1.){ float q=along*uVein+ac*.9, w=fwidth(q), v=abs(fract(q)-.5)*2., soft=1.-smoothstep(.3,.9,w), rib=1.-smoothstep(.035,.075,ac); diffuseColor.rgb*=1.+(v-.5)*.2*soft; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.42,.13),rib*.7); normal=normalize(normal+(viewMatrix*vec4(0.,(fract(q)-.5)*.5*soft,0.,0.)).xyz); roughnessFactor=.4; }
+    else if(kind==2.){ normal=normalize(vNormal); roughnessFactor=.85; }
+    else if(kind==3.) roughnessFactor=.8;
+    else roughnessFactor=.5;
+    if(kind!=2.&&kind!=3.&&!gl_FrontFacing) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1)))*vec3(1.05,1.15,.72),.2);
+  }`,
   rope: `{ vec4 a=texture2D(uNoise,vWPos.xz*.7+vWPos.y*.6); diffuseColor.rgb*=mix(vec3(.30,.27,.23),vec3(.62,.56,.46),a.g); }`,
   water: `{
     vec2 p=vWPos.xz; float t=uTime, dist=length(vWPos-cameraPosition); vec2 n=(texture2D(uWaterN,p*.11+vec2(.006,.011)*t).xy-.502)*1.3+(texture2D(uWaterN,p.yx*.31+vec2(-.013,.009)*t).xy-.502)*.9+(texture2D(uWaterN,p*.035-vec2(.003,.002)*t).xy-.502)*1.4;
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.010,.062,.072),uClear); n*=1.0/(1.+dist*.03); vec3 wN=normalize(vec3(-n.x,1.,-n.y)); normal=normalize((viewMatrix*vec4(wN,0.)).xyz); reflRough=.14; roughnessFactor=.6; reflW=1.;
   }`
 };
+const THROUGH = `uniform float uVein;
+void RE_Direct_Leaf(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight){
+  RE_Direct_Physical(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
+  float g=saturate(-dot(geometryNormal,directLight.direction)); vec3 c=material.diffuseColor; reflectedLight.directDiffuse+=directLight.color*g*c*vec3(.92,1.12,.32)*.2;
+}
+#undef RE_Direct
+#define RE_Direct RE_Direct_Leaf
+`;
+const SWAY = `vec3 pAt=(modelMatrix*
+#ifdef USE_INSTANCING
+ instanceMatrix*
+#endif
+ vec4(transformed,1.)).xyz; float pH=dot(pAt.xz,vec2(.31,.23)), pG=.35+.65*smoothstep(-.4,1.,sin(uTime*.37+pH*.4)+.5*sin(uTime*.23-pH*.7)), pF=color.a*color.a;
+ vec3 pW=vec3(sin(uTime*1.25+pH)+.4*sin(uTime*2.7+pH*2.1),0.,cos(uTime*1.05+pH*1.3)*.7)*pG*.085*pF; pW.y=-.35*abs(pW.x)+sin(uTime*5.3+pAt.x*4.+pAt.z*5.+pAt.y*3.)*.006*pG*pF;
+#ifdef USE_INSTANCING
+ pW=transpose(mat3(instanceMatrix))*pW;
+#endif
+ transformed+=pW;`;
+export function plant(o = {}) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.6 });
+  m.defines = { ...m.defines, USE_UV: "" };
+  m.name = "plant";
+  const p = patch(m, "plant", { shade: o.shade ?? 0.3, vertPars: "uniform float uTime;", vert: SWAY, extra: "reflectedLight.indirectSpecular*=.45;" }), f = p.onBeforeCompile, vein = { value: o.vein ?? 14 };
+  p.onBeforeCompile = (s, r) => {
+    f(s, r);
+    s.uniforms.uVein = vein;
+  };
+  return p;
+}
 const SHARED = ["prop", "pole", "rope", "thatch", "wall", "cloth", "ship", "sail", "leaf"];
 const ANY = SHARED.map((k, i) => `if(uKind==${i}) ${SURF[k]}`).join(" else ");
 const GLOW = `if(uKind==${SHARED.indexOf("thatch")}){ vec3 tr=vec3(0.); for(int k=0;k<3;k++){ vec3 q=uTL[k]-vWPos; tr+=1./(dot(q,q)+.25); } totalEmissiveRadiance+=diffuseColor.rgb*tr*vec3(1.,.5,.17)*.42*uWick; } totalEmissiveRadiance+=diffuseColor.rgb*uGlow;`;
@@ -186,6 +224,7 @@ function patch(m, kind, o = {}) {
 #define FOG_K uFogK
 uniform int uKind; uniform float uShade,uFogK,uWood; uniform vec3 uGlow;
 ${o.hero ? "#define HERO" : ""}`);
+    if (kind === "plant") f = f.replace("#include <lights_physical_pars_fragment>", "#include <lights_physical_pars_fragment>\n" + THROUGH);
     f = f.replace("#include <fog_pars_fragment>", "#include <fog_pars_fragment>" + (refl ? REFL_PARS : ""));
     f = f.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n float reflRough=roughnessFactor, reflW=0., cav=1.;\n" + (own ? SURF[kind] || "" : ANY));
     if (refl) f = f.replace("#include <lights_fragment_maps>", `#if defined(RE_IndirectDiffuse)

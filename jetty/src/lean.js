@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { air } from "./hours.js";
 const WOOD = 13, UV = 14, NEAR = 7, FACE = 11, MIRROR = 9, SOLID = 5, ROPE = 34;
-const made = new WeakMap(), at = new THREE.Vector3();
+const made = new WeakMap(), at = new THREE.Vector3(), { min } = Math;
 
 function lighter(g, cell) {
   if (made.has(g)) return made.get(g);
@@ -28,12 +28,12 @@ function lighter(g, cell) {
 }
 
 const merged = new WeakMap();
-function coarse(g, cell) {
+function coarse(g, cell, step = 1) {
   const { position, normal, uv } = g.attributes;
   if (!normal || position.isInterleavedBufferAttribute || normal.isInterleavedBufferAttribute) return g;
   const P = position.array, N = normal.array, U = uv && !uv.isInterleavedBufferAttribute ? uv.array : null, I = g.index.array, out = [];
-  if (!merged.has(position)) merged.set(position, { to: new Int32Array(P.length / 3).fill(-1), seen: new Map() });
-  const { to, seen } = merged.get(position), at = (i) => {
+  if (!merged.has(position)) merged.set(position, {});
+  const { to, seen } = merged.get(position)[step] ??= { to: new Int32Array(P.length / 3).fill(-1), seen: new Map() }, at = (i) => {
     if (to[i] >= 0) return to[i];
     const a = i * 3, x = Math.round(P[a] / cell) + 4096, y = Math.round(P[a + 1] / cell) + 4096, z = Math.round(P[a + 2] / cell) + 4096, side = (N[a] > 0.3) + 2 * (N[a + 1] > 0.3) + 4 * (N[a + 2] > 0.3), u = U ? Math.floor(U[i * 2] * 3) & 7 : 0;
     const k = ((x * 8192 + y) * 8192 + z) * 64 + side * 8 + u, was = seen.get(k);
@@ -51,49 +51,105 @@ function coarse(g, cell) {
   low.boundingBox = g.boundingBox;
   return low;
 }
-export function outlook(groups, skip) {
-  const list = [], made = new Map(), ball = new THREE.Sphere();
-  let was = false, next = 0;
+const LOW = 17, GONE = 46, HAZE = 40;
+export function outlook(groups, skip, hide = []) {
+  const list = [], made = new Map(), ball = new THREE.Sphere(), v = new THREE.Vector3(), seat = new THREE.Vector3(0, 1e6, 0);
+  let was = false, next = 0, ashore = false;
+  const divide = (o) => {
+    const n = o.count, far = new THREE.InstancedMesh(o.geometry, o.material, n);
+    if (o.instanceColor) far.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
+    Object.assign(far, { castShadow: o.castShadow, receiveShadow: o.receiveShadow, frustumCulled: o.frustumCulled, boundingSphere: o.boundingSphere, count: 0, name: o.name });
+    for (const k of ["position", "quaternion", "scale"]) far[k].copy(o[k]);
+    o.parent.add(far);
+    for (const l of hide) if (l.includes(o)) l.push(far);
+    return { n, far, m: o.instanceMatrix.array.slice(0, n * 16), c: o.instanceColor?.array.slice(0, n * 3), key: "" };
+  };
   const gather = () => {
+    const found = [];
     for (const g of groups) if (!skip.includes(g)) g.traverse((o) => {
-      if (!o.isMesh || o.isSkinnedMesh || !o.geometry.index) return;
+      if (!o.isMesh || o.isSkinnedMesh || !o.geometry.index || o.geometry.isInstancedBufferGeometry) return;
       const n = o.geometry.index.count / 3;
-      if (n * (o.isInstancedMesh ? o.count : 1) < 2500) return;
+      if (n * (o.isInstancedMesh ? o.count : 1) >= 2500) found.push(o);
+    });
+    for (const o of found) {
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       if (o.isInstancedMesh && !o.boundingSphere) o.computeBoundingSphere();
-      list.push({ o, full: o.geometry, low: null, small: /fern|basket|vase|bucket|pot|lantern/.test(o.material.name) });
-    });
+      const plant = o.material.name === "plant";
+      list.push({ o, full: o.geometry, low: null, small: plant ? !!o.geometry.userData.small : /fern|basket|vase|bucket|pot|lantern/.test(o.material.name), split: o.isInstancedMesh && o.count > 1 && (o.userData.split || /fern|plant|lantern/.test(o.material.name)) ? divide(o) : null });
+    }
   };
   const work = (ms) => {
     if (!list.length) gather();
     const t = performance.now();
     while (next < list.length && performance.now() - t < ms) {
       const l = list[next++];
-      if (!made.has(l.full)) made.set(l.full, coarse(l.full, l.small ? 0.05 : 0.09));
+      if (!made.has(l.full)) made.set(l.full, l.full.userData.low?.() ?? coarse(l.full, l.small ? 0.05 : 0.09));
       l.low = made.get(l.full);
+      if (l.split) l.split.far.geometry = l.low;
+      else if (l.low.index.count > 9000 && !l.full.userData.low) l.least = coarse(l.full, 0.2, 2);
     }
   };
+  const deal = (l, cam) => {
+    const { o, split: s } = l, r = l.full.boundingSphere.radius, near = [], far = [];
+    for (let i = 0; i < s.n; i++) {
+      const k = i * 16, d = v.set(s.m[k + 12], s.m[k + 13], s.m[k + 14]).applyMatrix4(o.matrixWorld).distanceTo(cam.position) - min(r, 3) * Math.hypot(s.m[k], s.m[k + 1], s.m[k + 2]);
+      if (d < LOW) near.push(i);
+      else if (!l.small || d < GONE) far.push(i);
+    }
+    const key = near + "/" + far;
+    if (key === s.key) return;
+    s.key = key;
+    for (const [to, ids] of [[o, near], [s.far, far]]) {
+      ids.forEach((i, j) => {
+        to.instanceMatrix.array.set(s.m.subarray(i * 16, i * 16 + 16), j * 16);
+        if (s.c) to.instanceColor.array.set(s.c.subarray(i * 3, i * 3 + 3), j * 3);
+      });
+      to.count = ids.length;
+      to.instanceMatrix.needsUpdate = true;
+      if (s.c) to.instanceColor.needsUpdate = true;
+    }
+  };
+  const restore = ({ o, split: s }) => {
+    o.instanceMatrix.array.set(s.m);
+    if (s.c) o.instanceColor.array.set(s.c), o.instanceColor.needsUpdate = true;
+    o.instanceMatrix.needsUpdate = true;
+    o.count = s.n;
+    s.far.count = 0;
+    s.key = "";
+  };
   const step = (cam, noPre) => {
-    if (!air.clear) {
+    ashore = cam.position.z < (ashore ? -21 : -25);
+    if (!air.clear && !ashore) {
       if (was) for (const l of list) {
         l.o.geometry = l.full;
+        if (l.split) restore(l);
         if (l.small) l.o.layers.enable(0);
       }
+      seat.y = 1e6;
       return was = false;
     }
     was = true;
     work(6);
+    const moved = seat.distanceTo(cam.position) > 1.5;
+    if (moved) seat.copy(cam.position);
     for (const l of list) {
       const { o } = l;
+      if (l.split) {
+        if (moved && l.low) deal(l, cam);
+        l.split.far.layers.mask = o.layers.mask;
+        noPre.push(l.split.far);
+        if (l.small) noPre.push(o);
+        continue;
+      }
       ball.copy(o.isInstancedMesh ? o.boundingSphere : l.full.boundingSphere).applyMatrix4(o.matrixWorld);
-      const d = ball.distanceToPoint(cam.position), far = d > 17;
-      o.geometry = far && l.low ? l.low : l.full;
+      const d = ball.distanceToPoint(cam.position), far = d > LOW;
+      o.geometry = d > HAZE && l.least ? l.least : far && l.low ? l.low : l.full;
       if (d > 12 || l.small) noPre.push(o);
-      if (l.small && d > 46) o.layers.disable(0);
-      else if (l.small && d < 44) o.layers.enable(0);
+      if (l.small && d > GONE) o.layers.disable(0);
+      else if (l.small && d < GONE - 2) o.layers.enable(0);
     }
   };
-  return Object.assign(step, { work });
+  return Object.assign(step, { work, list });
 }
 
 export function lean(crowd, post, ropes, wood, far) {

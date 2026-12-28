@@ -346,6 +346,7 @@ function palm(gb, gbPole, base, top, seed, size = 1) {
   }
   g.computeVertexNormals();
   gbPole.add(g, new M4(), { tint: [0.8, 0.78, 0.74] });
+  if (!gb) return stem;
   const up = new V3(0, 1, 0), n = 19;
   for (let i = 0; i < n; i++) {
     const age = i / (n - 1), a = i * 2.399 + r() * 0.3, e = 1.25 - age * 1.75 + (r() - 0.5) * 0.2, len = (2.7 + r() * 0.8) * size * (age < 0.15 ? 0.7 : 1), D = new V3(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)), p = T.clone(), S = 30, pts = [];

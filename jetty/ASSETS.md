@@ -47,6 +47,7 @@ The keris, the cloth, the city outside and the family photos are made by code. T
 | --- | --- | --- |
 | [kloofendal_misty_morning_puresky](https://polyhaven.com/a/kloofendal_misty_morning_puresky) | 1K | soft sky light |
 | [kloofendal_48d_partly_cloudy_puresky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | 2K | the clear day, in `assets/day1` |
+| [dirt_floor](https://polyhaven.com/a/dirt_floor) | 1K | the paths, in `assets/day1` |
 
 
 ## Code

@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { air } from "./hours.js";
 import { GB, mat4 } from "./kit.js";
 import { rng } from "./noise.js";
-import { G, patch } from "./shading.js";
+import { G, patch, plant } from "./shading.js";
+import { coconut, plot, turf } from "./plants.js";
 import { LAMPS } from "./scene.js";
 import { ground as shore, inland, landscape, trail } from "./land.js";
 import { BUD, box, carved, dot, face, lathe, palmTree, strip } from "./istana.js";
@@ -132,6 +133,7 @@ export async function loadMasjid({ renderer, S, world, folk }) {
     stone: skin({ ...plain, roughness: 0.95 }),
     gold: skin({ ...plain, color: new THREE.Color(1, 0.62, 0.2), metalness: 0.7, roughness: 0.4 }, "prop", { shade: 1, glow: [0.05, 0.05, 0.05] }),
     leaf: skin({ ...plain, roughness: 0.6 }, "leaf"),
+    plant: misty(plant({ shade: 1 })),
     water: skin({ ...plain, color: new THREE.Color(0.02, 0.035, 0.038), metalness: 0, roughness: 0.06 }),
     hall: skin({ ...wood, roughness: 0.8 }, "prop", { shade: 1, glow: warm }),
     hallCarve: skin({ ...carve }, "prop", { shade: 1, glow: warm }),
@@ -722,6 +724,7 @@ export async function loadMasjid({ renderer, S, world, folk }) {
   many(body, kembang, M.wood);
   see.push(many(body, petals, M.leaf));
 
+  let lawn;
   {
     const gb = new GB(), X0 = -86, X1 = -29.4, Z0 = -61.4, Z1 = -14, nx = 84, nz = 70, g = new THREE.PlaneGeometry(1, 1, nx, nz), P = g.attributes.position, U = g.attributes.uv, K = [];
     for (let i = 0; i < P.count; i++) {
@@ -730,6 +733,14 @@ export async function loadMasjid({ renderer, S, world, folk }) {
       U.setXY(i, x * 0.4, z * 0.4);
       const yard = (1 - ss(YARD - 1.6, YARD - 0.2, abs(a))) * ss(END, END + 1.4, b) * (1 - ss(GATE - 1, GATE, b)), way = 1 - ss(0.6, 1.8, trail(x, z)), lead = b > 12 && b < 19 ? 1 - ss(1.4, 2.6, abs(a)) : 0, k = 0.7 + r() * 0.45, trod = max(way, lead, yard * 0.62);
       K.push(min(1, trod * k), mix(0.7, 0.3, min(1, trod * 1.1)), 0);
+    }
+    lawn = turf(plot(g, K, nx + 1, nz + 1), misty, (x, z) => {
+      const [a, b] = into(x, z);
+      return abs(a) < YARD + 0.4 && b > END - 0.4 && b < GATE + 0.4;
+    });
+    for (const o of lawn.meshes) {
+      land.add(o);
+      see.push(o);
     }
     g.computeVertexNormals();
     gb.add(g, new THREE.Matrix4());
@@ -747,7 +758,8 @@ export async function loadMasjid({ renderer, S, world, folk }) {
     palms.push({ m: mat4(spot(x, z, 0.2), r() * 6.3, 0.75 + r() * 0.6, (r() - 0.5) * 0.16, (r() - 0.5) * 0.16), c: new THREE.Color().setScalar(0.7 + r() * 0.5) });
     fronds(world, palms.at(-1).m, land.position);
   }
-  see.push(many(land, palmTree(r), M.leaf, palms));
+  many(land, palmTree(r, true), M.leaf, palms);
+  see.push(many(land, coconut(new V3(0.9, 9, 0), 22, 1.12, true), M.plant, palms));
   for (let i = 0; i < 90; i++) {
     const k = i % 3, [x, z] = k === 0 ? out(12.9 - r() * 0.5, END + 0.6 + r() * 22) : k === 1 ? out(-YARD - 0.7 - r() * 1.6, END + r() * 32) : out(-12.8 + r() * 25, END + 0.6 + r() * 0.6);
     ferns.push(mat4(spot(x, z, 0.05), r() * 6.3, 1 + r() * 1.3));
@@ -967,6 +979,7 @@ export async function loadMasjid({ renderer, S, world, folk }) {
       }
       for (const h of men) walk(h, dt);
       if (!outer.visible) return;
+      lawn.at(cam);
       inner.visible = near < 34;
       const tan = Math.tan(cam.fov * PI / 360) * cam.aspect;
       for (const h of men) if (!h.listed) {

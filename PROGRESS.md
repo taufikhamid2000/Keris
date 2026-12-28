@@ -1,5 +1,13 @@
 # Progress
 
+## Plants, grass and ground · 28 December 2026
+
+- New plants in `jetty/src/plants.js`: banana (some with fruit), coconut, areca palm, ixora, hibiscus, taro, pandan, lemongrass and tall grass. All grew in Melaka by 1511. Light passes through the leaves, they sway, and they fade when the camera is inside one.
+- A lawn follows the player and grows only where the ground is green, in the kampung, on the palace hill and around the mosque. It bends away from his feet.
+- The paths use a photo of packed earth. The old ground looked like woven matting by day.
+- Far shapes: scattered plants, ferns and lanterns are sorted by distance (`outlook` in `lean.js`), by day and also in the evening once he is ashore. Kampung in the evening 3.48M triangles, by day 3.3M; the heaviest view is 4.2M, towards the sea by day. The jetty in the evening is unchanged.
+- Fixed two broken people: Mak Som (and Dang Sari at the palace) had no skin around the eyes and a torn sleeve, the steward had holes in his face and neck. Rainbow-coloured junk in ten clothing textures made some sleeves black.
+
 ## Fighting · 28 December 2026
 
 - Silat with bare hands or with the keris: J or the left mouse button strikes in chains of three, L or the right button blocks, Space dodges, Z draws the keris. On a phone the two round buttons become Strike and Dodge. A block in the last quarter second opens the other man, and the next strike throws him.

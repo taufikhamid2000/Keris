@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { rng } from "./noise.js";
-import { G, patch } from "./shading.js";
+import { G, patch, plant } from "./shading.js";
 import { GB, blade, coil, litter, mat4, palm, rope, sag, thatch, wrap } from "./kit.js";
 import { EDGE, ground, inland, landscape, trail } from "./land.js";
 import { hens } from "./hens.js";
@@ -8,6 +8,7 @@ import { air } from "./hours.js";
 import { LAMPS } from "./scene.js";
 import { along, trunk, wedge } from "./shapes.js";
 import { pause } from "./load.js";
+import { banana, coconut, keladi, lalang, pandan, pinang, serai, shrub, turf } from "./plants.js";
 const V3 = THREE.Vector3, M4 = THREE.Matrix4, { sin, cos, min, max, abs, hypot, PI } = Math;
 const KINDS = ["thatch", "walls", "poles", "trim", "rope", "wood"], WHITE = new THREE.Color(1, 1, 1);
 
@@ -20,10 +21,11 @@ export async function loadShore({ renderer, S, world }) {
       Object.assign(s.uniforms, { uFogK: mist }, extra);
     };
     c.customProgramCacheKey = m.customProgramCacheKey;
+    c.defines = { ...m.defines };
     return c;
   };
   const board = patch(Object.assign(mats.thatch.clone(), { map: G.uDetD.value, normalMap: G.uDetN.value }), "pole", { shade: 0.3 });
-  const M = { ...Object.fromEntries(Object.entries(mats).map(([k, m]) => [k, own(m)])), wood: own(board), window: own(mats.wall, { uGlow: { value: new V3(3.6, 1.35, 0.32) } }) };
+  const M = { ...Object.fromEntries(Object.entries(mats).map(([k, m]) => [k, own(m)])), wood: own(board), window: own(mats.wall, { uGlow: { value: new V3(3.6, 1.35, 0.32) } }), plant: own(plant()) };
   const all = new THREE.Group(), see = [], lit = [], lanterns = [], spots = {};
   const add = (geo, mat, list = [new M4()], { tints, cast = false, late = false, reach = 44 } = {}) => {
     const o = new THREE.InstancedMesh(geo, mat, list.length);
@@ -425,32 +427,18 @@ export async function loadShore({ renderer, S, world }) {
   const free = (x, z, m = 0.4, way = 1.1) => inland(x, z) > 3.2 && trail(x, z) > way && !taken(x, z, m);
 
   const crown = [[3, [1.7, 8.4, 0.5]], [8, [2.6, 7.2, -0.8]]].map(([seed, top]) => {
-    const leaf = new GB(), wood = new GB();
-    const bole = palm(leaf, wood, [0, -0.5, 0], top, seed, 1.08);
-    return { leaf: leaf.build(), wood: wood.build(), bole };
+    const wood = new GB(), bole = palm(null, wood, [0, -0.5, 0], top, seed, 1.08);
+    return { leaf: coconut(new V3(...top), seed, 1.08), wood: wood.build(), bole };
   });
   await pause();
   const stem = [];
   for (const [i, [x, z, a, s]] of [[-3.6, -31.2, 2.8, 1], [3.1, -42.4, 0.4, 1.12], [-9.2, -39.2, 1.9, 0.9], [-19.6, -36, 3.4, 1.05], [-24.5, -31.6, 2.6, 1], [-10.2, -48.7, 0.6, 1.15], [-1, -51.3, 5.6, 1], [5.6, -53.5, 0.9, 1.1], [-22.4, -50.4, 3.9, 1.1], [-12.6, -59.4, 2, 1.2], [-3.4, -60.8, 4.4, 1.15], [-27.8, -47, 1, 1.2], [-28.4, -37, 5, 1.1], [-21, -60.5, 0.3, 1.25], [7.2, -60.4, 2.4, 1.2]].entries()) {
     const { leaf, wood, bole } = crown[i % 2], m = mat4([x, ground(x, z), z], a, s);
-    S.leaves.push(add(leaf, M.thatch, [m], { late: true }));
+    S.leaves.push(add(leaf, M.plant, [m], { late: true }));
     stem.push(add(wood, M.pole, [m], { cast: true }));
     trunk(world, bole.map((p) => p.clone().applyMatrix4(m)), 0.145 * s);
   }
 
-  const leafy = (n, len, w, up, bend, seed, tint, stalk) => {
-    const gb = new GB(), q = rng(seed);
-    if (stalk) for (const [x, z, h] of [[0, 0, stalk], [0.28, 0.16, stalk * 0.55]]) gb.add(new THREE.CylinderGeometry(0.055, 0.1, h + 0.3, 9), mat4([x, h / 2 - 0.15, z], 0, 1, 0.04, 0.05), { tint: [0.55, 0.68, 0.32] });
-    for (let i = 0; i < n; i++) {
-      const a = i * 2.4 + q() * 0.4, e = up * (0.7 + q() * 0.45), d = new V3(cos(a) * cos(e), sin(e), sin(a) * cos(e)), side = new V3(-sin(a), 0, cos(a)), k = 0.7 + q() * 0.6, small = stalk && i % 3 === 2;
-      const p = new V3(cos(a) * 0.03 + (small ? 0.28 : 0), stalk ? stalk * (small ? 0.5 : 0.95) : 0, sin(a) * 0.03 + (small ? 0.16 : 0));
-      if (!stalk) p.set((q() - 0.5) * 0.22, -0.03, (q() - 0.5) * 0.22);
-      blade(gb, p, d, side, new V3().crossVectors(side, d).multiplyScalar(-1).normalize(), len * (0.65 + q() * 0.5) * (small ? 0.6 : 1), w * (0.8 + q() * 0.4), bend * (0.7 + q() * 0.6), tint.map((c) => c * k), q(), q(), stalk ? 7 : 3, (q() - 0.5) * 0.5);
-      const n = gb.p.length;
-      if (stalk) for (let c = 1; c < 4; c++) gb.p[n - 10 + c] = gb.p[n - 4 + c] = gb.p[n - 7 + c];
-    }
-    return gb.build();
-  };
   const scatter = (geo, mat, spot, tints, o = {}) => add(geo, mat, spot, { tints, ...o });
   const some = (n, size, pick, ok) => {
     const list = [], tints = [];
@@ -466,32 +454,33 @@ export async function loadShore({ renderer, S, world }) {
     const p = wide();
     return trail(...p) < 5 ? p : [99, 0];
   };
-  const tuft = leafy(22, 0.4, 0.02, 1.25, 0.8, 5, [1.15, 1.25, 0.6]);
-  const beds = new Map(), [list, tints] = some(430, [0.6, 1.5], () => r() < 0.7 ? byPath() : wide(), (x, z) => free(x, z, 0, 0.75));
+  const tuft = lalang(5);
+  const beds = new Map(), [list, tints] = some(330, [0.7, 1.7], () => r() < 0.7 ? byPath() : wide(), (x, z) => free(x, z, 0, 0.75));
   list.forEach((m, i) => {
     const k = Math.floor(m.elements[12] / 9) + "," + Math.floor(m.elements[14] / 9);
     if (!beds.has(k)) beds.set(k, [[], []]);
     beds.get(k)[0].push(m);
     beds.get(k)[1].push(tints[i]);
   });
-  for (const [m, t] of beds.values()) scatter(tuft, M.thatch, m, t, { late: true, reach: 17 });
-  const banana = leafy(13, 1.9, 0.34, 1.15, 1.15, 9, [0.5, 0.66, 0.27], 1.6);
+  for (const [m, t] of beds.values()) scatter(tuft, M.plant, m, t, { late: true, reach: 17 });
+  const trees = [banana(3), banana(5, { fruit: true }), banana(9, { tall: 2.5 })];
   {
-    const list = [], tints = [];
-    for (const [x, z, s] of [[-5, -31.6, 0.9], [-9.8, -36.6, 1], [-18.9, -39.2, 1.15], [-18.6, -47.4, 1], [-1.6, -42.2, 0.95], [5.4, -44, 1.1], [-0.6, -56, 1.15], [-8.2, -56.6, 1.1], [-13.4, -49.6, 0.9], [-24.6, -39.6, 1.05], [-24.2, -35, 1.1], [2.8, -56.6, 1.15]]) {
+    const each = trees.map(() => [[], []]);
+    for (const [i, [x, z, s]] of [[-5, -31.6, 0.9], [-9.8, -36.6, 1], [-18.9, -39.2, 1.15], [-18.6, -47.4, 1], [-1.6, -42.2, 0.95], [5.4, -44, 1.1], [-0.6, -56, 1.15], [-8.2, -56.6, 1.1], [-13.4, -49.6, 0.9], [-24.6, -39.6, 1.05], [-24.2, -35, 1.1], [2.8, -56.6, 1.15]].entries()) {
+      const [list, tints] = each[i % 3];
       list.push(mat4([x, ground(x, z), z], r() * 6, s));
       tints.push([0.9 + r() * 0.2, 1, 0.9]);
     }
-    scatter(banana, M.thatch, list, tints, { cast: true, late: true });
+    each.forEach(([list, tints], i) => scatter(trees[i], M.plant, list, tints, { cast: true, late: true }));
   }
   {
     const rows = [], tints = [];
     for (const x of [-1.6, -0.6, 0.4, 1.4]) for (let z = -2.5; z < 2.6; z += 0.5) {
       const wx = plot.x + x + (r() - 0.5) * 0.12, wz = plot.z + z;
-      rows.push(mat4([wx, ground(wx, wz), wz], r() * 6, 0.7 + r() * 0.5));
+      rows.push(mat4([wx, ground(wx, wz), wz], r() * 6, 0.42 + r() * 0.3));
       tints.push([0.8, 1, 0.7]);
     }
-    scatter(leafy(9, 0.42, 0.1, 0.9, 1.2, 12, [0.42, 0.75, 0.26]), M.thatch, rows, tints);
+    scatter(keladi(12), M.plant, rows, tints, { late: true, reach: 26 });
   }
   const rim = () => {
     const k = r();
@@ -501,7 +490,22 @@ export async function loadShore({ renderer, S, world }) {
     const [list, tints] = some(n, s, rim, (x, z) => free(x, z, 0.1, 1.2));
     props[k] = list.map((m, i) => [m, tints[i]]);
   }
-  scatter(banana, M.thatch, ...some(26, [1, 1.6], () => r() < 0.6 ? [-30 + r() * 38, -61.6 - r() * 2.4] : [-29.6 - r() * 2, -33 - r() * 28], (x, z) => inland(x, z) > 2 && trail(x, z) > 2.2), { late: true });
+  scatter(trees[0], M.plant, ...some(20, [1, 1.5], () => r() < 0.6 ? [-30 + r() * 38, -61.6 - r() * 2.4] : [-29.6 - r() * 2, -33 - r() * 28], (x, z) => inland(x, z) > 2 && trail(x, z) > 2.2), { late: true });
+  const by = (n, size, way, near) => some(n, size, wide, (x, z) => free(x, z, 0.35, way) && !free(x, z, near, way) && hypot(x + 24.3, z + 54.6) > 3.3);
+  const bush = (geo, n, size, way, near, o = {}) => scatter(geo, M.plant, ...by(n, size, way, near), { late: true, reach: 30, ...o });
+  bush(shrub(4, { bloom: "ixora" }), 11, [0.9, 1.5], 1.3, 1.5, { cast: true });
+  bush(shrub(6, { size: 0.85, leaf: 0.13, wide: 0.085, tint: [0.06, 0.15, 0.025], bloom: "raya", blooms: 11, count: 420 }), 8, [0.9, 1.35], 1.5, 1.6, { cast: true });
+  bush(pandan(2), 16, [0.8, 1.4], 1.2, 1.3);
+  bush(serai(3), 12, [0.8, 1.2], 1.2, 1.2);
+  scatter(keladi(2), M.plant, ...some(26, [0.8, 1.5], () => r() < 0.5 ? rim() : wide(), (x, z) => free(x, z, 0.3, 1.4)), { late: true, reach: 30 });
+  const nut = [pinang(4, 6.4), pinang(8, 5.5)], [grove, hue] = some(13, [0.9, 1.15], wide, (x, z) => free(x, z, 0.7, 1.6) && hypot(x + 24.3, z + 54.6) > 3.6);
+  for (const i of [0, 1]) S.leaves.push(scatter(nut[i], M.plant, grove.filter((_, k) => k % 2 === i), hue.filter((_, k) => k % 2 === i), { late: true }));
+  for (const m of grove) trunk(world, Array.from({ length: 4 }, (_, k) => new V3(0, k * 1.7, 0).applyMatrix4(m)), 0.085);
+  const lawn = turf(land.map, own, (x, z) => taken(x, z, -0.2) || hypot(x + 24.3, z + 54.6) < 2.75);
+  for (const o of lawn.meshes) {
+    all.add(o);
+    see.push(o);
+  }
   const fallen = new GB();
   litter(fallen, 700, (q) => {
     const [ax, az] = [-28 + q() * 36, -60 + q() * 31];
@@ -613,7 +617,7 @@ export async function loadShore({ renderer, S, world }) {
   for (const l of jetty) l.full = l.power;
   for (const g of S.scene.children) if (g.type === "Group") for (const o of g.children) if (o.isInstancedMesh && o.geometry.boundingSphere && g.scale.x === 1) shy.push([o, g]);
   for (const o of parts) {
-    if (o === flame || flock.meshes.includes(o)) continue;
+    if (o === flame || flock.meshes.includes(o) || lawn.meshes.includes(o)) continue;
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
     shy.push([o, all]);
   }
@@ -642,6 +646,7 @@ export async function loadShore({ renderer, S, world }) {
       o.layers.mask = ball.center.distanceTo(cam.position) - ball.radius < (o.userData.reach ?? 44) * air.reach ? 1 : 0;
     }
     if (!all.visible) return;
+    lawn.at(cam);
     if (z < -18) flock.step(hero, dt);
     const t = G.uTime.value;
     flame.scale.set(1 + 0.12 * sin(t * 11), 1 + 0.22 * sin(t * 13.7) * sin(t * 5.1), 1 + 0.12 * cos(t * 9));

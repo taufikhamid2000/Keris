@@ -227,7 +227,8 @@ function hooves() {
   };
 }
 
-export async function loadRide({ renderer, S, world }) {
+const SHOUT = ["Slow down!", "Watch the children!", "Whose horse is that?", "This is a kampung, not a battlefield!"];
+export async function loadRide({ renderer, S, world, folk }) {
   const land = terrain(world), thud = hooves(), seen = new THREE.Frustum(), view = new THREE.Matrix4(), ball = new THREE.Sphere(), v = new V3(), herd = [], groups = [], see = [];
   for (const [name, kit] of Object.entries(KIT)) {
     const wrapper = new THREE.Group(), [x, z, yaw] = HOMES[name], decal = new THREE.Group(), h = { name, ...kit, x, z, yaw, wrapper, decal, steed: null, asked: false, circles: kit.spec.shape.map(([, r]) => ({ x, z, r: max(0.3, r), y0: -1000, y1: -1000, person: true })) };
@@ -483,9 +484,34 @@ export async function loadRide({ renderer, S, world }) {
   };
 
   const solid = (hero) => was ??= Object.assign(Object.create(hero), { solids: hero.solids.filter((s) => !s.person && (s.r ?? max(s.hx, s.hz)) >= 0.3) });
+  const prev = new THREE.Matrix4(), now = new THREE.Matrix4(), spot2 = new V3();
+  let fov = 0, haste = 0, shakeN = 0, shouts = 0;
+  const scared = new Map();
+  const rush = (cam, dt) => {
+    now.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse.copy(cam.matrixWorld).invert());
+    const s = sat?.steed, k = haste * min(1.6, 0.02 / max(0.004, dt));
+    if (S.post && s && haste > 0.02 && dt > 0) {
+      const a = spot2.set(s.x, s.y + 1.35, s.z).project(cam), d = hypot(s.x - cam.position.x, s.z - cam.position.z), size = 1 / (d * Math.tan(cam.fov * PI / 360));
+      S.post.rush = { k: k * 1.5, prev: prev.clone(), keep: [a.x / 2 + 0.5, a.y / 2 + 0.5, size * 0.62 / cam.aspect + 0.02, size * 0.82], near: d + 1.7 };
+    } else if (S.post) S.post.rush = null;
+    prev.copy(now);
+  };
+  const widen = (cam, dt, to) => {
+    if (!fov) fov = cam.fov;
+    const was = cam.fov, goal = fov + to;
+    if (abs(was - goal) < 0.02 && !to) {
+      if (was !== fov) cam.fov = fov, cam.updateProjectionMatrix();
+      return;
+    }
+    cam.fov = was + (goal - was) * min(1, dt * 2.6);
+    cam.updateProjectionMatrix();
+  };
   const film = (hero, cam, dt) => {
     const h = sat, s = h.steed, q = solid(hero), k = min(1, dt * 7), rx = cos(hero.yaw), rz = -sin(hero.yaw), pitch = hero.pitch - (h.name === "elephant" ? 0.09 : 0.05), cx = -sin(hero.yaw) * cos(pitch), cy = sin(pitch), cz = -cos(hero.yaw) * cos(pitch);
-    high += (s.base + h.eye + s.lift * 0.5 - high) * k;
+    const fast = h.name === "horse" ? ss(4.6, 9.2, abs(s.speed)) : 0;
+    haste += (fast - haste) * min(1, dt * 3);
+    shakeN += dt * (9 + 7 * haste);
+    high += (s.base + h.eye - 0.42 * haste + s.lift * 0.5 - high) * k;
     side += ((h.name === "elephant" ? 0.9 : 0.55) - side) * k;
     const at = (d) => [s.x + rx * side - cx * d, high - cy * d, s.z + rz * side - cz * d];
     const open = ([x, y, z]) => {
@@ -493,11 +519,14 @@ export async function loadRide({ renderer, S, world }) {
       return y > max(WATER + 0.3, Number.isFinite(f) ? f + 0.3 : -9) && !q.hits(x, z, y - 0.15, 0.15, 0.3);
     };
     let room = 1.6;
-    const most = h.boom + 0.9 * s.gallop;
+    const most = h.boom + 0.45 * s.gallop + 0.25 * haste;
     while (room < most && open(at(room + 0.15))) room += 0.15;
     boom = min(room, boom + (room - boom) * min(1, dt * 3));
     cam.position.set(...at(boom));
+    cam.position.y += haste * (0.016 * sin(shakeN * 1.9) + 0.01 * sin(shakeN * 3.3));
     cam.lookAt(...at(-6));
+    if (haste > 0.02) cam.rotateZ(haste * (0.022 * -s.spin + 0.0035 * sin(shakeN)));
+    widen(cam, dt, 17 * haste);
     cam.updateMatrixWorld();
     hero.me.body.visible = true;
   };
@@ -536,10 +565,24 @@ export async function loadRide({ renderer, S, world }) {
     const on = sat && hero.mode?.name === "ride";
     if (on) film(hero, cam, dt);
     else if (hero.mode?.name !== "ride") {
+      haste = 0;
+      widen(cam, dt, hero.sprinting && !hero.mode ? 5 : 0);
       boom = hypot(cam.position.x - hero.x, cam.position.z - hero.z);
       high = cam.position.y;
       side = 0.52;
     }
+    rush(cam, dt);
+    if (on && dt > 0 && abs(sat.steed.speed) > 4.5) {
+      const s = sat.steed, fx = sin(s.yaw), fz = cos(s.yaw);
+      for (const p of folk?.list ?? []) {
+        const dx = p.x - s.x, dz = p.z - s.z, on = dx * fx + dz * fz, off = abs(dx * fz - dz * fx);
+        if (on < -1 || on > 5.5 || off > 1.9 || abs((p.y ?? 0) - s.y) > 1.2 || (scared.get(p) ?? 0) > G.uTime.value) continue;
+        scared.set(p, G.uTime.value + 14);
+        folk.startle?.(p, s.x, s.z);
+        if (p.name && shouts++ % 2 === 0) folk.hail(p.name, say(SHOUT[(shouts >> 1) % SHOUT.length]), 2.2, p);
+      }
+    }
+    hero.rush = haste;
     view.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse.copy(cam.matrixWorld).invert());
     seen.setFromProjectionMatrix(view);
     for (const h of herd) {
@@ -556,7 +599,13 @@ export async function loadRide({ renderer, S, world }) {
         h.reins?.update();
       }
       if (h.wrapper.visible) h.shade.update();
-      for (const f of s.landed.splice(0)) if (d < 30) thud(f, h.spec.big > 1, d);
+      for (const f of s.landed.splice(0)) {
+        if (d < 30) thud(f, h.spec.big > 1, d);
+        const back = sin(s.phase * 40) * 0.6 - 0.3, x = s.x + sin(s.yaw) * back + cos(s.yaw) * 0.18 * sign(sin(s.phase * 77)), z = s.z + cos(s.yaw) * back - sin(s.yaw) * 0.18 * sign(sin(s.phase * 77)), v = abs(s.speed);
+        if (v < 2.4 || d > 34) continue;
+        const wet = s.y < WATER + 0.12;
+        S.dust?.puff(x, wet ? WATER : s.y, z, wet ? 9 : 1 + Math.round(v * 0.32 * h.spec.big), { vx: -sin(s.yaw) * v * 0.16, vz: -cos(s.yaw) * v * 0.16, size: (0.13 + v * 0.017) * h.spec.big, wet: +wet, up: wet ? 2.4 : 0.55 + v * 0.05 });
+      }
       s.landed.length = 0;
     }
     if (hero.mode?.name === "ride") {

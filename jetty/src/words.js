@@ -1,4 +1,8 @@
 export const MS = {
+  'Slow down!': 'Perlahan sikit!',
+  'Watch the children!': 'Jaga-jaga, ada budak!',
+  'Whose horse is that?': 'Kuda siapa tu?',
+  'This is a kampung, not a battlefield!': 'Ini kampung, bukan medan perang!',
   'Lima!': 'Lima!',
   'Sepuluh!': 'Sepuluh!',
   'Lima belas!': 'Lima belas!',

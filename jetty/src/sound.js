@@ -129,6 +129,8 @@ export function sound(p) {
     sheathed: () => (brush(5200, 2200, 2.2, 0.2, 0.12, 0, 0, 0.05), wood(0.3, 0.18)),
     rustle: () => (straw(16, 0.12, 0, 0.35), thatch(0.4, 0.05)),
     raga: () => (tone(between(190, 230), 120, 0.07, 0.34), brush(1300, 700, 1, 0.05, 0.22), tone(between(620, 700), 560, 0.05, 0.06)),
+    wings: () => { for (let i = 0; i < 9; i++) brush(between(700, 1100), 420, 0.9, 0.07, between(0.05, 0.11), i * 0.075 + random() * 0.03, between(-0.5, 0.5), 0.02); },
+    cluck: () => { for (let i = 0; i < 4; i++) tone(between(620, 820), between(380, 520), 0.07, 0.06, i * 0.09 + random() * 0.04, between(-0.4, 0.4)); brush(900, 500, 1, 0.3, 0.06); },
     plop: () => (tone(420, 150, 0.12, 0.3), drops(4, 0.06, 0.03, 0.25), brush(1500, 700, 0.8, 0.14, 0.12)),
     drip: () => (tone(700, 1150, 0.05, 0.08), drops(1, 0.05, 0.05, 0.1)),
     hooked: () => (brush(2400, 5200, 2, 0.18, 0.16), tone(420, 150, 0.12, 0.3), slosh(0.24, 0.4)),
@@ -166,6 +168,21 @@ export function sound(p) {
     place(g, pan);
     s.start(0, random() * 3);
     o.start();
+  };
+  let gale = null;
+  const blow = (k) => {
+    if (!gale) {
+      if (k < 0.02) return;
+      const s = ctx.createBufferSource(), b = band(520, 0.55);
+      gale = { g: ctx.createGain(), b };
+      s.buffer = hiss;
+      s.loop = true;
+      gale.g.gain.value = 0;
+      s.connect(b).connect(gale.g).connect(out);
+      s.start(0, 1);
+    }
+    gale.g.gain.setTargetAtTime(k * 0.3 * (0.8 + 0.2 * Math.sin(ctx.currentTime * 2.3)), ctx.currentTime, 0.15);
+    gale.b.frequency.setTargetAtTime(380 + 620 * k, ctx.currentTime, 0.2);
   };
   const wake = () => {
     if (!window.AudioContext) return;
@@ -207,6 +224,7 @@ export function sound(p) {
       veil.frequency.setTargetAtTime(deep ? 620 : 20000, ctx.currentTime, 0.05);
     }
     for (const n of news) heard[n]?.();
+    blow(p.rush || 0);
     const swims = p.mode?.name === "swim";
     const name = p.action?.name;
     if (name && (name !== last || p.p < before)) cues[name]?.();

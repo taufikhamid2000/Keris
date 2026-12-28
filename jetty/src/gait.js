@@ -7,7 +7,7 @@ export const wrap = (a) => atan2(sin(a), cos(a)), ss = (a, b, x) => {
 const X = new Vector3(1, 0, 0), Z = new Vector3(0, 0, 1);
 
 export const HORSE = {
-  name: "horse", big: 1, walk: 1.9, run: 7.6, turn: 2.5, quick: 1.7, stride: (v) => 1 + 0.42 * v, duty: (l) => min(0.62, 0.96 / l), lift: 0.13, tol: 0.09, stepTime: 0.42, tall: 2.35, hop: 3.7, wade: 0.45,
+  name: "horse", big: 1, walk: 1.9, run: 9.8, turn: 2.5, quick: 1.9, stride: (v) => 1 + 0.42 * v, duty: (l) => min(0.62, 0.96 / l), lift: 0.13, tol: 0.09, stepTime: 0.42, tall: 2.35, hop: 3.7, wade: 0.45,
   shape: [[1.12, 0.2], [0.62, 0.3], [0.08, 0.34], [-0.48, 0.33]],
   legs: [["b", "L", [1, 0.9, -1.15, 0.75], [0.6, 0.7, -0.75, -0.5]], ["f", "L", [1, 0.3, -0.85, 1.7, 0.8], [0, 0.6, -0.75, 0.05, -0.55]], ["b", "R"], ["f", "R"]],
   offs: (v) => {

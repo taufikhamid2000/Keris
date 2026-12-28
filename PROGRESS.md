@@ -1,5 +1,13 @@
 # Progress
 
+## Speed on the horse, and birds · 28 December 2026
+
+- The horse now gallops at 9.8 m/s (it was 7.6). From a trot to a gallop the view widens and drops, everything but horse and rider blurs in the direction it moves (`pRush` in `post.js`), hooves throw up dust or water (`dust.js`) and wind rises. None of it runs when he stands or walks.
+- Hens flap out of the way, people jump aside and shout.
+- Five flocks of egrets by day (`birds.js`). They walk, take off when he comes near, circle and land again.
+- Leaves between the camera and him fade, so plants never hide him.
+- Compared in stills at 1.9 and 9.8 m/s. Never seen moving on a real screen, and nobody has heard the wind.
+
 ## Fishing, cooking and sepak raga · 28 December 2026
 
 - Fishing from the jetty (`jetty/src/fish.js`): three rods lean against the posts. Cast, pull when the float goes under, hold to reel in and let go when the fish runs. Mackerel, needlefish, sea bass and stingray, weighed in kati, with his heaviest remembered. Mak Dara buys them.

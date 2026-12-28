@@ -14,6 +14,7 @@ import { pictures, progress } from "./load.js";
 import { say } from "./words.js";
 import { air } from "./hours.js";
 import { wear } from "./blade.js";
+import { dust } from "./dust.js";
 import { loadNow, portraits } from "./now.js";
 const Q = new URLSearchParams(location.search), num = (k, d) => Q.has(k) ? +Q.get(k) : d, still = Q.has("still"), test = still || Q.has("test"), $ = (i) => document.getElementById(i);
 const r = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance", stencil: false });
@@ -54,6 +55,7 @@ if (man) {
 post.pComp.material.uniforms.uDbg.value = num("dbg", 0);
 if (Q.has("exp")) post.pTone.material.uniforms.uExp.value = num("exp");
 const hero = still ? null : new Player(WORLD, r.domElement, man), view = hero && camera(hero), hear = hero && sound(hero);
+if (!still) S.post = post, S.dust = dust(S, S.scene);
 const thin = still ? null : lean(crowd, post, S.ropes, S.wood, S.far = outlook([...S.scene.children].filter((o) => !o.isLight && o !== man.group), [S.ropes, ...S.wood], [S.hideInDeck, S.hideInWater]));
 if (hero) hero.parts = parts;
 const sitter = (who, look, drop) => ({ m: folk?.list.find((p) => p.m.dir === who)?.m, look, drop }), faces = hero ? portraits(r, S, [{ list: [sitter("awang", 0.3), sitter("budin", -0.25)], tone: [1.05, 0.86, 0.66], wide: true }, { list: [sitter("rempah", -0.3)], tone: [1, 0.9, 0.74] }]) : [];
@@ -134,6 +136,7 @@ function tick(dt, quiet) {
     hero.offer = null;
     for (const p of parts) p.update?.(hero, cam, dt);
     folk.update(hero, cam, dt);
+    S.dust.step(dt);
     hear(dt);
     now.wakeUp(cam, dt);
     now.tick(dt);

@@ -166,7 +166,8 @@ const SURF = {
     float e=.01, fx=texture2D(uNoise,k+vec2(e,0.)).r, fy=texture2D(uNoise,k+vec2(0.,e)).r, f0=texture2D(uNoise,k).r; vec2 g=vec2(fx-f0,fy-f0)*sign(fract(f*17.)-.5)*smoothstep(.3,.6,r)*(1.-smoothstep(.6,.9,r)); normal=normalize(normal+(viewMatrix*vec4(g,0.,0.)).xyz*5.*(1.-edge));
     diffuseColor.rgb=mix(mix(vec3(.17,.17,.185),vec3(.66,.65,.62),m),vec3(.60,.60,.60),edge); roughnessFactor=mix(mix(.5,.3,m),.26,edge); }`,
   plant: `{
-    if(distance(vWPos,cameraPosition)<.75+.8*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))))) discard; float kind=floor(vUv.y*.1), along=vUv.y-kind*10., ac=abs(vUv.x); vec4 a=texture2D(uNoise,vWPos.xz*.17+vWPos.y*.11);
+    float veil=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837)))); if(distance(vWPos,cameraPosition)<.75+.8*veil) discard; float kind=floor(vUv.y*.1),
+    away=0.; { vec3 ca=uHeroB.xyz-vec3(0.,.55,0.)-cameraPosition; float t=clamp(dot(vWPos-cameraPosition,ca)/max(dot(ca,ca),.01),0.,1.); away=t<.88&&uHeroB.w>.5&&dot(ca,ca)<60.?length(vWPos-cameraPosition-ca*t):9.; } if(kind!=2.&&away<.28+.42*veil) discard; float along=vUv.y-kind*10., ac=abs(vUv.x); vec4 a=texture2D(uNoise,vWPos.xz*.17+vWPos.y*.11);
     diffuseColor.rgb*=mix(vec3(.82,.86,.72),vec3(1.2,1.12,.95),a.g);
     if(kind==1.){ float q=along*uVein+ac*.9, w=fwidth(q), v=abs(fract(q)-.5)*2., soft=1.-smoothstep(.3,.9,w), rib=1.-smoothstep(.035,.075,ac); diffuseColor.rgb*=1.+(v-.5)*.2*soft; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.42,.13),rib*.7); normal=normalize(normal+(viewMatrix*vec4(0.,(fract(q)-.5)*.5*soft,0.,0.)).xyz); roughnessFactor=.4; }
     else if(kind==2.){ normal=normalize(vNormal); roughnessFactor=.85; }

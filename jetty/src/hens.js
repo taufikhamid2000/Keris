@@ -39,7 +39,8 @@ export function hens(yards, mat, ground) {
       h.n += dt;
       h.t -= dt;
       const d = hypot(h.x - hero.x, h.z - hero.z);
-      if (d < 2 && h.act !== "run" && abs(hero.feet - ground(h.x, h.z)) < 1) {
+      if (d < 2 + min(5, (hero.w.riding ? 1.5 : 0) + (hero.rush || 0) * 4) && h.act !== "run" && abs(hero.feet - ground(h.x, h.z)) < 1) {
+        if (hero.w.riding || hero.speed > 3) h.fly = 0.9, hero.heard?.push("cluck");
         h.act = "run";
         h.t = 1.2 + r() * 0.6;
         h.yaw = atan2(h.x - hero.x, h.z - hero.z) + (r() - 0.5) * 0.8;
@@ -57,7 +58,8 @@ export function hens(yards, mat, ground) {
         if (hypot(h.tx - h.x, h.tz - h.z) < 0.3) h.t = 0;
       }
       if (go) {
-        const v = (run ? 3 : 0.5) * dt;
+        h.fly = max(0, (h.fly ?? 0) - dt);
+        const v = (run ? h.fly ? 5 : 3 : 0.5) * dt;
         for (const a of [0, 0.6, -0.6, 1.2, -1.2, 2, -2]) {
           const x = h.x + sin(h.yaw + a) * v, z = h.z + cos(h.yaw + a) * v;
           if (!ok(x, z)) continue;
@@ -66,7 +68,7 @@ export function hens(yards, mat, ground) {
         }
       }
       const beat = run ? 22 : 9, dip = go ? 0 : max(0, sin(h.n * 1.3 + i)) ** 0.5 * (0.75 + 0.25 * sin(h.n * 9));
-      m.copy(mat4([h.x, ground(h.x, h.z) + (go ? 0.012 * abs(sin(h.n * beat)) : 0), h.z], h.yaw, h.s, dip * 0.3 + (run ? 0.18 : 0)));
+      m.copy(mat4([h.x, ground(h.x, h.z) + (go ? 0.012 * abs(sin(h.n * beat)) : 0) + (h.fly ? 0.75 * sin(min(1, (0.9 - h.fly) / 0.9) * PI) : 0), h.z], h.yaw, h.s, dip * 0.3 + (run ? 0.18 : 0) - (h.fly ? 0.3 * sin(h.n * 40) * 0.4 : 0)));
       body.setMatrixAt(i, m);
       head.setMatrixAt(i, q.copy(m).multiply(mat4([0, 0.32 - dip * 0.1, 0.12 + dip * 0.05 + (go ? 0.018 * sin(h.n * beat) : 0)], 0, 1, dip * 1.5)));
       for (const s of [0, 1]) leg.setMatrixAt(i * 2 + s, q.copy(m).multiply(mat4([s ? 0.04 : -0.04, 0.145, 0], 0, 1, (go ? sin(h.n * beat + s * PI) * 0.6 : 0) - dip * 0.3)));

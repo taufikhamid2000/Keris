@@ -45,6 +45,11 @@ class Post {
         for(int i=0;i<4;i++){ vec2 o=vec2(i&1,i>>1), u=b+o/uRes; float k=mix(1.-f.x,f.x,o.x)*mix(1.-f.y,f.y,o.y)+.01; float d=lin(u); k*=max(1.-abs(d-z)/(.06*z+.03),.002); ao+=textureLod(tA,u,0.).r*k; m+=textureLod(tM,u,0.)*k; w+=k; } ao/=w; m/=w;
         vec3 vd=vec3((vUv*2.-1.)*uV,-1.); float dist=z*length(vd); vec3 P=uCam+(uIV*vec4(vd*z,0.)).xyz; float T=z>150.?0.:exp(-fogTau(uCam.y,P.y,dist)); float lum=dot(c,vec3(.3,.6,.1)); float k=T*(1.-smoothstep(1.2,3.,lum)); vec3 aoc=mix(vec3(1.),mix(vec3(ao),vec3(ao*.96,ao*.99,min(ao*1.04,1.)),.6),k); c*=aoc; c=c*m.a+m.rgb;
         if(uDbg>1.5) c=m.rgb; else if(uDbg>.5) c=vec3(ao*ao); gl_FragColor=vec4(max(c,0.),1.); }`, { ...S, ...G, tC: { value: this.main.texture }, tA: { value: this.ao2.texture }, tM: { value: this.mist2.texture }, uDbg: { value: 0 } });
+    this.pRush = mk(DEPTH + `uniform sampler2D tI; uniform mat4 uIV,uPrev; uniform vec3 uCam; uniform vec4 uKeep; uniform vec2 uRush;
+      float kept(vec2 u){ vec2 q=(u-uKeep.xy)/uKeep.zw; return smoothstep(1.,.86,dot(q,q))*step(lin(u),uRush.y); }
+      void main(){ float z=lin(vUv); vec3 P=uCam+(uIV*vec4(vec3((vUv*2.-1.)*uV,-1.)*z,0.)).xyz; vec4 h=uPrev*vec4(P,1.); vec2 v=(vUv-(h.xy/h.w*.5+.5))*uRush.x; float l=length(v); v*=min(1.,.05/max(l,1e-5))*(1.-kept(vUv)); vec3 s=textureLod(tI,vUv,0.).rgb; float w=1., j=ign(gl_FragCoord.xy);
+        if(l>.0008) for(int i=0;i<10;i++){ vec2 u=vUv+v*((float(i)+j)/10.-.5); float k=1.-kept(u); s+=min(textureLod(tI,clamp(u,.001,.999),0.).rgb,vec3(20.))*k; w+=k; } gl_FragColor=vec4(s/w,1.); }`, { ...S, tI: { value: this.hdr.texture }, uPrev: { value: new THREE.Matrix4() }, uKeep: { value: new THREE.Vector4(0.5, 0.45, 0.2, 0.4) }, uRush: { value: new THREE.Vector2(0, 6) } });
+    this.rush = null;
     this.pDown = mk(`uniform sampler2D tI; uniform vec2 uE; uniform float uFirst; vec3 S(float x,float y){ vec3 c=textureLod(tI,vUv+vec2(x,y)*uE,0.).rgb; return min(c,vec3(30.)); } vec3 K(vec3 a,vec3 b,vec3 c,vec3 d){ vec3 m=(a+b+c+d)*.25; return uFirst>.5?m/(1.+dot(m,vec3(.2,.7,.1))*.25):m; }
       void main(){ vec3 a=S(-2.,2.),b=S(0.,2.),c=S(2.,2.),d=S(-2.,0.),e=S(0.,0.),f=S(2.,0.),g=S(-2.,-2.),h=S(0.,-2.),i=S(2.,-2.),j=S(-1.,1.),k=S(1.,1.),l=S(-1.,-1.),m=S(1.,-1.); gl_FragColor=vec4(K(j,k,l,m)*.5+(K(a,b,d,e)+K(b,c,e,f)+K(d,e,g,h)+K(e,f,h,i))*.125,1.); }`, { tI: { value: null }, uE: { value: new THREE.Vector2() }, uFirst: { value: 0 } });
     this.pUp = mk(`uniform sampler2D tI,tB; uniform vec2 uE; uniform float uK; void main(){ vec3 s=vec3(0.); for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++) s+=textureLod(tI,vUv+vec2(x,y)*uE,0.).rgb*float((2-abs(x))*(2-abs(y))); gl_FragColor=vec4(mix(textureLod(tB,vUv,0.).rgb,s/16.,uK),1.); }`, { tI: { value: null }, tB: { value: null }, uE: { value: new THREE.Vector2() }, uK: { value: 0.62 } });
@@ -91,7 +96,7 @@ class Post {
     this.stage([...many.map(row), ...single.map(one)], this.air);
     this.stage([row(this.depthOnly), one(this.depthOnly), new THREE.SkinnedMesh(this.flat, this.depthOnly)], { fog });
     for (const m of [new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, ...two }), new THREE.MeshDistanceMaterial(two)]) this.stage([row(m), new THREE.SkinnedMesh(this.flat, m)], {});
-    this.stage([this.pAO, this.bAO, this.bMist, this.pMist, this.pComp, this.pDown, this.pUp, this.pTone].map((q) => one(q.material)));
+    this.stage([this.pAO, this.bAO, this.bMist, this.pMist, this.pComp, this.pRush, this.pDown, this.pUp, this.pTone].map((q) => one(q.material)));
     this.stage([one(this.pSharp.material)], void 0, null);
   }
   meet(body) {
@@ -140,6 +145,17 @@ class Post {
     }
     this.go(this.pComp, this.hdr);
     let src = this.hdr;
+    if (this.rush && !off.has("rush")) {
+      if (!this.fast) this.fast = rt();
+      if (this.fast.width !== this.hdr.width || this.fast.height !== this.hdr.height) this.fast.setSize(this.hdr.width, this.hdr.height);
+      const R = this.pRush.material.uniforms;
+      R.uPrev.value.copy(this.rush.prev);
+      R.uKeep.value.fromArray(this.rush.keep);
+      R.uRush.value.set(this.rush.k, this.rush.near);
+      this.go(this.pRush, this.fast);
+      src = this.fast;
+    }
+    this.pTone.material.uniforms.tI.value = src.texture;
     const D = this.pDown.material.uniforms, U = this.pUp.material.uniforms;
     this.blm.forEach((t, i) => {
       D.tI.value = src.texture;

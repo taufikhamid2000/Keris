@@ -4,6 +4,8 @@ import { G, patch, plant } from "./shading.js";
 import { GB, blade, coil, litter, mat4, palm, rope, sag, thatch, wrap } from "./kit.js";
 import { EDGE, ground, inland, landscape, trail } from "./land.js";
 import { hens } from "./hens.js";
+import { egrets } from "./birds.js";
+import { dot } from "./istana.js";
 import { air } from "./hours.js";
 import { LAMPS } from "./scene.js";
 import { along, trunk, wedge } from "./shapes.js";
@@ -566,7 +568,11 @@ export async function loadShore({ renderer, S, world }) {
   }
   for (const { geo, mat } of lamp) add(geo, own(mat), lanterns, { late: true });
   const flock = hens([[-6, -46.5], [-7.4, -51.4], [-9.6, -40], [-8.8, -47.4], [-3.6, -50.4], [-17, -49.4]], M.thatch, ground);
-  for (const o of flock.meshes) all.add(o);
+  const snow = dot(255, 255, 255), full = dot(255, 255, 255);
+  snow.colorSpace = THREE.SRGBColorSpace;
+  const birds = egrets(own(patch(Object.assign(mats.thatch.clone(), { map: snow, normalMap: dot(128, 128, 255), roughnessMap: full, metalnessMap: full, aoMap: full }), "thatch", { shade: 0.6 })), (h) => h.heard?.push("wings"));
+  for (const o of [...flock.meshes, ...birds.meshes]) all.add(o);
+  see.push(...birds.meshes);
 
   const fire = new GB();
   for (let i = 0; i < 7; i++) fire.add(new THREE.ConeGeometry(0.075, 0.42 + i % 3 * 0.1, 5, 4), mat4([cos(i * 2.4) * 0.09 * (i ? 1 : 0), 0.2, sin(i * 2.4) * 0.09 * (i ? 1 : 0)], i, 1, (r() - 0.5) * 0.4, (r() - 0.5) * 0.4));
@@ -625,7 +631,7 @@ export async function loadShore({ renderer, S, world }) {
   for (const l of jetty) l.full = l.power;
   for (const g of S.scene.children) if (g.type === "Group") for (const o of g.children) if (o.isInstancedMesh && o.geometry.boundingSphere && g.scale.x === 1) shy.push([o, g]);
   for (const o of parts) {
-    if (o === flame || flock.meshes.includes(o) || lawn.meshes.includes(o)) continue;
+    if (o === flame || flock.meshes.includes(o) || birds.meshes.includes(o) || lawn.meshes.includes(o)) continue;
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
     shy.push([o, all]);
   }
@@ -656,6 +662,7 @@ export async function loadShore({ renderer, S, world }) {
     if (!all.visible) return;
     lawn.at(cam);
     if (z < -18) flock.step(hero, dt);
+    birds.step(hero, cam, dt);
     const t = G.uTime.value;
     flame.scale.set(1 + 0.12 * sin(t * 11), 1 + 0.22 * sin(t * 13.7) * sin(t * 5.1), 1 + 0.12 * cos(t * 9));
     flame.rotation.y = sin(t * 2.3) * 0.5;

@@ -63,6 +63,7 @@ export function touch(p, canvas) {
   button($("up"), () => p.press("Space"), () => p.release("Space"));
   let since = 0, was = false;
   button($("dash"), () => {
+    if (p.mode?.name === "fight") return p.strike?.();
     was = p.latched;
     since = performance.now();
     p.dash = true;
@@ -86,7 +87,13 @@ export function touch(p, canvas) {
     if (p.mode?.holds || ["hang", "catch", "scale"].includes(move)) return "Let go";
     return !mode && !move && palace.loft(p) ? "Crouch" : null;
   };
+  let bout = false;
   const draw = () => {
+    if (bout !== (p.mode?.name === "fight")) {
+      bout = !bout;
+      $("up").textContent = say(bout ? "Dodge" : "Jump");
+      $("dash").textContent = say(bout ? "Strike" : "Sprint");
+    }
     const { offer } = p, acts = p.acts ?? [], word = down() ?? "";
     if (word !== sunk) {
       sunk = word;
@@ -103,10 +110,16 @@ export function touch(p, canvas) {
         const b = document.createElement("button");
         b.textContent = say(label);
         if (offer && !i) b.className = "main";
+        let hold = null;
         button(b, () => {
-          p.grip = !!list[i]?.hold;
+          hold = list[i]?.hold;
+          if (typeof hold === "string") p.press(hold);
+          else p.grip = !!hold;
           list[i]?.go();
-        }, () => p.grip = false);
+        }, () => {
+          p.grip = false;
+          if (typeof hold === "string") p.release(hold);
+        });
         return b;
       }));
     }

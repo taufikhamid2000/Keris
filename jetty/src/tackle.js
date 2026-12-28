@@ -40,7 +40,7 @@ export function puppet({ group, bone, meshes }, rest) {
   const cloth = meshes.find((m) => m.morphTargetInfluences)?.morphTargetInfluences ?? [];
   let was = [], saved = false;
   const e = new THREE.Euler(), up = Q(), q = Q(), hips = Q(), a = V(), b = V(), to = V(), pole = V(), dir = V(), goal = V();
-  const bent = (o, x) => o.quaternion.setFromEuler(e.set(x * RAD, 0, 0));
+  const bent = (o, x, y = 0, z = 0) => o.quaternion.setFromEuler(e.set(x * RAD, y * RAD, z * RAD, "YXZ"));
   const turn = (o, end, d) => {
     o.getWorldPosition(a);
     end.getWorldPosition(b).sub(a).normalize();
@@ -61,7 +61,11 @@ export function puppet({ group, bone, meshes }, rest) {
     two.getWorldPosition(a);
     turn(two, end, dir.subVectors(goal, a).normalize());
   };
-  const sides = ["l", "r"].map((n, i) => ({ n, s: i ? -1 : 1, ...Object.fromEntries(["thigh", "calf", "foot", "upperarm", "lowerarm", "hand"].map((k) => [k, bone[k + "_" + n]])) }));
+  const m4 = new THREE.Matrix4(), third = V(), out = V(), face = V(), fist = Q(), basis = (x, y, r) => r.setFromRotationMatrix(m4.makeBasis(x, y, third.crossVectors(x, y)));
+  const sides = ["l", "r"].map((n, i) => {
+    const f = (k) => bone[k + "_" + n], along = f("middle_01").position.clone().normalize(), across = V().subVectors(f("index_01").position, f("pinky_01").position).normalize().multiplyScalar(i ? 1 : -1), palm = V().crossVectors(across, along).normalize();
+    return { n, s: i ? -1 : 1, ...Object.fromEntries(["thigh", "calf", "foot", "upperarm", "lowerarm", "hand"].map((k) => [k, f(k)])), flat: basis(along, palm, Q()).invert(), curl: V().crossVectors(along, palm).normalize(), along, fingers: ["index", "middle", "ring", "pinky"].flatMap((k) => [1, 2, 3].map((j) => [f(k + "_0" + j), j])), thumb: [2, 3].map((j) => f("thumb_0" + j)) };
+  });
   const aim = (g) => g.isVector3 ? goal.copy(g) : goal.fromArray(g).applyMatrix4(group.matrixWorld);
   const release = () => {
     if (!saved) return;
@@ -78,10 +82,11 @@ export function puppet({ group, bone, meshes }, rest) {
     if (w <= 0) return;
     if (k.hip) {
       for (const [o, r] of rests) o.quaternion.copy(r);
-      bone.pelvis.position.set(0, ...k.hip).lerpVectors(hip, bone.pelvis.position, w);
-      bent(bone.pelvis, k.lean);
-      for (const n of ["spine_01", "spine_02", "spine_03"]) bent(bone[n], k.bend / 3);
-      for (const n of ["neck_01", "head"]) bent(bone[n], k.head / 2);
+      bone.pelvis.position.set(k.hip[2] ?? 0, k.hip[0], k.hip[1]).lerpVectors(hip, bone.pelvis.position, w);
+      const turned = k.turn ?? 0, twist = k.twist ?? 0;
+      bent(bone.pelvis, k.lean, turned, k.tilt ?? 0);
+      for (const n of ["spine_01", "spine_02", "spine_03"]) bent(bone[n], k.bend / 3, twist / 3);
+      for (const n of ["neck_01", "head"]) bent(bone[n], k.head / 2, -(turned + twist) * (k.look ?? 0) / 2, -(k.tilt ?? 0) / 2);
       cloth.forEach((n, i) => cloth[i] = n * (1 - w));
     } else if (k.head) bone.neck_01.quaternion.multiply(q.setFromAxisAngle(a.set(1, 0, 0), k.head * RAD));
     group.updateMatrixWorld(true);
@@ -92,11 +97,20 @@ export function puppet({ group, bone, meshes }, rest) {
         aim(foot.slice(0, 3));
         reach(o.thigh, o.calf, o.foot, o.s * 0.2, 0, 1);
         o.foot.parent.getWorldQuaternion(up).invert();
-        o.foot.quaternion.copy(up).multiply(group.quaternion).multiply(q.setFromAxisAngle(a.set(1, 0, 0), foot[3] * RAD));
+        o.foot.quaternion.copy(up).multiply(group.quaternion).multiply(q.setFromEuler(e.set(foot[3] * RAD, (foot[4] ?? 0) * RAD, 0, "YXZ")));
       }
       if (hand) {
         aim(hand);
-        reach(o.upperarm, o.lowerarm, o.hand, o.s * 0.5, -0.5, -0.6);
+        const elbow = k[o.n.toUpperCase() + "e"], hold = k[o.n.toUpperCase() + "h"];
+        elbow ? reach(o.upperarm, o.lowerarm, o.hand, ...elbow) : reach(o.upperarm, o.lowerarm, o.hand, o.s * 0.5, -0.5, -0.6);
+        if (hold) {
+          out.set(hold[0], hold[1], hold[2]).normalize().applyQuaternion(group.quaternion);
+          face.set(hold[3], hold[4], hold[5]).applyQuaternion(group.quaternion);
+          face.addScaledVector(out, -face.dot(out)).normalize();
+          o.hand.quaternion.copy(o.hand.parent.getWorldQuaternion(up).invert()).multiply(basis(out, face, fist).multiply(o.flat));
+          for (const [f, n] of o.fingers) f.quaternion.setFromAxisAngle(o.curl, [6 + 80 * hold[6], 8 + 94 * hold[6], 5 + 62 * hold[6]][n - 1] * RAD);
+          o.thumb.forEach((f, n) => f.quaternion.setFromAxisAngle(o.curl, [18, 34][n] * hold[6] * RAD));
+        }
       }
     }
     if (w < 1) bones.forEach((o, i) => o.quaternion.slerpQuaternions(kept[i], q.copy(o.quaternion), w));

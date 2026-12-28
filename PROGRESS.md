@@ -1,5 +1,22 @@
 # Progress
 
+## Fighting · 28 December 2026
+
+- Silat with bare hands or with the keris: J or the left mouse button strikes in chains of three, L or the right button blocks, Space dodges, Z draws the keris. On a phone the two round buttons become Strike and Dodge. A block in the last quarter second opens the other man, and the next strike throws him.
+- He has health now, shown as a red bar. Food and sleep bring it back; by itself it only returns to half. If he falls, the keris slips from his hand and he wakes in 2026. Drawing it again puts him back at home in 1511.
+- The Sultan's guards fight back with spears when he fights. If he doesn't, they arrest him as before. Beaten guards get up after about 25 seconds.
+- Pak Damar teaches silat in a roped ring in the kampung's south-west corner (x -24, z -55). Three bouts teach the throw, the sweep and the keris.
+- Two dock thugs sometimes ask for five pitis when he has money. He can pay, walk away or fight.
+- The keris on his belt is now the one from 2026.
+- See `jetty/src/fight.js`, `silat.js` (poses) and `blade.js`. Played by a script through 30 bouts with the teacher, fights with four guards and all three endings with the thugs. Not tried by a person, on a phone, a controller or a graphics card, and nobody has listened to the sound.
+
+## A clear day · 28 December 2026
+
+- Sleeping now leads to a clear day with a blue sky, sunlight, shadows under the palms and a long view: the ship, the sea and the palace over the kampung. Dawn, evening and night can still be chosen at the bed.
+- The sky is a photograph (63 KB, loaded when he goes to sleep). See `jetty/src/hours.js`. Far-off buildings use lighter shapes by day (`outlook` in `lean.js`).
+- The jetty by day costs 3.86M triangles against 3.79M in the evening. The heaviest view measured is 4.0M, from the hill towards the sea.
+- The misty evening is pixel for pixel the same in the still view.
+
 ## The man from 2026 · 28 December 2026
 
 - A new player starts in 2026, in first person, in a grandfather's house in Melaka on a rainy night. He reads his mother's messages, unwraps a keris and holds a button to draw it. The years run back to 1511 with the names of his forefathers. Things in the room vanish when the year passes the time they were made, and the city outside shrinks to the old town, the fort and the sailing ships. Letting go slides the blade back.

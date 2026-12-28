@@ -151,3 +151,26 @@ export function keris() {
   const drawn = new THREE.Group().add(mesh("metal"), mesh("hilt"), mesh("cup")), cover = new THREE.Group().add(mesh("sheath"));
   return { blade: drawn, sheath: cover, group: new THREE.Group().add(drawn, cover) };
 }
+
+const HILT = [-0.7182, 0.6893, 0.0954], WIDE = [0.6776, 0.7239, -0.1295], BELT = [-0.0295 - 0.7182 * 0.075, 0.0316 + 0.6893 * 0.075, 0.0038 + 0.0954 * 0.075];
+export function wear(man) {
+  const { bone } = man, k = keris(), hip = new THREE.Group(), palm = new THREE.Group(), y = new V3(...HILT).normalize(), x = new V3(...WIDE).addScaledVector(y, -new V3(...WIDE).dot(y)).normalize(), old = man.meshes.find((m) => /^keris/.test(m.name));
+  hip.matrixAutoUpdate = palm.matrixAutoUpdate = false;
+  hip.matrix.makeBasis(x, y, new V3().crossVectors(x, y)).setPosition(...BELT);
+  bone.keris.add(hip);
+  const f = (n) => bone[n + "_r"].position, out = f("middle_01").clone().normalize(), across = new V3().subVectors(f("index_01"), f("pinky_01")).normalize(), face = new V3().crossVectors(across, out).normalize(), up = across.clone().addScaledVector(out, -across.dot(out)).normalize().negate();
+  palm.matrix.makeBasis(out, up, new V3().crossVectors(out, up)).setPosition(out.clone().multiplyScalar(0.082).addScaledVector(face, 0.026).addScaledVector(up, -0.045));
+  bone.hand_r.add(palm);
+  hip.add(k.group);
+  if (old) old.visible = false;
+  const metal = k.blade.children[0];
+  metal.visible = false;
+  return { hip, palm, get drawn() {
+    return metal.visible;
+  }, draw(on) {
+    metal.visible = on;
+    (on ? palm : k.group).add(k.blade);
+  }, show(on) {
+    hip.visible = palm.visible = on;
+  } };
+}

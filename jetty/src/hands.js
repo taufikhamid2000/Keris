@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { air } from "./hours.js";
 import { createSplash } from "../../src/splash.js";
 import { BASKETS, JARS, KINDS, PLACES, WARES, shapes } from "./goods.js";
 import { dot } from "./istana.js";
@@ -25,7 +26,10 @@ export const facing = (hero, x, z) => {
   const dx = x - hero.x, dz = z - hero.z, d = hypot(dx, dz), on = d < 0.3 ? 1 : (sin(hero.heading) * dx + cos(hero.heading) * dz) / d;
   return { d, on, score: d * (1.5 - on * 0.5) };
 };
-export const feed = (hero, k) => hero.energy = min(1, (hero.energy ?? 1) + k);
+export const feed = (hero, k) => {
+  hero.energy = min(1, (hero.energy ?? 1) + k);
+  hero.health = min(1, (hero.health ?? 1) + k * 0.75);
+};
 
 export async function loadHands({ S, world, folk }) {
   world.pitis ??= 10;
@@ -337,14 +341,14 @@ export async function loadHands({ S, world, folk }) {
     };
     for (const o of items) {
       if (o === held && (cup || who.mode && who.mode.name !== "crouch" || !who.me.body.visible)) continue;
-      if (hypot(o.x - cam.position.x, o.z - cam.position.z) < NEAR && abs(o.y - cam.position.y) < ROOM) put(o);
+      if (hypot(o.x - cam.position.x, o.z - cam.position.z) < NEAR * air.reach && abs(o.y - cam.position.y) < ROOM) put(o);
     }
     if (cup) {
       inHand(dish);
       put(dish);
     }
     for (const g of Object.values(meshes)) if (g.count) g.instanceMatrix.needsUpdate = true;
-    for (const { o, x, z } of baskets) o.count = +(hypot(x - cam.position.x, z - cam.position.z) < NEAR);
+    for (const { o, x, z } of baskets) o.count = +(hypot(x - cam.position.x, z - cam.position.z) < NEAR * air.reach);
   };
 
   const begin = (hero) => {

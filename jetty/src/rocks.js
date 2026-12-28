@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { air } from "./hours.js";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { rng } from "./noise.js";
 import { GB, mat4 } from "./kit.js";
@@ -89,8 +90,8 @@ export async function loadRocks({ S, world }) {
   const update = (hero, cam) => {
     if (tick++ % 10) return;
     const p = cam.position;
-    group.visible = p.z < -8 || hypot(p.x, p.z) > 15;
-    if (group.visible) for (const o of all.children) o.layers.mask = o.boundingSphere.center.distanceTo(p) - o.boundingSphere.radius < 40 ? 1 : 0;
+    group.visible = p.z < -8 || hypot(p.x, p.z) > 15 || air.clear > 0;
+    if (group.visible) for (const o of all.children) o.layers.mask = o.boundingSphere.center.distanceTo(p) - o.boundingSphere.radius < 40 * air.reach ? 1 : 0;
   };
   return { groups: [group], update };
 }

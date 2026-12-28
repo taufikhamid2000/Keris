@@ -202,8 +202,8 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
   h.screen(draws);
 
   let state = "off", p = 0, was = 0, t = 0, clock = 0, seen = false, unwrapped = 0, lift = 0, year = 2026, name = "", x = 0, z = 1.45, pace = 0, foot = 0, still = 0, until = 0, sway = new V3(), kept = null, wild = 0, met = false, arrived = 9, rung = 0, first = true, leaving = false;
-  const think = (line, seconds = 0) => {
-    thought.textContent = say(line);
+  const think = (line, seconds = 0, ready = false) => {
+    thought.textContent = ready ? line : say(line);
     thought.style.opacity = 1;
     until = clock + (seconds || 1.8 + line.length * 0.058);
   };
@@ -263,7 +263,9 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
     watch.visible = lift > 0 && watch.fade.gone.value < 1;
   };
 
-  const glare = (on, ms) => {
+  let fallenOnce = false;
+  const glare = (on, ms, dark = false) => {
+    flash.style.background = dark ? "#050304" : "";
     flash.style.transition = `opacity ${ms}ms`;
     flash.style.opacity = on;
   };
@@ -277,7 +279,21 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
       hero.mode || hero.action ? glare(0, 300) : enter(false);
     }, 420);
   };
-  const enter = (start) => {
+  const fallen = () => {
+    if (api.on || leaving) return;
+    leaving = true;
+    V.play("home");
+    glare(1, 520, true);
+    setTimeout(() => {
+      leaving = false;
+      const part = (k) => hero.parts.find((p) => p[k]);
+      part("fight")?.fight.reset();
+      part("send")?.send(hero);
+      hero.health = 0.55;
+      enter(false, true);
+    }, 560);
+  };
+  const enter = (start, fell = false) => {
     if (state !== "off") return;
     kept = { yaw: hero.yaw, pitch: hero.pitch, mode: hero.mode, fov: 48 };
     first = start;
@@ -298,12 +314,20 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
       m.userData.seen = m.visible;
       m.visible = false;
     }
+    man.belt?.show(false);
     G.uHeroB.value.w = 0;
     p = start ? 0 : 1;
     lift = start ? 0 : 1;
     unwrapped = start ? 0 : 1;
     h.open(unwrapped);
     state = start ? "free" : "back";
+    if (fell) {
+      p = lift = 0;
+      state = "free";
+      met = true;
+      setTimeout(() => (glare(0, 1100, true), think(fallenOnce ? "Again." : "The keris slipped out of my hand, and I’m back. My ribs still hurt.")), 60);
+      fallenOnce = true;
+    }
     t = 0;
     r.shadowMap.needsUpdate = true;
     if (start) title("Melaka, 2026", 4.5);
@@ -320,6 +344,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
     S.scene.add(man.group);
     man.bone.head.scale.setScalar(1);
     for (const m of man.meshes) m.visible = m.userData.seen;
+    man.belt?.show(true);
     arms.visible = watch.visible = false;
     hour(air.name);
     post.pTone.material.uniforms.uExp.value = 1.25;
@@ -546,7 +571,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
     }
   } };
   const head = mind(think, folk), back = document.getElementById("back");
-  hero.home = home;
+  Object.assign(hero, { home, fallen, tell: think });
   if (back) {
     back.title = say("Let go of the keris and wake in 2026");
     back.onclick = () => (back.blur(), home());

@@ -24,7 +24,7 @@ export const BEATS = [
 const EXITS = [[0, -21], [-10.6, -59.5], [-10.6, -82], [-7, -46]];
 
 function paths(hero, own) {
-  const me = Object.create(hero, { tops: { value: hero.tops.filter((s) => s.r == null && min(s.hx, s.hz) > 0.7) }, solids: { value: hero.solids.filter((s) => !own.has(s)) } }), eyes = Object.create(hero, { solids: { value: hero.solids.filter((s) => !s.person && s.y1 - s.y0 > 0.7) } });
+  const me = Object.create(hero, { tops: { value: hero.tops.filter((s) => s.r == null && min(s.hx, s.hz) > 0.7) }, solids: { value: hero.solids.filter((s) => !own.has(s) && !s.mover) } }), eyes = Object.create(hero, { solids: { value: hero.solids.filter((s) => !s.person && s.y1 - s.y0 > 0.7) } });
   const known = new Map(), tiles = new Map();
   const near = (x, z) => {
     const i = Math.floor(x / 4), j = Math.floor(z / 4), k = key(i, j);
@@ -407,7 +407,8 @@ export async function loadGuards(renderer, world) {
     haze.value = 1 - 0.85 * ss(-60, -76, hero.z);
     const wide = Math.tan(cam.fov * PI / 360) * cam.aspect;
     for (const g of list) {
-      if (dt > 0) think(g, hero, dt, hunted, shut, room);
+      if (g.duel) g.d = hypot(hero.x - g.x, hero.z - g.z), dt > 0 && g.duel.step(dt);
+      else if (dt > 0) think(g, hero, dt, hunted, shut, room);
       const post = g.beat.court && (hero.z < -66 ? g.beat.court : hero.z > -58 ? g.beat.at : g.at) || g.at;
       if (post !== g.at && !hunted && !g.task && g.d > 27 && post.every(([x, z]) => hypot(x - hero.x, z - hero.z) > 24)) {
         g.at = post;
@@ -415,10 +416,14 @@ export async function loadGuards(renderer, world) {
       }
       const y = nav.level(g.x, g.z, g.y);
       if (abs(y - g.y) < 0.6) g.y += (y - g.y) * min(1, dt * 12);
-      Object.assign(g.circle, { x: g.x, z: g.z, y0: g.y, y1: g.y + 1.6 });
+      Object.assign(g.circle, { x: g.x, z: g.z, y0: g.duel?.down ? -1000 : g.y, y1: g.duel?.down ? -1000 : g.y + 1.6 });
       v.set(g.x, g.y + 1, g.z).applyMatrix4(cam.matrixWorldInverse);
-      g.group.visible = first || v.z < 1 && v.z > (hero.z < -70 ? -45 : -24) && abs(v.x) < -v.z * wide + 1.6;
-      if (g.group.visible) animate(g, dt);
+      g.group.visible = first || v.z < 1 && v.z > (hero.z < -70 ? -45 : -24) * air.reach && abs(v.x) < -v.z * wide + 1.6;
+      if (g.group.visible) {
+        g.duel?.before();
+        animate(g, dt);
+        g.duel?.after(dt);
+      }
     }
     first = false;
   };

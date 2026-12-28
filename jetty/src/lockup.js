@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { air } from "./hours.js";
 import { GB, mat4, rope, thatch } from "./kit.js";
 import { ground } from "./land.js";
 import { loadHero } from "./hero.js";
@@ -107,8 +108,8 @@ export async function loadLockup({ renderer, S, world, folk }) {
   const update = (hero, cam) => {
     const z = cam.position.z, k = min(1, max(0, (-1 - z) / 11)), d = hypot(cam.position.x - X, z - Z);
     mist.value = 1 + 6 * (1 - k) ** 2;
-    group.visible = z < -1 && d < 48;
-    near.visible = d < 22;
+    group.visible = (z < -1 || air.clear > 0) && d < 48 * air.reach;
+    near.visible = d < 22 * air.reach;
   };
   return { groups: [group, m.group, w.group], see: [...m.see, ...w.see], update, lockup: LOCKUP };
 }

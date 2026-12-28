@@ -14,6 +14,7 @@ import { loadRocks } from "./rocks.js";
 import { loadHours } from "./hours.js";
 import { loadHands } from "./hands.js";
 import { loadRest } from "./rest.js";
-const PARTS = [loadHours, loadSwim, loadShip, loadBoat, loadShore, loadIstana, loadHousehold, loadLockup, loadThief, loadKitol, loadWanted, loadRide, loadMasjid, loadRocks, loadHands, loadRest];
+import { loadFight } from "./fight.js";
+const PARTS = [loadHours, loadSwim, loadShip, loadBoat, loadShore, loadIstana, loadHousehold, loadLockup, loadThief, loadKitol, loadWanted, loadRide, loadMasjid, loadRocks, loadHands, loadRest, loadFight];
 
 export const loadParts = (kit) => Promise.all(PARTS.map((load) => load(kit)));

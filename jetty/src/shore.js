@@ -4,6 +4,7 @@ import { G, patch } from "./shading.js";
 import { GB, blade, coil, litter, mat4, palm, rope, sag, thatch, wrap } from "./kit.js";
 import { EDGE, ground, inland, landscape, trail } from "./land.js";
 import { hens } from "./hens.js";
+import { air } from "./hours.js";
 import { LAMPS } from "./scene.js";
 import { along, trunk, wedge } from "./shapes.js";
 import { pause } from "./load.js";
@@ -432,7 +433,7 @@ export async function loadShore({ renderer, S, world }) {
   const stem = [];
   for (const [i, [x, z, a, s]] of [[-3.6, -31.2, 2.8, 1], [3.1, -42.4, 0.4, 1.12], [-9.2, -39.2, 1.9, 0.9], [-19.6, -36, 3.4, 1.05], [-24.5, -31.6, 2.6, 1], [-10.2, -48.7, 0.6, 1.15], [-1, -51.3, 5.6, 1], [5.6, -53.5, 0.9, 1.1], [-22.4, -50.4, 3.9, 1.1], [-12.6, -59.4, 2, 1.2], [-3.4, -60.8, 4.4, 1.15], [-27.8, -47, 1, 1.2], [-28.4, -37, 5, 1.1], [-21, -60.5, 0.3, 1.25], [7.2, -60.4, 2.4, 1.2]].entries()) {
     const { leaf, wood, bole } = crown[i % 2], m = mat4([x, ground(x, z), z], a, s);
-    add(leaf, M.thatch, [m], { late: true });
+    S.leaves.push(add(leaf, M.thatch, [m], { late: true }));
     stem.push(add(wood, M.pole, [m], { cast: true }));
     trunk(world, bole.map((p) => p.clone().applyMatrix4(m)), 0.145 * s);
   }
@@ -580,6 +581,15 @@ export async function loadShore({ renderer, S, world }) {
   const swaps = [{ list: first, z: -20.5, on: false }, { list: second, z: -29.5, on: false }];
   const calm = { tl: G.uTL.value.map((v) => v.clone()), a: G.uBoxA.value.map((v) => v.clone()), b: G.uBoxB.value.map((v) => v.clone()), at: S.sun.position.clone(), to: S.sun.target.position.clone() };
   const shade = [[0, big, [-2.2, 1.3, -2.7], [2.2, 4.6, 2.7]], [1, big, [-2.4, -0.6, -2.9], [4.3, 1.1, 2.9]], [3, near, [-2.2, -0.6, -2], [2.2, 1, 2]], [4, cook, [-1.8, -0.4, -1.8], [1.8, 2.3, 1.8]]];
+  S.seat = () => {
+    const { on } = swaps[0];
+    S.sun.position.copy(calm.at);
+    S.sun.target.position.copy(calm.to);
+    if (on) for (const o of [S.sun, S.sun.target]) o.position.add(new V3(-8, 0, -43));
+    const c = S.sun.shadow.camera, k = on ? 17 : 9;
+    Object.assign(c, { left: -k, right: k, top: on ? 17 : 11, bottom: -k, near: 1, far: 45 });
+    c.updateProjectionMatrix();
+  };
   const move = (s, on) => {
     s.on = on;
     for (const [a, b] of s.list) {
@@ -596,12 +606,7 @@ export async function loadShore({ renderer, S, world }) {
       G.uBoxA.value[i].copy(on ? p.clone().min(q) : calm.a[i]);
       G.uBoxB.value[i].copy(on ? p.max(q) : calm.b[i]);
     }
-    S.sun.position.copy(calm.at);
-    S.sun.target.position.copy(calm.to);
-    if (on) for (const o of [S.sun, S.sun.target]) o.position.add(new V3(-8, 0, -43));
-    const c = S.sun.shadow.camera, k = on ? 17 : 9;
-    Object.assign(c, { left: -k, right: k, top: on ? 17 : 11, bottom: -k });
-    c.updateProjectionMatrix();
+    S.seat();
     queue.splice(0, queue.length, S.sun, ...first.map((p) => p[on ? 1 : 0].light).filter((l) => l.castShadow));
   };
   const queue = [], shy = [], ball = new THREE.Sphere();
@@ -615,11 +620,14 @@ export async function loadShore({ renderer, S, world }) {
   let tick = 0;
   const update = (hero, cam, dt) => {
     const z = cam.position.z, k = min(1, max(0, (-1 - z) / 11));
-    all.visible = z < -1;
-    mist.value = 1 + 6 * (1 - k) ** 2;
+    all.visible = z < -1 || air.clear > 0;
+    mist.value = air.clear ? 1 : 1 + 6 * (1 - k) ** 2;
     for (const s of swaps) if (s.on ? z > s.z + 3 : z < s.z) move(s, !s.on);
     for (const l of [...jetty, ...lit]) if (l.light) l.power += (l.full - l.power) * min(1, dt * 1.6);
-    for (const s of [S.sun, ...jetty, ...lit].map((l) => l.isLight ? l : l.light)) if (s?.castShadow) s.shadow.autoUpdate = s.shadow.needsUpdate = false;
+    for (const s of [S.sun, ...jetty, ...lit].map((l) => l.isLight ? l : l.light)) if (s?.castShadow) {
+      s.shadow.autoUpdate = false;
+      if (s.shadow.needsUpdate = !!s.due) s.due = false, renderer.shadowMap.needsUpdate = true;
+    }
     if (queue.length) {
       queue.shift().shadow.needsUpdate = true;
       renderer.shadowMap.needsUpdate = true;
@@ -631,7 +639,7 @@ export async function loadShore({ renderer, S, world }) {
     }
     if (tick++ % 12 === 0) for (const [o, g] of shy) {
       ball.copy(o.boundingSphere ?? o.geometry.boundingSphere).applyMatrix4(g.matrixWorld);
-      o.layers.mask = ball.center.distanceTo(cam.position) - ball.radius < (o.userData.reach ?? 44) ? 1 : 0;
+      o.layers.mask = ball.center.distanceTo(cam.position) - ball.radius < (o.userData.reach ?? 44) * air.reach ? 1 : 0;
     }
     if (!all.visible) return;
     if (z < -18) flock.step(hero, dt);

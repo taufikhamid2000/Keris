@@ -97,20 +97,23 @@ export async function loadWanted({ renderer, world, folk }) {
   };
 
   let t = 0, moved = false;
+  const send = (hero) => {
+    const to = (hero.z < -30 ? [HOUSE, PATH] : [JETTY]).find((s) => {
+      const y = hero.floor(s.x, s.z, 1.5);
+      return hero.footing(s.x, s.z, y) && !hero.hits(s.x, s.z, y);
+    }) ?? (hero.z < -30 ? PATH : JETTY);
+    const feet = hero.floor(to.x, to.z, 1.5);
+    Object.assign(hero, { x: to.x, z: to.z, feet, yaw: to.yaw, pitch: -0.035, heading: to.yaw + Math.PI, turned: to.yaw + Math.PI });
+    calm();
+    guards.list.forEach((g) => guards.place(g, hero));
+  };
   const held = {
     name: "caught",
     step(hero, input, dt) {
       t += dt;
       if (t > 0.6 && !moved) {
         moved = true;
-        const to = (hero.z < -30 ? [HOUSE, PATH] : [JETTY]).find((s) => {
-          const y = hero.floor(s.x, s.z, 1.5);
-          return hero.footing(s.x, s.z, y) && !hero.hits(s.x, s.z, y);
-        }) ?? (hero.z < -30 ? PATH : JETTY);
-        const feet = hero.floor(to.x, to.z, 1.5);
-        Object.assign(hero, { x: to.x, z: to.z, feet, yaw: to.yaw, pitch: -0.035, heading: to.yaw + Math.PI, turned: to.yaw + Math.PI });
-        calm();
-        guards.list.forEach((g) => guards.place(g, hero));
+        send(hero);
       }
       if (t > 1.3) {
         black.style.opacity = 0;
@@ -133,7 +136,7 @@ export async function loadWanted({ renderer, world, folk }) {
     speak(["Got you!"], 1.2);
   };
   const reached = (hero) => guards.list.some((g) => {
-    if (g.brain.state !== "alert" || hero.mode?.under) return false;
+    if (g.brain.state !== "alert" || hero.mode?.under || g.duel || hero.mode?.name === "fight") return false;
     if (ridden) return abs(ridden.steed.speed) < 1.5 && abs(ridden.steed.y - g.y) < 1 && g.d < (ridden.name === "horse" ? 1.7 : 2.6);
     const mode = hero.mode?.name, up = abs(hero.feet - g.y);
     return mode === "row" ? g.d < 1.35 && up < 1.4 : mode === "swim" ? g.d < 0.95 && up < 1.6 : g.d < 0.95 && up < 1;
@@ -155,7 +158,7 @@ export async function loadWanted({ renderer, world, folk }) {
     answer(hero);
     for (const s of sounds.splice(0)) if (guards.hear(...s, hero) && !hunted) speak(HUH, 2.2, 4);
     if (hero.speed > 3 && !hero.mode && !hero.action) hard = clock + 0.25;
-    for (const g of guards.list) if (barges(hero, g, clock < hard) && !(clock < g.sore)) {
+    for (const g of guards.list) if (!g.duel && barges(hero, g, clock < hard) && !(clock < g.sore)) {
       g.sore = clock + 1.5;
       folk.onBarge(g);
     }
@@ -202,7 +205,9 @@ export async function loadWanted({ renderer, world, folk }) {
     }
     show(level, cool > 1.5 && hunted, clock);
   };
-  return { groups: guards.groups, see: guards.see, update, guards: guards.list, nav: guards.nav, folk, get level() {
+  return { groups: guards.groups, see: guards.see, update, guards: guards.list, nav: guards.nav, folk, send, get hunted() {
+    return hunted;
+  }, get level() {
     return level;
   } };
 }

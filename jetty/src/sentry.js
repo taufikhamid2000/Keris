@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { air } from "./hours.js";
 import { loadHero } from "./hero.js";
 import { devout } from "./devout.js";
 import { reacting } from "./poses.js";
@@ -99,7 +100,7 @@ export function sentries({ renderer, world, folk }) {
       }
       if (listed) continue;
       v.set(p.x, p.y + 1, p.z).applyMatrix4(cam.matrixWorldInverse);
-      g.m.group.visible = near && v.z < 1 && v.z > -48 && abs(v.x) < -v.z * tan + 1.6;
+      g.m.group.visible = near && v.z < 1 && v.z > -48 * air.reach && abs(v.x) < -v.z * tan + 1.6;
       if (g.m.group.visible) stand(g, dt);
     }
   };

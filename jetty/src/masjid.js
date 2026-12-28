@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { air } from "./hours.js";
 import { GB, mat4 } from "./kit.js";
 import { rng } from "./noise.js";
 import { G, patch } from "./shading.js";
@@ -939,7 +940,7 @@ export async function loadMasjid({ renderer, S, world, folk }) {
     update(who, cam, dt) {
       hero = who;
       const [lx, lz] = into(hero.x, hero.z), near = hypot(cam.position.x - CX - 3, cam.position.z - CZ);
-      outer.visible = near < 60 && cam.position.z < -14;
+      outer.visible = near < 60 * air.reach && (cam.position.z < -14 || air.clear > 0);
       const mine = hero.x < -29.8 && hero.z < -33 && hero.z > -61.5 && cam.position.z < -29.5;
       if (mine) borrow();
       else if (home) release();
@@ -970,14 +971,14 @@ export async function loadMasjid({ renderer, S, world, folk }) {
       const tan = Math.tan(cam.fov * PI / 360) * cam.aspect;
       for (const h of men) if (!h.listed) {
         look.set(h.p.x, h.p.y + 0.8, h.p.z).applyMatrix4(cam.matrixWorldInverse);
-        h.m.group.visible = look.z < 0.8 && look.z > -30 && abs(look.x) < -look.z * tan + 1.3;
+        h.m.group.visible = look.z < 0.8 && look.z > -30 * air.reach && abs(look.x) < -look.z * tan + 1.3;
         h.pose(h.m.group.visible ? dt : 0);
       }
       const inside = abs(lx) < H && lz < H + 0.3 && lz > N && hero.feet > LV + F - 0.3 && hero.feet < LV + 5;
       within += (+inside - within) * min(1, dt * 2.2);
       S.sun.intensity *= 1 - 0.9 * within;
       S.scene.environmentIntensity *= 1 - 0.5 * within;
-      fogK.value = mix(mix(mix(0.42, 1, ss(16, 40, near)), 5, ss(46, 58, near)), 0.14, within);
+      fogK.value = air.clear ? 1 : mix(mix(mix(0.42, 1, ss(16, 40, near)), 5, ss(46, 58, near)), 0.14, within);
     }
   };
 }

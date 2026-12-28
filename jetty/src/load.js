@@ -41,6 +41,14 @@ const decode = async (b, flip) => {
   await i.decode();
   return i;
 };
+export const photo = async (url) => {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(r.status + " for " + url);
+  const t = new THREE.Texture(await decode(await r.blob(), false));
+  t.flipY = false;
+  t.needsUpdate = true;
+  return t;
+};
 export const picture = (name, flip) => {
   const t = new THREE.Texture(), p = file(name).then((b) => decode(b, flip));
   p.catch(() => null);

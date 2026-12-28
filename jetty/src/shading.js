@@ -22,6 +22,11 @@ const G = {
   uTL: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] },
   uLite: { value: 0 },
   uZero: { value: 0 },
+  uClear: { value: 0 },
+  uWick: { value: 1 },
+  uSky: { value: null },
+  uSkyOn: { value: 0 },
+  uSkyT: { value: 0 },
   uHeroA: { value: new THREE.Vector4(0, -50, 0, 0.17) },
   uHeroB: { value: new THREE.Vector4(0, -49, 0, 0) }
 };
@@ -59,7 +64,7 @@ C.fog_vertex = `#ifdef USE_FOG
 #endif`;
 C.fog_pars_fragment = `#ifdef USE_FOG
  varying vec3 vWPos;
- uniform sampler2D uNoise,uMossT,uWaterN,uDetD,uDetN; uniform float uReflOn,uLite; uniform int uZero; uniform vec4 uHeroA,uHeroB; uniform vec3 uTL[3]; uniform vec3 uBoxA[${NBOX}],uBoxB[${NBOX}];
+ uniform sampler2D uNoise,uMossT,uWaterN,uDetD,uDetN; uniform float uReflOn,uLite,uClear,uWick; uniform int uZero; uniform vec4 uHeroA,uHeroB; uniform vec3 uTL[3]; uniform vec3 uBoxA[${NBOX}],uBoxB[${NBOX}];
 ${COMMON}
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 float shadeAt(vec3 p){ float o=1.; for(int i=0;i<${NBOX};i++){ vec3 d=max(uBoxA[i]-p,p-uBoxB[i]); float m=max(d.x,max(d.y,d.z)); o*=1.-(1.-SHADE_MIN)*(1.-smoothstep(-.7,.12,m)); } return o; }
@@ -163,12 +168,12 @@ const SURF = {
   rope: `{ vec4 a=texture2D(uNoise,vWPos.xz*.7+vWPos.y*.6); diffuseColor.rgb*=mix(vec3(.30,.27,.23),vec3(.62,.56,.46),a.g); }`,
   water: `{
     vec2 p=vWPos.xz; float t=uTime, dist=length(vWPos-cameraPosition); vec2 n=(texture2D(uWaterN,p*.11+vec2(.006,.011)*t).xy-.502)*1.3+(texture2D(uWaterN,p.yx*.31+vec2(-.013,.009)*t).xy-.502)*.9+(texture2D(uWaterN,p*.035-vec2(.003,.002)*t).xy-.502)*1.4;
-    n*=1.0/(1.+dist*.03); vec3 wN=normalize(vec3(-n.x,1.,-n.y)); normal=normalize((viewMatrix*vec4(wN,0.)).xyz); reflRough=.14; roughnessFactor=.6; reflW=1.;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.010,.062,.072),uClear); n*=1.0/(1.+dist*.03); vec3 wN=normalize(vec3(-n.x,1.,-n.y)); normal=normalize((viewMatrix*vec4(wN,0.)).xyz); reflRough=.14; roughnessFactor=.6; reflW=1.;
   }`
 };
 const SHARED = ["prop", "pole", "rope", "thatch", "wall", "cloth", "ship", "sail", "leaf"];
 const ANY = SHARED.map((k, i) => `if(uKind==${i}) ${SURF[k]}`).join(" else ");
-const GLOW = `if(uKind==${SHARED.indexOf("thatch")}){ vec3 tr=vec3(0.); for(int k=0;k<3;k++){ vec3 q=uTL[k]-vWPos; tr+=1./(dot(q,q)+.25); } totalEmissiveRadiance+=diffuseColor.rgb*tr*vec3(1.,.5,.17)*.42; } totalEmissiveRadiance+=diffuseColor.rgb*uGlow;`;
+const GLOW = `if(uKind==${SHARED.indexOf("thatch")}){ vec3 tr=vec3(0.); for(int k=0;k<3;k++){ vec3 q=uTL[k]-vWPos; tr+=1./(dot(q,q)+.25); } totalEmissiveRadiance+=diffuseColor.rgb*tr*vec3(1.,.5,.17)*.42*uWick; } totalEmissiveRadiance+=diffuseColor.rgb*uGlow;`;
 function patch(m, kind, o = {}) {
   m.fog = true;
   const refl = o.mirror, own = !SHARED.includes(kind) || !!o.vert;

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { air } from "./hours.js";
 import { ELEPHANT, HORSE, elephantBody, horseBody, mix, ss, walker, wrap } from "./gait.js";
 import { rider } from "./rider.js";
 import { LAMPS } from "./scene.js";
@@ -548,7 +549,7 @@ export async function loadRide({ renderer, S, world }) {
       const mine = hero.mode?.name === "ride" && (sat === h || !s.circles.some((c) => c.y0 > -900));
       ball.center.set(s.x, s.y + h.spec.tall * 0.45, s.z);
       ball.radius = h.spec.big > 1 ? 3.2 : 1.9;
-      h.wrapper.visible = h.decal.visible = mine || d < NEAR && seen.intersectsSphere(ball);
+      h.wrapper.visible = h.decal.visible = mine || d < NEAR * air.reach && seen.intersectsSphere(ball);
       if (h.wrapper.visible && !mine) {
         s.speed = s.spin = 0;
         animate(h, dt, false);

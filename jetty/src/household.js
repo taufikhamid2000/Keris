@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { air } from "./hours.js";
 import { GB, blade, mat4, rope, sag } from "./kit.js";
 import { rng } from "./noise.js";
 import { G, patch } from "./shading.js";
@@ -692,7 +693,7 @@ export async function loadHousehold(kit) {
       const tan = Math.tan(cam.fov * PI / 360) * cam.aspect;
       for (const h of people) if (!h.listed) {
         eye.set(h.p.x, h.p.y + 0.7, h.p.z).applyMatrix4(cam.matrixWorldInverse);
-        h.m.group.visible = eye.z < 1 && eye.z > -36 && abs(eye.x) < -eye.z * tan + 1.5;
+        h.m.group.visible = eye.z < 1 && eye.z > -36 * air.reach && abs(eye.x) < -eye.z * tan + 1.5;
         if (h.m.group.visible) pose(h, dt);
       }
       if (hero.z < -150 || hero.x < -45) flock.step(hero, dt);

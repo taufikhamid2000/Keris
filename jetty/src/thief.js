@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { air } from "./hours.js";
 import { file } from "./load.js";
 import { loadHero } from "./hero.js";
 import { LOCKUP } from "./lockup.js";
@@ -494,7 +495,7 @@ export async function loadThief({ renderer, S, world, folk }) {
         if (lineAt < 0) next();
       }
     }
-    if (g.visible || state !== "idle") g.visible = state !== "idle" && hypot(t.x - cam.position.x, t.z - cam.position.z) < 36;
+    if (g.visible || state !== "idle") g.visible = state !== "idle" && hypot(t.x - cam.position.x, t.z - cam.position.z) < 36 * air.reach;
     if (thanks && !note && state !== "court" && hypot(thanks.x - h.x, thanks.z - h.z) < 7) {
       speak(thanks, any(THANKS), 3);
       thanks = null;

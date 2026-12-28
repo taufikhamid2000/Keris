@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { bubble } from "./bubble.js";
+import { air } from "./hours.js";
 import { loadHero } from "./hero.js";
 import { file, picture } from "./load.js";
 import { ground } from "./land.js";
@@ -259,7 +260,7 @@ async function loadFolk(renderer, world) {
       const g = p.m.group;
       v.set(p.x, p.y + 0.9, p.z).applyMatrix4(cam.matrixWorldInverse);
       const t = Math.tan(cam.fov * PI / 360) * cam.aspect;
-      g.visible = first || v.z < 0.6 && v.z > -17 && abs(v.x) < -v.z * t + 1.1;
+      g.visible = first || v.z < 0.6 && v.z > -17 * air.reach && abs(v.x) < -v.z * t + 1.1;
       if (!g.visible) return;
       p.body.reset();
       p.m.move(0, dt);

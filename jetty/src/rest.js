@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { DAY } from "./chores.js";
 import { facing } from "./hands.js";
-import { air, hour } from "./hours.js";
+import { air, dawn, hour } from "./hours.js";
 import { box, dot } from "./istana.js";
 import { GB, mat4 } from "./kit.js";
 import { file } from "./load.js";
@@ -21,7 +21,8 @@ export const BEDS = [
   { x: -14.75, z: -44.2, a: PI / 2, h: 4 }, { x: sx, z: sz, a: east, h: 4 },
   ...[-12.9, -11, -7, -5.1].map((x) => ({ x, z: -178.5, a: 0, h: 9 })), ...[6.1, 8, 11, 12.9].map((x) => ({ x, z: -176.5, a: 0, h: 9 }))
 ];
-const NEXT = { evening: "morning", night: "morning", morning: "evening" }, ASK = { morning: "Sleep until morning", evening: "Rest until evening", night: "Sleep until night" }, WOKE = { morning: "Morning", evening: "Evening", night: "Night" };
+const NEXT = { evening: "day", night: "day", morning: "day", day: "evening" }, ELSE = { evening: [["night", "N"], ["morning", "B"]], night: [["morning", "B"]], morning: [["evening", "N"]], day: [["night", "N"]] };
+const ASK = { morning: "Sleep until dawn", day: "Sleep until the sun is up", evening: "Rest until evening", night: "Sleep until night" }, SHORT = { morning: "Until dawn", evening: "Until evening", night: "Until night" }, WOKE = { morning: "Dawn", day: "A clear day", evening: "Evening", night: "Night" };
 
 export async function loadRest({ S }) {
   const rest = JSON.parse(new TextDecoder().decode(await file("hero/pose.json"))), gb = new GB(), group = new THREE.Group(), y = height(...SHIP);
@@ -49,7 +50,8 @@ export async function loadRest({ S }) {
   const taken = (hero, b) => others(hero)?.household.some((h) => hypot(h.p.x - b.x, h.p.z - b.z) < 1.25);
   const pass = (hero) => {
     hour(to);
-    hero.energy = 1;
+    if (to === "day") S.far?.work(4e3);
+    hero.energy = hero.health = 1;
     hero.parts.find((p) => p.hands)?.hands.stock();
     const home = others(hero);
     if (home && hero.z < -120) for (let i = 1; i < 12; i++) {
@@ -94,6 +96,7 @@ export async function loadRest({ S }) {
     from = { x: hero.x, z: hero.z, y: hero.feet, a: hero.heading };
     at = { x: b.x, z: b.z, a: b.a, y: hero.floor(b.x, b.z, hero.feet + 0.3) + 0.035 };
     to = when;
+    if (when === "day") dawn();
     t = 0;
     done = false;
     hero.moves = [];
@@ -113,7 +116,7 @@ export async function loadRest({ S }) {
         if (b) {
           const next = NEXT[air.name];
           hero.offer = { text: say(ASK[next]), label: next === "evening" ? "Rest" : "Sleep", first: true, go: () => go(hero, b, next) };
-          if (air.name === "evening") hero.acts.push({ label: say("Until night"), key: "N", go: () => go(hero, b, "night") });
+          for (const [when, key] of ELSE[air.name]) hero.acts.push({ label: say(SHORT[when]), key, go: () => go(hero, b, when) });
         }
       }
     }

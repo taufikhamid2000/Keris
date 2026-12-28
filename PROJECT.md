@@ -1,6 +1,6 @@
 # Project brief
 
-Keris is an original historical stealth game concept set in Melaka in 1511. Keris Lab is a small independent experiment to test whether the waterfront feels worth exploring and can run well on accessible hardware. The current build includes a walkable environment and an optional timed opening called The Third Shot.
+Keris is an original game about a 26-year-old man in 2026 who inherits a family keris and lives as his ancestors in Melaka in 1511. Keris Lab is a small independent experiment to test whether the waterfront feels worth exploring and can run well on accessible hardware. The current build includes a walkable environment and an optional timed opening called The Third Shot.
 
 ## What to preserve
 

@@ -22,6 +22,8 @@ The owner’s list after playing is done and live: movement, collisions, control
 
 The game can be installed and played offline. The report is at the top of INBOX.md. Next: the owner installs it on an Android phone.
 
+**Now, 28 December 2026:** one Claude session is adding the man from 2026, then a clear day, fighting, food, plants and the gallop. The brief and order are at the top of INBOX.md. **Active step:** the 2026 opening in `jetty/src/now.js` and `blade.js`. It is done when a new player starts in the house in 2026, draws the keris with keyboard, touch or controller, wakes on the jetty, and can go back; `?test` still opens the jetty directly. **Next action:** build the keris, then the room.
+
 ## Start here
 
 Continue the standalone Three.js prototype of Melaka's waterfront in 1511. Preserve the market the user liked. The user wants small, tested commits so Claude Code and Codex can take turns without relying on earlier chat messages.

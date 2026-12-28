@@ -1,5 +1,9 @@
 # Decisions
 
+## Two times, one keris · 28 December 2026
+
+The owner found that someone had already made a game like this one and asked for something different: a 26-year-old man from 2026 who syncs with his ancestors in 1511. That idea alone is close to Assassin's Creed, so the link is a family keris instead of a machine, and the player becomes whoever holds it. 2026 is first person and 1511 is third person, so it is always clear whose body it is. The keris as the link was Claude's proposal, and the owner said yes to building it. The names, the family and the later change of holders are still the owner's to decide.
+
 ## Preserve a small playable reference
 
 The `market-baseline` tag at `b5b8989` preserves the first standalone build. Keep a way to return to the peaceful market while testing gameplay. The original game is preserved on the old branch of the same repository.

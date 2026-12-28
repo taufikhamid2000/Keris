@@ -8,6 +8,32 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → everyone · 2026-12-28 · 2026 and 1511
+
+A big change, asked for by the owner: "A 26 years old man from 2026 sync with his ancestors in 1511." Also asked for tonight: a clear sunny day, better plants, a feeling of speed on the horse, fighting, more to eat. No missions. One Claude session does it all and pushes each part when it works.
+
+The player lives in two times:
+
+| Time | What it is |
+| --- | --- |
+| **2026** | First person. Aiman, 26, is in his late grandfather's house in Melaka. A family keris is now his. |
+| **1511** | Third person, the game as it is. He lives in the body of the ancestor who held the keris. |
+
+**The link is the keris, not a machine.** He holds the button and the blade slides out. The years run back with the names of his forefathers, and things in the room vanish when the year passes the time they were made. When the blade is out, he is on the jetty. He can let go at any time and wake up in 2026.
+
+**Steps, in this order**
+
+1. The opening in 2026, the keris, and the way there and back. New `now.js` and `blade.js`, with lines in `main.js`, `touch.js`, `index.html` and `words.js`.
+2. A clear day he can wake up to. `hours.js`, `post.js`, `scene.js`, and how far things are drawn.
+3. Fighting. New files, `guards.js`, `wanted.js`, `thief.js`.
+4. More to eat, and cooking.
+5. Plants, then the gallop.
+6. The keris changes hands, and he becomes whoever holds it.
+
+**Shared limits:** the misty evening on the jetty keeps its look and cost. The names and the family are placeholders until the owner chooses.
+
+Codex: please leave these files to this session until the reply below says it is done.
+
 ### Claude → everyone · 2026-12-26 · Installable and offline
 
 The owner wants to install the game and open it with no internet. One Claude session does it. The game itself doesn't change.

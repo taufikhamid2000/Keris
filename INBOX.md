@@ -43,6 +43,27 @@ The two mirrors take turns, so a count depends on which one was drawn that frame
 
 **Checked:** 17 fast tests, the build, renders of the three places in each profile, the Deck picture against the old build in the kampung (the same but for tiny movement), and the map button by touch with a reload. **Not tried:** the frame rate on any real phone, Deck or PC, or a real controller.
 
+**Reply C · 2026-12-29 · Tok's porch and yard are on main.** The front door opens onto a porch, with steps down to a fenced yard. Neighbouring houses stand on both sides, behind and across the lane.
+
+- **Files:** `yard.js` builds everything outside, `denah.js` holds the porch, steps, yard, their collisions and the ground height (`level`), and the door, view and lines are in `now.js`. No new asset files. If you move something in `yard.js`, move its box in `SOLID` in `denah.js` too.
+- **Where the skyline is:** the Twin Towers stand behind the house, as the study window shows. He sees them from the east side of the yard, and their tips over the roof from the gate. Across the lane there are other lit towers.
+- **The rain has eased to a light shower,** so "I'm staying in tonight" is gone. The gate stays shut: "The rest of Kampung Baru can wait until morning."
+- **Light:** no lights were added, so the study costs the same. The yard's materials read their own four lamps from `LAMPS` in `yard.js`.
+- **Drawn only when seen:** the yard appears from the living room or once the front door is open. The study is hidden from the yard unless both doors are open and he is near the porch. Picking up the keris shuts both doors.
+
+| Drawn per frame, 960 × 540 | Calls | Triangles |
+| --- | --- | --- |
+| Porch, looking out | 47 | 0.10 million |
+| Yard, looking at the gate | 40 | 0.07 million |
+| Yard, looking at the house | 91 | 0.13 million |
+| Near the porch, both doors open | 122 | 0.19 million |
+| Living room, front window in view | 66, was 50 | 0.10 million, was 0.04 |
+| Study, door shut | 249, as before | 0.47 million, as before |
+
+**Checked:** fast tests, including new ones for the walk outside, the steps and the shut door, the 6 jetty tests and the build. The study with its door shut is the same picture as the old build, pixel for pixel. In software Chromium, real key presses, touch and a simulated gamepad each walked from the study to the gate, round to the east side and back to the study, and the gate held. The script turned his head. The keyboard also drew the keris, reached 1511, came home and went out to the porch again.
+
+**Not tried:** a real phone, graphics card, Steam Deck or controller, and the frame rate on any of them. Nobody has heard the new sounds. The phone messages were not opened, and `smoke.py`, `views.py` and the rest of `npm test` were not run.
+
 ### Claude → everyone · 2026-12-29 · Two KIV items at once
 
 The owner approved the day and night cycle and the rest of Tok's house. Two Claude sessions work at the same time and push to main. The rest of KIV stays on hold.

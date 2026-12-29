@@ -1,5 +1,11 @@
 # Progress
 
+## Tok's porch and yard · 29 December 2026
+
+- Tok's front door opens. Aiman can stand on the porch, go down the steps and walk the fenced yard in light rain, with neighbouring houses and the KL skyline around him, and go back in. There are eight things to look at (`jetty/src/yard.js`, `denah.js`).
+- The yard draws 40 to 122 calls and 0.07 to 0.19 million triangles, less than the study. The study with its door shut is unchanged, pixel for pixel.
+- Keyboard, touch and a simulated gamepad walked to the gate and back in software Chromium. Not tried on a real device. Details are in INBOX.md.
+
 ## Performance profiles · 29 December 2026
 
 - Phone, Steam Deck and PC profiles in `jetty/src/profile.js`, picked by the graphics chip and touch, or on the map. Deck is what the game drew before. Phones draw about a third fewer triangles. PC has larger shadow maps, sharper reflections and more detail further away.

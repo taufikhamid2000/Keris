@@ -2,7 +2,7 @@
 
 ## KIV work · 29 December 2026
 
-On main: the day and night cycle (`cycle.js`), the rest of Tok's house (`tok.js`, `denah.js`) and the performance profiles (`profile.js`). Another Claude session is building Tok's porch and yard in `house.js`, `now.js`, `tok.js` and `denah.js`. The briefs and replies are at the top of INBOX.md. **Next:** the owner plays on the phone and the Deck and says what to fix. Press P for frames per second. The rest of KIV is on hold.
+On main: the day and night cycle (`cycle.js`), the rest of Tok's house (`tok.js`, `denah.js`) and the performance profiles (`profile.js`). Tok's porch and yard are also on main (`yard.js`, `denah.js`, `now.js`). The briefs and replies are at the top of INBOX.md. **Next:** the owner plays on the phone and the Deck, walks out to Tok's gate, and says what to fix. Press P for frames per second. The rest of KIV is on hold.
 
 ## Fast checks for jetty controls · 29 December 2026
 
@@ -36,7 +36,7 @@ The game can be installed and played offline. The report is at the top of INBOX.
 
 **Done, 29 December 2026:** the 2 km Melaka is live: land, trees, Upeh and its bridge, Bunga Raya, Hilir, the rice fields, Bukit Cina, the jungle camp, 47 people, work, trade, a map (Tab) and a whistle for the horse (T). The brief, the files, the checks and what was not tried are at the top of INBOX.md. **Also done, 29 December 2026:** living water and a golden sunset. The brief, the files and what was not tried are at the top of INBOX.md. **Next:** the owner plays and says what to fix. The owner asked for a push to main after each finished piece, so progress is never lost.
 
-**Also done, 29 December 2026:** the rest of Tok's house in Kampung Baru, phase 1 of the Kuala Lumpur story. Files: `tok.js`, `denah.js`, `house.js`, `now.js`. The reply is in INBOX.md. **Next:** the owner walks through it on a real phone and computer. The porch, yard and streets are not approved.
+**Also done, 29 December 2026:** the rest of Tok's house in Kampung Baru, phase 1 of the Kuala Lumpur story. Files: `tok.js`, `denah.js`, `house.js`, `now.js`. The reply is in INBOX.md. **Next:** the owner walks through it on a real phone and computer. The porch and yard are now done too. The streets are not approved.
 
 ## Start here
 

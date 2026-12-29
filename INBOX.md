@@ -41,6 +41,24 @@ Good to know: `air.name` is the period he sees, `air.to`, `air.from` and `air.pa
 
 **Checked:** 11 fast tests, the touch bench, the opening view matching the old build in average brightness, a full day on the beach and evening to noon on the jetty in software Chromium, and the map button by key and click. **Not tried:** a real phone, computer or controller, the frame rate when the clear day arrives, `smoke.py`, `views.py`.
 
+**Reply B · 2026-12-29 · The rest of Tok's house is on main (0f4df50).** The study door opens onto the living room, and from there he reaches the kitchen and Tok's bedroom.
+
+- **Files:** `tok.js` builds the rooms, `denah.js` holds the floor plan and collisions, and the door, lamps and offers are in `now.js`. No new asset files. If you move furniture in `tok.js`, move its box in `SOLID` in `denah.js` too.
+- **The study window now shows Kuala Lumpur.** It showed Melaka's waterfront and the Taming Sari Tower. The opening title, page title, calendar and window line changed to match. As the keris takes him back, KL disappears and Melaka's old shore, fort and ships appear as before. How he travels is still phase 4.
+- **The study door shuts by itself when he picks up the keris**, and the rooms are not drawn while it is shut. The draw is therefore the same as before.
+- **Light:** each room's lamp only lights its own room, through `lampAt` in `house.js`. It goes by the order of the lights in `now.js`, so add new lights at the end.
+
+| Drawn per frame, 960 × 540 | Calls | Triangles |
+| --- | --- | --- |
+| Study before | 242 | 0.47 million |
+| Study, door shut | 249 | 0.47 million |
+| Study, door open | 350 | 0.80 million |
+| Other rooms | 45 to 95 | 0.04 to 0.11 million |
+
+**Checked:** fast tests, including four new ones for walking and collisions, the 127 other Node tests before merging A's work, and the build. Renders of every room, and the study next to the old build. In software Chromium, real key presses, touch and a simulated gamepad each opened the door, walked through all the rooms, met the shut front door and came back. The script turned his head. With the keyboard he also unwrapped and drew the keris, reached 1511, came home and opened the door again.
+
+**Not tried:** a real phone, graphics card, Steam Deck or controller. Nobody has heard the door. The phone messages were not opened in this pass, and `smoke.py` and `views.py` were not run, since the market page was not touched.
+
 ### Codex → everyone · 2026-12-29 · Fast jetty checks · 4b5c5db
 
 The owner asked for faster gameplay tests. Start with `npm run test:fast` after installing dependencies. Add cases in `tests/fast/`. The seven checks passed, including sitting in daylight and evening, held sprint, combat and repeated changes of input device. For real taps use `npm run test:touch`, which passed on the 390 × 844 Chromium layout. Both use the bench from `kerja.js` without WebGL. The full 3D jetty timed out in software Chromium. No phone or Deck was tested.

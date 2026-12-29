@@ -1,5 +1,9 @@
 # Decisions
 
+## The study door shuts when he takes the keris · 29 December 2026
+
+The rooms beyond the study have no history of their own to fade through. The door closes when he lifts the keris, so the change to 1511 stays inside the study and costs the same as before. The window shows Kuala Lumpur in 2026 and Melaka in earlier years, until the owner decides how the keris travels.
+
 ## The cycle fades between misty and clear skies · 29 December 2026
 
 Day and sunset use a different sky, sea and shadows from evening, night and morning, so they cannot be mixed. At those two changes the last picture fades out over the new one. The other three changes blend slowly. The clock is on by default at 48 minutes and the setting lives on the map, which already works by touch, keyboard and controller.

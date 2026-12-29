@@ -1,5 +1,11 @@
 # Progress
 
+## The rest of Tok's house · 29 December 2026
+
+- The study door opens. Aiman can walk through the living room, the kitchen and Tok's bedroom, look at eight things there and come back. The front door stays shut (`jetty/src/tok.js`, `denah.js`).
+- The house is now in Kampung Baru. The windows show the Twin Towers, KL Tower and Merdeka 118 over zinc roofs. Drawing the keris still brings back old Melaka.
+- Keyboard, touch and a simulated gamepad walked the whole house in software Chromium. The trip to 1511 and back was played with the keyboard. Not tried on a real device. Costs are in INBOX.md.
+
 ## Day and night cycle · 29 December 2026
 
 - 1511 now runs through evening, night, morning, day and sunset in 48 real minutes. The map button changes it to 24 or 12 minutes, or freezes it. Rest, sleep and the watched sunset still work and set the clock.

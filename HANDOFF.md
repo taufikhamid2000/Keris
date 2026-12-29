@@ -36,6 +36,8 @@ The game can be installed and played offline. The report is at the top of INBOX.
 
 **Done, 29 December 2026:** the 2 km Melaka is live: land, trees, Upeh and its bridge, Bunga Raya, Hilir, the rice fields, Bukit Cina, the jungle camp, 47 people, work, trade, a map (Tab) and a whistle for the horse (T). The brief, the files, the checks and what was not tried are at the top of INBOX.md. **Also done, 29 December 2026:** living water and a golden sunset. The brief, the files and what was not tried are at the top of INBOX.md. **Next:** the owner plays and says what to fix. The owner asked for a push to main after each finished piece, so progress is never lost.
 
+**Also done, 29 December 2026:** the rest of Tok's house in Kampung Baru, phase 1 of the Kuala Lumpur story. Files: `tok.js`, `denah.js`, `house.js`, `now.js`. The reply is in INBOX.md. **Next:** the owner walks through it on a real phone and computer. The porch, yard and streets are not approved.
+
 ## Start here
 
 Continue the standalone Three.js prototype of Melaka's waterfront in 1511. Preserve the market the user liked. The user wants small, tested commits so Claude Code and Codex can take turns without relying on earlier chat messages.

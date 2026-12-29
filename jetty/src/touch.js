@@ -1,4 +1,5 @@
 import { palace } from "./istana.js";
+import { primaryActions } from "./actions.js";
 import { say } from "./words.js";
 const { hypot, min, max } = Math, $ = (id) => document.getElementById(id), REACH = 52;
 
@@ -41,7 +42,7 @@ export function touch(p, canvas) {
   const button = (b, down, up) => {
     let id = null, x = 0, y = 0;
     b.onpointerdown = (e) => {
-      if (id !== null) return;
+      if (id !== null || b.hidden) return;
       id = e.pointerId;
       x = e.clientX;
       y = e.clientY;
@@ -60,16 +61,22 @@ export function touch(p, canvas) {
       up?.();
     };
   };
-  button($("up"), () => p.press("Space"), () => p.release("Space"));
+  const up = $("up"), dash = $("dash");
+  button(up, () => {
+    if (primaryActions(p.mode).up) p.press("Space");
+  }, () => p.release("Space"));
   let since = 0, was = false;
-  button($("dash"), () => {
-    if (p.mode?.name === "fight") return p.strike?.();
+  button(dash, () => {
+    const action = primaryActions(p.mode).dash;
+    if (action === "Strike") return p.strike?.();
+    if (!action) return;
     was = p.latched;
     since = performance.now();
     p.dash = true;
   }, () => {
+    if (!p.dash) return;
     p.dash = false;
-    p.latched = performance.now() - since < 300 && !was;
+    p.latched = primaryActions(p.mode).dash === "Sprint" && performance.now() - since < 300 && !was;
   });
 
   const lift = () => {
@@ -87,12 +94,15 @@ export function touch(p, canvas) {
     if (p.mode?.holds || ["hang", "catch", "scale"].includes(move)) return "Let go";
     return !mode && !move && palace.loft(p) ? "Crouch" : null;
   };
-  let bout = false;
+  let previous;
   const draw = () => {
-    if (bout !== (p.mode?.name === "fight")) {
-      bout = !bout;
-      $("up").textContent = say(bout ? "Dodge" : "Jump");
-      $("dash").textContent = say(bout ? "Strike" : "Sprint");
+    const actions = primaryActions(p.mode);
+    if (actions !== previous) {
+      previous = actions;
+      up.hidden = !actions.up;
+      dash.hidden = !actions.dash;
+      up.textContent = say(actions.up ?? "");
+      dash.textContent = say(actions.dash ?? "");
     }
     const { offer } = p, acts = p.acts ?? [], word = down() ?? "";
     if (word !== sunk) {
@@ -101,7 +111,8 @@ export function touch(p, canvas) {
       low.hidden = !word;
       lift();
     }
-    list = [...offer ? [offer] : [], ...acts];
+    const extra = actions.dash === "Strike" ? acts.filter((a) => a.go !== p.strike) : acts;
+    list = offer ? [offer, ...extra] : extra;
     const names = (offer ? "!" : "") + list.map((a) => a.label).join("|");
     if (names !== shown && !(p.grip && offer?.hold)) {
       shown = names;
@@ -128,7 +139,7 @@ export function touch(p, canvas) {
     bar.style.opacity = +(p.energy < 0.995);
     bar.classList.toggle("tired", p.spent);
     bar.firstElementChild.style.transform = `scaleX(${p.energy})`;
-    $("dash").classList.toggle("on", !!p.sprinting);
+    dash.classList.toggle("on", !!p.sprinting);
   };
   return { draw, steers: (e) => e.pointerId === thumb };
 }

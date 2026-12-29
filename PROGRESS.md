@@ -1,5 +1,12 @@
 # Progress
 
+## Fast jetty controls tests · 29 December 2026
+
+- Jump and Sprint disappear while seated and return on standing. Sitting cancels a held sprint. Get up, Space, gamepad A and moving away still work. The daytime sunset choice remains. Combat shows Strike once.
+- `npm run test:fast` runs Node, jsdom and seeded fast-check cases without rebuilding or starting WebGL. The first run reproduced the bench bug. All seven checks now pass. `npm test` runs these first.
+- `npm run test:touch` passed in mobile Chromium at 390 × 844. The browser uses the same bench fixture with the actual page HTML and CSS. Reviewed the standing and seated layouts. No physical device was tested.
+- `npm run build` and `node --test tests/jetty.test.mjs` passed. A separate attempt to start the entire 3D world in software Chromium timed out. The old `tests/parkour.test.mjs` already failed five cases at a9207c5 and remains outside the configured suite.
+
 ## Living water and a golden sunset · 29 December 2026
 
 - The sea has a low swell, and clear shallows that go from sand to turquoise to deep blue. Foam fronts roll in and break on the beach, and the sun glints on the waves (`sea.js`, `swell.js`). The river is murky and calm, and mixes into the sea at its mouth.

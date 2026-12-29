@@ -1,5 +1,11 @@
 # Decisions
 
+## Test jetty controls without rendering · 29 December 2026
+
+The two main touch buttons come from `primaryActions` in `jetty/src/actions.js`. A new mode starts with its own offers. It gets Jump, Sprint or the combat buttons only when it supports them. Space and gamepad A can still perform a mode's shortcut, such as getting up from a bench.
+
+Use Node and jsdom to test the player, the available actions and the buttons together. Keep Playwright for checking layout and real pointer events. The test libraries stay out of the game bundle.
+
 ## The misty jetty keeps its flat water · 29 December 2026
 
 The first evening on the jetty is the look the owner liked, so the swell starts only as he leaves it, and by day. The two seas swap where the mist hides the change.

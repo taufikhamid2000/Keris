@@ -1,5 +1,11 @@
 # Keris Lab handoff
 
+## Fast checks for jetty controls · 29 December 2026
+
+On a fresh checkout run `npm ci`, then `npm run test:fast` for jetty gameplay. Sitting now offers Get up and, during the day, Watch the sun go down. Use `npm run test:touch` for real taps in mobile Chromium on the isolated jetty UI.
+
+For the next mode, check `jetty/src/actions.js` and add an entry/exit test in `tests/fast/`. Keep special offers with the mode. See `tests/fast/bench.mjs` for a small setup that works in both Node and Chromium.
+
 ## Jetty parkour · main
 
 The owner wants every Keris change pushed directly to main. Parkour (1018936), mobile controls (bee6ece), hand contact (7007f9f), Budin’s kite (2d99563), moving hops and landings (c8a659f) and the ten animations (13fb372, `jetty/src/poses.js`) are on main. Codex reviewed the pose code. The owner wants gameplay improvements and no new missions. Keep tasks independent. The target is the left roof, a leap to the right roof and a safe drop. The owner asked to skip testing this pass. The new camera (55c8bda, `jetty/src/camera.js`) and sound (52e3808, `jetty/src/sound.js`) are on main, and the owner still has to judge the sound by ear. Claude added reactions to the people on the jetty (e812151). Codex added the last-metre takeoff window (979505d) and a new approach to the right roof from the loading platform near spawn (445446c). Both routes await playtesting.

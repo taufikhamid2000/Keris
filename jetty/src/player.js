@@ -1,4 +1,5 @@
 import { G } from "./shading.js";
+import { primaryActions } from "./actions.js";
 import { Motion } from "./parkour.js";
 import { touch } from "./touch.js";
 const { sin, cos, min, max, abs, PI } = Math, WALK = 2.32, RUN = 4.3, SPRINT = 6.5, LASTS = 6, BACK = 9;
@@ -97,9 +98,8 @@ class Player extends Motion {
     });
   }
   step(dt) {
-    this.ui.draw();
     const k = (c) => +this.keys.has(c);
-    let x = k("KeyD") - k("KeyA"), z = k("KeyW") - k("KeyS"), dash = k("ShiftLeft") || k("ShiftRight") || this.dash;
+    let x = k("KeyD") - k("KeyA"), z = k("KeyW") - k("KeyS"), dash = k("ShiftLeft") || k("ShiftRight");
     const typed = x || z;
     this.look((k("ArrowRight") - k("ArrowLeft")) * dt * 1.85, (k("ArrowDown") - k("ArrowUp")) * dt * 1.55);
     const pad = navigator.getGamepads?.()?.find?.((g) => g && g.mapping === "standard"), held = pad?.buttons.map((b) => b.pressed) ?? [], hit = (i) => held[i] && !this.pads[i];
@@ -124,9 +124,12 @@ class Player extends Motion {
     if (hit(13)) this.whistle?.();
     this.pads = held;
     this.t += dt;
-    const riding = this.mode?.name === "ride", sprint = going && (dash || this.latched) && !this.spent;
+    const actions = primaryActions(this.mode), canSprint = actions.dash === "Sprint";
+    if (!canSprint) this.dash = this.latched = false;
+    const sprint = canSprint && going && !!(dash || this.dash || this.latched) && !this.spent;
+    const retreat = !!actions.retreat && going && !!dash && !this.spent;
     this.fast = going && (typed ? !this.stroll : push > (this.fast ? 0.7 : 0.8));
-    this.sprinting = sprint && !riding && this.mode?.name !== "caught" && this.mode?.name !== "arrest";
+    this.sprinting = sprint && this.mode?.name !== "ride";
     if (this.sprinting) {
       this.energy = max(0, this.energy - dt / LASTS * (this.tire ?? 1));
       this.winded = 0.6;
@@ -142,7 +145,7 @@ class Player extends Motion {
     if (!this.mode && !this.action && dt > 0) for (const p of this.parts) if (this.mode = p.enter?.(this, input) ?? null) break;
     if (this.mode) {
       [input.dx, input.dz] = aim(sprint ? RUN : WALK);
-      input.run = sprint;
+      input.run = sprint || retreat;
     }
     const mv = this.mode ? this.mode.step(this, input, dt) : this.advance(dt, dx, dz, run && Math.hypot(dx, dz) > WALK * dt, down ? "down" : up ? "up" : null);
     if (dx || dz || this.action) this.moved = true;

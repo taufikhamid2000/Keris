@@ -129,6 +129,7 @@ function tick(dt, quiet) {
     hear(dt);
   }
   if (now?.on) {
+    hero.ui.draw();
     now.look(cam, dt);
     return quiet || now.draw(clock);
   }
@@ -139,6 +140,7 @@ function tick(dt, quiet) {
     hero.offer = null;
     for (const p of parts) p.update?.(hero, cam, dt);
     folk.update(hero, cam, dt);
+    hero.ui.draw();
     S.dust.step(dt);
     hear(dt);
     now?.wakeUp(cam, dt);

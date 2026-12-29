@@ -58,7 +58,17 @@ Open `dist/market/index.html` for the market. The jetty loads files, so it needs
 
 ## Verify
 
-Run `npm test` to rebuild, test the quality controller, crowd reactions and story logic, then check the walking route and controls in headless Chromium. The browser smoke test needs Python 3 as `python` with the Playwright package and either Chromium on PATH or Playwright's Chromium. To install the latter on a development machine use `python -m pip install playwright` and `python -m playwright install chromium`. For just the timing tests use `node --test tests/performance.test.mjs`. The last step, `tests/views.py`, compares the opening and pier views with `tests/golden/`. After a deliberate change to either, run `python tests/views.py --update` and commit the images.
+After `npm ci`, use the smallest check that covers the change.
+
+| Command | What it checks |
+| --- | --- |
+| `npm run test:fast` | Jetty actions, stamina, bench transitions and touch controls in Node.js. No build, browser, server or WebGL. |
+| `npm run test:touch` | Bundles only the bench fixture. Mobile Chromium taps Sit and Get up on the real jetty page layout without loading the 3D world. |
+| `npm test` | Runs the fast checks first, rebuilds, then runs the existing Node tests, market smoke test and reference views. |
+
+For a new jetty feature, put a `*.test.mjs` file in `tests/fast/`. Check which controls appear, what pressing them does and which controls return when the player leaves that state. See [the bench test](tests/fast/controls.test.mjs) for an example. The fixture uses the real player, bench and touch modules with a flat floor, a local pose file and a jsdom page. The generated input sequences use a fixed seed for repeatable failures.
+
+Both browser commands need Python 3 as `python` with the Playwright package and either Chromium on PATH or Playwright's Chromium. To install the latter on a development machine use `python -m pip install playwright` and `python -m playwright install chromium`. For just the timing tests use `node --test tests/performance.test.mjs`. The last step, `tests/views.py`, compares the opening and pier views with `tests/golden/`. After a deliberate change to either, run `python tests/views.py --update` and commit the images.
 
 ## Continue development
 

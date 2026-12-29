@@ -25,6 +25,7 @@ The owner makes the final decisions and can assign either agent directly. Codex 
 
 - Split an approved task into small steps that can each be tested. Put the active step, its acceptance check and the next concrete action in HANDOFF.md before lengthy work. No agent can count on a quota warning.
 - Work in src, tests or the build script. Rebuild dist with npm. Keep generated HTML, personal files, secrets and node_modules out of Git.
+- For jetty gameplay changes, start with `npm run test:fast`. Add a focused case in `tests/fast/` for new behavior. Use `npm run test:touch` for the mobile bench in Chromium.
 - Run the relevant tests. Review a real render for visual changes. Distinguish emulation from physical Steam Deck results. Record commands and any failures, including untested parts.
 - Update PROGRESS.md for completed work and DECISIONS.md for consequential choices. Replace stale details in HANDOFF.md. Record the next step and the paths to inspect.
 - Commit a coherent checkpoint with the notes. Always push to main, as the owner asked on 25 December 2026, and verify the remote commit. This repository is public and pushes to main go live through Cloudflare Pages. If you cannot push, deliver a fresh archive or Git bundle. A local commit alone is invisible to a different machine.

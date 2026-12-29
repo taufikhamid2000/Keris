@@ -1,5 +1,10 @@
 # Progress
 
+## Performance profiles · 29 December 2026
+
+- Phone, Steam Deck and PC profiles in `jetty/src/profile.js`, picked by the graphics chip and touch, or on the map. Deck is what the game drew before. Phones draw about a third fewer triangles. PC has larger shadow maps, sharper reflections and more detail further away.
+- 17 fast tests and the build pass. Compared renders of the jetty, beach and kampung in software Chromium. Not measured on real devices.
+
 ## The rest of Tok's house · 29 December 2026
 
 - The study door opens. Aiman can walk through the living room, the kitchen and Tok's bedroom, look at eight things there and come back. The front door stays shut (`jetty/src/tok.js`, `denah.js`).

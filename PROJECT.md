@@ -10,7 +10,7 @@ Keris is an original game about a 26-year-old man in 2026 who inherits a family 
 
 ## KIV
 
-- **Consider a PC-first Steam release.** Keep one codebase with three performance profiles. Allow richer graphics and simulation on PC, balance quality and frame rate on Steam Deck with controller support, and keep mobile lightweight with touch controls. Retain the browser build for rapid testing. Benchmark demanding features such as ship physics on each platform before choosing defaults.
+- **Consider a PC-first Steam release.** Keep one codebase with three performance profiles. Allow richer graphics and simulation on PC, balance quality and frame rate on Steam Deck with controller support, and keep mobile lightweight with touch controls. Retain the browser build for rapid testing. Benchmark demanding features such as ship physics on each platform before choosing defaults. The three profiles are done (29 December 2026, `jetty/src/profile.js`) but not measured on real devices. The Steam release itself is on hold.
 
 - **Set the modern story in Kuala Lumpur in 2026.** Place Tok’s house in Kampung Baru, with the KL skyline visible beyond the traditional homes. Keep the first-person view. Phase 1 is done. The other three are on hold.
   1. Open the study door and let Aiman explore the rest of Tok’s house. Done on 29 December 2026.

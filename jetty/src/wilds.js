@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { air } from "./hours.js";
+import { P } from "./profile.js";
 import { mat4 } from "./kit.js";
 import { bank, beyond, chance, height, HILL, jungle, MAP, noise, plotAt, road, shoreline, ss, village } from "./map.js";
 import { taken } from "./plan.js";
@@ -8,7 +9,7 @@ import { pause } from "./load.js";
 import { plant } from "./shading.js";
 import { Crop, pictures } from "./stage.js";
 import { buluh, dusun, nipah, nyiur, rimba, tualang } from "./trees.js";
-const { floor, hypot, max, min } = Math, CELL = 48, STEP = 6.4, TUFT = 2.9, NEAR = 26, MID = 92, MOST = 250;
+const { floor, hypot, max, min } = Math, CELL = 48, STEP = 6.4, TUFT = 2.9, NEAR = 26, MID = 92;
 
 const KINDS = {
   nyiur1: { make: () => nyiur(3, 11.6, 2.3), r: 0.17 }, nyiur2: { make: () => nyiur(8, 9.4, 1.1), r: 0.17 }, nyiur3: { make: () => nyiur(5, 13.4, 3.1), r: 0.17 },
@@ -98,13 +99,13 @@ export async function loadWilds({ renderer, S, world }) {
     for (const k of NAMES) {
       const full = KINDS[k].make(), low = full.userData.low();
       if (full.userData.line) line[k] = full.userData.line;
-      crops[k] = { near: new Crop(group, [{ geo: full, mat: leafy }], 14, { cast: true, name: k }), mid: new Crop(group, [{ geo: low, mat: leafy }], MOST, { cast: true, name: k }) };
+      crops[k] = { near: new Crop(group, [{ geo: full, mat: leafy }], floor(14 * P.green), { cast: true, name: k }), mid: new Crop(group, [{ geo: low, mat: leafy }], P.trees, { cast: true, name: k }) };
       shapes.push(low);
       await pause();
     }
     for (const [k, geo, mat] of [["fern", S.kit.goods.ferna[0].geo, ferny], ["keladi", keladi(2), leafy], ["pandan", pandan(2), leafy], ["lalang", lalang(5), leafy], ["shrub", shrub(9, { size: 0.75, leaf: 0.12, wide: 0.06 }), leafy], ["ixora", shrub(4, { bloom: "ixora" }), leafy], ["raya", shrub(6, { size: 0.85, leaf: 0.13, wide: 0.085, tint: [0.06, 0.15, 0.025], bloom: "raya", blooms: 11, count: 420 }), leafy]]) {
       const low = geo.userData.low?.();
-      tufts[k] = { near: new Crop(group, [{ geo, mat }], low ? 26 : 90, { cast: !!low && k !== "lalang", name: k }), mid: low ? new Crop(group, [{ geo: low, mat }], 90, { name: k }) : null, reach: low ? 11 : 26 };
+      tufts[k] = { near: new Crop(group, [{ geo, mat }], floor((low ? 26 : 90) * P.green), { cast: !!low && k !== "lalang", name: k }), mid: low ? new Crop(group, [{ geo: low, mat }], floor(90 * P.green), { name: k }) : null, reach: (low ? 11 : 26) * P.green };
       await pause();
     }
     photo = pictures(renderer, shapes, land.haze);
@@ -134,18 +135,18 @@ export async function loadWilds({ renderer, S, world }) {
         t.d = hypot(t.x - p.x, t.y - p.y, t.z - p.z);
         if (t.d < MID * 1.08) all.push(t);
       }
-      if (e < 44) for (const t of brush(c)) {
+      if (e < 40 * P.green + 4) for (const t of brush(c)) {
         const d = hypot(t.x - p.x, t.y - p.y, t.z - p.z), { mid: m, reach } = tufts[t.kind];
         if (d < reach) (low[t.kind] ??= []).push(t);
-        else if (m && d < 40) (lower[t.kind] ??= []).push(t);
+        else if (m && d < 40 * P.green) (lower[t.kind] ??= []).push(t);
       }
     }
     all.sort((a, b) => a.d - b.d);
-    const cut = all.length > MOST ? min(MID, all[MOST].d / 1.07) : MID;
+    const cut = all.length > P.trees ? min(MID, all[P.trees].d / 1.07) : MID;
     for (const t of all) {
       if (t.d > cut * (0.93 + 0.14 * t.a)) continue;
       const n = near[t.kind] ??= [];
-      if (t.d < NEAR && n.length < 14) n.push(t);
+      if (t.d < NEAR * P.green && n.length < floor(14 * P.green)) n.push(t);
       else (mid[t.kind] ??= []).push(t);
     }
     photo.mat.uniforms.uCut.value = cut;

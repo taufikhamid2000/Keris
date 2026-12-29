@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 import { G, COMMON, NL } from "./shading.js";
+import { P } from "./profile.js";
 import { noise3 } from "./noise.js";
 const VS = "varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }";
 const DEPTH = `uniform sampler2D tD; uniform vec2 uNF; uniform vec2 uV; float lin(vec2 u){ float d=textureLod(tD,u,0.).x; return uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x)); } vec3 vpos(vec2 u){ float z=lin(u); return vec3((u*2.-1.)*uV*z,-z); } float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }`;
@@ -11,7 +12,7 @@ class Post {
     this.r = r;
     this.eye = new THREE.PerspectiveCamera();
     this.depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2, fog: false });
-    this.main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
+    this.main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: P.msaa, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
     this.ao = rt();
     this.ao2 = rt();
     this.mist = rt();
@@ -38,7 +39,7 @@ class Post {
       float dens(vec3 p, float far){ float h=max(p.y+1.45,0.); vec3 q=p*vec3(.055,.17,.055)+vec3(uTime*.008,0.,uTime*.013); float n=textureLod(uN3,q,0.).r*.55+textureLod(uN3,q*2.9+.3,0.).r*.45; float away=smoothstep(3.,13.,far); float side=smoothstep(1.2,3.,abs(p.x));
         float low=exp(-h/1.05)*(.35+.65*max(side,away))*smoothstep(.40,.72,n)*.40*(.18+.82*smoothstep(4.,14.,far)); float bank=smoothstep(.50,.78,n)*exp(-abs(p.y-1.8)/3.4)*away*.022; float base=(smoothstep(-5.8,-20.8,p.z)+.7*smoothstep(8.,20.,p.z))*smoothstep(1.5,8.,far)*exp(-max(p.y+.6-(n-.5)*7.,0.)/1.9)*smoothstep(.22,.70,n)*.15; return (low+bank+base)*(1.-uClear*.97); }
       void main(){ float z=lin(vUv); vec3 vd=vec3((vUv*2.-1.)*uV,-1.); float len=length(vd), mx=min(z*len,46.); vec3 rd=(uIV*vec4(vd/len,0.)).xyz; float j=ign(gl_FragCoord.xy), T=1., pt=.6; vec3 L=vec3(0.); vec3 amb=fogTint(rd)*1.22+uFogT*.16;
-        for(int i=0;i<22;i++){ float a=(float(i)+j+.5)/22.; float t=.6+a*a*45.4; if(t>mx) t=mx; float dt=t-pt; vec3 p=uCam+rd*(pt+dt*.5); pt=t; if(dt<=0.) break; float d=dens(p,t)*dt; if(d>.0004){ vec3 s=amb; for(int k=0;k<${NL};k++){ vec3 q=uLP[k].xyz-p; s+=uLC[k]*13./(dot(q,q)+.35); } float o=1.-exp(-d); L+=T*o*mix(s,amb,1.-exp(-t*.02)); T*=1.-o; } if(t>=mx) break; }
+        for(int i=0;i<${P.mist};i++){ float a=(float(i)+j+.5)/${P.mist}.; float t=.6+a*a*45.4; if(t>mx) t=mx; float dt=t-pt; vec3 p=uCam+rd*(pt+dt*.5); pt=t; if(dt<=0.) break; float d=dens(p,t)*dt; if(d>.0004){ vec3 s=amb; for(int k=0;k<${NL};k++){ vec3 q=uLP[k].xyz-p; s+=uLC[k]*13./(dot(q,q)+.35); } float o=1.-exp(-d); L+=T*o*mix(s,amb,1.-exp(-t*.02)); T*=1.-o; } if(t>=mx) break; }
         L+=airlight(uCam,rd,min(z*len,90.)); gl_FragColor=vec4(L,T); }`, { ...S, ...G });
     this.pComp = mk(DEPTH + COMMON + `uniform sampler2D tC,tA,tM; uniform vec2 uRes; uniform mat4 uIV; uniform vec3 uCam; uniform float uDbg;
       void main(){ vec3 c=textureLod(tC,vUv,0.).rgb; float z=lin(vUv); vec2 g=vUv*uRes-.5, f=fract(g), b=(floor(g)+.5)/uRes; float w=0.,ao=0.; vec4 m=vec4(0.);
@@ -121,7 +122,7 @@ class Post {
     const r = this.r, S = this.S;
     r.setRenderTarget(this.main);
     r.clear();
-    if (this.noPre && !(this.off && this.off.has("pre"))) {
+    if (P.pre && this.noPre && !(this.off && this.off.has("pre"))) {
       const shown = this.noPre.map((o) => o.visible);
       this.noPre.forEach((o) => o.visible = false);
       scene.overrideMaterial = this.depthOnly;

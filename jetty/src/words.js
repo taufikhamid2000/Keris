@@ -1,4 +1,9 @@
 export const MS = {
+  'Graphics': 'Grafik',
+  'from the next start': 'mulai permainan seterusnya',
+  'Phone': 'Telefon',
+  'Steam Deck': 'Steam Deck',
+  'PC': 'PC',
   'A day in %1 minutes': 'Sehari dalam %1 minit',
   'Time stands still': 'Masa terhenti',
   'Rest until sunset': 'Rehat sampai matahari terbenam',

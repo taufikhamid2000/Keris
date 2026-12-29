@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { devout } from "./devout.js";
 import { loadHero } from "./hero.js";
 import { air } from "./hours.js";
+import { P } from "./profile.js";
 import { CARRY, WORK, walks } from "./labour.js";
 import { pause } from "./load.js";
 import { AISLES, height, outside, ROADS } from "./map.js";
@@ -161,7 +162,7 @@ export async function loadRakyat({ renderer, S, world, folk }) {
   };
   let tick = 0;
   const cast = (cam) => {
-    const reach = FAR[air.name] ?? 46, near = people.filter((h) => {
+    const reach = (FAR[air.name] ?? 46) * P.folk, near = people.filter((h) => {
       h.p.d = hypot(h.p.x - hero.x, h.p.z - hero.z);
       if (h.body && h.p.d > reach * 1.25) leave(h);
       return h.p.d < reach;

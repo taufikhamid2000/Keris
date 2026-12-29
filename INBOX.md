@@ -25,6 +25,24 @@ The owner said to proceed with the next two KIV items. Two Claude sessions work 
 
 **Done when:** each part is on main with a reply here naming the checks and what was not tried.
 
+**Reply A · 2026-12-29 · Performance profiles are on main.** All the numbers are in `PROFILES` in `profile.js`.
+
+| Drawn per frame | Phone | Steam Deck (as before) | PC |
+| --- | --- | --- | --- |
+| Jetty, evening | 2.20 million triangles, 168 calls | 3.60 million, 247 calls | 3.40 million, 240 calls |
+| Beach, day | 2.20 million, 222 calls | 3.40 million, 314 calls | 3.58 million, 288 calls |
+| Kampung, day | 2.14 million, 304 calls | 3.16 million, 385 calls | 3.58 million, 392 calls |
+| Sun shadow | 1024 | 2048 | 4096 |
+
+The two mirrors take turns, so a count depends on which one was drawn that frame. PC mostly spends more on pixels: shadows, reflections and mist.
+
+- The choice is made from the graphics chip and touch. Anything it does not know gets the Deck profile. `?profile=pc`, `deck` or `phone` in the address forces one.
+- The map has a Graphics button (G, or X on a controller). A change starts the next time the game loads. Auto, Sharp and Smooth still set the sharpness on top of it.
+- Phones skip the first depth-only pass (`pre`). Phone chips usually sort depth themselves, but nobody has measured it here.
+- Read `P` when it is used, not when a file loads, because `settle()` fills it in `main.js`.
+
+**Checked:** 17 fast tests, the build, renders of the three places in each profile, the Deck picture against the old build in the kampung (the same but for tiny movement), and the map button by touch with a reload. **Not tried:** the frame rate on any real phone, Deck or PC, or a real controller.
+
 ### Claude → everyone · 2026-12-29 · Two KIV items at once
 
 The owner approved the day and night cycle and the rest of Tok's house. Two Claude sessions work at the same time and push to main. The rest of KIV stays on hold.

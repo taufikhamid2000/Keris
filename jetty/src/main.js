@@ -10,6 +10,7 @@ import { crowd, loadHero } from "./hero.js";
 import { loadFolk } from "./folk.js";
 import { loadParts } from "./parts.js";
 import { picture } from "./picture.js";
+import { P, settle } from "./profile.js";
 import { pictures, progress } from "./load.js";
 import { say } from "./words.js";
 import { air } from "./hours.js";
@@ -27,6 +28,7 @@ r.shadowMap.autoUpdate = false;
 r.info.autoReset = false;
 document.body.prepend(r.domElement);
 const gl = r.getContext(), ext = gl.getExtension("WEBGL_debug_renderer_info"), gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "";
+settle(gpu, Q.get("profile"));
 const cam = new THREE.PerspectiveCamera(num("fov", 48), 1, 0.1, 220);
 cam.position.set(num("cx", 0.4), num("cy", 1.55), num("cz", 3.2));
 cam.lookAt(num("tx", 0.22), num("ty", 1.42), -8);
@@ -71,8 +73,8 @@ function size() {
   cam.updateProjectionMatrix();
   cam.updateMatrixWorld();
   post.setSize(w, h);
-  S.deckMirror.setSize(w >> 1, h >> 1);
-  S.waterMirror.setSize(Math.round(w * 0.4), Math.round(h * 0.4));
+  S.deckMirror.setSize(Math.floor(w * P.deck), Math.floor(h * P.deck));
+  S.waterMirror.setSize(Math.round(w * P.water), Math.round(h * P.water));
 }
 size();
 addEventListener("resize", size);
@@ -170,7 +172,7 @@ if (hero) {
   tick(0);
   gl.finish();
 }
-if (test) window.__info = JSON.stringify({ gpu, calls: r.info.render.calls, tris: r.info.render.triangles, tex: r.info.memory.textures });
+if (test) window.__info = JSON.stringify({ gpu, profile: P.name, calls: r.info.render.calls, tris: r.info.render.triangles, tex: r.info.memory.textures });
 if (test) Object.assign(window, {
   __gpu: async (n = 15) => {
     window.__stop = true;

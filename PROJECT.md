@@ -12,11 +12,11 @@ Keris is an original game about a 26-year-old man in 2026 who inherits a family 
 
 - **Optional day and night cycle for 1511.** Revisit later. A full day would take 48 real minutes at normal speed. Let players adjust the speed or freeze time and use the existing five lighting periods. Keep manual rest and sleep. Leave NPC routines and other gameplay systems unchanged in the first pass.
 
-- **Expand modern Melaka in 2026.** Keep the first-person view. All four phases are on hold.
+- **Set the modern story in Kuala Lumpur in 2026.** Place Tok’s house in Kampung Baru, with the KL skyline visible beyond the traditional homes. Keep the first-person view. All four phases are on hold.
   1. Open the study door and let Aiman explore the rest of Tok’s house.
   2. Extend the walk to the porch, front yard and neighbouring houses.
-  3. Add modern Melaka streets and shops.
-  4. Let players visit the same landmarks in 2026 and 1511 to see how they changed over 515 years.
+  3. Add nearby KL streets and shops.
+  4. Explore how the keris could take Aiman from KL to his ancestor’s location in Melaka in 1511.
 
 ### Character progression and physique
 

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { stout } from "./camera.js";
 import { air } from "./hours.js";
 import { ELEPHANT, HORSE, elephantBody, horseBody, mix, ss, walker, wrap } from "./gait.js";
 import { rider } from "./rider.js";
@@ -36,9 +37,19 @@ function push(s, x, z, r) {
 
 function terrain(world) {
   const inside = (f, x, z, r = 0) => x > f.x0 - r && x < f.x1 + r && z > f.z0 - r && z < f.z1 + r, planks = (f) => !f.at && f.z1 > -20, slim = (f) => min(f.x1 - f.x0, f.z1 - f.z0) < 3;
+  const tiles = new Map();
+  let seen = "";
+  const tile = (x, z) => {
+    const now = world.floors.length + "/" + world.roofs.length + "/" + world.version;
+    if (now !== seen || tiles.size > 500) tiles.clear(), seen = now;
+    const i = Math.floor(x / 8), j = Math.floor(z / 8), k = i * 8192 + j, over = (f) => f.x1 >= i * 8 && f.x0 <= i * 8 + 8 && f.z1 >= j * 8 && f.z0 <= j * 8 + 8;
+    let t = tiles.get(k);
+    if (!t) tiles.set(k, t = { floors: world.floors.filter(over), roofs: world.roofs.filter(over) });
+    return t;
+  };
   const floor = (x, z, y) => {
     let best = -Infinity;
-    for (const f of world.floors) {
+    for (const f of tile(x, z).floors) {
       if (planks(f) || slim(f) || !inside(f, x, z)) continue;
       const h = f.at ? f.at(x, z) : f.y;
       if (h > best && h < y + 0.6) best = h;
@@ -52,11 +63,11 @@ function terrain(world) {
     for (const f of world.floors) if (planks(f) && inside(f, s.x, s.z, far)) out.push(block(f));
     return out;
   };
-  const under = (x, z, y, tall) => world.floors.some((f) => {
+  const under = (x, z, y, tall) => tile(x, z).floors.some((f) => {
     if (planks(f) || !inside(f, x, z)) return false;
     const h = f.at ? f.at(x, z) : f.y;
     return h > y + (slim(f) ? 0.2 : 0.75) && h < y + tall;
-  }) || world.roofs.some((f) => {
+  }) || tile(x, z).roofs.some((f) => {
     const h = inside(f, x, z) ? f.h(x, z) : -Infinity;
     return h > y + 0.75 && h < y + tall + 0.1;
   });
@@ -483,7 +494,7 @@ export async function loadRide({ renderer, S, world, folk }) {
     }
   };
 
-  const solid = (hero) => was ??= Object.assign(Object.create(hero), { solids: hero.solids.filter((s) => !s.person && (s.r ?? max(s.hx, s.hz)) >= 0.3) });
+  const solid = (hero) => (was ??= stout(hero))();
   const prev = new THREE.Matrix4(), now = new THREE.Matrix4(), spot2 = new V3();
   let fov = 0, haste = 0, shakeN = 0, shouts = 0;
   const scared = new Map();

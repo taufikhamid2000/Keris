@@ -636,11 +636,12 @@ export async function loadShore({ renderer, S, world }) {
     shy.push([o, all]);
   }
   let tick = 0;
+  (S.fogs ??= []).push(mist);
   const update = (hero, cam, dt) => {
     const z = cam.position.z, k = min(1, max(0, (-1 - z) / 11));
     all.visible = z < -1 || air.clear > 0;
     mist.value = air.clear ? 1 : 1 + 6 * (1 - k) ** 2;
-    for (const s of swaps) if (s.on ? z > s.z + 3 : z < s.z) move(s, !s.on);
+    for (const s of swaps) if ((s.on ? z > s.z + 3 : z < s.z) && s.list.every((p) => p[+s.on].light)) move(s, !s.on);
     for (const l of [...jetty, ...lit]) if (l.light) l.power += (l.full - l.power) * min(1, dt * 1.6);
     for (const s of [S.sun, ...jetty, ...lit].map((l) => l.isLight ? l : l.light)) if (s?.castShadow) {
       s.shadow.autoUpdate = false;

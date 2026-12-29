@@ -28,7 +28,7 @@ function lighter(g, cell) {
 }
 
 const merged = new WeakMap();
-function coarse(g, cell, step = 1) {
+export function coarse(g, cell, step = 1) {
   const { position, normal, uv } = g.attributes;
   if (!normal || position.isInterleavedBufferAttribute || normal.isInterleavedBufferAttribute) return g;
   const P = position.array, N = normal.array, U = uv && !uv.isInterleavedBufferAttribute ? uv.array : null, I = g.index.array, out = [];

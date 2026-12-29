@@ -56,7 +56,7 @@ post.pComp.material.uniforms.uDbg.value = num("dbg", 0);
 if (Q.has("exp")) post.pTone.material.uniforms.uExp.value = num("exp");
 const hero = still ? null : new Player(WORLD, r.domElement, man), view = hero && camera(hero), hear = hero && sound(hero);
 if (!still) S.post = post, S.dust = dust(S, S.scene);
-const thin = still ? null : lean(crowd, post, S.ropes, S.wood, S.far = outlook([...S.scene.children].filter((o) => !o.isLight && o !== man.group), [S.ropes, ...S.wood], [S.hideInDeck, S.hideInWater]));
+const thin = still ? null : lean(crowd, post, S.ropes, S.wood, S.far = outlook([...S.scene.children].filter((o) => !o.isLight && o !== man.group && !o.userData.own), [S.ropes, ...S.wood], [S.hideInDeck, S.hideInWater]));
 S.thin = thin;
 if (hero) hero.parts = parts;
 const sitter = (who, look, drop) => ({ m: folk?.list.find((p) => p.m.dir === who)?.m, look, drop }), house = () => loadNow({ r, S, man, post, hero, folk, faces: portraits(r, S, [{ list: [sitter("awang", 0.3), sitter("budin", -0.25)], tone: [1.05, 0.86, 0.66], wide: true }, { list: [sitter("rempah", -0.3)], tone: [1, 0.9, 0.74] }]) });
@@ -76,8 +76,9 @@ function size() {
 }
 size();
 addEventListener("resize", size);
-const rank = LAMPS.map((l, i) => i);
+let rank = [];
 function lamps(t) {
+  if (rank.length !== LAMPS.length) rank = LAMPS.map((_, i) => i);
   const P = G.uFogP.value;
   for (const l of LAMPS) {
     l.d = l.p.distanceTo(cam.position);

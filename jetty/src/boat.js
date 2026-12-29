@@ -212,6 +212,7 @@ function harbour(world, scene, own) {
     }
     return null;
   };
+  let close = solids;
   const settle = (b, still) => {
     let most = 0;
     for (let i = still ? 7 : 0; i < 8; i++) {
@@ -226,7 +227,7 @@ function harbour(world, scene, own) {
           b.z += p[1];
           b.hd += (az * p[0] - ax * p[1]) / (t * t + 1.5);
         };
-        for (const s of solids) if (s.y0 === undefined || (s.y0 < 0.3 && s.y1 > -1.6)) shove(push(s, b.x + ax, b.z + az, r));
+        for (const s of close) if (s.y0 === undefined || (s.y0 < 0.3 && s.y1 > -1.6)) shove(push(s, b.x + ax, b.z + az, r));
         shove(beach(b.x + ax, b.z + az, r));
       }
       if (most < 0.004) break;
@@ -234,6 +235,7 @@ function harbour(world, scene, own) {
     return most;
   };
   return (b, was) => {
+    close = solids.filter((s) => hypot(s.x - b.x, s.z - b.z) < 7 + (s.r ?? s.hx + s.hz));
     const slack = max(0.02, settle(was, true)) + 1e-6, x = b.x, z = b.z, hd = b.hd;
     settle(b);
     if (settle(b, true) <= slack) return true;
@@ -259,7 +261,7 @@ export async function loadBoat({ S, world }) {
   rope(line, sag([-1.22, 0.45, 5.79], inHull(0, bottom(1) + H * 1.05, L * 0.497).toArray(), 0.12), 0.014, [1, 0.88, 0.7]);
   rope(line, wrap([-1.22, 0.4, 5.79], 0.13, 4, 0.03, 3), 0.014, [1, 0.88, 0.7]);
   const tied = solo(line, hull.material);
-  let pose = null, free = null, spot = null, wait = 0, phase = 0, power = 0, side = -1, want = -1, clock = 0, settle = 0, moved = false;
+  let pose = null, free = null, seen = 0, spot = null, wait = 0, phase = 0, power = 0, side = -1, want = -1, clock = 0, settle = 0, moved = false;
   const top = new V3(), blade = new V3(), at = new V3(), z = new V3(0, 0, 1);
   const lay = () => {
     inHull(0.24, 0.36, -1.45, top);
@@ -409,7 +411,7 @@ export async function loadBoat({ S, world }) {
     if (hypot(at.x, max(0, abs(at.z) - 1.6)) < (swum ? 1.4 : 1.75)) hero.offer = { text: say("Row the sampan"), label: "Row", first: swum, go: () => board(hero) };
   };
   const update = (hero, cam, dt) => {
-    free ??= harbour(world, S.scene, shell);
+    if (!free || seen !== S.land?.solid.version) free = harbour(world, S.scene, shell), seen = S.land?.solid.version;
     clock += dt;
     b.rolling += (-b.roll * 14 - b.rolling * 2.4) * dt;
     b.roll += b.rolling * dt;

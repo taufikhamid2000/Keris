@@ -171,7 +171,7 @@ const SURF = {
     diffuseColor.rgb*=mix(vec3(.82,.86,.72),vec3(1.2,1.12,.95),a.g);
     if(kind==1.){ float q=along*uVein+ac*.9, w=fwidth(q), v=abs(fract(q)-.5)*2., soft=1.-smoothstep(.3,.9,w), rib=1.-smoothstep(.035,.075,ac); diffuseColor.rgb*=1.+(v-.5)*.2*soft; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.42,.13),rib*.7); normal=normalize(normal+(viewMatrix*vec4(0.,(fract(q)-.5)*.5*soft,0.,0.)).xyz); roughnessFactor=.4; }
     else if(kind==2.){ normal=normalize(vNormal); roughnessFactor=.85; }
-    else if(kind==3.) roughnessFactor=.8;
+    else if(kind==3.){ roughnessFactor=.85; diffuseColor.rgb*=.52+.62*texture2D(uNoise,vec2(vUv.x*2.+along*.3,vWPos.y*.42)).r+.34*texture2D(uNoise,vec2(vUv.x*6.,vWPos.y*1.1)).g; }
     else roughnessFactor=.5;
     if(kind!=2.&&kind!=3.&&!gl_FrontFacing) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1)))*vec3(1.05,1.15,.72),.2);
   }`,
@@ -181,6 +181,7 @@ const SURF = {
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.010,.062,.072),uClear); n*=1.0/(1.+dist*.03); vec3 wN=normalize(vec3(-n.x,1.,-n.y)); normal=normalize((viewMatrix*vec4(wN,0.)).xyz); reflRough=.14; roughnessFactor=.6; reflW=1.;
   }`
 };
+SURF.river = SURF.water.replace("diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.010,.062,.072),uClear);", "diffuseColor.rgb=mix(mix(vec3(.015,.016,.010),vec3(.052,.054,.026),uClear),mix(vec3(.01,.017,.019),vec3(.010,.062,.072),uClear),vColor.r);");
 const THROUGH = `uniform float uVein;
 void RE_Direct_Leaf(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight){
   RE_Direct_Physical(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);

@@ -3,9 +3,10 @@ import { air } from "./hours.js";
 import { GB, mat4 } from "./kit.js";
 import { rng } from "./noise.js";
 import { G, patch, plant } from "./shading.js";
-import { coconut, plot, turf } from "./plants.js";
+import { bole, coconut, plot, turf } from "./plants.js";
 import { LAMPS } from "./scene.js";
-import { ground as shore, landscape } from "./land.js";
+import { soil } from "./land.js";
+import { bluff, road } from "./map.js";
 import { loadHero } from "./hero.js";
 import { reacting } from "./poses.js";
 import { along, fronds, wedge } from "./shapes.js";
@@ -28,11 +29,7 @@ const under = (T, x, z) => {
   const t = 1 - abs(z) / T.d;
   return surf(T, x / (T.w * (0.95 + 0.05 * t)), t, 1)[1];
 };
-const ground = (x, z) => {
-  const t = ss(GATE + 1, FOOT, z), hill = t ? mix(TOP, shore(CX + x, CZ + z) + 0.03, t) : TOP, side = ss(26, 44, abs(x));
-  const rough = (ss(46, 60, abs(x)) + ss(-16, -30, z)) * (1 - ss(-49, -45, x) * (1 - ss(38, 42, x)) * (1 - ss(0, 6, z)));
-  return hill - side * 5 * t + rough * (1.2 + sin(x * 0.21 + z * 0.13) * 0.9) + 0.05 * sin(x * 0.7) * sin(z * 0.6);
-};
+const ground = (x, z) => bluff(CX + x, CZ + z);
 
 const palace = {
   loft: (h) => h.feet > TOP + FL + LOFT - 0.6 && abs(h.x - CX) < HALF && abs(h.z - CZ) < 9 && h.feet < TOP + under(TIERS[0], h.x - CX, h.z - CZ) - 1,
@@ -164,10 +161,10 @@ function sheet(d, n) {
 }
 const dot = (...c) => sheet(new Uint8Array(Array(4).fill([...c, 255]).flat()), 2);
 
-function palmTree(r, bare) {
+function palmTree(r) {
   const tree = new GB();
   tube(tree, Array.from({ length: 9 }, (_, i) => [0.9 * (i / 8) ** 2, i / 8 * 9, 0]), (t) => 0.2 - 0.07 * t, 7, [0.1, 0.09, 0.075]);
-  if (!bare) for (let i = 0; i < 17; i++) {
+  for (let i = 0; i < 17; i++) {
     const a = i * 2.4 + r(), up = 1.1 - i / 16 * 1.75, len = 3.1 + r() * 0.7;
     let p = new V3(0.9, 9, 0), d = new V3(cos(a) * cos(up), sin(up), sin(a) * cos(up));
     for (let k = 0; k < 11; k++) {
@@ -197,6 +194,7 @@ const COURT = [
 export { BUD, box, carved, dot, face, lathe, palace, palmTree, strip };
 export async function loadIstana({ renderer, S, world, folk }) {
   const fogK = { value: 1 }, haze = { value: 1 }, base = S.kit.mats.thatch;
+  (S.fogs ??= []).push(fogK, haze);
   const misty = (m, k = fogK) => {
     const f = m.onBeforeCompile;
     m.onBeforeCompile = (s) => {
@@ -216,7 +214,7 @@ export async function loadIstana({ renderer, S, world, folk }) {
     leaf: skin({ ...plain, roughness: 0.6 }, "leaf", { shade: 1 }, haze),
     plant: misty(plant({ shade: 1 }), haze),
     yard: skin({ ...wood }, "prop", { shade: 1 }, haze),
-    earth: misty(landscape(patch).mat, haze),
+    earth: misty(soil(patch), haze),
     hall: skin({ ...wood, roughness: 0.8 }, "prop", { shade: 1, glow: warm }),
     hallCarve: skin({ ...carve }, "prop", { shade: 1, glow: warm }),
     cloth: skin({ ...plain, normalMap: base.normalMap, roughness: 0.95 }, "prop", { shade: 1, glow: warm })
@@ -683,7 +681,7 @@ export async function loadIstana({ renderer, S, world, folk }) {
       const x = V.getX(i) * 2 * X0, z = mix(Z1, Z0, V.getY(i) + 0.5);
       V.setXYZ(i, x, ground(x, z) - TOP, z);
       U.setXY(i, x * 0.4, z * 0.4);
-      const trod = max(1 - ss(1.5, 3.4, abs(x)), z < GATE && z > 24 ? 0.75 * (1 - ss(18, 40, abs(x))) : 0), k = 0.75 + r() * 0.4;
+      const trod = max(1 - ss(1.5, 3.4, abs(x)), 1 - ss(-0.3, 1.3, road(CX + x, CZ + z)), z < GATE && z > 24 ? 0.75 * (1 - ss(18, 40, abs(x))) : 0), k = 0.75 + r() * 0.4;
       P.push(min(1, trod * k) * 0.7, mix(0.74, 0.34, trod), 0);
     }
     lawn = turf(plot(g, P, NX + 1, NZ + 1, CX, TOP, CZ), (m) => misty(m, haze), (x, z) => abs(x - CX) < HALF + 3 && z - CZ > -17 && z - CZ < 26);
@@ -699,16 +697,15 @@ export async function loadIstana({ renderer, S, world, folk }) {
     for (const [s, d] of seen) for (let k = 0; k < 3; k++) earth.c[d * 3 + k] = P[s * 3 + k];
   }
   one(land, earth, M.earth);
-  const tree = palmTree(r, true);
   const palms = [];
   for (let i = 0; i < 74; i++) {
     const s = i % 2 ? 1 : -1, zone = i % 5, x = zone < 3 ? s * (47 + r() * 20) : zone === 3 ? s * (22 + r() * 24) : (r() - 0.5) * 100, z = zone < 3 ? -20 + r() * 84 : zone === 3 ? GATE + 3 + r() * 14 : -24 - r() * 16, k = 0.8 + r() * 0.65;
     const palm = { m: mat4([x, ground(x, z) - TOP - 0.2, z], r() * 6.3, k, (r() - 0.5) * 0.16, (r() - 0.5) * 0.16), c: new THREE.Color().setScalar(0.7 + r() * 0.5) };
-    if (x > -45 && x < 39 && z < 0) continue;
+    if (x > -45 && x < 39 && z < 0 || road(CX + x, CZ + z) < 1.6) continue;
     palms.push(palm);
     fronds(world, palm.m, root.position);
   }
-  many(land, tree, M.leaf, palms);
+  many(land, bole(), M.plant, palms);
   see.push(many(land, coconut(new V3(0.9, 9, 0), 21, 1.12, true), M.plant, palms));
   const fern = S.kit.goods.ferna[0], shrubs = [];
   for (let i = 0; i < 90; i++) {
@@ -825,7 +822,7 @@ export async function loadIstana({ renderer, S, world, folk }) {
         const u = cam.position.x - CX, v = cam.position.z - CZ;
         if (abs(u) < 36 && abs(v) < T0.d) cam.position.y = max(cam.position.y, TOP + under(T0, u, v) + 0.35);
       }
-      if (z < 73) borrow(hero);
+      if (z < 73 && !(world.away > 0.5)) borrow(hero);
       else if (home) release();
       dome.position.set(outer.visible ? cam.position.x : 0, 0, outer.visible ? cam.position.z : 0);
       if (!outer.visible) return;

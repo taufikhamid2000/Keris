@@ -4,7 +4,7 @@ import { GB, blade, mat4, rope, sag } from "./kit.js";
 import { rng } from "./noise.js";
 import { G, patch } from "./shading.js";
 import { LAMPS } from "./scene.js";
-import { landscape } from "./land.js";
+import { soil } from "./land.js";
 import { box, dot, face, lathe, palmTree, strip } from "./istana.js";
 import { hens } from "./hens.js";
 import { loadHero } from "./hero.js";
@@ -63,7 +63,7 @@ export async function loadHousehold(kit) {
     water: skin({ ...plain, roughness: 0.06, metalness: 0.2 }),
     leaf: skin({ ...plain, roughness: 0.6 }, "leaf"),
     net: skin({ ...plain, roughness: 1, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }),
-    earth: misty(landscape(patch).mat)
+    earth: misty(soil(patch))
   };
   const outer = new THREE.Group(), root = new THREE.Group(), meal = new THREE.Group(), see = [];
   root.position.y = TOP;

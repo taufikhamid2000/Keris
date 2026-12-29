@@ -6,6 +6,7 @@ import { SWIM, newSwim, breathe, swimSpeed } from "../../src/swim.js";
 import { createSplash } from "../../src/splash.js";
 import { say } from "./words.js";
 import { air } from "./hours.js";
+import { MAP } from "./map.js";
 const { sin, cos, min, max, abs, hypot, atan2, PI } = Math;
 export const WATER = -1.45, BED = -4.8;
 const FLOAT = WATER - 1.35, SHALLOW = WATER - 0.8, CLIMB = 2.6, UNDER = FLOAT - 0.5;
@@ -152,7 +153,7 @@ export async function loadSwim({ S, world }) {
   };
   const hill = (x, z) => world.floors.reduce((y, f) => f.at && !f.deck && f.x1 - f.x0 > 30 && f.z1 - f.z0 > 20 && x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1 ? max(y, f.at(x, z)) : y, BED);
   const ground = (p, x, z) => max(hill(x, z), p.floor(x, z, WATER - 0.15));
-  const inside = (x, z) => abs(x) < 90 && z > -110 && z < 90;
+  const inside = (x, z) => x > MAP.x0 + 4 && x < MAP.x1 - 4 && z > MAP.z0 + 4 && z < MAP.z1 - 4;
   const open = (p, x, z) => inside(x, z) && ground(p, x, z) < SHALLOW - 0.3 && !solid(p, x, z, WATER - 0.6, WATER + 0.35);
   const begin = (p, state) => {
     s = { ...newSwim(), down: false, sink: 0, wish: 0, vx: 0, vz: 0, vy: 0, stroke: 0, lap: 0, lean: 0, wet: false, t: 0, dive: 0, plunge: 0, ...state };

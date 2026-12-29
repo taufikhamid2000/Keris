@@ -3,10 +3,11 @@ import { air } from "./hours.js";
 import { GB, mat4 } from "./kit.js";
 import { rng } from "./noise.js";
 import { G, patch, plant } from "./shading.js";
-import { coconut, plot, turf } from "./plants.js";
+import { bole, coconut, plot, turf } from "./plants.js";
 import { LAMPS } from "./scene.js";
-import { ground as shore, inland, landscape, trail } from "./land.js";
-import { BUD, box, carved, dot, face, lathe, palmTree, strip } from "./istana.js";
+import { ground as shore, inland, soil, trail } from "./land.js";
+import { road } from "./map.js";
+import { BUD, box, carved, dot, face, lathe, strip } from "./istana.js";
 import { loadHero } from "./hero.js";
 import { devout, drumming, LENGTH, prayer, still, sweeping, walking } from "./devout.js";
 import { fronds, hoop } from "./shapes.js";
@@ -114,6 +115,7 @@ const BEATS = [0, 1.5, 3, 4.5, 5.7, 6.7, 7.5, 8.15, 8.7, 9.15, 9.55, 9.9, 10.2, 
 
 export async function loadMasjid({ renderer, S, world, folk }) {
   const fogK = { value: 1 }, base = S.kit.mats.thatch;
+  (S.fogs ??= []).push(fogK);
   const misty = (m) => {
     const f = m.onBeforeCompile;
     m.onBeforeCompile = (s) => {
@@ -138,7 +140,7 @@ export async function loadMasjid({ renderer, S, world, folk }) {
     hall: skin({ ...wood, roughness: 0.8 }, "prop", { shade: 1, glow: warm }),
     hallCarve: skin({ ...carve }, "prop", { shade: 1, glow: warm }),
     cloth: skin({ ...plain, normalMap: base.normalMap, roughness: 0.95 }, "prop", { shade: 1, glow: warm }),
-    earth: misty(landscape(patch).mat)
+    earth: misty(soil(patch))
   };
   const r = rng(1488), WHITE = new THREE.Color(1, 1, 1), tone = (a, b, c = [1, 0.86, 0.72]) => {
     const g = a + r() * (b - a);
@@ -731,7 +733,7 @@ export async function loadMasjid({ renderer, S, world, folk }) {
       const x = mix(X0, X1, P.getX(i) + 0.5), z = mix(Z1, Z0, P.getY(i) + 0.5), [a, b] = into(x, z);
       P.setXYZ(i, x, terrain(x, z), z);
       U.setXY(i, x * 0.4, z * 0.4);
-      const yard = (1 - ss(YARD - 1.6, YARD - 0.2, abs(a))) * ss(END, END + 1.4, b) * (1 - ss(GATE - 1, GATE, b)), way = 1 - ss(0.6, 1.8, trail(x, z)), lead = b > 12 && b < 19 ? 1 - ss(1.4, 2.6, abs(a)) : 0, k = 0.7 + r() * 0.45, trod = max(way, lead, yard * 0.62);
+      const yard = (1 - ss(YARD - 1.6, YARD - 0.2, abs(a))) * ss(END, END + 1.4, b) * (1 - ss(GATE - 1, GATE, b)), way = max(1 - ss(0.6, 1.8, trail(x, z)), 1 - ss(-0.3, 1.2, road(x, z))), lead = b > 12 && b < 19 ? 1 - ss(1.4, 2.6, abs(a)) : 0, k = 0.7 + r() * 0.45, trod = max(way, lead, yard * 0.62);
       K.push(min(1, trod * k), mix(0.7, 0.3, min(1, trod * 1.1)), 0);
     }
     lawn = turf(plot(g, K, nx + 1, nz + 1), misty, (x, z) => {
@@ -754,11 +756,11 @@ export async function loadMasjid({ renderer, S, world, folk }) {
 
   const palms = [], ferns = [], spot = (x, z, s = 0) => [x, terrain(x, z) - s, z];
   for (let i = 0; i < 44; i++) {
-    const west = i < 30, x = west ? -68 - r() * 17 : -66 + r() * 34, z = west ? -60 + r() * 33 : -30.8 + r() * 2.6;
+    const west = i < 30, x = west ? -68 - r() * 17 : -66 + r() * 34, z = west ? -60 + r() * 33 : -31.9 + r() * 1.8;
     palms.push({ m: mat4(spot(x, z, 0.2), r() * 6.3, 0.75 + r() * 0.6, (r() - 0.5) * 0.16, (r() - 0.5) * 0.16), c: new THREE.Color().setScalar(0.7 + r() * 0.5) });
     fronds(world, palms.at(-1).m, land.position);
   }
-  many(land, palmTree(r, true), M.leaf, palms);
+  many(land, bole(), M.plant, palms);
   see.push(many(land, coconut(new V3(0.9, 9, 0), 22, 1.12, true), M.plant, palms));
   for (let i = 0; i < 90; i++) {
     const k = i % 3, [x, z] = k === 0 ? out(12.9 - r() * 0.5, END + 0.6 + r() * 22) : k === 1 ? out(-YARD - 0.7 - r() * 1.6, END + r() * 32) : out(-12.8 + r() * 25, END + 0.6 + r() * 0.6);
@@ -953,7 +955,7 @@ export async function loadMasjid({ renderer, S, world, folk }) {
       hero = who;
       const [lx, lz] = into(hero.x, hero.z), near = hypot(cam.position.x - CX - 3, cam.position.z - CZ);
       outer.visible = near < 60 * air.reach && (cam.position.z < -14 || air.clear > 0);
-      const mine = hero.x < -29.8 && hero.z < -33 && hero.z > -61.5 && cam.position.z < -29.5;
+      const mine = hero.x < -29.8 && hero.z < -33 && hero.z > -61.5 && cam.position.z < -29.5 && !(world.away > 0.5);
       if (mine) borrow();
       else if (home) release();
       met ||= mine;

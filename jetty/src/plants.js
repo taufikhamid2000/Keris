@@ -4,7 +4,7 @@ import { EDGY } from "./land.js";
 import { G, patch } from "./shading.js";
 const V3 = THREE.Vector3, { sin, cos, min, max, abs, PI, sqrt, floor } = Math, UP = new V3(0, 1, 0);
 const VEIN = 10, FLAT = 20, BARK = 30;
-const mix = (a, b, t) => a + (b - a) * t, tone = (c, k) => [c[0] * k, c[1] * k, c[2] * k], blend = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
+export const mix = (a, b, t) => a + (b - a) * t, tone = (c, k) => [c[0] * k, c[1] * k, c[2] * k], blend = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
 
 export class Sprout {
   constructor(seed) {
@@ -41,9 +41,10 @@ export class Sprout {
     }
     return P;
   }
-  kite({ at, dir, side, len, wide, bend = 0.5, tint, tip = tint, flex = [0, 1], kind = 0 }) {
+  kite({ at, dir, side, len, wide, bend = 0.5, tint, tip = tint, flex = [0, 1], kind = 0, puff }) {
     const D = dir.clone().normalize(), S = (side ?? D.clone().cross(UP)).clone().normalize(), n = S.clone().cross(D).normalize(), mid = at.clone().addScaledVector(D, len * 0.42), end = at.clone().addScaledVector(D, len * 0.95);
     end.y -= bend * len * 0.45;
+    if (puff) n.multiplyScalar(n.dot(puff) < 0 ? -0.3 : 0.3).add(puff).normalize();
     const a = this.dot(at, n, 0, kind, tint, flex[0]), b = this.dot(mid.clone().addScaledVector(S, -wide / 2), n.clone().addScaledVector(S, -0.4).normalize(), -1, kind + 0.4, tint, mix(...flex, 0.5)), c = this.dot(mid.addScaledVector(S, wide / 2), n.clone().addScaledVector(S, 0.4).normalize(), 1, kind + 0.4, tint, mix(...flex, 0.5)), d = this.dot(end, n, 0, kind + 0.95, tip, flex[1]);
     this.i.push(a, c, b, b, c, d);
   }
@@ -80,7 +81,7 @@ export class Sprout {
     return g;
   }
 }
-const aim = (a, e) => new V3(cos(a) * cos(e), sin(e), sin(a) * cos(e));
+export const aim = (a, e) => new V3(cos(a) * cos(e), sin(e), sin(a) * cos(e));
 const oval = (peak, base = 0.12, end = 0) => (t) => t < peak ? mix(base, 1, sin(t / peak * PI / 2)) : mix(end, 1, sqrt(max(0, 1 - ((t - peak) / (1 - peak)) ** 2)));
 const strap = (t) => t < 0.1 ? 0.6 + t * 4 : t < 0.55 ? 1 : max(0, 1 - ((t - 0.55) / 0.45) ** 1.6);
 
@@ -146,8 +147,16 @@ export function banana(seed, { tall = 2.1, fruit = false, low = false } = {}) {
 }
 
 const NUT = [[0.2, 0.27, 0.05], [0.42, 0.3, 0.06], [0.17, 0.24, 0.05]];
-export function coconut(top, seed, size = 1, low = false) {
+const RINGS = [0.185, 0.158, 0.122];
+const ringed = (t, n, k = 1) => tone(RINGS, k * (0.72 + 0.4 * sin(t * n) ** 2) * (1 - 0.25 * t));
+export function bole(low = false) {
+  const g = new Sprout(9);
+  g.tube(Array.from({ length: 9 }, (_, i) => new V3(0.9 * (i / 8) ** 2, i / 8 * 9, 0)), (t) => (0.2 - 0.085 * t) * (1 + 0.35 * max(0, 0.06 - t) / 0.06) * (low ? 1 : 1 + 0.035 * sin(t * 150)), low ? 5 : 10, (t) => ringed(t, 75), [0, 0.03], low ? 1 : 12);
+  return g.build(low ? null : () => bole(true));
+}
+export function coconut(top, seed, size = 1, low = false, trunk = null) {
   const g = new Sprout(seed), { r } = g, n = low ? 18 : 20;
+  if (trunk) g.tube(trunk, (t) => (0.19 - 0.075 * t) * size * (1 + 0.45 * max(0, 0.06 - t) / 0.06) * (low ? 1 : 1 + 0.035 * sin(t * 170)), low ? 5 : 9, (t) => ringed(t, 85), [0, 0.06], low ? 1 : 14);
   for (let i = 0; i < n; i++) {
     const age = i / (n - 1), a = i * 2.399 + r() * 0.3, e = 1.32 - age * 1.7 + (r() - 0.5) * 0.2, len = (2.75 + r() * 0.7) * size * (age < 0.12 ? 0.75 : 1), D = aim(a, e), P = top.clone(), S = low ? 13 : 26, pts = [], dry = age > 0.9, roll = (r() - 0.5) * 0.5;
     for (let k = 0; k <= S; k++) {
@@ -173,7 +182,7 @@ export function coconut(top, seed, size = 1, low = false) {
     const a = i * 1.26 + 0.4;
     g.leaf({ at: top.clone().add(new V3(0, 0.05, 0)), dir: aim(a, -0.2), len: 0.5 * size, wide: 0.3 * size, bend: 1.8, segs: 3, shape: (t) => 1 - t * 0.7, tint: [0.17, 0.11, 0.055], tip: [0.12, 0.075, 0.04], flex: [0.05, 0.2] });
   }
-  return g.build(low ? null : () => coconut(top, seed, size, true));
+  return g.build(low ? null : () => coconut(top, seed, size, true, trunk));
 }
 
 export function pinang(seed, tall = 6.4, low = false) {
@@ -322,15 +331,15 @@ export function emblica(seed, low = false) {
 
 const BLADES = `
  vec2 tC=uTurfAt.xy; float W=uTurfAt.z, far=uTurfAt.w; vec2 p=mod(aSeed.xy*W-tC+.5*W,W)-.5*W+tC; float tA=aSeed.z*6.2832; mat2 tR=mat2(cos(tA),sin(tA),-sin(tA),cos(tA));
- p+=tR*position.xz; vec2 tU=(p-uTurfB.xy)*uTurfB.zw+uTurfO; vec3 tM=textureLod(uTurf,tU,0.).xyz;
+ p+=tR*position.xz; vec2 tU0=(p-uTurfB.xy)*uTurfB.zw+uTurfO; if(textureLod(uTurf,tU0,0.).w>1.12){ p=(floor(p*3.571)+.5)/3.571+tR*position.xz*.16; } vec2 tU=(p-uTurfB.xy)*uTurfB.zw+uTurfO; vec4 tM=textureLod(uTurf,tU,0.); float crop=smoothstep(1.12,1.3,tM.w);
  ${EDGY.replace(/LOD/g, "0.")}
  float dC=distance(p,cameraPosition.xz), tG=smoothstep(.42,.70,tM.z+edge-tM.y*.5)*smoothstep(-.5,-.05,tM.x+edge*.5)*step(0.,tU.x)*step(tU.x,1.)*step(0.,tU.y)*step(tU.y,1.)*(1.-smoothstep(.72,1.,distance(p,tC)/(.5*W)))*mix(1.,smoothstep(4.,7.,dC),far);
- float t=position.y, tall=smoothstep(.56,.82,a.b), hH=tG*mix(.055,.13,aSeed.w)*color.z*(1.+1.5*tall)*(1.+.35*far); vec2 tD=tR*color.xy, tS=vec2(-tD.y,tD.x);
+ float t=position.y, tall=smoothstep(.56,.82,a.b), hH=mix(tG*mix(.055,.13,aSeed.w)*color.z*(1.+1.5*tall)*(1.+.35*far),(.26+.16*aSeed.w)*(.8+.4*color.z)*(1.+.7*a.g)*step(aSeed.w,mix(.62,.85,far))*step(0.,tU.x)*step(tU.x,1.)*step(0.,tU.y)*step(tU.y,1.)*(1.-smoothstep(.72,1.,distance(p,tC)/(.5*W)))*mix(1.,smoothstep(4.,7.,dC),far),crop); vec2 tD=tR*color.xy, tS=vec2(-tD.y,tD.x);
  float gust=.35+.65*smoothstep(-.4,1.,sin(uTime*.37+dot(p,vec2(.12,.09)))); vec2 wind=vec2(sin(uTime*1.7+dot(p,vec2(.9,.6))),cos(uTime*1.4+dot(p,vec2(.7,1.1)))*.6)*gust*.35;
  vec2 tH=p-uHeroA.xz; float tZ=exp(-dot(tH,tH)*7.)*step(abs(uHeroA.y-tM.x-.4),1.2); wind+=normalize(tH+1e-4)*tZ*1.4; hH*=1.-.45*tZ;
- vec2 o=tD*color.w*t*t*hH*1.1+wind*t*t*hH+tS*uv.x*(mix(.0042,.007,far)+dC*mix(.0008,.0013,far))*(1.-t*t*.85)*step(.02,tG);
+ vec2 o=tD*color.w*t*t*hH*1.1+wind*t*t*hH+tS*uv.x*(mix(.0042,.007,far)+dC*mix(.0008,.0013,far))*(1.-t*t*.85)*step(.02,max(tG,crop));
  transformed=vec3(p.x+o.x,tM.x-.012+t*hH*(1.-.25*dot(wind,wind)),p.y+o.y)-modelMatrix[3].xyz;
- float dry=step(.93,fract(aSeed.w*37.+color.z*11.)); vec3 lo=vec3(.030,.048,.010), hi=mix(vec3(.13,.185,.036),vec3(.25,.27,.065),a.g*.7+b.r*.4);
+ float dry=step(.93,fract(aSeed.w*37.+color.z*11.)); vec3 lo=vec3(.030,.048,.010), hi=mix(mix(vec3(.13,.185,.036),vec3(.25,.27,.065),a.g*.7+b.r*.4),vec3(.145,.245,.030),crop); dry*=1.-crop;
  vColor=vec4(mix(mix(lo,hi,t),vec3(.34,.27,.115)*(.4+.6*t),dry*.8)*(.72+.56*fract(aSeed.z*13.+color.z*7.)),1.);`;
 function lawn(map, W, cells, blades, rows, far) {
   const r = rng(41 + cells), p = [], n = [], u = [], c = [], idx = [], seed = new Float32Array(cells * cells * 4), g = new THREE.InstancedBufferGeometry();
@@ -384,6 +393,35 @@ export function turf(map, own, bare = () => false) {
     const k = Math.hypot(look.x, look.z) || 1, near = cam.position.x > map.x0 - 20 && cam.position.x < map.x0 + map.w + 20 && cam.position.z > map.z0 - 20 && cam.position.z < map.z0 + map.h + 20;
     for (const l of layers) {
       l.o.visible = near;
+      l.at.value.x = cam.position.x + look.x / k * l.W * 0.36;
+      l.at.value.y = cam.position.z + look.z / k * l.W * 0.36;
+    }
+  } };
+}
+
+export function meadow(n, step, own) {
+  const w = n + 1, d = new Uint16Array(w * w * 4), half = THREE.DataUtils.toHalfFloat, t = new THREE.DataTexture(d, w, w, THREE.RGBAFormat, THREE.HalfFloatType), one = half(1);
+  Object.assign(t, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, needsUpdate: true });
+  const size = n * step, map = { x0: 0, z0: 0, w: size, h: size, uniforms: { uTurf: { value: t }, uTurfB: { value: new THREE.Vector4(0, 0, n / size / w, n / size / w) }, uTurfO: { value: new THREE.Vector2(0.5 / w, 0.5 / w) } } };
+  const layers = [lawn(map, 15, 52, 6, 3, 0), lawn(map, 46, 92, 4, 1, 1)], look = new V3();
+  for (const l of layers) own(l.o.material), l.o.geometry.boundingSphere.radius = 1e5;
+  return { meshes: layers.map((l) => l.o), lay(ring, bare) {
+    const { m, h, c, x, z } = ring;
+    for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) {
+      const k = (j + 1) * m + i + 1, q = (j * w + i) * 4, wet = c[k * 3 + 2];
+      d[q] = half(h[k]);
+      d[q + 1] = half(c[k * 3]);
+      d[q + 2] = bare(x - size / 2 + i * step, z - size / 2 + j * step) ? 0 : half(wet > 0.1 ? 0 : c[k * 3 + 1]);
+      d[q + 3] = wet > 0.1 ? half(1 + wet) : one;
+    }
+    t.needsUpdate = true;
+    map.uniforms.uTurfB.value.x = x - size / 2;
+    map.uniforms.uTurfB.value.y = z - size / 2;
+  }, at(cam, on) {
+    cam.getWorldDirection(look);
+    const k = Math.hypot(look.x, look.z) || 1;
+    for (const l of layers) {
+      l.o.visible = on;
       l.at.value.x = cam.position.x + look.x / k * l.W * 0.36;
       l.at.value.y = cam.position.z + look.z / k * l.W * 0.36;
     }

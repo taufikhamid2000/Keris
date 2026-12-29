@@ -10,6 +10,9 @@ import { loadKitol } from "./kitol.js";
 import { loadWanted } from "./wanted.js";
 import { loadRide } from "./ride.js";
 import { loadMasjid } from "./masjid.js";
+import { loadCountry } from "./country.js";
+import { loadWilds } from "./wilds.js";
+import { loadTowns } from "./towns.js";
 import { loadRocks } from "./rocks.js";
 import { loadHours } from "./hours.js";
 import { loadHands } from "./hands.js";
@@ -19,6 +22,6 @@ import { loadFishing } from "./fish.js";
 import { loadCooking } from "./cook.js";
 import { loadRaga } from "./raga.js";
 import { loadHeirs } from "./heir.js";
-const PARTS = [loadHours, loadSwim, loadShip, loadBoat, loadShore, loadIstana, loadHousehold, loadLockup, loadThief, loadKitol, loadWanted, loadRide, loadMasjid, loadRocks, loadHands, loadRest, loadFishing, loadCooking, loadRaga, loadHeirs, loadFight];
+const PARTS = [loadHours, loadSwim, loadShip, loadBoat, loadShore, loadIstana, loadHousehold, loadLockup, loadThief, loadKitol, loadWanted, loadRide, loadMasjid, loadCountry, loadWilds, loadTowns, loadRocks, loadHands, loadRest, loadFishing, loadCooking, loadRaga, loadHeirs, loadFight];
 
 export const loadParts = (kit) => Promise.all(PARTS.map((load) => load(kit)));

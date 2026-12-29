@@ -1,10 +1,8 @@
 import * as THREE from "three";
 import { MOVES } from "./parkour.js";
+import { ss } from "./sums.js";
 const { min, max, sin, cos, sqrt, PI } = Math, RAD = PI / 180;
-const ss = (a, b, x) => {
-  const t = min(1, max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
+
 const V = (...a) => new THREE.Vector3(...a), Q = () => new THREE.Quaternion();
 
 const STAND = { hip: [0.86, 0], lean: 3, bend: 4, head: 0, tilt: 0, twist: 0, tuck: 0, l: [0.11, 0.07, 0.04, 0], r: [-0.11, 0.07, -0.04, 0], L: [0.28, 0.84, 0.12], R: [-0.28, 0.84, 0.08] };

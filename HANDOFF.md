@@ -8,7 +8,7 @@ On main: the day and night cycle (`cycle.js`), the rest of Tok's house (`tok.js`
 
 On a fresh checkout run `npm ci`, then `npm run test:fast` for jetty gameplay. Sitting now offers Get up and, during the day, Watch the sun go down. Use `npm run test:touch` for real taps in mobile Chromium on the isolated jetty UI.
 
-For the next mode, check `jetty/src/actions.js` and add an entry/exit test in `tests/fast/`. Keep special offers with the mode. See `tests/fast/bench.mjs` for a small setup that works in both Node and Chromium.
+For the next mode, check `jetty/src/actions.js` and add an entry/exit test in `tests/fast/`. Keep special offers with the mode. See `tests/fast/bench.mjs` for a small setup that works in both Node and Chromium, and `tests/fast/field.mjs` to run a whole part, such as `fight.js` or `ride.js`, with the real models in Node. Shared maths is in `jetty/src/sums.js`.
 
 ## Jetty parkour · main
 

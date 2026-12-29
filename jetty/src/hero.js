@@ -4,10 +4,8 @@ import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { file, picture, unzip } from "./load.js";
 import { acting } from "./poses.js";
 import { patch } from "./shading.js";
-const { min, max, cos, sin, PI } = Math, ss = (a, b, x) => {
-  const t = min(1, max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-}, mix = (a, b, t) => a + (b - a) * t;
+import { mix, ss } from "./sums.js";
+const { min, max, cos, sin, PI } = Math;
 const shared = new Map(), models = new Map(), crowd = [];
 const model = (dir) => {
   if (!models.has(dir)) models.set(dir, file(dir + "hero.glb.gz").then(unzip).then((b) => new GLTFLoader().parseAsync(b, "")));

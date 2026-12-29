@@ -10,11 +10,9 @@ import { BLOCK, BLOCKD, DIZZY, DRAWN, FALL, GUARD, HURT, MOVES, RISE, SPEAR, mix
 import { puppet, runner } from "./tackle.js";
 import { trouble } from "./wanted.js";
 import { say } from "./words.js";
+import { wrap } from "./sums.js";
 const { sin, cos, min, max, abs, hypot, atan2, random, floor, PI } = Math, V3 = THREE.Vector3;
-const wrap = (a) => atan2(sin(a), cos(a)), any = (l) => l[floor(random() * l.length)], ss = (a, b, x) => {
-  const t = min(1, max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
+const any = (l) => l[floor(random() * l.length)];
 const PARRY = 0.26, SEE = 4.6, PACE = 2.1, RING = { x: -24.3, z: -54.6, r: 2.7 };
 const CHAIN = ["punch", "elbow", "kick"], EDGE = ["slash", "stab", "slash"];
 const SWINGS = { spear: "thrust", fist: "cross" };

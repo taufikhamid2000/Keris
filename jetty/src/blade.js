@@ -1,10 +1,8 @@
 import * as THREE from "three";
 import { patch } from "./shading.js";
-const { sin, cos, min, max, abs, hypot, PI } = Math, V3 = THREE.Vector3;
-const ss = (a, b, x) => {
-  const t = min(1, max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
+import { ss } from "./sums.js";
+const { sin, cos, min, max, abs, PI } = Math, V3 = THREE.Vector3;
+
 const curve = (keys, t) => {
   let i = 0;
   while (i < keys.length - 2 && t > keys[i + 1][0]) i++;

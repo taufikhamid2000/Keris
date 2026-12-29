@@ -6,12 +6,10 @@ import { file, picture } from "./load.js";
 import { patch } from "./shading.js";
 import { WATER } from "./swim.js";
 import { air } from "./hours.js";
+import { ss, wrap } from "./sums.js";
 const { sin, cos, min, max, abs, hypot, atan2, round, ceil, PI } = Math, V3 = THREE.Vector3, Q = () => new THREE.Quaternion();
 const CELL = 0.25, RISE = 0.5, SPEED = { patrol: 1.25, warn: 3.4, alert: 3.95, search: 1.9 };
-const key = (i, j) => (i + 2048) * 4096 + j + 2048, wrap = (a) => atan2(sin(a), cos(a)), ss = (a, b, x) => {
-  const t = min(1, max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
+const key = (i, j) => (i + 2048) * 4096 + j + 2048;
 const uniform = picture("people/guard/cloth_color.webp", false);
 uniform.colorSpace = THREE.SRGBColorSpace;
 

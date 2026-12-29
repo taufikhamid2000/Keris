@@ -3,8 +3,9 @@ import { box, face, strip } from "./istana.js";
 import { blade, GB, mat4 } from "./kit.js";
 import { rng } from "./noise.js";
 import { wedge } from "./shapes.js";
+import { mix } from "./sums.js";
 const V3 = THREE.Vector3, { abs, atan2, cos, hypot, max, min, PI, round, sin } = Math;
-const mix = (a, b, t) => a + (b - a) * t;
+
 const POST = [0.62, 0.48, 0.38], DARK = [0.5, 0.4, 0.32], PLANK = [0.92, 0.78, 0.64], MAT = [0.62, 0.5, 0.27], BAMBOO = [0.95, 0.88, 0.78], STONE = [0.62, 0.36, 0.25];
 export const STUFF = ["roof", "wood", "wall", "stone", "cloth"];
 

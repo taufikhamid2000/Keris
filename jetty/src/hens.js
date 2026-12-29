@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { rng } from "./noise.js";
 import { GB, mat4 } from "./kit.js";
+import { wrap } from "./sums.js";
 const { sin, cos, max, min, abs, atan2, hypot, PI } = Math, V3 = THREE.Vector3, M4 = THREE.Matrix4;
-const wrap = (a) => atan2(sin(a), cos(a));
 
 const egg = (gb, p, s, tint, rx = 0) => gb.add(new THREE.SphereGeometry(1, 12, 8), mat4(p, 0, s, rx), { tint });
 

@@ -7,7 +7,8 @@ import { ground } from "./land.js";
 import { reacting } from "./poses.js";
 import { height, into, out } from "./ship.js";
 import { lang, say } from "./words.js";
-const D = Math.PI / 180, { min, max, abs, atan2, hypot, PI } = Math, wrap = (a) => atan2(Math.sin(a), Math.cos(a)), MS = lang === "ms";
+import { wrap } from "./sums.js";
+const D = Math.PI / 180, { min, max, abs, atan2, hypot, PI } = Math, MS = lang === "ms";
 const SPOTS = [["dara", 0.74, 1.6, -58, 0], ["budin", -0.74, -4.25, 48, 0], ["melur", -5.1, -34.3, 150, ground(-5.1, -34.3)], ["beras", -12.1, -35.6, 0, ground(-12.1, -35.6)], ["rempah", -8.4, -46.4, 100, ground(-8.4, -46.4)]], WOMEN = new Set(["dara", "melur"]);
 const CREW = [
   { who: "jusuh", at: [5.9, 3], to: [7.6, 4.6], skin: [0.8, 0.74, 0.7], cloth: [0.62, 0.7, 0.8], name: "Salleh, deckhand", lines: ["Mind the ropes, they trip everyone once.", "We scrub this deck at dawn and it’s dirty by noon.", "The ladder over the side goes down to the water. Handy if you fall in."] },

@@ -12,12 +12,10 @@ import { reacting } from "./poses.js";
 import { along, fronds, wedge } from "./shapes.js";
 import { say } from "./words.js";
 import { BACK, BAY, CX, CZ, FL, FRONT, HALF, LOFT, loadRooms, TOP } from "./rooms.js";
-const { min, max, abs, sin, cos, hypot, atan2, sign, floor, PI } = Math, V3 = THREE.Vector3;
+import { mix, ss } from "./sums.js";
+const { min, max, abs, sin, cos, hypot, atan2, sign, PI } = Math, V3 = THREE.Vector3;
 const VER = 13, PORCH = 20.4, WIDE = 5.85, STAIR = 3.6, RUN = 6.12, GATE = 62, FOOT = 81;
-const ss = (a, b, x) => {
-  const t = min(1, max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-}, mix = (a, b, t) => a + (b - a) * t;
+
 const TIERS = [[37, 14.5, 8, 16], [31, 12.2, 7.6, 12], [25.5, 10, 7, 10], [20.5, 8, 6.4, 9], [15.8, 6.2, 5.7, 8], [11.6, 4.5, 5, 7], [8, 3, 4.4, 6]].map(([w, d, h, n]) => ({ w, d, h, n, y: FL + 5.4 }));
 const pitch = (T, t) => T.h * max(0, t) ** 1.1;
 TIERS.forEach((T, i) => {

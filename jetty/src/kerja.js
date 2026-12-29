@@ -9,7 +9,8 @@ import { puppet } from "./tackle.js";
 import { CAMP, LESUNG, RACKS } from "./tempat.js";
 import { toolbox } from "./tools.js";
 import { say } from "./words.js";
-const { abs, atan2, cos, floor, hypot, max, min, PI, sin } = Math, V3 = THREE.Vector3, wrap = (a) => atan2(sin(a), cos(a)), ease = (t) => t * t * (3 - 2 * t);
+import { ease, wrap } from "./sums.js";
+const { abs, atan2, cos, floor, hypot, max, min, PI, sin } = Math, V3 = THREE.Vector3;
 const FLAT = { turn: 0, twist: 0, look: 0 };
 const POSE = {
   plant(k) {

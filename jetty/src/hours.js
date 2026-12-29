@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { photo, unzip } from "./load.js";
 import { G } from "./shading.js";
-const { sin, cos, atan2, acos, min, max, floor, hypot, PI } = Math;
+import { ss as S2 } from "./sums.js";
+const { sin, cos, atan2, min, max, floor, hypot, PI } = Math;
 const HOURS = {
   evening: { uFogC: [0.4, 0.495, 0.515], uFogE: [0.046, 0.074, 0.088], uFogT: [0.12, 0.168, 0.19], uFogL: [0.04, 0.06, 0.068], uFogP: [0.025, 0.034, 1.5, -1.45], tint: [0.72, 0.86, 1], sun: 1, sky: 0.26, lamp: 1, deep: 1 },
   night: { uFogC: [0.085, 0.12, 0.175], uFogE: [0.009, 0.016, 0.027], uFogT: [0.015, 0.025, 0.043], uFogL: [0.007, 0.012, 0.018], uFogP: [0.021, 0.028, 1.5, -1.45], tint: [0.5, 0.68, 1], sun: 0.32, sky: 0.075, lamp: 1.15, deep: 0.35 },
@@ -40,10 +41,7 @@ export const dawn = () => sky ??= Promise.all([photo("assets/day1/sky.webp"), fe
 }).catch(() => sky = null);
 
 function embers() {
-  const w = 128, h = 64, W = 1024, H = 512, small = new Float32Array(w * h * 3), out = new Uint16Array(W * H * 4), half = THREE.DataUtils.toHalfFloat, one = half(1), { uFogC: C, uFogE: E, uFogT: T, glow: at } = HOURS.sunset, s = new THREE.Vector3(...at).normalize(), S2 = (a, b, x) => {
-    const t = min(1, max(0, (x - a) / (b - a)));
-    return t * t * (3 - 2 * t);
-  };
+  const w = 128, h = 64, W = 1024, H = 512, small = new Float32Array(w * h * 3), out = new Uint16Array(W * H * 4), half = THREE.DataUtils.toHalfFloat, one = half(1), { uFogC: C, uFogE: E, uFogT: T, glow: at } = HOURS.sunset, s = new THREE.Vector3(...at).normalize();
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const up = ((y + 0.5) / h - 0.5) * PI, a = ((x + 0.5) / w - 0.5) * 2 * PI, d = [cos(a) * cos(up), sin(up), sin(a) * cos(up)], g = max(0, d[0] * s.x + d[1] * s.y + d[2] * s.z), k = 0.22 * g * g + 0.78 * g ** 9, high = S2(0.12, 0.75, d[1]), low = S2(0.06, -0.12, d[1]);
     for (let c = 0; c < 3; c++) small[(y * w + x) * 3 + c] = ((E[c] * (1 - k) + C[c] * k) * (1 - high) + T[c] * (0.45 + 0.55 * g * g) * high + C[c] * [0.5, 0.42, 0.3][c] * g ** 24) * (1 - low) + [0.23, 0.16, 0.11][c] * low;

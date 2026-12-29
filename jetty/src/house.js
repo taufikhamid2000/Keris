@@ -5,11 +5,9 @@ import { rng } from "./noise.js";
 import { patch } from "./shading.js";
 import { buildRooms } from "./tok.js";
 import { buildYard } from "./yard.js";
+import { ss } from "./sums.js";
 const { sin, cos, min, max, abs, floor, PI } = Math;
-const ss = (a, b, x) => {
-  const t = min(1, max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
+
 export const ROOM = { x: 2.4, z: 2.2, top: 2.72, desk: 0.8, lay: -1.61 };
 const IDS = ["television_02", "painted_wooden_cabinet", "wooden_table_02", "plastic_monobloc_chair_01", "ceiling_fan", "wall_clock", "hanging_picture_frame_02", "hanging_picture_frame_03", "standing_picture_frame_01", "round_spectacles", "vintage_oil_lamp", "sungka_board", "digital_wrist_watch", "plastic_thermos", "desk_lamp_arm_01", "mounted_fluorescent_lights"];
 const SHINE = { desk_lamp_arm_01_light: [5, 2.9, 1.3], mounted_fluorescent_lights_glass: [3.6, 4.3, 4.6] };

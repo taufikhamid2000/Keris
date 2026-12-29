@@ -1,4 +1,6 @@
 import { scale, ledge, wall, heights } from "./climb.js";
+import { mix } from "./sums.js";
+export { mix } from "./sums.js";
 const { sin, cos, min, max, abs, hypot, atan2, ceil, PI } = Math;
 export const R = 0.2, HEIGHT = 1.66, UP = 0.42;
 const STEP = 0.18, EPS = 1e-5, LOW = 0.12, G = 11, FAR = 8;
@@ -18,7 +20,6 @@ export const MOVES = {
   scale: { seconds: 1, touch: 0, release: 1 }
 };
 
-export const mix = (a, b, p) => a + (b - a) * p;
 export const point = (a, d, y = a.y) => ({ x: a.x + sin(a.facing) * d, y, z: a.z + cos(a.facing) * d, facing: a.facing });
 export const move = (name, from, to = from, extra) => ({ name, from, to, seconds: MOVES[name].seconds, ...extra });
 

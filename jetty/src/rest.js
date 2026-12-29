@@ -9,7 +9,8 @@ import { patch } from "./shading.js";
 import { height, out } from "./ship.js";
 import { frame, puppet } from "./tackle.js";
 import { say } from "./words.js";
-const { sin, cos, min, abs, hypot, PI } = Math, V3 = THREE.Vector3;
+import { wrap } from "./sums.js";
+const { min, abs, hypot, PI } = Math, V3 = THREE.Vector3;
 const STAND = { hip: [0.87, 0], lean: 3, bend: 2, head: 0, l: [0.1, 0.07, 0.03, 0], r: [-0.1, 0.07, -0.03, 0], L: [0.27, 0.84, 0.1], R: [-0.27, 0.84, 0.08] };
 const SQUAT = { hip: [0.42, -0.16], lean: 28, bend: 18, head: -6, l: [0.12, 0.07, 0.16, 0], r: [-0.12, 0.07, 0.1, 0], L: [0.3, 0.3, -0.1], R: [-0.3, 0.3, -0.1] };
 const SIT = { hip: [0.15, -0.06], lean: -14, bend: 22, head: 6, l: [0.11, 0.09, 0.66, -30], r: [-0.11, 0.09, 0.62, -30], L: [0.3, 0.1, -0.3], R: [-0.3, 0.1, -0.3] };
@@ -45,7 +46,6 @@ export async function loadRest({ S }) {
   document.body.append(black);
 
   let self = null, t = 0, from = null, at = null, to = "morning", done = false;
-  const wrap = (a) => Math.atan2(sin(a), cos(a));
   const others = (hero) => hero.parts.find((p) => p.household);
   const taken = (hero, b) => others(hero)?.household.some((h) => hypot(h.p.x - b.x, h.p.z - b.z) < 1.25);
   const pass = (hero) => {

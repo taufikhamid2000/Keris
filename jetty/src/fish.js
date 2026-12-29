@@ -9,11 +9,9 @@ import { patch } from "./shading.js";
 import { WATER } from "./swim.js";
 import { puppet } from "./tackle.js";
 import { say } from "./words.js";
-const { sin, cos, min, max, hypot, atan2, random, PI } = Math, V3 = THREE.Vector3, wrap = (a) => atan2(sin(a), cos(a)), mix = (a, b, t) => a + (b - a) * t;
-const ss = (a, b, x) => {
-  const t = min(1, max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
+import { mix, ss, wrap } from "./sums.js";
+const { sin, cos, min, max, hypot, random, PI } = Math, V3 = THREE.Vector3;
+
 const RINGS = 14, SIDES = 5, LONG = 2.75, THREAD = 16;
 const SPOTS = [{ x: 0.72, z: 7.3, face: PI / 2, side: -0.4, lean: [[0.98, 0, 8.05], [1.13, 2.62, 8.72]] }, { x: -0.72, z: -8.6, face: -PI / 2, side: 0.4, lean: [[-0.98, 0, -10.5], [-1.14, 2.62, -11.3]] }, { x: -0.7, z: -24, face: -PI / 2, side: 0.4, lean: [[-0.98, 0, -25], [-1.13, 2.62, -25.7]] }, { x: -138.2, z: -110.2, y: 1.75, river: true, face: 0, side: 0.4, lean: [[-137.3, 1.75, -109.62], [-136.7, 4.35, -109.5]] }];
 const FISH = [{ kind: "kembung", odds: 0.52, kati: [0.4, 1], fight: 0.75 }, { kind: "todak", odds: 0.16, kati: [1, 2.6], fight: 1.05 }, { kind: "siakap", odds: 0.2, kati: [1.4, 5], fight: 1.15 }, { kind: "pari", odds: 0.12, kati: [3, 9], fight: 1.4 }];

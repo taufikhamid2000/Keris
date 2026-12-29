@@ -12,13 +12,11 @@ import { loadHero } from "./hero.js";
 import { devout, drumming, LENGTH, prayer, still, sweeping, walking } from "./devout.js";
 import { fronds, hoop } from "./shapes.js";
 import { say } from "./words.js";
+import { mix, ss } from "./sums.js";
 const { min, max, abs, sin, cos, hypot, atan2, PI } = Math, V3 = THREE.Vector3;
 const CX = -51, CZ = -47, LV = 0.72, F = 0.9, H = 7.2, WALL = 4.1, SX = 8.5, BACK = -8.5, FRONT = 11.9, RUN = 1.5, STEP = 1.75, YARD = 13.5, GATE = 18, END = -14.2;
 const TX = 10.4, TZ = 13.4, TH = 2.1, TI = 0.95, TOP = 9.2, LOOK = 3;
-const ss = (a, b, x) => {
-  const t = min(1, max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-}, mix = (a, b, t) => a + (b - a) * t;
+
 const out = (x, z) => [CX + z, CZ - x], into = (x, z) => [CZ - z, x - CX];
 const TIERS = [[8.9, 4.1, 3.5, 3.4, 15], [5.6, 2.3, 6.9, 3.35, 10], [3.3, 0.04, 10.15, 4.7, 11]].map(([a, b, y, h, n]) => ({ a, b, y: F + y, h, n }));
 const rise = (T, r) => {

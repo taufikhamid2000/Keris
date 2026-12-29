@@ -8,12 +8,10 @@ import { lift } from "./lift.js";
 import { HEAVE } from "./swell.js";
 import { wake } from "./wake.js";
 import { say } from "./words.js";
+import { ss, wrap as wrapped } from "./sums.js";
 const { sin, cos, abs, min, max, hypot, sign, atan2, PI } = Math, V3 = THREE.Vector3;
 const WATER = -1.45, L = 4.6, W = 1.1, H = 0.55, DRAFT = 0.16, SEAT = -0.35, FLOOR = 0.1, EYE = -0.85;
-const wrapped = (a) => atan2(sin(a), cos(a)), ss = (a, b, x) => {
-  const t = min(1, max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
+
 const SPOTS = [];
 for (let k = -5; k <= 5; k++) for (let d = 0.7; d < 1.56; d += 0.1) for (const s of [-1, 1]) SPOTS.push([s * d, SEAT + k * 0.35]);
 SPOTS.sort((a, b) => hypot(a[0], a[1] - SEAT) - hypot(b[0], b[1] - SEAT));

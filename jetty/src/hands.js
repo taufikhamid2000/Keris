@@ -11,12 +11,10 @@ import { WATER } from "./swim.js";
 import { puppet } from "./tackle.js";
 import { noise, trouble } from "./wanted.js";
 import { say } from "./words.js";
+import { ss } from "./sums.js";
 const { sin, cos, min, max, abs, hypot, atan2, random, PI } = Math, V3 = THREE.Vector3, UP = new V3(0, 1, 0);
 const LIFT = 0.35, FALL = 20, ROOM = 14, NEAR = 24;
-const ss = (a, b, x) => {
-  const t = min(1, max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
+
 const OUCH = ["Ow! Who threw that?", "Are you mad? That hurt!", "Hey! Keep your hands to yourself!"], BUMP = ["Oi! Something hit my foot!", "Careful with that!"];
 const CROSS = ["Not to you. I remember your face.", "You took from me. Go and buy somewhere else."], THIEF = ["Thief! He didn’t pay for that!", "Stop him! That was mine!"], THANKS = ["Thank you. Come again.", "Good choice. Eat it while it’s fresh."], POOR = ["You don’t have enough pitis for that.", "No pitis, no food. I have children too."];
 const HOLD = { R: [-0.27, 1, 0.25] };

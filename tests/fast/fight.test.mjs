@@ -1,0 +1,152 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {field, seed} from './field.mjs'
+const {loadFight} = await import('../../jetty/src/fight.js')
+const {hour} = await import('../../jetty/src/hours.js')
+const law = {guards:[], level:0, hunted:false, nav:() => ({stand:(x, z, y) => y, straight:() => true})}
+
+async function ring(n = 1) {
+  seed(n)
+  hour('evening')
+  localStorage.clear()
+  const f = await field(loadFight, {x:-24.3, z:-54, also:[law]})
+  await f.loaded(() => f.part.fight.ready)
+  f.tick()
+  return {...f, fight:f.part.fight}
+}
+async function spar(n) {
+  const f = await ring(n)
+  assert.equal(f.p.offer?.label, 'Spar')
+  f.p.offer.go()
+  f.tick()
+  return {...f, him:f.fight.teacher.f}
+}
+const swing = (him, p) => {
+  Object.assign(him, {st:'wind', t:0, done:false, cd:9})
+  Object.assign(him.b, {x:p.x + Math.sin(p.heading), z:p.z + Math.cos(p.heading), y:p.feet, yaw:p.heading + Math.PI})
+}
+
+test('punches, elbows and kicks chain, land and cost stamina', async () => {
+  const {fight, him, tick, p} = await spar()
+  him.wary = 0
+  const used = new Set(), full = him.hp
+  tick(3, () => {
+    him.st = 'near'
+    him.cd = 9
+    fight.strike()
+    used.add(fight.state.act)
+    return used.size > 3
+  })
+  for (const name of ['punch', 'elbow', 'kick']) assert.ok(used.has(name), name)
+  assert.ok(him.hp < full)
+  assert.ok(p.energy < 1)
+})
+
+test('beating Pak Damar ends the bout and teaches the first skill', async () => {
+  for (const n of [1, 2, 3]) {
+    const {fight, him, tick, p} = await spar(n)
+    const won = tick(60, () => {
+      p.health = 1
+      p.energy = 1
+      p.spent = false
+      fight.strike()
+      return fight.skill > 0
+    })
+    assert.ok(won, 'seed ' + n)
+    assert.ok(him.down && him.out)
+    assert.equal(localStorage.getItem('keris-silat'), '1')
+    tick(8)
+    assert.equal(p.mode, null)
+    assert.equal(fight.foes.length, 0)
+    assert.equal(fight.teacher.f, null)
+  }
+})
+
+test('a hit hurts, a held block saves him and a late block locks the arm', async () => {
+  const {him, tick, p} = await spar()
+  const hit = () => {
+    swing(him, p)
+    tick(0.6)
+  }
+  hit()
+  assert.ok(p.health < 1, 'an open guard gets hit')
+  tick(1)
+  p.health = 1
+  p.press('KeyL')
+  tick(0.6, () => { him.st = 'near'; him.cd = 9 })
+  const before = p.energy
+  hit()
+  assert.equal(p.health, 1)
+  assert.ok(p.energy < before, 'blocking costs stamina')
+  p.release('KeyL')
+  tick(0.6, () => { him.st = 'near'; him.cd = 9 })
+  swing(him, p)
+  tick(0.35)
+  p.press('KeyL')
+  tick(0.4, () => him.st === 'dizzy')
+  p.release('KeyL')
+  assert.equal(him.st, 'dizzy')
+  assert.ok(him.held)
+  assert.equal(p.health, 1)
+})
+
+test('a dodge moves him out of the way without harm', async () => {
+  const {him, tick, p} = await spar()
+  const at = [p.x, p.z]
+  swing(him, p)
+  tick(0.35)
+  p.press('Space')
+  tick(0.4)
+  p.release('Space')
+  assert.equal(p.health, 1)
+  assert.ok(Math.hypot(p.x - at[0], p.z - at[1]) > 0.7)
+})
+
+test('losing to Pak Damar never kills him', async () => {
+  const {him, tick, p, fight} = await spar()
+  let sent = 0, low = 1
+  p.fallen = () => sent++
+  tick(60, () => {
+    low = Math.min(low, p.health)
+    return !fight.teacher.f
+  })
+  assert.equal(fight.teacher.f, null)
+  assert.ok(low > 0)
+  assert.equal(sent, 0)
+  assert.ok(p.health >= 0.5)
+  assert.equal(fight.skill, 0)
+})
+
+test('thugs take five pitis and leave, or fight and drop coins', async () => {
+  for (const pays of [true, false]) {
+    const {fight, tick, p, world} = await ring(5)
+    Object.assign(p, {x:0, z:-40, moved:true})
+    world.pitis = 9
+    fight.thugs()
+    assert.ok(tick(30, () => p.offer?.label === 'Pay 5 pitis'), 'they ask')
+    if (pays) p.offer.go()
+    else {
+      assert.ok(tick(20, () => fight.state.mood === 'fight'), 'they attack when he does not pay')
+      assert.equal(fight.foes.length, 2)
+      assert.ok(tick(90, () => {
+        Object.assign(p, {health:1, energy:1, spent:false})
+        fight.strike()
+        return fight.state.mood === 'flee'
+      }), 'he can win')
+    }
+    assert.equal(fight.state.mood, 'flee')
+    assert.ok(pays ? world.pitis === 4 : world.pitis > 9, String(world.pitis))
+    assert.ok(tick(90, () => fight.state.mood === 'away'), 'they go away')
+    assert.equal(fight.foes.length, 0)
+  }
+})
+
+test('by clear day no thugs come', async () => {
+  const {fight, tick, p, world} = await ring()
+  Object.assign(p, {x:0, z:-40, moved:true})
+  world.pitis = 9
+  hour('day')
+  fight.thugs()
+  assert.equal(tick(20, () => fight.state.mood !== 'away'), false)
+  hour('evening')
+})

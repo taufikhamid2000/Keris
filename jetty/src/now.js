@@ -9,11 +9,9 @@ import { G, NL } from "./shading.js";
 import { LAMP } from "./tok.js";
 import { say } from "./words.js";
 import { LAMPS } from "./yard.js";
+import { ss } from "./sums.js";
 const { sin, cos, min, max, abs, hypot, floor, round, random, PI } = Math, V3 = THREE.Vector3, Y = 40, EYE = 1.56, KEY = "keris-2026";
-const ss = (a, b, x) => {
-  const t = min(1, max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
+
 export const LINE = [["Aiman", 2000], ["Rosli", 1972], ["Osman", 1945], ["Zainal", 1919], ["Kassim", 1894], ["Dollah", 1868], ["Sulaiman", 1843], ["Jaafar", 1817], ["Ismail", 1791], ["Talib", 1765], ["Bakar", 1740], ["Hassan", 1714], ["Daud", 1688], ["Ibrahim", 1662], ["Yusuf", 1637], ["Ahmad", 1611], ["Omar", 1585], ["Ali", 1560], ["Megat", 1534], ["Seri", 1511], ["Damak", 1485]];
 const when = (p) => 2026 - 515 * p ** 3;
 const CHAT = ["Have you got to Tok’s house yet?", "The keris in the yellow cloth is yours now. He wanted you to have it.", "He always said, don’t draw it unless you’re ready to listen."];

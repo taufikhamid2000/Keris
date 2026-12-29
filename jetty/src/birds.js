@@ -3,7 +3,8 @@ import { air } from "./hours.js";
 import { GB, mat4 } from "./kit.js";
 import { ground, inland, trail } from "./land.js";
 import { rng } from "./noise.js";
-const { sin, cos, min, max, hypot, atan2, random, PI } = Math, V3 = THREE.Vector3, wrap = (a) => atan2(sin(a), cos(a));
+import { wrap } from "./sums.js";
+const { sin, cos, min, max, hypot, atan2, random, PI } = Math, V3 = THREE.Vector3;
 const SPOTS = [[-14.5, -60.2], [-25.5, -52.5], [-22, -34], [1.5, -58.5], [-15, -27.6]], EACH = 7;
 
 function shapes() {

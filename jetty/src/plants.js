@@ -2,9 +2,11 @@ import * as THREE from "three";
 import { rng } from "./noise.js";
 import { EDGY } from "./land.js";
 import { G, patch } from "./shading.js";
+import { mix } from "./sums.js";
+export { mix } from "./sums.js";
 const V3 = THREE.Vector3, { sin, cos, min, max, abs, PI, sqrt, floor } = Math, UP = new V3(0, 1, 0);
 const VEIN = 10, FLAT = 20, BARK = 30;
-export const mix = (a, b, t) => a + (b - a) * t, tone = (c, k) => [c[0] * k, c[1] * k, c[2] * k], blend = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
+export const tone = (c, k) => [c[0] * k, c[1] * k, c[2] * k], blend = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
 
 export class Sprout {
   constructor(seed) {

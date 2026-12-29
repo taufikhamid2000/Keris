@@ -1,10 +1,8 @@
+import { mix, ss } from "./sums.js";
+export { mix, ss } from "./sums.js";
 const { sin, cos, min, max, abs, hypot, floor, sqrt, round } = Math;
 export const WATER = -1.45, BED = -4.8, MAP = { x0: -1000, x1: 1000, z0: -1500, z1: 500 };
-export const mix = (a, b, t) => a + (b - a) * t;
-export const ss = (a, b, x) => {
-  const t = min(1, max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
+
 const soft = (a, b, k) => {
   const h = max(k - abs(a - b), 0) / k;
   return min(a, b) - h * h * k / 4;

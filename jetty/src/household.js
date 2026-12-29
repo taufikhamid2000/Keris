@@ -16,13 +16,11 @@ import { CARRY, WORK, walks } from "./labour.js";
 import { sentries } from "./sentry.js";
 import { fronds, hoop, wedge } from "./shapes.js";
 import { say } from "./words.js";
+import { mix, ss } from "./sums.js";
 const { min, max, abs, sin, cos, hypot, atan2, round, PI } = Math, V3 = THREE.Vector3, M4 = THREE.Matrix4, WHITE = new THREE.Color(1, 1, 1);
 const TOP = 6.8, YARD = { x0: -53.6, x1: 19, z0: -185, z1: -140 };
 const DARK = [0.5, 0.4, 0.33], POST = [0.66, 0.5, 0.4], PLANK = [0.9, 0.72, 0.56], MAT = [0.42, 0.31, 0.15], CLAY = [0.3, 0.17, 0.1], STONE = [0.2, 0.19, 0.17], ONE = [1, 1, 1];
-const ss = (a, b, x) => {
-  const t = min(1, max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-}, mix = (a, b, t) => a + (b - a) * t;
+
 const HOMES = {
   kitchen: { x0: -27, x1: -17, z0: -172, z1: -166, f: 0, h: 2.75, rise: 2.5 },
   meals: { x0: -42, x1: -32, z0: -178, z1: -171.5, f: 0.5, h: 2.5, rise: 2.5 },

@@ -1,10 +1,7 @@
 import * as THREE from "three";
+import { ss } from "./sums.js";
 const { min, max, sin, cos, sqrt, abs, PI } = Math, RAD = PI / 180;
 const V = (...a) => new THREE.Vector3(...a), Q = () => new THREE.Quaternion();
-const ss = (a, b, x) => {
-  const t = min(1, max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
 
 const BASE = { hip: [0.87, 0], lean: 1, bend: 3, head: 4, turn: 0, l: [0.1, 0.07, 0.03, 0], r: [-0.1, 0.07, 0, 0], knee: [0.2, 0.15, 1], L: [0.25, 0.8, 0.05], R: [-0.25, 0.8, 0.05], tips: [0, -1, 0.1], palm: [-1, 0, 0], w: 0 };
 const KNEEL = { l: [0.1, 0.1, 0, 72], r: [-0.1, 0.1, 0, 72], knee: [0.12, 0, 1] };

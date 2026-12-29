@@ -6,7 +6,8 @@ import { reacting } from "./poses.js";
 import { GUARD } from "./silat.js";
 import { puppet } from "./tackle.js";
 import { say } from "./words.js";
-const { sin, cos, min, hypot, atan2, PI } = Math, wrap = (a) => atan2(sin(a), cos(a));
+import { wrap } from "./sums.js";
+const { sin, cos, min, hypot, atan2, PI } = Math;
 const WOMAN = { skin: "people/skin_f", bumps: 0.25 };
 const WHO = {
   damak: { dir: "hero/", tall: 1.55, name: "Damak", tire: 1, wake: ["Damak again. I’d missed these knees."], lost: ["…What? Why am I standing here?"], lines: ["I had the strangest dream. There were lights, and no mosquitoes.", "You look at me as if you know me from the inside.", "Is that my keris? Look after it."] },

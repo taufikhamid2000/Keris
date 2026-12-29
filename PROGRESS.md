@@ -1,5 +1,11 @@
 # Progress
 
+## Shared sums, and tests for fighting and riding · 29 December 2026
+
+- `wrap`, `ss`, `mix` and `ease` were copied across 31 files in `jetty/src`. They now live in `sums.js`. A recorded fight and ride came out identical before and after, to the last digit.
+- `tests/fast/field.mjs` loads any part with the real models and moves in Node, without drawing. `fight.test.mjs` and `ride.test.mjs` use it: combos, blocks, dodges, the bout with Pak Damar, the thugs, both mounts, a wall, steering, the hop and the whistle.
+- `npm run test:fast` has 36 tests and takes about 3 seconds. The build and 6 jetty tests pass, and the full game started in software Chromium without errors. Guards, thieves, fishing and swimming have no fast tests yet.
+
 ## Phone controls the owner asked for · 29 December 2026
 
 - **Camera:** it swings behind him 1.5 s after the last look while he runs or swims, and 0.6 s after on a mount, with the old game's numbers. See `behind` in `jetty/src/camera.js`. Not in fights, jumps, or towards the camera.

@@ -1,9 +1,8 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
+import { mix, ss } from "./sums.js";
+export { mix, ss, wrap } from "./sums.js";
 const { sin, cos, abs, min, max, hypot, atan2, PI } = Math;
-export const wrap = (a) => atan2(sin(a), cos(a)), ss = (a, b, x) => {
-  const t = min(1, max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-}, mix = (a, b, t) => a + (b - a) * t;
+
 const X = new Vector3(1, 0, 0), Z = new Vector3(0, 0, 1);
 
 export const HORSE = {

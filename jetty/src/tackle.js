@@ -1,7 +1,7 @@
 import * as THREE from "three";
+import { ease } from "./sums.js";
 const { min, max, sqrt, PI } = Math, RAD = PI / 180;
 const V = (...a) => new THREE.Vector3(...a), Q = () => new THREE.Quaternion();
-const ease = (t) => t * t * (3 - 2 * t);
 
 const STAND = { hip: [0.87, 0], lean: 3, bend: 2, head: 0, l: [0.1, 0.07, 0.03, 0], r: [-0.1, 0.07, -0.05, 0], L: [0.27, 0.84, 0.1], R: [-0.27, 0.84, 0.08] };
 export const BOUND = { head: 18, L: [0.07, 0.86, -0.2], R: [-0.07, 0.88, -0.22] };

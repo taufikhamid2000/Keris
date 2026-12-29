@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { buildScene, LAMPS, WORLD } from "./scene.js";
-import { G, NL, SURF } from "./shading.js";
+import { G, NL } from "./shading.js";
 import { Post } from "./post.js";
 import { Player } from "./player.js";
 import { camera } from "./camera.js";
@@ -191,7 +191,6 @@ if (test) Object.assign(window, {
     size();
   },
   __S: S,
-  __surf: SURF,
   __now: now,
   __tick: tick,
   __cost: () => ({ calls: r.info.render.calls, tris: r.info.render.triangles }),

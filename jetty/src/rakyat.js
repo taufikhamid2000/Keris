@@ -13,7 +13,7 @@ import { toolbox } from "./tools.js";
 import { TOWN } from "./townsfolk.js";
 import { say } from "./words.js";
 const { abs, atan2, cos, floor, hypot, max, min, PI, sin, tan } = Math, V3 = THREE.Vector3;
-const BODIES = { awang: 3, beras: 3, jusuh: 3, rempah: 3, budin: 3, steward: 2, melur: 5, dara: 4, suri: 2 }, FAR = { day: 86, morning: 70 };
+const BODIES = { awang: 3, beras: 3, jusuh: 3, rempah: 3, budin: 3, steward: 2, melur: 5, dara: 4, suri: 2 }, FAR = { day: 86, sunset: 86, morning: 70 };
 
 export async function loadRakyat({ renderer, S, world, folk }) {
   const { land } = S, group = new THREE.Group(), bodies = [], hand = new V3(), other = new V3(), eye = new V3();

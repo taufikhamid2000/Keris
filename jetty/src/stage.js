@@ -62,11 +62,11 @@ export function solids(world) {
 }
 
 export const SUNNY = { value: new THREE.Vector3() }, SHADY = { value: new THREE.Vector3() }, REACH = { value: 5000 };
-const LIGHT = { evening: [0.1, 0.36], night: [0.05, 0.1], morning: [1.3, 0.55], day: [2.75, 0.92] }, SOFT = { evening: [0.8, 0.95, 1.05], night: [0.7, 0.9, 1.2], morning: [1.05, 0.95, 0.95], day: [0.86, 0.96, 1.12] };
+const LIGHT = { evening: [0.1, 0.36], night: [0.05, 0.1], morning: [1.3, 0.55], day: [2.75, 0.92], sunset: [3.6, 0.5] }, SOFT = { evening: [0.8, 0.95, 1.05], night: [0.7, 0.9, 1.2], morning: [1.05, 0.95, 0.95], day: [0.86, 0.96, 1.12], sunset: [1.05, 0.82, 0.92] };
 export function lightFar() {
-  const [a, b] = LIGHT[air.name], t = air.tint;
+  const day = air.clear ? 1 - air.dusk : 0, blend = (list) => day ? list.day.map((v, i) => v * day + list.sunset[i] * (1 - day)) : list[air.name], [a, b] = blend(LIGHT), t = air.tint;
   SUNNY.value.set(t[0] * a, t[1] * a, t[2] * a);
-  SHADY.value.set(...SOFT[air.name]).multiplyScalar(b);
+  SHADY.value.set(...blend(SOFT)).multiplyScalar(b);
 }
 const HIDE = "float away=distance(at.xyz,cameraPosition), gone=step(away,cut)+step(uReach,away);";
 
@@ -80,8 +80,8 @@ void main(){ vec4 at=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.); float cut=uCu
 #endif
  vN=mat3(modelMatrix)*mat3(instanceMatrix)*normal; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `#define FOG_K uFogK
-uniform float uFogK; varying vec3 vP,vC,vN; uniform vec3 uSunny,uShady; ${COMMON}
-void main(){ vec3 n=normalize(vN)*(gl_FrontFacing?1.:-1.); float s=max(0.,dot(n,normalize(vec3(.4,.74,.54)))); vec3 c=vC*(uSunny*s+uShady*(.62+.38*n.y)); gl_FragColor=vec4(applyFog(c,vP,cameraPosition,0.),1.); }`,
+uniform float uFogK; varying vec3 vP,vC,vN; uniform vec3 uSunny,uShady,uSunDir; ${COMMON}
+void main(){ vec3 n=normalize(vN)*(gl_FrontFacing?1.:-1.); float s=max(0.,dot(n,normalize(uSunDir))); vec3 c=vC*(uSunny*s+uShady*(.62+.38*n.y)); gl_FragColor=vec4(applyFog(c,vP,cameraPosition,0.),1.); }`,
     side: THREE.DoubleSide
   });
 }
@@ -125,9 +125,9 @@ export function pictures(renderer, shapes, haze) {
 void main(){ float cut=uCut*(.93+.14*kind.y); ${HIDE} vec2 size=uSize[int(kind.x)]*at.w*(1.-min(1.,gone)); vec3 to=cameraPosition-at.xyz; vec2 f=normalize(to.xz); float up=clamp(to.y/max(length(to),1.),-.2,.75);
  vec3 side=vec3(f.y,0.,-f.x), rise=normalize(vec3(-f.x*up,1.,-f.y*up)); float flip=kind.z>.5?-1.:1.; vec3 w=at.xyz+side*position.x*size.x+rise*position.y*size.y; vP=w; vS=vec2(position.x*2.,position.y); vT=vec3(.78+.44*kind.y,.8+.4*kind.w,.8+.3*kind.y); vU=(vec2(mod(kind.x,uGrid.x),floor(kind.x/uGrid.x))+vec2(position.x*flip+.5,position.y))/uGrid; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
     fragmentShader: `#define FOG_K uFogK
-uniform float uFogK; varying vec3 vP,vT; varying vec2 vU,vS; uniform sampler2D uPic; uniform vec3 uSunny,uShady; ${COMMON}
+uniform float uFogK; varying vec3 vP,vT; varying vec2 vU,vS; uniform sampler2D uPic; uniform vec3 uSunny,uShady,uSunDir; ${COMMON}
 void main(){ vec4 t=texture2D(uPic,vU); vec2 dx=dFdx(vU)*vec2(${W * cols}.,${H * rows}.), dy=dFdy(vU)*vec2(${W * cols}.,${H * rows}.); float mip=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy)))); if(t.a*(1.+mip*.42)<.45) discard; vec3 c=t.rgb/max(t.a,.01); c=c*c*vT;
- vec3 n=normalize(vec3(vS.x*.8,.45+.5*vS.y,.55)), f=normalize(cameraPosition-vP), w=normalize(vec3(f.z,0.,-f.x))*n.x+vec3(0.,n.y,0.)+normalize(vec3(f.x,0.,f.z))*n.z; float s=max(0.,dot(normalize(w),normalize(vec3(.4,.74,.54)))); gl_FragColor=vec4(applyFog(c*(uSunny*(.18+.82*s)*mix(.55,1.,vS.y)+uShady*mix(.5,1.,vS.y)),vP,cameraPosition,0.),1.); }`,
+ vec3 n=normalize(vec3(vS.x*.8,.45+.5*vS.y,.55)), f=normalize(cameraPosition-vP), w=normalize(vec3(f.z,0.,-f.x))*n.x+vec3(0.,n.y,0.)+normalize(vec3(f.x,0.,f.z))*n.z; float s=max(0.,dot(normalize(w),normalize(uSunDir))); gl_FragColor=vec4(applyFog(c*(uSunny*(.18+.82*s)*mix(.55,1.,vS.y)+uShady*mix(.5,1.,vS.y)),vP,cameraPosition,0.),1.); }`,
     side: THREE.DoubleSide
   });
   const corner = new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3), face = new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1), all = new THREE.Group();

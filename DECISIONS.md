@@ -1,5 +1,11 @@
 # Decisions
 
+## The misty jetty keeps its flat water · 29 December 2026
+
+The first evening on the jetty is the look the owner liked, so the swell starts only as he leaves it, and by day. The two seas swap where the mist hides the change.
+
+Time still stands still until the player moves it. The sunset comes when he rests until then, or when he sits down and chooses to watch it. A clock that runs by itself would end the sunset while he is still walking to the beach.
+
 ## Melaka stops at 2 km · 29 December 2026
 
 The owner shared a reel about a 189 km world on phones, cut into 7 km pieces. Keris doesn't need that trick: positions stay exact for several kilometres, and a big empty land would be dull. Two kilometres gives the horse about a minute and a half of road in each direction and leaves room to fill every place. Only what is near him is drawn in full, and only the walls near him are checked.

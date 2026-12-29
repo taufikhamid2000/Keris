@@ -3,6 +3,7 @@ import { createSplash } from "../../src/splash.js";
 import { air } from "./hours.js";
 import { KINDS } from "./goods.js";
 import { dot } from "./istana.js";
+import { lift as heave } from "./lift.js";
 import { file } from "./load.js";
 import { patch } from "./shading.js";
 import { WATER } from "./swim.js";
@@ -289,15 +290,17 @@ export async function loadFishing({ S, world, folk }) {
     shape(rod, base, dir, pull, bend);
     const line = thread.geometry.attributes.position, tight = state === "fight" ? min(1, q * 1.6) : state === "wait" ? bite > 0 ? 1 : 0.25 : state === "land" ? 1 : 0.6, sag = (1 - tight) * tip.distanceTo(end) * 0.12;
     const dive = state === "wait" ? dip : state === "fight" ? 0.12 + 0.1 * sin(sway * 5) : 0;
+    const rise = state === "wait" || state === "fight" ? heave(end.x, end.z).y : 0;
     for (let i = 0; i < THREAD; i++) {
       const k = i / (THREAD - 1);
-      line.setXYZ(i, mix(tip.x, end.x, k), mix(tip.y, end.y - dive, k) - sin(k * PI) * sag, mix(tip.z, end.z, k));
+      line.setXYZ(i, mix(tip.x, end.x, k), mix(tip.y, end.y + rise - dive, k) - sin(k * PI) * sag, mix(tip.z, end.z, k));
     }
     line.needsUpdate = true;
     floater.visible = state !== "show" && state !== "land";
     thread.visible = state !== "show";
     const rock = state === "wait" ? 0.012 * sin(t * 2.1) : 0;
-    floater.setMatrixAt(0, new THREE.Matrix4().makeRotationZ(state === "wait" ? 0.25 * sin(t * 1.3) : 0.2).setPosition(end.x, end.y + 0.02 + rock - dive, end.z));
+    floater.setMatrixAt(0, new THREE.Matrix4().makeRotationZ(state === "wait" ? 0.25 * sin(t * 1.3) : 0.2).setPosition(end.x, end.y + 0.02 + rock + rise - dive, end.z));
+    spray.position.y = rise;
     floater.instanceMatrix.needsUpdate = true;
   };
 

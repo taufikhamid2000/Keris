@@ -1,4 +1,9 @@
 export const MS = {
+  'Rest until sunset': 'Rehat sampai matahari terbenam',
+  'Until sunset': 'Sampai matahari terbenam',
+  'Sunset': 'Senja',
+  'Watch the sun go down': 'Tengok matahari terbenam',
+  'Same sun, same strait. Five hundred years, and people still stop to look.': 'Matahari yang sama, selat yang sama. Lima ratus tahun, orang masih berhenti untuk tengok.',
   'I’ve only ever ridden a kapcai. But his legs know horses, and this one could take me across the river.': 'Aku cuma pernah tunggang kapcai. Tapi kaki dia kenal kuda, dan yang ini boleh bawa aku ke seberang sungai.',
   'Map': 'Peta',
   'map': 'peta',

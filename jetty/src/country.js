@@ -8,7 +8,7 @@ import { sea as ocean } from "./sea.js";
 import { lightFar, REACH, solids } from "./stage.js";
 const { abs, floor, hypot, max, min, round, sqrt } = Math;
 const NEAR = { n: 160, s: 1, snap: 8, move: 18 }, MID = { n: 152, s: 4, snap: 32, move: 48 }, LAST = 1104, OUT = 9;
-const DAY = { day: 3400, morning: 900 };
+const DAY = { day: 3400, sunset: 3400, morning: 900 };
 
 function quarters(g, mat) {
   const all = new THREE.Group();

@@ -34,7 +34,7 @@ const LAND = `{
     diffuseColor.rgb=mix(diffuseColor.rgb,mix(mix(mud,shoots,.32+.5*far),mix(mud*.42,shoots*.8,.22+.2*far),pond),crop); roughnessFactor=mix(roughnessFactor,mix(.9,.06,pond),crop); pud=max(pud,pond); }
   float h0=c.r*.6+e.r*.4; vec2 g=vec2(texture2D(uNoise,mat2(.8,.6,-.6,.8)*(p+vec2(.04,0.))*.83+b.xy*.1).r*.6+mix(texture2D(uNoise,R*(p+vec2(.04,0.))*2.3),texture2D(uNoise,R*R*(p+vec2(.04,0.))*3.6+.37),.5).r*.4-h0, texture2D(uNoise,mat2(.8,.6,-.6,.8)*(p+vec2(0.,.04))*.83+b.xy*.1).r*.6+mix(texture2D(uNoise,R*(p+vec2(0.,.04))*2.3),texture2D(uNoise,R*R*(p+vec2(0.,.04))*3.6+.37),.5).r*.4-h0);
   g=g*(1.8+1.6*grass)-pn*.62*(1.-grass*.6)*(1.-sand)*uEarthOn;
-  normal=normalize(normal-(viewMatrix*vec4(g.x,0.,g.y,0.)).xyz*(1.-pud*.92)*(1.-wash*.6)*(.3+.7*near));
+  normal=normalize(normal-(viewMatrix*vec4(g.x,0.,g.y,0.)).xyz*(1.-pud*.92)*(1.-wash*.6)*(.3+.7*near)*(1.-.62*uDusk));
 }`;
 
 export function soil(patch) {
@@ -43,7 +43,7 @@ export function soil(patch) {
   mat.onBeforeCompile = (sh) => {
     f(sh);
     Object.assign(sh.uniforms, EARTH);
-    sh.fragmentShader = sh.fragmentShader.replace("void main() {", "uniform sampler2D uEarth, uEarthN; uniform float uEarthOn, uSwell;\nvoid main() {").replace("reflW=0., cav=1.;\n", (m) => m + LAND);
+    sh.fragmentShader = sh.fragmentShader.replace("void main() {", "uniform sampler2D uEarth, uEarthN; uniform float uEarthOn, uSwell, uDusk;\nvoid main() {").replace("reflW=0., cav=1.;\n", (m) => m + LAND);
   };
   return mat;
 }

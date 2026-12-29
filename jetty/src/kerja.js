@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { air, dawn, hour } from "./hours.js";
 import { file } from "./load.js";
 import { height, HILL } from "./map.js";
 import { HOUSES } from "./plan.js";
@@ -55,7 +56,7 @@ export async function loadKerja({ S, world, folk }) {
   young.count = 0;
   young.frustumCulled = false;
   group.add(young);
-  let h = null, self = null, hands = null, job = null, k = 0, n = 0, w = 0, idle = 0, open = 0, row = 0, seat = null;
+  let h = null, self = null, hands = null, job = null, sinking = 0, k = 0, n = 0, w = 0, idle = 0, open = 0, row = 0, seat = null;
   const tired = new Map(), m4 = new THREE.Matrix4();
   const tool = (name) => {
     if (!name) return null;
@@ -216,6 +217,11 @@ export async function loadKerja({ S, world, folk }) {
       for (const t of tired.values()) if (t[0] > 0) t[0] -= dt;
       group.visible = world.away > 0 && hypot(h.x - 31, h.z + 578) < 90;
       if ((job || seat) && h.mode !== working && h.mode !== sitting) quit();
+      if (sinking) {
+        sinking = air.name === "day" || air.name === "sunset" ? min(1, sinking + dt / 14) : 0;
+        if (sinking) hour("sunset", "day", ease(sinking));
+        if (sinking === 1) sinking = 0, h.did?.add("sunset");
+      }
       if (h.mode === working) {
         h.acts = [];
         h.offer = { text: `${say(job.label)} · ${n}/${job.turns}`, label: job.label, hold: true, go() {} };
@@ -224,6 +230,10 @@ export async function loadKerja({ S, world, folk }) {
       if (h.mode === sitting) {
         h.acts = [];
         h.offer = { text: say("Get up"), label: "Get up", first: true, go: () => sitting.step(h, { x: 0, z: 1, up: true }, 0) };
+        if (air.name === "day" && !sinking) h.acts.push({ label: say("Watch the sun go down"), key: "N", go() {
+          dawn();
+          sinking = 1e-4;
+        } });
         return;
       }
       if (h.mode || h.action || h.offer?.first || !(world.away > 0)) return;

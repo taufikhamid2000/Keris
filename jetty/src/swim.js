@@ -308,6 +308,7 @@ export async function loadSwim({ S, world }) {
 
   const update = (p, cam, dt) => {
     splash.step(dt);
+    spray.position.y = lift(p.x, p.z).y;
     const on = p.mode === mode;
     trail.step(p.x, p.z, on ? atan2(-s.vx, -s.vz) : 0, on && !s.down && s.dive <= 0 ? hypot(s.vx, s.vz) * 1.2 : 0, dt);
     const wet = on && cam.position.y < WATER;

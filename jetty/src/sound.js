@@ -1,5 +1,7 @@
 import { Vector3 } from "three";
-const { min, max, abs, random } = Math, VOLUME = 0.8, KEY = "keris-mute";
+import { bank, shoreline, WATER } from "./map.js";
+import { G } from "./shading.js";
+const { min, max, abs, exp, hypot, random } = Math, VOLUME = 0.8, KEY = "keris-mute";
 const between = (a, b) => a + random() * (b - a);
 const saved = () => {
   try {
@@ -11,17 +13,17 @@ const saved = () => {
 
 export function sound(p) {
   p.heard = [];
-  let ctx, out, veil, deep = false, hiss, muted = saved(), last, before = 0, top = 0, lap = 1, groan = 5;
+  let ctx, out, veil, tide, surf = 2, damp = 1, asked = 0, coast = -9, deep = false, hiss, muted = saved(), last, before = 0, top = 0, lap = 1, groan = 5;
   const foot = new Vector3(), feet = ["l", "r"].map((s) => ({ bone: p.hero.bone["foot_" + s], pan: s === "l" ? -0.12 : 0.12, up: false }));
   const swell = (g, t, attack, len, gain) => {
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(gain, t + attack);
     g.gain.exponentialRampToValueAtTime(1e-4, t + len);
   };
-  const place = (node, pan) => {
+  const place = (node, pan, to = out) => {
     const s = ctx.createStereoPanner();
     s.pan.value = pan;
-    node.connect(s).connect(out);
+    node.connect(s).connect(to);
   };
   const band = (f, q, type = "bandpass") => {
     const b = ctx.createBiquadFilter();
@@ -80,6 +82,14 @@ export function sound(p) {
   const grip = () => {
     const { x, y, z } = p.action.edge ?? {}, straws = p.w.roofs.some((r) => x > r.x0 - 0.1 && x < r.x1 + 0.1 && z > r.z0 - 0.1 && z < r.z1 + 0.1 && abs(r.h(x, z) - y) < 0.05);
     return straws ? thatch : wood;
+  };
+  const step = (force, pan) => {
+    const soil = p.w.floors.reduce((h, f) => f.at && p.x > f.x0 && p.x < f.x1 && p.z > f.z0 && p.z < f.z1 ? max(h, f.at(p.x, p.z)) : h, -99);
+    if (abs(soil - p.feet) > 0.14) return strike(force, 0, pan);
+    if (soil < WATER + 0.06) return slosh(0.2 * force + 0.04, 0.32, 0, pan), drops(3, 0.03, 0.08, 0.2);
+    const sand = soil < -0.35, f = sand ? between(1500, 2300) : between(620, 980);
+    brush(f, f * 0.5, 0.6, sand ? 0.13 : 0.08, (sand ? 0.26 : 0.34) * force, 0, pan, 0.012);
+    tone(between(74, 96), 52, 0.06, 0.2 * force, 0, pan);
   };
   const land = (least) => {
     const force = max(least, min(1, (top - p.feet) / 2.6));
@@ -170,7 +180,7 @@ export function sound(p) {
     depth.gain.value = gain * 0.55;
     o.connect(depth).connect(g.gain);
     s.connect(b).connect(band(f * 2.2, 0.5, "lowpass")).connect(g);
-    place(g, pan);
+    place(g, pan, tide);
     s.start(0, random() * 3);
     o.start();
   };
@@ -197,6 +207,8 @@ export function sound(p) {
       out.gain.value = muted ? 0 : VOLUME;
       veil = band(20000, 0.5, "lowpass");
       out.connect(veil).connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
+      tide = ctx.createGain();
+      tide.connect(out);
       hiss = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
       hiss.getChannelData(0).forEach((_, i, a) => a[i] = random() * 2 - 1);
       sea(210, 0.6, 0.12, 0.11, -0.4);
@@ -243,15 +255,28 @@ export function sound(p) {
       else if (y > 0.13) f.up = true;
       else if (y < 0.095 && f.up) {
         f.up = false;
-        if ((!name || name === "land") && p.speed > 0.5) strike(p.speed > 3 ? 0.4 : 0.26, 0, f.pan);
+        if ((!name || name === "land") && p.speed > 0.5) step(p.speed > 3 ? 0.4 : 0.26, f.pan);
       }
     }
-    if ((lap -= dt) < 0) {
+    if ((asked -= dt) < 0) {
+      asked = 0.4;
+      coast = shoreline(p.x, p.z);
+      damp = exp(-max(0, min(coast, bank(p.x, p.z)) - 4) / 38);
+      tide.gain.setTargetAtTime(0.1 + 0.9 * damp, ctx.currentTime, 0.7);
+    }
+    if (G.uSwell.value > 0 && (surf -= dt) < 0) {
+      surf = between(3.1, 4.9);
+      const k = G.uSwell.value * exp(-max(0, abs(coast) - 3) / 20), pan = between(-0.55, 0.55);
+      if (k > 0.03) brush(480, 1450, 0.45, 2.2, 0.3 * k, 0, pan, 1), brush(2700, 1500, 0.6, 2.7, 0.11 * k, 0.8, pan * 0.6, 0.5);
+    }
+    if ((lap -= dt) < 0 && damp < 0.2) lap = 1;
+    if (lap < 0) {
       lap = between(0.35, 1.9);
       const f = between(190, 420), pan = between(-0.9, 0.9);
       for (let i = 0; i < 1 + random() * 2; i++) tone(f * between(0.9, 1.1), f * between(1.4, 1.9), between(0.05, 0.12), between(0.03, 0.08), i * between(0.07, 0.13), pan);
     }
-    if ((groan -= dt) < 0) {
+    if ((groan -= dt) < 0 && hypot(p.x, p.z + 6) > 48 && hypot(p.x + 135, p.z + 112) > 34) groan = 3;
+    if (groan < 0) {
       groan = between(6, 15);
       creak(between(0.02, 0.045), 0, between(-0.9, 0.9));
     }

@@ -23,6 +23,7 @@ const THOUGHTS = [
   { at: near(-62, -900, 22, 7, 4), line: "No signal. Well, obviously." },
   { at: near(-130, -290, 22, 1, 3), line: "Bunga Raya. That’s a road now. I’ve been stuck in traffic on it." },
   { at: (h) => hypot(h.x + 560, h.z - 262) < 62 || hypot(h.x - 150, h.z - 214) < 46 || hypot(h.x - 610, h.z - 200) < 54, line: "An island all to myself. No chalets, no jet skis. Just crabs." },
+  { at: (h) => h.did?.has("sunset"), line: "Same sun, same strait. Five hundred years, and people still stop to look." },
   { at: (h) => h.did?.has("work"), line: "Honest work. My hands are used to a keyboard, and his remember the rest." },
   { at: (h) => h.did?.has("fish"), line: "Dad and I used to fish off Pulau Besar. Same water." },
   { at: (h) => h.did?.has("raga"), line: "In my time there’s a net, and we play Thailand for the gold medal." },

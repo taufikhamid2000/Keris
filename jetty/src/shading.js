@@ -30,6 +30,7 @@ const G = {
   uSkyT: { value: 0 },
   uSunDir: { value: new THREE.Vector3(0.4, 0.74, 0.54) },
   uSwell: { value: 0 },
+  uDusk: { value: 0 },
   uFoam: { value: null },
   uWaterF: { value: null },
   uHull: { value: new THREE.Vector4(1e6, 0, 1, 0) },
@@ -209,8 +210,9 @@ SURF.sea = `{
       }
     }
   }
+  if(uDusk>0.) body=mix(body,vec3(dot(body,vec3(.3,.5,.2)))*vec3(.92,.96,1.05),.6*uDusk)*(1.-.35*uDusk);
   diffuseColor.rgb=mix(body,mix(vec3(.26,.28,.29),vec3(.70,.72,.70),uClear)*(.72+.36*web),foam); vec3 wN=normalize(vec3(-n.x,1.,-n.y)); normal=normalize((viewMatrix*vec4(wN,0.)).xyz);
-  seaN=normalize((viewMatrix*vec4(normalize(vec3(-n.x-fine.y*.16,1.,-n.y-fine.x*.16)),0.)).xyz); seaK=low*(1.-foam)*(1.-mud*.6); seaW=mix(230.,34.,smoothstep(6.,240.,dist));
+  seaN=normalize((viewMatrix*vec4(normalize(vec3(-n.x-fine.y*.16,1.,-n.y-fine.x*.16)),0.)).xyz); seaU=normalize((viewMatrix*vec4(normalize(mix(vec3(0.,1.,0.),wN,1.-low*.72)),0.)).xyz); seaK=low*(1.-foam)*(1.-mud*.6); seaW=mix(230.,34.,smoothstep(6.,240.,dist));
   reflRough=.14+foam*.5; roughnessFactor=mix(.6,1.,foam); reflW=(1.-foam*.9)*mix(1.,mix(.4,1.,thin),low);
 }`;
 SURF.wake = `{
@@ -231,9 +233,17 @@ void RE_Direct_Leaf(const in IncidentLight directLight, const in vec3 geometryPo
 #define RE_Direct RE_Direct_Leaf
 `;
 const INHULL = `uniform vec4 uHull; bool inHull(vec2 p){ vec2 d=p-uHull.xy, q=vec2(d.x*uHull.z-d.y*uHull.w,d.x*uHull.w+d.y*uHull.z); float s=abs(q.y)/2.14; return s<1.&&abs(q.x)<.53*(1.-pow(s,2.35)); }`;
-const GLINT = `uniform sampler2D uFoam,uWaterF; varying vec2 vCrest; vec3 seaN=vec3(0.); float seaK=0., seaW=200.;${INHULL}${HEAVE}${SLOPE}${ROLL((uv) => `texture2D(uNoise,${uv})`)}
+const DUSK = `
+vec3 senja(vec3 d, vec3 t){ float s=max(dot(d,uSunDir),0.), L=dot(t,vec3(.3,.6,.1)); vec2 u=vec2(atan(d.x,-d.z)/6.28318+uSkyT,acos(clamp(max(d.y,.004),-1.,1.))/3.14159/.5195); vec3 m=vec3(0.);
+ for(int i=0;i<8;i++){ float a=float(i)*.7854, r=i%2==0?.0022:.0046; m+=textureLod(uSky,u+vec2(cos(a)*.6,sin(a)*1.4)*r,0.).rgb; } m=pow(m*.125,vec3(2.2)); m=m/(1.-m*.985);
+ float k=smoothstep(.56,1.,m.r/max(m.b,.001))*smoothstep(.015,.11,d.y); L=mix(L,dot(m,vec3(.3,.6,.1)),.55);
+ vec3 c=fogTint(normalize(vec3(d.x,max(d.y,0.),d.z))); c=mix(c,vec3(.115,.15,.33)+uFogC*vec3(.16,.10,.10)*s,smoothstep(.07,.62,d.y)*.85); c+=uFogC*(vec3(.30,.20,.10)*pow(s,5.)+vec3(.75,.62,.42)*pow(s,48.)+vec3(2.4,2.2,1.9)*pow(s,800.));
+ vec3 lit=mix(vec3(.84,.37,.31),vec3(3.3,1.42,.42),pow(s,2.2)), dark=mix(vec3(.17,.14,.25),vec3(.46,.19,.17),s);
+ c=mix(c,mix(dark,lit,smoothstep(.2,1.5,L)),k*.9); return c+vec3(52.,25.,8.)*smoothstep(.99965,.99985,dot(d,uSunDir)); }
+`;
+const GLINT = `uniform sampler2D uFoam,uWaterF; varying vec2 vCrest; uniform float uDusk; vec3 seaN=vec3(0.), seaU=vec3(0.); float seaK=0., seaW=200.;${INHULL}${HEAVE}${SLOPE}${ROLL((uv) => `texture2D(uNoise,${uv})`)}
 void RE_Direct_Sea(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight){
-  RE_Direct_Physical(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
+  RE_Direct_Physical(directLight,geometryPosition,seaU,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
   if(seaK>0.){ vec3 h=normalize(directLight.direction+geometryViewDir); float c=saturate(dot(seaN,h)), f=.02+.98*pow(1.-saturate(dot(geometryViewDir,h)),5.), a=(seaW+2.)*.04*pow(c,seaW)+seaW*.5*pow(c,seaW*9.); reflectedLight.directSpecular+=directLight.color*min(f*a,6.)*seaK; }
 }
 #undef RE_Direct
@@ -284,7 +294,7 @@ ${o.hero ? "#define HERO" : ""}`);
 #endif
 #if defined(USE_ENVMAP) && defined(RE_IndirectSpecular)
  { vec3 ir=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness); if(uReflOn>.5&&reflW>0.){ vec3 wN=inverseTransformDirection(normal,viewMatrix); ir=mix(ir,planar(wN,reflRough)*mix(.12,1.45,cav),reflW); } radiance+=ir; }
-#endif`);
+#endif${kind === "sea" ? "\n material.roughness=mix(material.roughness,mix(.40,.17,uDusk),seaK);" : ""}`);
     const amb = refl ? "float sh=shadeAt(vWPos)*(1.-.62*uHeroB.w*exp(-12.*dot(vWPos.xz-uHeroA.xz,vWPos.xz-uHeroA.xz))*smoothstep(.45,.05,abs(vWPos.y-uHeroA.y+.16))); reflectedLight.indirectDiffuse*=sh; reflectedLight.indirectSpecular*=mix(sh,1.,uReflOn*reflW); reflectedLight.directSpecular*=mix(.06,.62,cav*cav);" : "float sh=shadeAt(vWPos); reflectedLight.indirectDiffuse*=sh; reflectedLight.indirectSpecular*=sh;";
     f = f.replace("#include <aomap_fragment>", "#include <aomap_fragment>\n" + amb + (own ? o.extra || "" : GLOW));
     if (o.fragPars) f = f.replace("void main() {", o.fragPars + "\nvoid main() {");
@@ -343,8 +353,8 @@ class Mirror {
   }
 }
 export {
+  DUSK,
   INHULL,
-  SURF,
   COMMON,
   G,
   Mirror,

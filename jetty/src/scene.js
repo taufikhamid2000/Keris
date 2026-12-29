@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { noiseTex, waterNormals, rng } from "./noise.js";
-import { G, patch, Mirror, COMMON, NL } from "./shading.js";
+import { DUSK, G, patch, Mirror, COMMON, NL } from "./shading.js";
 import { GB, Pier, SACKS, flatten, mat4, rope, sag, wrap, coil, thatch, sack, litter, palm, COL } from "./kit.js";
 import { gangway } from "./ship.js";
 import { trunk, wedge } from "./shapes.js";
@@ -30,7 +30,7 @@ async function buildScene(renderer, warm) {
   mSack.normalScale.set(1.7, 1.7);
   mSack.color.setRGB(0.78, 0.72, 0.6);
   mWall.normalScale.set(1.4, 1.4);
-  const mWater = patch(new THREE.MeshStandardMaterial({ color: new THREE.Color(0.01, 0.017, 0.019), roughness: 0.2 }), "water", { mirror: waterMirror, shade: 0.5 }), mSky = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: G, vertexShader: "varying vec3 vP; void main(){ vP=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }", fragmentShader: "varying vec3 vP; uniform sampler2D uNoise,uSky; uniform float uLite,uClear,uSkyOn,uSkyT;" + COMMON + "void main(){ vec3 d=normalize(vP-cameraPosition); float n=texture2D(uNoise,vec2(atan(d.x,-d.z)*.35,d.y*.8)).r; vec3 c=fogTint(d)*(.93+.14*n); if(uSkyOn>.5){ vec3 t=textureLod(uSky,vec2(atan(d.x,-d.z)/6.28318+uSkyT,acos(clamp(max(d.y,.004),-1.,1.))/3.14159/.5195),0.).rgb; t=pow(t,vec3(2.2)); c=mix(uFogC*.92,min(t/(1.-t*.985),vec3(24.)),smoothstep(-.004,.045,d.y)); } gl_FragColor=vec4(c+(uLite>.5?airlight6(cameraPosition,d,90.):vec3(0.)),1.); }" });
+  const mWater = patch(new THREE.MeshStandardMaterial({ color: new THREE.Color(0.01, 0.017, 0.019), roughness: 0.2 }), "water", { mirror: waterMirror, shade: 0.5 }), mSky = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: G, vertexShader: "varying vec3 vP; uniform float uLite,uSwell; void main(){ vP=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); if(uLite*uSwell>0.) gl_Position.z=gl_Position.w*.99999; }", fragmentShader: "varying vec3 vP; uniform sampler2D uNoise,uSky; uniform float uLite,uClear,uSkyOn,uSkyT,uDusk,uSwell; uniform vec3 uSunDir;" + COMMON + DUSK + "void main(){ vec3 d=normalize(vP-cameraPosition); float n=texture2D(uNoise,vec2(atan(d.x,-d.z)*.35,d.y*.8)).r; vec3 c=fogTint(d)*(.93+.14*n); if(uSkyOn>.5){ vec3 t=textureLod(uSky,vec2(atan(d.x,-d.z)/6.28318+uSkyT,acos(clamp(max(d.y,.004),-1.,1.))/3.14159/.5195),0.).rgb; t=pow(t,vec3(2.2)); t=min(t/(1.-t*.985),vec3(24.)); c=mix(uFogC*.92,t,smoothstep(-.004,.045,d.y)); if(uDusk>0.) c=mix(c,senja(d,t),uDusk); } if(uLite>.5&&d.y<0.) c*=min(1.,uSwell*1.25)*mix(1.,mix(.38,.8,uDusk),smoothstep(0.,-.22-.4*uDusk,d.y)); gl_FragColor=vec4(c+(uLite>.5?airlight6(cameraPosition,d,90.):vec3(0.)),1.); }" });
   const like = (over, kind, o) => patch(Object.assign(mThatch.clone(), over), kind, o);
   warm([like({}, "deck", { mirror: deckMirror }), mThatch, like({ alphaTest: 0.5 }, "leaf"), like({}, "prop", GLASS)], [mWater, mSky], LIT, SHADED);
   G.uNoise.value = noiseTex();

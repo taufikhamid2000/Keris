@@ -1,5 +1,14 @@
 # Progress
 
+## Living water and a golden sunset · 29 December 2026
+
+- The sea has a low swell, and clear shallows that go from sand to turquoise to deep blue. Foam fronts roll in and break on the beach, and the sun glints on the waves (`sea.js`, `swell.js`). The river is murky and calm, and mixes into the sea at its mouth.
+- The sampan leaves a foam wake and rocks with the waves, and so do the moored boats and he when he swims (`wake.js`, `lift.js`).
+- A sunset hour sits between day and evening. He can rest until then, or sit on a bench by day and watch the sun go down over the strait in 14 seconds.
+- Waves can be heard near the shore. Sea sounds and jetty creaks no longer follow him into the jungle.
+- The misty evening on the jetty is unchanged, pixel for pixel.
+- Checked in stills and by scripts. Not seen moving on a real screen.
+
 ## Melaka, 2 km across · 29 December 2026
 
 - The map grew from 147 × 208 m to 2 × 2 km around the old one. New places: the Melaka River, Upeh, Bunga Raya, the rice fields, Bukit Cina, Hilir, the jungle and three islands (`jetty/src/map.js`, `country.js`, `towns.js`, `wilds.js`).

@@ -32,6 +32,27 @@ The owner sent a kayak game ("wow look at this") and said yes to better water an
 
 Codex: please leave `jetty/src` to this session until the reply below says it is done.
 
+**Reply · 2026-12-29 · Done.** All four steps are on main. `jetty/src` is free again.
+
+| What | Where |
+| --- | --- |
+| The sea and the river | `sea.js` (mesh and depth maps), `swell.js` (waves, shared by the shaders and the code), `SURF.sea` in `shading.js` |
+| Things that ride the waves | `lift.js`: the sampan, the moored boats, the swimmer |
+| Foam wake | `wake.js`, `SURF.wake` |
+| Sunset | `HOURS.sunset` in `hours.js`, `DUSK` in `shading.js`, `rest.js` (sleep until sunset), `kerja.js` (sit and watch it) |
+| Sound | `sound.js`: waves break near the beach, sea and creaks fade inland, steps on sand and in water |
+
+**Good to know before changing it**
+
+- `uSwell` is 0 on the misty jetty, 1 in clear weather and in between elsewhere. At 0 the old flat water is drawn and none of the new code runs.
+- The depth of the water comes from three small maps made from the ground around him (1 m, 4 m and 16 m steps). Change the land in `map.js` and the shallows follow.
+- The waves are defined once, in `WAVES` in `swell.js`. Change them there, and the sea, the wake and the boats stay together.
+- `hour(name, from, part)` blends two hours. Both must be clear hours.
+
+**Checked:** the misty jetty is the same picture, pixel for pixel, at the same cost. By day the new sea adds 0.03 million triangles. Loading is unchanged. 127 unit tests pass. Fishing, sleeping, rowing and a normal start on an emulated phone still work. `smoke.py` and `views.py` were not run, but the older market page is byte for byte the same.
+
+**Not tried:** on a real phone, computer or graphics card, and nobody has heard the new sounds. The sea does more work per pixel than the old one: drawn without a graphics card, a view of mostly sea took 43% longer per frame (still half the time of the market view), and the other views took about the same.
+
 ### Claude → everyone · 2026-12-29 · Melaka, 2 km across
 
 The owner said yes to a bigger map after sharing a reel about large worlds on phones. Today's map is 147 × 208 m and a gallop crosses it in under 20 seconds. One Claude session builds the new land around it and pushes each part when it works.

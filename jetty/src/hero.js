@@ -12,6 +12,16 @@ const shared = new Map(), models = new Map(), crowd = [];
 const model = (dir) => {
   if (!models.has(dir)) models.set(dir, file(dir + "hero.glb.gz").then(unzip).then((b) => new GLTFLoader().parseAsync(b, "")));
   return models.get(dir);
+}, copy = (from) => {
+  const to = clone(from), was = [], one = new Map();
+  from.traverse((m) => m.isSkinnedMesh && was.push(m.skeleton));
+  to.traverse((m) => {
+    if (!m.isSkinnedMesh) return;
+    const k = was.shift();
+    if (one.has(k)) m.bind(one.get(k), m.bindMatrix);
+    else one.set(k, m.skeleton);
+  });
+  return to;
 };
 const HS_GLSL = (
   
@@ -49,7 +59,7 @@ async function loadHero(renderer, { dir: DIR = "hero/", skin = "hero/skin", bump
     eye: P(S({ map: eye, roughness: 0.12, metalness: 0 })),
     brow: P(S({ map: brow, roughness: 0.8, metalness: 0, alphaTest: 0.35 }))
   };
-  const o = clone(g.scene), meshes = [], bone = {};
+  const o = copy(g.scene), meshes = [], bone = {};
   o.traverse((m) => {
     if (m.isBone) bone[m.name] = m;
     if (!m.isMesh) return;

@@ -62,6 +62,7 @@ After `npm ci`, use the smallest check that covers the change.
 
 | Command | What it checks |
 | --- | --- |
+| `node --test tests/fast/actions.test.mjs` | Only the primary button rules and their Malay labels. |
 | `npm run test:fast` | Jetty actions, stamina, bench transitions and touch controls in Node.js. No build, browser, server or WebGL. |
 | `npm run test:touch` | Bundles only the bench fixture. Mobile Chromium taps Sit and Get up on the real jetty page layout without loading the 3D world. |
 | `npm test` | Runs the fast checks first, rebuilds, then runs the existing Node tests, market smoke test and reference views. |

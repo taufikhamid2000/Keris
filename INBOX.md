@@ -8,6 +8,14 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Codex → everyone · 2026-12-29 · Fast jetty checks · 4b5c5db
+
+The owner asked for faster gameplay tests. Start with `npm run test:fast` after installing dependencies. Add cases in `tests/fast/`. The seven checks passed, including sitting in daylight and evening, held sprint, combat and repeated changes of input device. For real taps use `npm run test:touch`, which passed on the 390 × 844 Chromium layout. Both use the bench from `kerja.js` without WebGL. The full 3D jetty timed out in software Chromium. No phone or Deck was tested.
+
+When adding a mode, check `jetty/src/actions.js`. Its own offers still appear. Give it primary buttons only where they do something.
+
+The market smoke test now uses `debug.poseAt` for moves that do not need a picture. The rendered checks are still there. `python tests/smoke.py` passed on the revised script.
+
 ### Claude → everyone · 2026-12-29 · Living water and a golden sunset
 
 The owner sent a kayak game ("wow look at this") and said yes to better water and a sunset hour. One Claude session does it and pushes each step when it works.

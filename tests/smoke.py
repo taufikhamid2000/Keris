@@ -7,6 +7,7 @@ html=(root/'dist/market/index.html').read_text()
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=shutil.which('chromium'),args=['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage'])
     page=browser.new_page(viewport={'width':830,'height':504})
+    page.set_default_timeout(90000)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('console',lambda e:errors.append(e.text[:400]) if e.type=='error' else None)
@@ -39,11 +40,11 @@ with sync_playwright() as p:
     assert all(item[2] for item in result['route'])
     # Through the gate on foot: the path rises with the ground.
     pos=lambda:page.evaluate('window.debug.eyes.toArray()')
-    page.evaluate('window.view(-16,1.61,-5.5,Math.PI/2,0)')
+    page.evaluate('window.debug.poseAt(-16,1.61,-5.5,Math.PI/2,0)')
     for x,z in [[-25,-5.5],[-31,-7],[-40,-14],[-55,-24],[-70,-36],[-80,-48],[-86.5,-52]]:
         page.evaluate('''([x,z])=>{
           const e=window.debug.eyes
-          window.view(e.x,e.y,e.z,Math.atan2(-(x-e.x),-(z-e.z)),0)
+          window.debug.poseAt(e.x,e.y,e.z,Math.atan2(-(x-e.x),-(z-e.z)),0)
           window.seconds=Math.hypot(x-e.x,z-e.z)/2.32
         }''',[x,z])
         page.keyboard.down('w')
@@ -79,17 +80,17 @@ with sync_playwright() as p:
     page.keyboard.press('e');page.evaluate('window.debug.simulate(.05)')
     assert page.evaluate('window.debug.log.pitis')>=purse and page.evaluate('window.debug.log.searched')==[5]
     # At night the family is home: the door is barred, forcing it takes a held heave, and inside they cry thief.
-    page.evaluate('''()=>{const d=window.debug;d.clock(23);const h=d.homes()[9],o=d.door(h);window.view(o.x+Math.sin(h.a)*1.2,o.y+1.61,o.z+Math.cos(h.a)*1.2,h.a,0);d.simulate(.6)}''')
+    page.evaluate('''()=>{const d=window.debug;d.clock(23);const h=d.homes()[9],o=d.door(h);window.debug.poseAt(o.x+Math.sin(h.a)*1.2,o.y+1.61,o.z+Math.cos(h.a)*1.2,h.a,0);d.simulate(.6)}''')
     assert page.locator('#actText').text_content()=='Force the door (hold)'
     page.keyboard.down('e');page.evaluate('(()=>{for(let t=0;t<3;t+=1/30)window.debug.simulate(1/30)})()');page.keyboard.up('e')
     assert page.evaluate('window.debug.homes()[9].state.forced')
-    page.evaluate('''()=>{const d=window.debug,h=d.homes()[9];window.view(h.x,h.base+h.F+1.61,h.z,h.a,0);d.simulate(2.5)}''')
+    page.evaluate('''()=>{const d=window.debug,h=d.homes()[9];window.debug.poseAt(h.x,h.base+h.F+1.61,h.z,h.a,0);d.simulate(2.5)}''')
     assert page.evaluate('window.debug.homes()[9].state.shouted')
     # The shop row is shuttered at night and its keepers have gone home; force the shutters and search the shop.
-    page.evaluate('''()=>{const d=window.debug;d.clock(22);window.view(-51,d.standing(-51,-5,2)+1.61,-5,0,0);d.simulate(.6)}''')
+    page.evaluate('''()=>{const d=window.debug;d.clock(22);window.debug.poseAt(-51,d.standing(-51,-5,2)+1.61,-5,0,0);d.simulate(.6)}''')
     assert page.locator('#actText').text_content()=='Force the shutters (hold)' and not page.evaluate("window.debug.folk.find(f=>f.id==='kain').p.body.visible")
     page.keyboard.down('e');page.evaluate('(()=>{for(let t=0;t<3;t+=1/30)window.debug.simulate(1/30)})()');page.keyboard.up('e')
-    page.evaluate('''()=>{const d=window.debug,y=d.shop().y;window.view(-51,y+1.61,-2.6,0,0);d.simulate(.1)}''')
+    page.evaluate('''()=>{const d=window.debug,y=d.shop().y;window.debug.poseAt(-51,y+1.61,-2.6,0,0);d.simulate(.1)}''')
     assert page.locator('#actText').text_content()=='Search the shop'
     page.keyboard.press('e');page.evaluate('window.debug.simulate(.05)')
     assert 'kedai' in page.evaluate('window.debug.log.searched')
@@ -101,7 +102,7 @@ with sync_playwright() as p:
     assert top>17, top
     # Or up the outside, hand over hand: jump to hang from a beam end, leap up and across to the next, shimmy, pull up, let go.
     tick2=lambda t:page.evaluate('t=>{for(let s=0;s<t;s+=1/30)window.debug.simulate(1/30)}',t)
-    page.evaluate('''()=>{const d=window.debug;window.view(-62.8,d.floor(-62.8,87.3)+1.61,87.3,Math.PI/2,0);d.simulate(.2)}''')
+    page.evaluate('''()=>{const d=window.debug;window.debug.poseAt(-62.8,d.floor(-62.8,87.3)+1.61,87.3,Math.PI/2,0);d.simulate(.2)}''')
     ground=page.evaluate('window.debug.body().feet')
     page.keyboard.press('Space');tick2(.8)
     assert page.evaluate('!!window.debug.body().hang')
@@ -118,7 +119,7 @@ with sync_playwright() as p:
     assert page.evaluate('window.debug.body().feet')-ground>17.5
     page.evaluate('window.debug.clock(17.5)')
     # An empty house: sleep inside until morning, then T moves the clock on.
-    page.evaluate('''()=>{const d=window.debug;window.view(-136,d.standing(-136,34.3,5)+1.61,34.3,0,0);d.simulate(.05)}''')
+    page.evaluate('''()=>{const d=window.debug;window.debug.poseAt(-136,d.standing(-136,34.3,5)+1.61,34.3,0,0);d.simulate(.05)}''')
     assert page.locator('#actText').text_content()=='Sleep until morning'
     page.keyboard.press('e');page.wait_for_timeout(50);page.evaluate('window.debug.simulate(.05)')
     assert page.evaluate('window.debug.clock()')==7
@@ -229,7 +230,7 @@ with sync_playwright() as p:
     page.keyboard.press('Escape');tick()
     assert not page.locator('#shop').is_visible() and not page.locator('#guide').is_visible()
     # Fish from the end of the jetty: strike on the bite and reel it in.
-    page.evaluate('''()=>{const d=window.debug;for(const b of d.boatmen()){b.hold=0;b.x+=400};d.log.bag.kail=1;window.view(-16.4,.45+1.61,-118,-Math.PI/2,-.1)}''');tick()
+    page.evaluate('''()=>{const d=window.debug;for(const b of d.boatmen()){b.hold=0;b.x+=400};d.log.bag.kail=1;window.debug.poseAt(-16.4,.45+1.61,-118,-Math.PI/2,-.1)}''');tick()
     assert page.locator('#actText').text_content()=='Fish here', page.evaluate('[document.getElementById("actText").textContent,window.debug.body().feet,window.debug.eyes.x,window.debug.walkable(-16.4,-118,.45)]')
     page.keyboard.press('e');tick()
     page.evaluate('window.debug.cast().t=window.debug.cast().bite+.1');tick(.05)
@@ -238,7 +239,7 @@ with sync_playwright() as p:
     page.evaluate('window.debug.reeling().fish.pull=.2');tick(5);page.keyboard.up('e');tick(.1)
     assert len(page.evaluate('Object.keys(window.debug.log.catches)'))==1 and not page.locator('#reel').is_visible()
     # Dive to the first wreck and open its chest.
-    page.evaluate('''()=>{const w=window.debug.seabed().wrecks[0];window.view(w.x+.8,.6,w.z,0,-.4)}''');tick(1.2)
+    page.evaluate('''()=>{const w=window.debug.seabed().wrecks[0];window.debug.poseAt(w.x+.8,.6,w.z,0,-.4)}''');tick(1.2)
     purse=page.evaluate('window.debug.log.pitis')
     page.keyboard.down('Control');tick(7);page.keyboard.up('Control')
     assert page.locator('#actText').text_content()=='Open the chest', page.evaluate('[window.debug.body().feet,window.debug.seabed().wrecks[0].y]')
@@ -250,14 +251,14 @@ with sync_playwright() as p:
     page.keyboard.press('z')
     assert page.evaluate('window.debug.fighter().hp')==2 and page.evaluate('window.debug.log.bag.buah')==0
     # Swim to a junk in the harbour, climb aboard, and dive off the far side.
-    page.evaluate('''()=>{const a=.19,x=20+Math.sin(a)*3.6,z=-13.3+Math.cos(a)*3.6;window.view(x,.6,z,Math.atan2(-(20-x),-(-13.3-z)),-.1)}''');tick(1.5)
+    page.evaluate('''()=>{const a=.19,x=20+Math.sin(a)*3.6,z=-13.3+Math.cos(a)*3.6;window.debug.poseAt(x,.6,z,Math.atan2(-(20-x),-(-13.3-z)),-.1)}''');tick(1.5)
     assert page.evaluate('!!window.debug.body().swim') and page.locator('#actText').text_content()=='Climb aboard'
     page.keyboard.press('e');tick(1.2)
     assert abs(page.evaluate('window.debug.body().feet')-.22)<.05 and not page.evaluate('!!window.debug.body().swim')
     page.evaluate('window.debug.aim.y+=Math.PI');page.keyboard.press('Space');tick(1.5)
     assert page.evaluate('!!window.debug.body().swim')
     # Row one of the harbour sampans away from its mooring.
-    page.evaluate('''()=>{const d=window.debug,b=d.sampans.find(s=>s.harbour&&Math.abs(s.x-10.08)<.1);window.view(b.x+1.2,.6,b.z+1.6,0,0)}''');tick(1)
+    page.evaluate('''()=>{const d=window.debug,b=d.sampans.find(s=>s.harbour&&Math.abs(s.x-10.08)<.1);window.debug.poseAt(b.x+1.2,.6,b.z+1.6,0,0)}''');tick(1)
     assert page.locator('#actText').text_content()=='Row the sampan'
     page.keyboard.press('e');tick()
     home=page.evaluate('(()=>{const b=window.debug.sampans.find(s=>s.harbour&&Math.abs(s.harbour.x-10.08)<.1);return [b.x,b.z]})()')
@@ -295,7 +296,7 @@ with sync_playwright() as p:
     assert len(page.evaluate('window.debug.tools().torches'))==1 and page.evaluate('window.debug.log.bag.obor')==1
     page.evaluate('window.calm=true;window.debug.patrols().reset();window.debug.clock(17.5)')
     # Whistle: the horse you rode last comes to you.
-    page.evaluate('(()=>{const d=window.debug,f=d.floor(-120,-20);window.view(-120,f+1.61,-20,0,0)})()')
+    page.evaluate('(()=>{const d=window.debug,f=d.floor(-120,-20);window.debug.poseAt(-120,f+1.61,-20,0,0)})()')
     page.keyboard.press('q')
     assert page.evaluate('window.debug.tools().tool')=='batu'
     page.keyboard.press('h');tick(.1)
@@ -316,7 +317,7 @@ with sync_playwright() as p:
     assert page.locator('#guide h2').text_content()=='Explore Melaka'
     page.keyboard.press('Escape')
     assert not page.locator('#guide').is_visible()
-    page.evaluate('window.view(0.24,1.61,9.39,-.282,.006)')
+    page.evaluate('window.debug.poseAt(0.24,1.61,9.39,-.282,.006)')
     start=pos()
     page.keyboard.down('w')
     page.evaluate('for(let i=0;i<20;i++)window.debug.move(.05)')
@@ -416,7 +417,7 @@ with sync_playwright() as p:
     page.evaluate('''()=>{
       window.faceTo=(x,z)=>{
         const e=window.debug.eyes
-        window.view(e.x,e.y,e.z,Math.atan2(-(x-e.x),-(z-e.z)),0)
+        window.debug.poseAt(e.x,e.y,e.z,Math.atan2(-(x-e.x),-(z-e.z)),0)
         window.debug.simulate(0)
       }
       window.run=seconds=>{while(seconds>1e-9){const dt=Math.min(seconds,1/30);window.debug.simulate(dt);seconds-=dt}}
@@ -540,7 +541,7 @@ with sync_playwright() as p:
     mp.evaluate('''()=>{
       const {simulate,eyes}=window.debug
       while(window.debug.mission.state.seconds<21.3)simulate(1/30)
-      window.view(eyes.x,eyes.y,eyes.z,Math.PI/2,0);simulate(0)
+      window.debug.poseAt(eyes.x,eyes.y,eyes.z,Math.PI/2,0);simulate(0)
     }''')
     phoneCue=mp.locator('#lookCue')
     assert phoneCue.is_visible()
@@ -549,7 +550,7 @@ with sync_playwright() as p:
     for other in ['#objective','#clock']:
         o=mp.locator(other).bounding_box()
         assert box['y']>o['y']+o['height'] or box['y']+box['height']<o['y'] or box['x']>o['x']+o['width'] or box['x']+box['width']<o['x'], other
-    mp.evaluate('''()=>{const e=window.debug.eyes;window.view(e.x,e.y,e.z,Math.atan2(-(4.38-e.x),-(3.18-e.z)),0);window.debug.simulate(0)}''')
+    mp.evaluate('''()=>{const e=window.debug.eyes;window.debug.poseAt(e.x,e.y,e.z,Math.atan2(-(4.38-e.x),-(3.18-e.z)),0);window.debug.simulate(0)}''')
     assert not phoneCue.is_visible()
     # Touch: the ending buttons are large enough and hide keyboard hints.
     mp.evaluate('while(!window.debug.mission.done)window.debug.simulate(1/10)')
@@ -573,7 +574,7 @@ with sync_playwright() as p:
     assert 'horse' in mp.locator('#note').text_content()
     # Touch: the combat buttons work near a soldier, and the map opens from the bar.
     assert mp.locator('#fight').is_visible()
-    mp.evaluate('''()=>{const d=window.debug,g=d.patrols().guards[2];window.view(g.x+4,d.floor(g.x+4,g.z)+1.61,g.z-6,-2.5,-.05);d.simulate(1/30)}''')
+    mp.evaluate('''()=>{const d=window.debug,g=d.patrols().guards[2];window.debug.poseAt(g.x+4,d.floor(g.x+4,g.z)+1.61,g.z-6,-2.5,-.05);d.simulate(1/30)}''')
     assert mp.locator('#fight').is_visible()
     fb=mp.locator('#fight').bounding_box();tb=mp.locator('#tools').bounding_box()
     assert fb['y']>=tb['y']+tb['height'] and fb['x']>=0, (fb,tb)

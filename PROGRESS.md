@@ -6,6 +6,7 @@
 - `npm run test:fast` runs Node, jsdom and seeded fast-check cases without rebuilding or starting WebGL. The first run reproduced the bench bug. All seven checks now pass. `npm test` runs these first.
 - `npm run test:touch` passed in mobile Chromium at 390 × 844. The browser uses the same bench fixture with the actual page HTML and CSS. Reviewed the standing and seated layouts. No physical device was tested.
 - `npm run build` and `node --test tests/jetty.test.mjs` passed. A separate attempt to start the entire 3D world in software Chromium timed out. The old `tests/parkour.test.mjs` already failed five cases at a9207c5 and remains outside the configured suite.
+- Market checks now move the player with `debug.poseAt` in 18 places, keeping explicit render calls and all assertions. The previous `npm test` passed 127 Node checks then timed out on Help. A retry with fewer renders reached the counter and timed out. With a 90 s allowance for desktop Chromium, `python tests/smoke.py` passed in 6 min 51 s with no errors or remote requests. Market reference screenshots were not rerun.
 
 ## Living water and a golden sunset · 29 December 2026
 

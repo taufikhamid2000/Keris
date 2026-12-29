@@ -262,9 +262,15 @@ export function wild(x, z, fine = true) {
   return f < 9 ? max(h, mix(WATER - 0.34 + 0.05 * noise(x, z), h, ss(4, 9, f))) : h;
 }
 
+const RAMP = { a: [-84.5, -90.8], b: [-104, -106.4], from: 7.4, to: 1.72 };
 export function height(x, z, fine) {
-  const h = meet(x, z, fine), e = x > -128 && x < -80 && z < -90 && z > -134 ? pad(x + 107, z + 112, 8, 8) : 99;
-  return e < 13 ? mix(h, h < 0.4 ? h : 1.72, 1 - ss(0, 13, e)) : h;
+  let h = meet(x, z, fine);
+  if (x > -128 && x < -74 && z < -76 && z > -134) {
+    const e = pad(x + 107, z + 112, 8, 8), { a, b, from, to } = RAMP, u = b[0] - a[0], v = b[1] - a[1], t = min(1, max(0, ((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v))), d = hypot(x - a[0] - u * t, z - a[1] - v * t);
+    if (e < 13) h = mix(h, h < 0.4 ? h : to, 1 - ss(0, 13, e));
+    if (d < 15) h = mix(h, mix(from, to, t), (1 - ss(3.4, 15, d)) * ss(0.5, 5, beyond(x, z)));
+  }
+  return h;
 }
 function meet(x, z, fine) {
   const out = beyond(x, z);

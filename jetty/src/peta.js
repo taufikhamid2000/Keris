@@ -281,7 +281,7 @@ body.now #chart{display:none}`;
     h.heard?.push("paper");
     show();
     box.classList.add("on");
-    held = h.pads ?? [];
+    held = Array(20).fill(true);
     requestAnimationFrame(() => {
       if (!page) sheet.prepend(page = draw(world));
       box.scrollLeft = me.offsetLeft - innerWidth / 2;

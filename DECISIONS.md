@@ -1,5 +1,15 @@
 # Decisions
 
+## Melaka stops at 2 km · 29 December 2026
+
+The owner shared a reel about a 189 km world on phones, cut into 7 km pieces. Keris doesn't need that trick: positions stay exact for several kilometres, and a big empty land would be dull. Two kilometres gives the horse about a minute and a half of road in each direction and leaves room to fill every place. Only what is near him is drawn in full, and only the walls near him are checked.
+
+Upeh and Hilir were the suburbs on each side of the river in 1511, so the names are real. The layout is invented.
+
+The horse comes to a whistle by appearing out of sight, 25 to 40 m away, and galloping the rest. Walking it across the whole map would take minutes and could get stuck.
+
+The map is drawn by code when he first opens it, because the page has no room for another picture.
+
 ## Two times, one keris · 28 December 2026
 
 The owner found that someone had already made a game like this one and asked for something different: a 26-year-old man from 2026 who syncs with his ancestors in 1511. That idea alone is close to Assassin's Creed, so the link is a family keris instead of a machine, and the player becomes whoever holds it. 2026 is first person and 1511 is third person, so it is always clear whose body it is. The keris as the link was Claude's proposal, and the owner said yes to building it. The names and the family are still the owner's to decide. The keris can pass to three people so far: Pak Damar, Mak Som and Hang Wan. The one who gives it away stays in the world as a person he can talk to, so nobody disappears.

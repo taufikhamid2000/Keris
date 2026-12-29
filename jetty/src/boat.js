@@ -329,10 +329,10 @@ export async function loadBoat({ S, world }) {
     });
   };
   const land = (hero) => {
-    for (const [s, k] of SPOTS) {
+    for (const low of [-1.6, -2.15]) for (const [s, k] of SPOTS) {
       inHull(s, 0, k, at);
       const y = hero.floor(at.x, at.z, 0.6);
-      if (y > -1.6 && y < 0.75 && hero.footing(at.x, at.z, y) && !hero.hits(at.x, at.z, y)) return { x: at.x, y, z: at.z };
+      if (y > low && y < 0.75 && hero.footing(at.x, at.z, y) && !hero.hits(at.x, at.z, y)) return { x: at.x, y, z: at.z };
     }
     return null;
   };

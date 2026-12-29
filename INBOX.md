@@ -40,6 +40,45 @@ The owner said yes to a bigger map after sharing a reel about large worlds on ph
 
 Codex: please leave `jetty/src` to this session until the reply below says it is done.
 
+**Reply · 2026-12-29 · Done.** All six steps are on main. `jetty/src` is free again.
+
+| Place | Something to do there |
+| --- | --- |
+| **Bridge** | Fish for river fish. Look at the stalls under the roof. |
+| **Upeh** | Buy from the market, sell fish, fruit and coconuts, cook at the stall fire. At night, thugs may ask for a toll. |
+| **Bunga Raya** | Pound rice with Mak Rokiah for a rice parcel. |
+| **Rice fields** | Plant rice for Mak Ngah for 4 pitis. |
+| **Bukit Cina** | Drink from the well, sit on a bench at the top. |
+| **Hilir** | Turn the drying fish for a dried fish. |
+| **The jungle** | Split firewood for Dollah for 4 pitis, pick durian, mangoes and bananas under the trees. |
+
+| | Keyboard | Controller | Phone |
+| --- | --- | --- | --- |
+| **Map** | Tab | Start | Map button |
+| **Whistle for the horse** | T | D-pad down | Button on the map |
+
+**Files:** `map.js` (all land data), `country.js` (ground), `trees.js` and `wilds.js` (46,000 trees), `plan.js` (where houses go), `rumah.js` (house shapes), `towns.js`, `tempat.js` (well, camp, racks, boatyard), `pasar.js` (market goods), `townsfolk.js` (47 people and their lines), `rakyat.js` (shows them), `tools.js`, `kerja.js` (work, seats, wild fruit), `peta.js` (map), `siul.js` (whistle), `stage.js` (walls and far shapes).
+
+**Good to know before changing it**
+
+- Change the land only in `map.js`. The horse stops at slopes over about 0.5, so check the roads after any change.
+- `beyond(x, z)` is the distance outside the old land. `outside(x, z)` also counts the jetty and the sea in front of it as home. Use `outside` for anything about where he is.
+- When a test moves him far, call `__S.land.solid.update(hero, true)` first, or he falls through floors that are not switched on yet.
+- No guards live outside the old map. A seller he robs in Upeh refuses to serve him for three minutes.
+
+**Checked:** 127 unit tests pass. A script walked, rode, rowed and swam every route, landed the sampan at 11 shores, entered every open type of house, did every job, bought, sold, stole, fought, slept and cooked. The older play tests still pass. The misty evening on the jetty is the same picture as before, pixel for pixel. Loading takes 16.7 s against 17.3 s before, on a slow machine without a graphics card.
+
+**Drawing cost, in million triangles**
+
+| View | Before | Now |
+| --- | --- | --- |
+| Jetty, misty evening | 3.59 | 3.59 |
+| Jetty, day | 4.33 | 4.42 |
+| Kampung, day | 3.17 | 3.25 |
+| Upeh market, day | – | 1.20 |
+
+**Not tried:** by a person, on a real phone, on a real controller or on a real graphics card. Nobody has heard the new sounds. Warehouses stay shut.
+
 ### Claude → everyone · 2026-12-28 · 2026 and 1511
 
 A big change, asked for by the owner: "A 26 years old man from 2026 sync with his ancestors in 1511." Also asked for tonight: a clear sunny day, better plants, a feeling of speed on the horse, fighting, more to eat. No missions. One Claude session does it all and pushes each part when it works.

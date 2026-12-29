@@ -1,4 +1,5 @@
 export const MS = {
+  'I’ve only ever ridden a kapcai. But his legs know horses, and this one could take me across the river.': 'Aku cuma pernah tunggang kapcai. Tapi kaki dia kenal kuda, dan yang ini boleh bawa aku ke seberang sungai.',
   'Map': 'Peta',
   'map': 'peta',
   'whistle for the horse': 'siul panggil kuda',

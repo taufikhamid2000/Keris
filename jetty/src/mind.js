@@ -3,6 +3,7 @@ import { say } from "./words.js";
 const { hypot, abs } = Math;
 const near = (x, z, r, y = 0, tall = 3) => (h) => hypot(h.x - x, h.z - z) < r && abs(h.feet - y) < tall;
 const THOUGHTS = [
+  { at: near(-8.6, -32.2, 4.5, 1, 2), line: "I’ve only ever ridden a kapcai. But his legs know horses, and this one could take me across the river." },
   { at: near(-1.4, -2.6, 1.7, 0, 1), line: "That vase. It’s on Tok’s cabinet. I’ve dusted it." },
   { at: (h) => h.feet > 2 && Number.isFinite(height(...into(h.x, h.z))), line: "There’s a replica of a ship like this by the river in my time. It never goes anywhere." },
   { at: near(-6.5, -43, 5), line: "I think this is where the mall is. All of this is under a car park." },

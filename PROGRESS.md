@@ -1,5 +1,16 @@
 # Progress
 
+## Melaka, 2 km across · 29 December 2026
+
+- The map grew from 147 × 208 m to 2 × 2 km around the old one. New places: the Melaka River, Upeh, Bunga Raya, the rice fields, Bukit Cina, Hilir, the jungle and three islands (`jetty/src/map.js`, `country.js`, `towns.js`, `wilds.js`).
+- 47 named people live there with their own work and lines, in English and Malay (`townsfolk.js`). The market sells real goods and buys what he catches and picks.
+- Work he can join: planting, pounding rice, splitting wood, turning drying fish. Seats, five new beds, a rod on the bridge, wild fruit under the trees.
+- A drawn map (Tab) shows him, the horse and the sampan, and stops the game while it is open. T whistles for the horse, which finds its own way to him from out of sight.
+- Place names appear when he arrives, and Aiman has a thought about each place in his own time.
+- Night thugs also work the new roads. Guards stay in the old town.
+- Fixed on the way: far trees stayed in full detail if he stood still after loading. The controller's Start button opened and closed the map in one press. The palace road was too steep for the horse. He could not step out of the sampan at gentle shores.
+- Played by scripts only. The details, costs and what was not tried are in INBOX.md.
+
 ## He becomes whoever holds the keris · 28 December 2026
 
 - Next to Pak Damar, Mak Som or Hang Wan he can hand over the keris (H). A flash, and he looks at the person he just was from the other one's eyes, in their body (`jetty/src/heir.js`). The one left behind stays there, confused, and can be given the keris back.

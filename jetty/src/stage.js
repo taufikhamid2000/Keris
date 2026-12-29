@@ -130,19 +130,39 @@ void main(){ vec4 t=texture2D(uPic,vU); vec2 dx=dFdx(vU)*vec2(${W * cols}.,${H *
  vec3 n=normalize(vec3(vS.x*.8,.45+.5*vS.y,.55)), f=normalize(cameraPosition-vP), w=normalize(vec3(f.z,0.,-f.x))*n.x+vec3(0.,n.y,0.)+normalize(vec3(f.x,0.,f.z))*n.z; float s=max(0.,dot(normalize(w),normalize(vec3(.4,.74,.54)))); gl_FragColor=vec4(applyFog(c*(uSunny*(.18+.82*s)*mix(.55,1.,vS.y)+uShady*mix(.5,1.,vS.y)),vP,cameraPosition,0.),1.); }`,
     side: THREE.DoubleSide
   });
-  const geo = new THREE.InstancedBufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3));
-  geo.setIndex([0, 1, 2, 0, 2, 3]);
-  return { mat, geo, rt, sizes, lay(list) {
-    const at = new Float32Array(list.length * 4), kind = new Float32Array(list.length * 4);
-    list.forEach((t, i) => {
-      at.set([t.x, t.y - 0.1, t.z, t.s], i * 4);
-      kind.set([t.pic, t.a, t.b > 0.5 ? 1 : 0, t.b], i * 4);
-    });
-    geo.setAttribute("at", new THREE.InstancedBufferAttribute(at, 4));
-    geo.setAttribute("kind", new THREE.InstancedBufferAttribute(kind, 4));
-    geo.instanceCount = list.length;
-    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
+  const corner = new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3), face = new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1), all = new THREE.Group();
+  return { mat, rt, sizes, all, thin(p) {
+    for (const o of all.children) {
+      const { few, most } = o.userData, d = o.geometry.boundingSphere.distanceToPoint(p);
+      o.geometry.instanceCount = floor(few + (most - few) * (d > 900 ? 0.4 : d > 480 ? 0.62 : 1));
+    }
+  }, lay(list) {
+    const tiles = new Map();
+    for (const t of list) {
+      const k = floor(t.x / 340) * 64 + floor(t.z / 340);
+      tiles.has(k) ? tiles.get(k).push(t) : tiles.set(k, [t]);
+    }
+    for (const some of tiles.values()) {
+      const thick = (t) => /rimba|tualang|buluh/.test(t.kind), mine = [...some.filter((t) => !thick(t)), ...some.filter(thick).sort((a, b) => a.b - b.b)];
+      const at = new Float32Array(mine.length * 4), kind = new Float32Array(mine.length * 4), geo = new THREE.InstancedBufferGeometry(), box = new THREE.Box3(), v = new THREE.Vector3();
+      mine.forEach((t, i) => {
+        at.set([t.x, t.y - 0.1, t.z, t.s], i * 4);
+        kind.set([t.pic, t.a, t.b > 0.5 ? 1 : 0, t.b], i * 4);
+        box.expandByPoint(v.set(t.x, t.y + 8, t.z));
+      });
+      geo.setAttribute("position", corner);
+      geo.setIndex(face);
+      geo.setAttribute("at", new THREE.InstancedBufferAttribute(at, 4));
+      geo.setAttribute("kind", new THREE.InstancedBufferAttribute(kind, 4));
+      geo.instanceCount = mine.length;
+      geo.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      geo.boundingSphere.radius += 24;
+      const o = new THREE.Mesh(geo, mat);
+      Object.assign(o.userData, { few: some.filter((t) => !thick(t)).length, most: mine.length });
+      o.name = "far trees";
+      o.matrixAutoUpdate = false;
+      all.add(o);
+    }
   } };
 }
 

@@ -77,6 +77,15 @@ function ship(seed) {
   return gb.build();
 }
 
+function cage(full) {
+  full.computeBoundingBox();
+  const { min: a, max: b } = full.boundingBox, gb = new GB(), w = (b.x - a.x) / 2, h = b.y - a.y, tint = [0.32, 0.2, 0.13];
+  for (const [y, s, t] of [[0.04, 0.95, 0.05], [0.66, 0.95, 0.04]]) box(gb, 0, a.y + h * y, 0, w * 2 * s, h * t, w * 2 * s, tint);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) box(gb, x * w * 0.84, a.y + h * 0.34, z * w * 0.84, w * 0.16, h * 0.62, w * 0.16, tint);
+  gb.add(new THREE.ConeGeometry(w * 1.25, h * 0.2, 4, 1, true), mat4([0, a.y + h * 0.77, 0], PI / 4), { tint });
+  return gb.build();
+}
+
 export async function loadTowns({ S, world }) {
   const { land } = S, base = S.kit.mats.thatch, { pier, goods, lamp } = S.kit, group = new THREE.Group(), works = new THREE.Group(), r = rng(1511), WHITE = new THREE.Color(1, 1, 1);
   group.userData.own = works.userData.own = true;
@@ -98,7 +107,7 @@ export async function loadTowns({ S, world }) {
   const houses = HOUSES.map((h) => {
     const t = TINT[h.seed % 6], g = 0.88 + 0.26 * chance(h.seed, 5);
     return { ...h, s: 1, c: t.map((v) => v * g), dye: h.kind === "lapak" ? DYE[h.seed % DYE.length] : null };
-  }), crops = {}, stuff = {};
+  }), crops = {}, stuff = {}, tiers = (name, parts, cells) => [null, ...cells].map((c, i) => new Crop(group, c ? parts.map((p) => ({ ...p, geo: coarse(p.geo, c) })) : parts, [40, 60, 110][i], { name }));
   let called = false, ready = false, at = null, gleam = null;
 
   const bridge = () => {
@@ -186,9 +195,11 @@ export async function loadTowns({ S, world }) {
       await pause();
       o.userData.least = coarse(o.userData.full, 0.26, 2);
       await pause();
+      o.userData.dot = coarse(o.userData.full, 0.8, 3);
+      await pause();
     }
     const goodies = wares(M);
-    for (const [k, parts] of Object.entries(goodies)) stuff[k] = { near: new Crop(group, parts, 60, { name: k }), mid: null };
+    for (const [k, parts] of Object.entries(goodies)) stuff[k] = tiers(k, parts, [0.035, 0.075]), await pause();
     houses.filter((h) => h.kind === "lapak").forEach((h, i) => h.trade = TRADES[i]);
     for (const h of houses) if (h.trade === "lauk") {
       const [x, z] = spin(h, 1.75, 0.72);
@@ -233,9 +244,11 @@ export async function loadTowns({ S, world }) {
       const { geo, mat } = goods[k][0], m = land.own(mat.clone());
       m.onBeforeCompile = land.dress(mat).onBeforeCompile;
       m.customProgramCacheKey = mat.customProgramCacheKey;
-      stuff[k] = { near: new Crop(group, [{ geo, mat: m }], 40, { name: k }), mid: new Crop(group, [{ geo: coarse(geo, 0.06), mat: m }], 110, { name: k }) };
+      stuff[k] = tiers(k, [{ geo, mat: m }], /barrel/.test(k) ? [0.06, 0.12] : /crate|bucket/.test(k) ? [0.03, 0.12] : [0.03, 0.09]);
+      await pause();
     }
-    stuff.lamp = { near: new Crop(group, lamp.map(({ geo, mat }) => ({ geo, mat: land.dress(mat) })), 60, { name: "lantern" }) };
+    const [shell, glass] = lamp.map(({ geo, mat }) => ({ geo, mat: land.dress(mat) }));
+    stuff.lamp = [new Crop(group, [shell, glass], 24, { name: "lantern" }), new Crop(group, [{ geo: cage(shell.geo), mat: M.wood }, { ...glass, geo: coarse(glass.geo, 0.03) }], 60, { name: "lantern" })];
     const hulls = [new GB(), new GB()], big = new GB();
     perahu(hulls[0], 5.6, 1.35, 0.62, [1.1, 0.92, 0.76]);
     perahu(big, 11, 2.7, 1.25, [0.9, 0.72, 0.58]);
@@ -293,19 +306,21 @@ export async function loadTowns({ S, world }) {
       c.mid.show(mid);
     }
     if (abs(p.x - BRIDGE.x0) < 80 && abs(p.z - BRIDGE.z) < 60) things.push(...stock), burn.push(...glow);
-    const near = {}, mid = {};
+    const tier = [{}, {}, {}];
     for (const t of things) {
       const d = hypot(t.x - p.x, t.z - p.z);
-      if (d < 38) ((d < 8 || !stuff[t.k].mid ? near : mid)[t.k] ??= []).push(t);
+      if (d < 38) (tier[d < 5 ? 0 : d < 13 ? 1 : 2][t.k] ??= []).push(t);
     }
-    for (const k in stuff) if (k !== "lamp") stuff[k].near.show(near[k] ?? []), stuff[k].mid?.show(mid[k] ?? []);
+    for (const k in stuff) if (k !== "lamp") stuff[k].forEach((c, i) => c.show(tier[i][k] ?? []));
     for (const o of works.children) {
-      const d = o.boundingSphere.distanceToPoint(p), { full, low, least } = o.userData;
-      o.geometry = d < 14 ? full : d < 55 ? low : least;
+      const d = o.boundingSphere.distanceToPoint(p), { full, low, least, dot } = o.userData;
+      o.geometry = d < 14 ? full : d < 55 ? low : d < 100 ? least : dot;
       o.visible = d < (air.clear ? 900 : 130);
     }
     burn = burn.filter((l) => l.p.distanceTo(p) < 60);
-    stuff.lamp.near.show(burn.map((l) => ({ x: l.p.x, y: l.p.y - 0.2, z: l.p.z, s: 1.15, yaw: l.ry })));
+    const hung = [[], []];
+    for (const l of burn) hung[+(l.p.distanceTo(p) > 9)].push({ x: l.p.x, y: l.p.y - 0.2, z: l.p.z, s: 1.15, yaw: l.ry });
+    stuff.lamp.forEach((c, i) => c.show(hung[i]));
     if (air.lamp > 0) {
       const keep = LAMPS.filter((l) => !l.town);
       LAMPS.length = 0;

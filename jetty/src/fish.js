@@ -309,6 +309,7 @@ export async function loadFishing({ S, world, folk }) {
       hands = h.parts.find((o) => o.hands)?.hands;
     }
     group.visible = hypot(h.x, max(0, h.z - 10, -25 - h.z)) < 26 * air.reach || hypot(h.x + 138, h.z + 110) < 40;
+    rods.forEach((o, i) => o.visible = !SPOTS[i].river || h.x < -80);
     if (state !== "off" && h.mode !== mode) quit();
     splash.step(dt);
     bar.style.opacity = +(state === "fight");

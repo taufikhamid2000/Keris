@@ -1,13 +1,45 @@
 import * as THREE from "three";
 import { air } from "./hours.js";
 import { soil } from "./land.js";
-import { BED, beyond, cover, height, MAP, mix, noise, RIVER, ss, WATER } from "./map.js";
+import { BED, beyond, cover, height, MAP, mix, noise, outside, RIVER, ss, WATER } from "./map.js";
 import { meadow } from "./plants.js";
 import { patch } from "./shading.js";
 import { lightFar, REACH, solids } from "./stage.js";
 const { abs, floor, hypot, max, min, round, sqrt } = Math;
 const NEAR = { n: 160, s: 1, snap: 8, move: 18 }, MID = { n: 152, s: 4, snap: 32, move: 48 }, LAST = 1104, OUT = 9;
 const DAY = { day: 3400, morning: 900 };
+
+function quarters(g, mat) {
+  const all = new THREE.Group();
+  all.userData.parts = [0, 1, 2, 3].map(() => {
+    const q = new THREE.BufferGeometry();
+    for (const k in g.attributes) q.setAttribute(k, g.attributes[k]);
+    q.setIndex(g.index);
+    q.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
+    const o = new THREE.Mesh(q, mat);
+    o.receiveShadow = true;
+    all.add(o);
+    return q;
+  });
+  all.geometry = g;
+  return all;
+}
+function share(o, n, cell, tall) {
+  const I = o.geometry.index, h = n >> 1;
+  let t = 0;
+  o.userData.parts.forEach((q, k) => {
+    const from = t, i0 = k & 1 ? h : 0, j0 = k & 2 ? h : 0, i1 = k & 1 ? n : h, j1 = k & 2 ? n : h, box = new THREE.Box3();
+    for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
+      const c = cell(i, j, box);
+      if (c) for (const v of c) I.array[t++] = v;
+    }
+    q.setDrawRange(from, t - from);
+    box.getBoundingSphere(q.boundingSphere);
+    q.boundingSphere.radius = box.isEmpty() ? 0 : q.boundingSphere.radius + tall;
+    o.children[k].visible = t > from;
+  });
+  I.needsUpdate = true;
+}
 
 class Ring {
   constructor({ n, s, snap, move }, mat, fine) {
@@ -17,10 +49,7 @@ class Ring {
     this.c = new Float32Array(this.m ** 2 * 3);
     for (const k of ["position", "normal", "color"]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(v * 3), 3).setUsage(THREE.DynamicDrawUsage));
     g.setIndex(new THREE.BufferAttribute(new Uint16Array(n * n * 6), 1).setUsage(THREE.DynamicDrawUsage));
-    g.setDrawRange(0, 0);
-    this.o = new THREE.Mesh(g, mat);
-    this.o.frustumCulled = false;
-    this.o.receiveShadow = true;
+    this.o = quarters(g, mat);
   }
   want(x, z) {
     const { snap, move, job } = this, a = job ?? this;
@@ -76,18 +105,16 @@ class Ring {
     P.needsUpdate = N.needsUpdate = C.needsUpdate = true;
   }
   cut(hole, home) {
-    const { m, n, s, h, o } = this, I = o.geometry.index, x0 = this.x - n * s / 2, z0 = this.z - n * s / 2, w = n + 1, keep = s * 1.45;
-    let t = 0;
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const { m, n, s, h, o } = this, x0 = this.x - n * s / 2, z0 = this.z - n * s / 2, w = n + 1, keep = s * 1.45, v = new THREE.Vector3();
+    share(o, n, (i, j, box) => {
       const x = x0 + (i + 0.5) * s, z = z0 + (j + 0.5) * s, k = (j + 1) * m + i + 1;
-      if (hole && x > hole[0] && x < hole[1] && z > hole[2] && z < hole[3]) continue;
-      if (max(h[k], h[k + 1], h[k + m], h[k + m + 1]) < BED + 0.3) continue;
-      if (home && beyond(x, z) < -keep) continue;
+      if (hole && x > hole[0] && x < hole[1] && z > hole[2] && z < hole[3]) return null;
+      if (max(h[k], h[k + 1], h[k + m], h[k + m + 1]) < BED + 0.3) return null;
+      if (home && beyond(x, z) < -keep) return null;
       const a = j * w + i, b = a + w;
-      I.array[t++] = a, I.array[t++] = b, I.array[t++] = a + 1, I.array[t++] = a + 1, I.array[t++] = b, I.array[t++] = b + 1;
-    }
-    o.geometry.setDrawRange(0, t);
-    I.needsUpdate = true;
+      box.expandByPoint(v.set(x, h[k], z));
+      return [a, b, a + 1, a + 1, b, b + 1];
+    }, s * 2);
   }
 }
 
@@ -106,9 +133,7 @@ function far(mat) {
   g.setAttribute("normal", new THREE.BufferAttribute(N, 3));
   g.setAttribute("color", new THREE.BufferAttribute(C, 3));
   g.setIndex(new THREE.BufferAttribute(new Uint16Array((w - 1) ** 2 * 6), 1).setUsage(THREE.DynamicDrawUsage));
-  g.setDrawRange(0, 0);
-  const o = new THREE.Mesh(g, mat);
-  o.frustumCulled = false;
+  const o = quarters(g, mat);
   let j = 0;
   const line = (a, x) => {
     let i = 0;
@@ -139,17 +164,15 @@ function far(mat) {
     const i = line(X, x), j = line(Z, z), a = (x - X[i]) / (X[i + 1] - X[i]), b = (z - Z[j]) / (Z[j + 1] - Z[j]), k = j * w + i;
     return a + b < 1 ? H[k] + (H[k + 1] - H[k]) * a + (H[k + w] - H[k]) * b : H[k + w + 1] + (H[k + w] - H[k + w + 1]) * (1 - a) + (H[k + 1] - H[k + w + 1]) * (1 - b);
   }, cut(hole, home) {
-    const I = g.index;
-    let t = 0;
-    for (let j = 0; j < w - 1; j++) for (let i = 0; i < w - 1; i++) {
+    const v = new THREE.Vector3();
+    share(o, w - 1, (i, j, box) => {
       const x = (X[i] + X[i + 1]) / 2, z = (Z[j] + Z[j + 1]) / 2, k = j * w + i;
-      if (hole && x > hole[0] && x < hole[1] && z > hole[2] && z < hole[3]) continue;
-      if (max(H[k], H[k + 1], H[k + w], H[k + w + 1]) < BED + 0.3) continue;
-      if (home && beyond(x, z) < -23) continue;
-      I.array[t++] = k, I.array[t++] = k + w, I.array[t++] = k + 1, I.array[t++] = k + 1, I.array[t++] = k + w, I.array[t++] = k + w + 1;
-    }
-    g.setDrawRange(0, t);
-    I.needsUpdate = true;
+      if (hole && x > hole[0] && x < hole[1] && z > hole[2] && z < hole[3]) return null;
+      if (max(H[k], H[k + 1], H[k + w], H[k + w + 1]) < BED + 0.3) return null;
+      if (home && beyond(x, z) < -23) return null;
+      box.expandByPoint(v.set(X[i], H[k], Z[j])).expandByPoint(v.set(X[i + 1], H[k + w + 1], Z[j + 1]));
+      return [k, k + w, k + 1, k + 1, k + w, k + w + 1];
+    }, 20);
   } };
 }
 
@@ -236,12 +259,12 @@ export async function loadCountry({ S, world }) {
   };
   return {
     groups: [group],
-    see: [last.o, mid.o, river, ...grass.meshes],
+    see: [...last.o.children, ...mid.o.children, river, ...grass.meshes],
     country: { group, near, mid, last, river, floor, haze, own, fill(x, z) {
       while (!near.ready || near.job || mid.job || hypot(x - near.x, z - near.z) > 40) if (build(x, z, 50)) settle();
     } },
     update(hero, cam, dt) {
-      const p = cam.position, out = beyond(hero.x, hero.z), far = DAY[air.name] ?? (out > 0 ? 420 : 220), on = air.clear > 0 || p.x < -46 || p.x > 34 || p.z < -146;
+      const p = cam.position, out = outside(hero.x, hero.z), far = DAY[air.name] ?? (out > 0 ? 420 : 220), on = air.clear > 0 || p.x < -46 || p.x > 34 || p.z < -146;
       world.away = ss(0, 34, out);
       const done = build(p.x, p.z, near.ready && hypot(p.x - near.x, p.z - near.z) > NEAR.n * 0.32 ? 14 : 3), wasHome = home;
       home = beyond(p.x, p.z) < 330;
@@ -261,7 +284,7 @@ export async function loadCountry({ S, world }) {
       const k = min(1, max(0, (-1 - p.z) / 11));
       haze.value = air.clear ? 1 : mix(1 + 6 * (1 - k) ** 2, 0.4, world.away);
       if (!air.clear && world.away > 0) for (const f of S.fogs) f.value = mix(f.value, 0.4, world.away);
-      grass.at(cam, group.visible && out > -30);
+      grass.at(cam, group.visible);
       solid.update(hero);
       lightFar();
       REACH.value = air.clear ? 5000 : air.name === "morning" ? 700 : 170;

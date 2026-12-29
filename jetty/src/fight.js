@@ -4,7 +4,7 @@ import { loadHero } from "./hero.js";
 import { file } from "./load.js";
 import { GB, mat4, rope, sag, wrap as wound } from "./kit.js";
 import { ground } from "./land.js";
-import { beyond, height } from "./map.js";
+import { beyond, height, outside } from "./map.js";
 import { gap } from "./parkour.js";
 import { BLOCK, BLOCKD, DIZZY, DRAWN, FALL, GUARD, HURT, MOVES, RISE, SPEAR, mix, play, sway } from "./silat.js";
 import { puppet, runner } from "./tackle.js";
@@ -621,7 +621,7 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
     });
   };
   const thugs = (cam, dt) => {
-    const calm = ready && world.holder !== "wan" && !h.mode && !h.action && !(law?.level > 0) && !world.arrest && !bout, open = air.name !== "day" && (beyond(h.x, h.z) > 0 ? abs(h.feet - height(h.x, h.z, true)) < 0.5 : h.z < 14 && h.z > -58 && h.feet < 1.2);
+    const calm = ready && world.holder !== "wan" && !h.mode && !h.action && !(law?.level > 0) && !world.arrest && !bout, open = air.name !== "day" && (outside(h.x, h.z) > 0 ? abs(h.feet - height(h.x, h.z, true)) < 0.5 : h.z < 14 && h.z > -58 && h.feet < 1.2);
     if (mood === "away") {
       if (h.moved && calm && open && (world.pitis ?? 0) > 2 && (gangT -= dt) < 0) ambush(cam), gangT = max(gangT, 12);
       return;

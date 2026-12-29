@@ -81,6 +81,7 @@ export function outlook(groups, skip, hide = []) {
   const work = (ms) => {
     if (!list.length) gather();
     const t = performance.now();
+    if (next < list.length) seat.y = 1e6;
     while (next < list.length && performance.now() - t < ms) {
       const l = list[next++];
       if (!made.has(l.full)) made.set(l.full, l.full.userData.low?.() ?? coarse(l.full, l.small ? 0.05 : 0.09));

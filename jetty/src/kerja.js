@@ -5,10 +5,10 @@ import { HOUSES } from "./plan.js";
 import { rng } from "./noise.js";
 import { spin } from "./rumah.js";
 import { puppet } from "./tackle.js";
-import { CAMP, RACKS } from "./tempat.js";
+import { CAMP, LESUNG, RACKS } from "./tempat.js";
 import { toolbox } from "./tools.js";
 import { say } from "./words.js";
-const { abs, atan2, cos, hypot, max, min, PI, sin } = Math, V3 = THREE.Vector3, wrap = (a) => atan2(sin(a), cos(a)), ease = (t) => t * t * (3 - 2 * t);
+const { abs, atan2, cos, floor, hypot, max, min, PI, sin } = Math, V3 = THREE.Vector3, wrap = (a) => atan2(sin(a), cos(a)), ease = (t) => t * t * (3 - 2 * t);
 const FLAT = { turn: 0, twist: 0, look: 0 };
 const POSE = {
   plant(k) {
@@ -33,15 +33,16 @@ const BENCH = { ...FLAT, hip: [0.47, -0.02, 0], lean: -2, bend: 8, head: 2, l: [
 const JOBS = [
   { act: "plant", at: [30.8, -578.4], face: 0.1, turns: 10, beat: 1.05, boss: "ngah", pay: 4, ask: "Help plant the rice", label: "Hold to plant", hit: 0.4, cue: "plant", back: 0.24, done: ["Straight enough! Here, you’ve earned this.", "Not bad for soft hands. Come again tomorrow.", "My back thanks you more than I do."] },
   { act: "chop", at: [CAMP.x + 1.9 - 0.75, CAMP.z - 1.5 + 0.55], look: [CAMP.x + 1.9, CAMP.z - 1.5], turns: 8, beat: 1.25, boss: "dollah", pay: 4, ask: "Split some firewood", label: "Hold to chop", hit: 0.69, cue: "chop", tool: "axe", done: ["Clean cuts. Somebody taught you well.", "That will keep the town warm for a night. Take this.", "Careful with that swing, or you’ll have my job."] },
-  { act: "pound", at: [-129.4, -284.7], look: [-129.9, -285.35], turns: 12, beat: 0.8, boss: "rokiah", gift: "nasi", ask: "Help pound the rice", label: "Hold to pound", hit: 0.98, cue: "pound", tool: "pestle", done: ["Listen to that rhythm! Take some rice with you.", "You pound like my son. That’s a compliment. Mostly.", "Enough, enough, leave some rice in the rice."] },
+  { act: "pound", at: [LESUNG[1][0] - 0.39, LESUNG[1][1] + 0.28], look: LESUNG[1], turns: 12, beat: 0.8, boss: "rokiah", gift: "nasi", ask: "Help pound the rice", label: "Hold to pound", hit: 0.98, cue: "pound", tool: "pestle", done: ["Listen to that rhythm! Take some rice with you.", "You pound like my son. That’s a compliment. Mostly.", "Enough, enough, leave some rice in the rice."] },
   { act: "turn", at: [RACKS[0][0] - 1.1, RACKS[0][1] + 1.02], face: PI, turns: 9, beat: 1, boss: "limah", gift: "fish", ask: "Turn the drying fish", label: "Hold to turn them", hit: 0.5, cue: "rustle", done: ["Every one of them turned. Take one, you smell like us now.", "Quick hands! The flies are very disappointed.", "Good. Come back this evening and do it again."] }
 ];
+const RIPE = { dusun1: "durian", dusun2: "mango", melaka: "melaka", pisang1: "banana", pisang2: "banana", nyiur1: "coconut", nyiur3: "coconut" };
 const SEATS = [
   { x: HILL.x - 3.4, z: HILL.z + 2.2, face: 0.5, bench: true }, { x: HILL.x + 2.4, z: HILL.z + 4.4, face: -0.35, bench: true }, { x: HILL.x + 9.5, z: HILL.z + 9, face: 0.4 }
 ];
 
 export async function loadKerja({ S, world, folk }) {
-  const rest = JSON.parse(new TextDecoder().decode(await file("hero/pose.json"))), { land } = S, group = new THREE.Group(), r = rng(31), hand = new V3(), tools = {}, seats = [...SEATS];
+  const rest = JSON.parse(new TextDecoder().decode(await file("hero/pose.json"))), { land } = S, group = new THREE.Group(), r = rng(31), hand = new V3(), other = new V3(), tools = {}, seats = [...SEATS];
   group.userData.own = true;
   S.hideInDeck.push(group);
   S.hideInWater.push(group);
@@ -140,7 +141,9 @@ export async function loadKerja({ S, world, folk }) {
       o.visible = true;
       g.updateMatrixWorld(true);
       g.worldToLocal(bone.hand_r.getWorldPosition(hand));
-      o.position.set(hand.x + 0.03, hand.y, hand.z + 0.07);
+      g.worldToLocal(bone.hand_l.getWorldPosition(other));
+      if (job.tool === "pestle") o.position.set((hand.x + other.x) / 2, hand.y, (hand.z + other.z) / 2 + 0.05);
+      else o.position.set(hand.x + 0.03, hand.y, hand.z + 0.07);
       const u = k < 0.58 ? ease(k / 0.58) : k < 0.7 ? 1 - ((k - 0.58) / 0.12) ** 2 : 0;
       o.rotation.set(job.tool === "axe" ? 0.35 - 1.5 * u : 0, 0, 0);
     }
@@ -173,6 +176,23 @@ export async function loadKerja({ S, world, folk }) {
       self.lay(seat.bench ? BENCH : FLOOR, ease(w));
     }
   };
+  const ripe = new Map();
+  let look = 0;
+  const forage = () => {
+    const cells = h.parts.find((p) => p.wilds)?.wilds.cells, I = floor(h.x / 48), J = floor(h.z / 48);
+    for (const [t, list] of ripe) if (hypot(t.x - h.x, t.z - h.z) > 85) {
+      for (const o of list) if (o.state === "rest" && o !== hands.held && hypot(o.x - t.x, o.z - t.z) < 2.5) o.state = "gone";
+      ripe.delete(t);
+    }
+    for (let i = I - 1; i < I + 2; i++) for (let j = J - 1; j < J + 2; j++) for (const t of cells?.get(i * 8192 + j)?.trees ?? []) {
+      const kind = RIPE[t.kind];
+      if (!kind || ripe.has(t) || t.b > (kind === "coconut" ? 0.14 : 0.42) || hypot(t.x - h.x, t.z - h.z) > 40) continue;
+      ripe.set(t, Array.from({ length: kind === "durian" || kind === "coconut" ? 1 : 2 }, (_, k) => {
+        const a = t.yaw * 7 + k * 1.9, x = t.x + sin(a) * (0.9 + 0.3 * k), z = t.z + cos(a) * (0.9 + 0.3 * k);
+        return hands.make(kind, x, height(x, z, true), z);
+      }));
+    }
+  };
   const start = (mode) => {
     h.mode = mode;
     h.moves = [];
@@ -192,6 +212,7 @@ export async function loadKerja({ S, world, folk }) {
         hands = h.parts.find((p) => p.hands)?.hands;
         for (const s of seats) s.y ??= height(s.x, s.z, true);
       }
+      if ((look -= dt) < 0 && hands && world.away > 0) look = 0.7, forage();
       for (const t of tired.values()) if (t[0] > 0) t[0] -= dt;
       group.visible = world.away > 0 && hypot(h.x - 31, h.z + 578) < 90;
       if ((job || seat) && h.mode !== working && h.mode !== sitting) quit();

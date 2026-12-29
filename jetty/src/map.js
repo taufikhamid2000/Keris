@@ -43,14 +43,12 @@ export function bluff(wx, wz) {
 }
 
 const HOME = [[-86, 18, -61.4, -14], [-82.6, 61.4, -188, -61]];
-export const beyond = (x, z) => {
-  let best = 1e9;
-  for (const [a, b, c, d] of HOME) {
-    const u = max(a - x, x - b), v = max(c - z, z - d), e = u > 0 && v > 0 ? hypot(u, v) : max(u, v);
-    if (e < best) best = e;
-  }
-  return best;
+const past = (x, z, [a, b, c, d]) => {
+  const u = max(a - x, x - b), v = max(c - z, z - d);
+  return u > 0 && v > 0 ? hypot(u, v) : max(u, v);
 };
+export const beyond = (x, z) => min(past(x, z, HOME[0]), past(x, z, HOME[1]));
+export const outside = (x, z) => min(beyond(x, z), past(x, z, [-40, 36, -24, 48]));
 
 const grid = new Float32Array(256 * 256);
 {

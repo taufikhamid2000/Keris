@@ -4,7 +4,7 @@ import { loadHero } from "./hero.js";
 import { air } from "./hours.js";
 import { CARRY, WORK, walks } from "./labour.js";
 import { pause } from "./load.js";
-import { AISLES, beyond, height, ROADS } from "./map.js";
+import { AISLES, height, outside, ROADS } from "./map.js";
 import { rng } from "./noise.js";
 import { HOUSES } from "./plan.js";
 import { reacting } from "./poses.js";
@@ -187,7 +187,7 @@ export async function loadRakyat({ renderer, S, world, folk }) {
     } },
     update(who, cam, dt) {
       if (!hero) hero = who, hero.solids = [...hero.solids, ...people.map((h) => h.p.circle)];
-      const out = beyond(hero.x, hero.z);
+      const out = outside(hero.x, hero.z);
       if (!called && (cam.position.z < -20 || abs(cam.position.x) > 40 || air.clear > 0)) bring().catch((e) => console.error(e));
       if (!bodies.length) return;
       if (out < -30 && !people.some((h) => h.body)) return;

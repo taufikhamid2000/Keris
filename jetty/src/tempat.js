@@ -5,7 +5,7 @@ import { height, HILL } from "./map.js";
 import { rng } from "./noise.js";
 import { shapes } from "./goods.js";
 const { cos, hypot, PI, sin } = Math, V3 = THREE.Vector3, POST = [0.62, 0.48, 0.38];
-export const WELL = { x: 372, z: -492 }, CAMP = { x: -61.6, z: -896.2 }, RACKS = [[326.5, -37.5, 0.1], [333.4, -34.6, -0.15], [352, -36.2, 0.2], [418, -37, 0.1], [446, -40, -0.1]];
+export const LESUNG = [[-128.91, -285.79], [-130.2, -285]], WELL = { x: 372, z: -492 }, CAMP = { x: -61.6, z: -896.2 }, RACKS = [[326.5, -37.5, 0.1], [333.4, -34.6, -0.15], [352, -36.2, 0.2], [418, -37, 0.1], [446, -40, -0.1]];
 
 export function places({ add, stand, M, cooler }) {
   const r = rng(2026), bar = (gb, a, b, w, tint) => {
@@ -58,6 +58,32 @@ export function places({ add, stand, M, cooler }) {
     }
     for (let i = 0; i < 40; i++) bar(wood, [-54.6 + (i % 8) * 0.13, y(-54.6, -897) + 0.07 + Math.floor(i / 8) * 0.12, -897.4], [-54.6 + (i % 8) * 0.13, y(-54.6, -897) + 0.07 + Math.floor(i / 8) * 0.12, -896.9 + 0.1 * r()], 0.06, i % 3 ? bark : cut);
     stand(wood, M.wood);
+  }
+  {
+    const wood = new GB(), rice = new GB(), brown = [0.82, 0.62, 0.44];
+    for (const [x, z] of LESUNG) {
+      const y = height(x, z, true);
+      lathe(wood, x, y - 0.02, z, 1, [[0, 0], [0.21, 0], [0.19, 0.08], [0.13, 0.2], [0.19, 0.36], [0.215, 0.46], [0.165, 0.46], [0.1, 0.3], [0, 0.27]], brown, 16);
+      lathe(rice, x, y + 0.31, z, 1, [[0.118, 0], [0.05, 0.03], [0, 0.034]], [0.86, 0.8, 0.62], 12);
+      add("circles", { x, z, r: 0.2, y0: y - 0.2, y1: y + 0.46 });
+    }
+    const X = -257.1, Z = -17.9, a = 0.37, at = (u, v, h) => [X + u * cos(a) + v * sin(a), height(X, Z, true) + h, Z - u * sin(a) + v * cos(a)];
+    bar(wood, at(0, -2.5, 0.42), at(0, 2.5, 0.42), 0.09, brown);
+    for (const e of [-1, 1]) bar(wood, at(0, e * 2.5, 0.42), at(0, e * 3.05, 1.12), 0.08, brown), bar(wood, at(-0.6, e * 1.6, 0.22), at(0.6, e * 1.6, 0.22), 0.13, POST);
+    for (let i = 0; i < 9; i++) {
+      const v = -2.1 + i * 0.525, w = 0.72 * Math.sqrt(1 - (v / 2.9) ** 2), P = (t) => at(sin(t) * w, v, 0.46 + 0.62 * (1 - cos(t)) * (1.05 - 0.1 * cos(v)));
+      for (let k = -3; k < 3; k++) bar(wood, P(k * 0.46), P((k + 1) * 0.46), 0.032, [1.05, 0.82, 0.56]);
+    }
+    for (const s of [-1, 1]) for (let k = 0; k < 6; k++) {
+      const P = (q) => {
+        const v = -2.4 + q * 0.8, w = 0.72 * Math.sqrt(1 - (v / 2.9) ** 2);
+        return at(s * w * 0.62, v, 0.46 + 0.62 * (1 - cos(0.67)));
+      };
+      bar(wood, P(k), P(k + 1), 0.05, [1.1, 0.85, 0.58]);
+    }
+    for (let i = 0; i < 7; i++) box(wood, ...at(1.9 + (i % 4) * 0.27, 0.4 + (i > 3 ? 0.1 : 0), 0.06 + (i > 3 ? 0.07 : 0)), 0.24, 0.05, 3.4, [1, 0.8, 0.56], a + 0.03 * (i % 3));
+    add("boxes", { x: X, z: Z, hx: 0.62, hz: 2.8, a, y0: height(X, Z, true) - 0.3, y1: height(X, Z, true) + 1.05 });
+    stand(wood, M.wood), stand(rice, M.cloth);
   }
   {
     const wood = new GB(), fish = new GB(), line = new GB(), shape = shapes();

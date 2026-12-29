@@ -108,11 +108,7 @@ export async function loadWilds({ renderer, S, world }) {
       await pause();
     }
     photo = pictures(renderer, shapes, land.haze);
-    const o = new THREE.Mesh(photo.geo, photo.mat);
-    o.frustumCulled = o.visible = false;
-    o.name = "far trees";
-    group.add(o);
-    photo.o = o;
+    group.add(photo.all);
     job = { i: Math.floor(MAP.x0 / CELL), j: Math.floor(MAP.z0 / CELL) };
     ready = true;
   };
@@ -124,7 +120,7 @@ export async function loadWilds({ renderer, S, world }) {
       job.j = floor(MAP.z0 / CELL);
       if (++job.i <= iMax) continue;
       photo.lay([...cells.values()].flatMap((c) => c.trees));
-      photo.o.visible = true;
+      at = null;
       job = null;
     }
   };
@@ -153,6 +149,7 @@ export async function loadWilds({ renderer, S, world }) {
       else (mid[t.kind] ??= []).push(t);
     }
     photo.mat.uniforms.uCut.value = cut;
+    photo.thin(p);
     for (const k of NAMES) crops[k].near.show(near[k] ?? []), crops[k].mid.show(mid[k] ?? []);
     for (const k in tufts) tufts[k].near.show(low[k] ?? []), tufts[k].mid?.show(lower[k] ?? []);
     const key = Object.values(near).flat().map((t) => t.x | 0).sort().join();

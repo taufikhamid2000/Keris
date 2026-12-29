@@ -405,6 +405,14 @@ export function meadow(n, step, own) {
   const size = n * step, map = { x0: 0, z0: 0, w: size, h: size, uniforms: { uTurf: { value: t }, uTurfB: { value: new THREE.Vector4(0, 0, n / size / w, n / size / w) }, uTurfO: { value: new THREE.Vector2(0.5 / w, 0.5 / w) } } };
   const layers = [lawn(map, 15, 52, 6, 3, 0), lawn(map, 46, 92, 4, 1, 1)], look = new V3();
   for (const l of layers) own(l.o.material), l.o.geometry.boundingSphere.radius = 1e5;
+  const grown = (x, z, r) => {
+    const { x: a, y: b } = map.uniforms.uTurfB.value;
+    for (let v = -1; v <= 1; v += 0.2) for (let u = -1; u <= 1; u += 0.2) {
+      const i = Math.round((x + u * r - a) / step), j = Math.round((z + v * r - b) / step);
+      if (i >= 0 && j >= 0 && i < w && j < w && d[(j * w + i) * 4 + 2]) return true;
+    }
+    return false;
+  };
   return { meshes: layers.map((l) => l.o), lay(ring, bare) {
     const { m, h, c, x, z } = ring;
     for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) {
@@ -421,9 +429,8 @@ export function meadow(n, step, own) {
     cam.getWorldDirection(look);
     const k = Math.hypot(look.x, look.z) || 1;
     for (const l of layers) {
-      l.o.visible = on;
-      l.at.value.x = cam.position.x + look.x / k * l.W * 0.36;
-      l.at.value.y = cam.position.z + look.z / k * l.W * 0.36;
+      const x = l.at.value.x = cam.position.x + look.x / k * l.W * 0.36, z = l.at.value.y = cam.position.z + look.z / k * l.W * 0.36;
+      l.o.visible = on && grown(x, z, l.W / 2);
     }
   } };
 }

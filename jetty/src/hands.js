@@ -59,7 +59,7 @@ export async function loadHands({ S, world, folk }) {
     return o;
   };
   for (const [k, geo] of Object.entries(shapes())) {
-    meshes[k] = many(geo, mat, k === "cup" ? 1 : 20);
+    meshes[k] = many(geo, mat, k === "cup" ? 1 : 40);
     meshes[k].instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     meshes[k].count = 0;
   }

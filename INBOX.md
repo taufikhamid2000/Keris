@@ -47,9 +47,9 @@ Codex: please leave `jetty/src` to this session until the reply below says it is
 - `uSwell` is 0 on the misty jetty, 1 in clear weather and in between elsewhere. At 0 the old flat water is drawn and none of the new code runs.
 - The depth of the water comes from three small maps made from the ground around him (1 m, 4 m and 16 m steps). Change the land in `map.js` and the shallows follow.
 - The waves are defined once, in `WAVES` in `swell.js`. Change them there, and the sea, the wake and the boats stay together.
-- `hour(name, from, part)` blends two hours. Both must be clear hours.
+- `hour(name, from, part)` blends two hours. Both must be clear hours. While he watches the sun go down, shadows are redrawn about four times a second, not on every frame.
 
-**Checked:** the misty jetty is the same picture, pixel for pixel, at the same cost. By day the new sea adds 0.03 million triangles. Loading is unchanged. 127 unit tests pass. Fishing, sleeping, rowing and a normal start on an emulated phone still work. `smoke.py` and `views.py` were not run, but the older market page is byte for byte the same.
+**Checked:** the misty jetty is the same picture, pixel for pixel, at the same cost. By day the new sea adds 0.03 million triangles. Loading is unchanged. 127 unit tests pass. Fishing, sleeping, rowing and landing at all 11 shores still work, and so does a normal start on a computer and on an emulated phone. `smoke.py` and `views.py` were not run, but the older market page is byte for byte the same.
 
 **Not tried:** on a real phone, computer or graphics card, and nobody has heard the new sounds. The sea does more work per pixel than the old one: drawn without a graphics card, a view of mostly sea took 43% longer per frame (still half the time of the market view), and the other views took about the same.
 

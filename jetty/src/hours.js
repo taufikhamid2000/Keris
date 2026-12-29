@@ -77,7 +77,7 @@ export function hour(name, from = null, part = 1) {
 hour("evening");
 
 export function loadHours({ S }) {
-  const { sun, scene } = S, soft = scene.environment, spun = scene.environmentRotation.y, mid = new THREE.Vector3(0, 1e6, 0);
+  const { sun, scene } = S, soft = scene.environment, spun = scene.environmentRotation.y, mid = new THREE.Vector3(0, 1e6, 0), cast = new THREE.Vector3();
   let bright = false, seen = 0;
   return {
     hours: { get name() {
@@ -101,7 +101,11 @@ export function loadHours({ S }) {
         sun.due = true;
       }
       if (!bright) return;
-      if (seen !== turned) seen = turned, sun.due = true;
+      if (seen !== turned && (air.dusk % 1 === 0 || cast.distanceTo(sunAt) > 0.02)) {
+        seen = turned;
+        cast.copy(sunAt);
+        sun.due = true;
+      }
       if (hypot(hero.x - mid.x, hero.z - mid.z) + Math.abs(hero.feet - mid.y) > 10) {
         mid.set(hero.x, hero.feet, hero.z);
         Object.assign(sun.shadow.camera, { left: -WIDE, right: WIDE, top: WIDE, bottom: -WIDE, near: 1, far: 110 });

@@ -12,6 +12,15 @@ Keris is an original game about a 26-year-old man in 2026 who inherits a family 
 
 - **Consider a PC-first Steam release.** Keep one codebase with three performance profiles. Allow richer graphics and simulation on PC, balance quality and frame rate on Steam Deck with controller support, and keep mobile lightweight with touch controls. Retain the browser build for rapid testing. Benchmark demanding features such as ship physics on each platform before choosing defaults. The three profiles are done (29 December 2026, `jetty/src/profile.js`) but not measured on real devices. The Steam release itself is on hold.
 
+- **Get the game ready to sell on Steam.** All on hold.
+  1. **Saving.** Keep his place, money, items, the time of day and progress. Today only settings, silat skill, best scores and the finished opening are kept.
+  2. **Menus.** Add a main menu, pause, settings and quit.
+  3. **Controller.** Make the whole game playable without a mouse, menus included, and test it on a real controller and the Deck.
+  4. **Enough to do.** Decide on a goal, a story and an ending or a loop worth paying for.
+  5. **Windows app.** Wrap the same code as an `.exe`, for example with Electron, and keep the website. Steam installs a folder, so no installer is needed. Try a test build on the PC and the Deck first.
+  6. **Asset rights.** Check every asset in both games before selling: models, surfaces, skies, people, clothes, movements, sounds, fonts, icons and code libraries. For each, record the source, the licence, whether a paid game may use it and any credit needed. Start from `jetty/ASSETS.md`, `jetty/MOVES-LICENSE.txt` and `THREE-LICENSE.txt`, and compare them with the files in `jetty/assets`. Replace anything unclear.
+  7. **Public code.** Decide whether to make the GitHub repository private before release.
+
 - **Set the modern story in Kuala Lumpur in 2026.** Place Tok’s house in Kampung Baru, with the KL skyline visible beyond the traditional homes. Keep the first-person view. Phases 1 and 2 are done. The other two are on hold.
   1. Open the study door and let Aiman explore the rest of Tok’s house. Done on 29 December 2026.
   2. Extend the walk to the porch, front yard and neighbouring houses. Done on 29 December 2026.

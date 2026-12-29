@@ -7,8 +7,15 @@ export async function widen() {
   const el = document.documentElement;
   try {
     if (!document.fullscreenElement) await (el.requestFullscreen ? el.requestFullscreen({ navigationUI: "hide" }) : el.webkitRequestFullscreen?.());
-    if (handheld()) await screen.orientation?.lock?.("landscape");
   } catch {
+  }
+  if (!handheld()) return true;
+  try {
+    if (!screen.orientation?.lock) return true;
+    await screen.orientation.lock("landscape");
+    return true;
+  } catch {
+    return false;
   }
 }
 export const upright = () => !!sign && !fine && flat.matches;
@@ -22,4 +29,14 @@ export function landscape() {
   addEventListener("resize", show);
   show();
 }
-export const onTap = () => handheld() && addEventListener("pointerup", (e) => e.target.closest?.("#turn button,#full") || widen(), { once: true });
+export function onTap(tries = 5) {
+  if (!handheld()) return;
+  let busy = false;
+  const tap = async (e) => {
+    if (busy || e.target.closest?.("#turn button,#full")) return;
+    busy = true;
+    if (await widen() || --tries < 1) removeEventListener("pointerup", tap);
+    busy = false;
+  };
+  addEventListener("pointerup", tap);
+}

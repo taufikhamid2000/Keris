@@ -26,7 +26,7 @@ if (phone) {
   $('phone').hidden = false
   $('play').onclick = (e) => {
     e.preventDefault()
-    widen()
+    widen().then((ok) => ok || onTap())
     history.replaceState(null, '', '?try')
     query.set('try', '')
     $('phone').hidden = true

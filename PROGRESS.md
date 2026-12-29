@@ -7,6 +7,7 @@
 - **Map:** drag, pinch, wheel, + and −, and a find-me button (C, or R3). On a controller the sticks move it and the triggers zoom.
 - **Buttons:** icons from `icons.js`. Unusual actions such as Accuse and Buy keep a word. Every button keeps its name in `aria-label`. A label missing from `icons.js` shows as a word.
 - 23 fast tests, 6 jetty tests, the touch bench and the build pass. In an emulated phone, real touches ran him sideways, dragged and pinched the map and started the game in landscape. Not tried on a real phone, an iPhone or a controller.
+- The owner's installed app did not turn on a tap and needed a reinstall. The lock now runs even if full screen is refused, and up to five taps try again (`tests/fast/wide.test.mjs`). The cause on the phone was not confirmed.
 
 ## The thumbstick stays put · 29 December 2026
 

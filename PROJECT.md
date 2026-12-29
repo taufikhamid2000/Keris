@@ -18,6 +18,16 @@ Keris is an original game about a 26-year-old man in 2026 who inherits a family 
   3. Add modern Melaka streets and shops.
   4. Let players visit the same landmarks in 2026 and 1511 to see how they changed over 515 years.
 
+### Character progression and physique
+
+On hold. All numbers below are starting points for playtesting.
+
+- **Attributes and HUD.** Build on Health and Stamina, add Focus and track Strength. Try levels 1–100. Show three small meters for Health, Stamina and Focus that fade when full and idle. Focus could briefly slow combat, highlight threats and objects, improve throwing accuracy or reveal ancestral memories.
+- **Training and recovery.** Let ordinary play count. Try gym sessions and cycling in 2026, silat, rowing and physical work in 1511, and running and swimming in either era. Reading, meditation and prayer could train Focus. Sleep and meals restore depleted meters. Protein supports muscle growth alongside training. Use diminishing returns for repeated activities.
+- **Optional loss of conditioning.** Track inactivity per attribute in played days only. Allow three days off, then try daily losses of 1% on days 4–7, 2% on days 8–14 and 3% thereafter. Retain at least 75% of each peak and retrain at twice the normal rate up to that peak. Keep learned techniques permanently. Allow players to disable decay.
+- **Visible physique.** Track muscle mass and body fat independently on 0–100 scales. Let exercise, diet and inactivity gradually change appearance. Explore Three.js morph targets once clothing and animations can adapt without clipping. Give Aiman and each ancestor separate physiques while sharing learned skills and Focus across eras.
+- **Strength and movement.** Strength helps melee attacks, grappling, carrying and climbing. Base acceleration, jumping and agility on power relative to body weight and training. Greater weight could increase stamina costs and landing impact. A muscular player who trains for parkour should still be fast.
+
 ## Longer-term ideas
 
 The opening tests personal choices under Portuguese bombardment while preserving the historical outcome. Its sister, sampan and orders are fictional. A compact, replayable infiltration is a candidate for commercial validation. Character identity, mission design, engine choice for a commercial release and production scope remain open. Treat ideas as proposals until selected.

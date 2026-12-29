@@ -8,6 +8,10 @@ Keris is an original game about a 26-year-old man in 2026 who inherits a family 
 - A portable offline build for a solo developer using a Windows Steam Deck OLED with an external display, keyboard and mouse. Keep touch and gamepad support usable. The project currently needs no paid service or external asset download at runtime.
 - A separate codebase. The existing game and map remain independent. The prototype uses original, stylised visual interpretations of maritime Southeast Asia. Accuracy of individual buildings, clothing and ships is unverified.
 
+## KIV
+
+- **Optional day and night cycle for 1511.** Revisit later. A full day would take 48 real minutes at normal speed. Let players adjust the speed or freeze time and use the existing five lighting periods. Keep manual rest and sleep. Leave NPC routines and other gameplay systems unchanged in the first pass.
+
 ## Longer-term ideas
 
 The opening tests personal choices under Portuguese bombardment while preserving the historical outcome. Its sister, sampan and orders are fictional. A compact, replayable infiltration is a candidate for commercial validation. Character identity, mission design, engine choice for a commercial release and production scope remain open. Treat ideas as proposals until selected.

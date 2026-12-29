@@ -1,13 +1,12 @@
 import { translate, say } from './words.js'
+import { landscape, onTap, widen } from './wide.js'
 import { offerInstall, installed, saveOffline } from './install.js'
 const $ = (i) => document.getElementById(i), query = new URLSearchParams(location.search)
 const phone = !matchMedia('(any-pointer: fine)').matches && navigator.maxTouchPoints > 0 && !query.has('try') && !installed()
 translate(document.body)
 offerInstall()
-if (phone) {
-  $('load').hidden = true
-  $('phone').hidden = false
-} else {
+async function play() {
+  if (!query.has('test')) landscape()
   const testing = query.has('test') || query.has('still')
   try {
     await import('./main.js')
@@ -21,4 +20,20 @@ if (phone) {
       $('load').textContent = say('This browser can’t show the jetty. Try Chrome or Edge on a computer.')
     }
   }
+}
+if (phone) {
+  $('load').hidden = true
+  $('phone').hidden = false
+  $('play').onclick = (e) => {
+    e.preventDefault()
+    widen()
+    history.replaceState(null, '', '?try')
+    query.set('try', '')
+    $('phone').hidden = true
+    $('load').hidden = false
+    play()
+  }
+} else {
+  onTap()
+  play()
 }

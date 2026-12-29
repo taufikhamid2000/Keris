@@ -1,5 +1,6 @@
 import { palace } from "./istana.js";
 import { primaryActions } from "./actions.js";
+import { face } from "./icons.js";
 import { say } from "./words.js";
 const { hypot, min, max } = Math, $ = (id) => document.getElementById(id), REACH = 52;
 
@@ -99,13 +100,13 @@ export function touch(p, canvas) {
       previous = actions;
       up.hidden = !actions.up;
       dash.hidden = !actions.dash;
-      up.textContent = say(actions.up ?? "");
-      dash.textContent = say(actions.dash ?? "");
+      if (actions.up) face(up, actions.up);
+      if (actions.dash) face(dash, actions.dash);
     }
     const { offer } = p, acts = p.acts ?? [], word = down() ?? "";
     if (word !== sunk) {
       sunk = word;
-      low.textContent = say(word);
+      if (word) face(low, word);
       low.hidden = !word;
       lift();
     }
@@ -117,8 +118,8 @@ export function touch(p, canvas) {
       p.grip = false;
       more.replaceChildren(...list.map(({ label }, i) => {
         const b = document.createElement("button");
-        b.textContent = say(label);
-        if (offer && !i) b.className = "main";
+        face(b, label);
+        if (offer && !i) b.classList.add("main");
         let hold = null;
         button(b, () => {
           hold = list[i]?.hold;

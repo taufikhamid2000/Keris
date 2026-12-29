@@ -1,8 +1,9 @@
 import { BRIDGE, FOOTBRIDGE, HOUSES } from "./plan.js";
 import { bank, chance, FIELDS, HILLS, ISLES, jungle, noise, PLACES, plotAt, RIVER, ROADS, SHORE, shoreline } from "./map.js";
 import { choose, chosen } from "./profile.js";
+import { face, icon } from "./icons.js";
 import { say } from "./words.js";
-const { cos, hypot, max, min, PI, round, sin } = Math, X0 = -1000, Z0 = -1010, W = 2000, H = 1350;
+const { abs, cos, hypot, max, min, PI, round, sin } = Math, X0 = -1000, Z0 = -1010, W = 2000, H = 1350;
 const ICON = { horse: "M6 23L6 19C7 15 11 14 10 11L6 14L2 11L8 4L10 0L12 4C19 5 21 13 20 23Z", boat: "M1 14L23 14L18 21L6 21ZM11 1L11 12L4 12ZM13 4L20 12L13 12Z" }, INK = "#4a3422", PAPER = "#e6d4aa", SEA = "#b3c2b1", ROOF = "#8d4a2c";
 const TAGS = [["The jetty", 32, 36, 0], ["The kampung", 40, -46, 0], ["The mosque", -58, 24, 1], ["The palace", -10, -196, 0.5], ["Melaka River", 6, -452, 0.5], ["Upeh", -330, -196, 0.5], ["Bunga Raya", -68, -300, 0], ["The rice fields", 163, -626, 0.5], ["Bukit Cina", 446, -742, 0.5], ["Hilir", 392, -112, 0.5], ["The jungle", -62, -962, 0.5]];
 
@@ -201,9 +202,9 @@ const road = (x, z) => ROADS.some(({ line, wide }) => line.far(x, z, 9) < wide +
 
 export async function loadPeta({ world }) {
   const box = document.createElement("div"), style = document.createElement("style"), button = document.getElementById("chart");
-  style.textContent = `#map{position:fixed;inset:0;display:flex;overflow:auto;background:#0a0d0eed;z-index:4;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+  style.textContent = `#map{position:fixed;inset:0;display:flex;overflow:hidden;touch-action:none;cursor:grab;background:#0a0d0eed;z-index:4;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
 #map.on{opacity:1;visibility:visible}
-#map .sheet{position:relative;flex:none;margin:auto;height:max(56vh,min(100vh - 20px,(100vw - 20px)*.675));aspect-ratio:${W}/${H};box-shadow:0 10px 60px #000c;background:${PAPER}}
+#map .sheet{position:relative;flex:none;margin:auto;height:calc(var(--z,1)*max(56vh,min(100vh - 20px,(100vw - 20px)*.675)));aspect-ratio:${W}/${H};box-shadow:0 10px 60px #000c;background:${PAPER}}
 #map canvas{display:block;width:100%;height:100%}
 #map .tag,#map .at{position:absolute;white-space:nowrap;pointer-events:none}
 #map .tag{font:italic 600 clamp(11px,2.1vh,20px)/1 Georgia,serif;color:#3a2614;text-shadow:0 0 3px #ecdcb4,0 0 3px #ecdcb4,0 0 6px #ecdcb4,0 0 6px #ecdcb4}
@@ -215,6 +216,9 @@ export async function loadPeta({ world }) {
 #map .do{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #map .do button{height:44px;padding:0 16px;border-radius:22px;border:1px solid #f4e6c8a0;background:#0c1114e8;color:#fff4de;font:600 14px system-ui;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #map .do button:active{background:#ffd79a;color:#181a1b}
+#map .near{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px}
+#map .near button{width:46px;height:46px;padding:0;border-radius:50%;border:1px solid #f4e6c8a0;background:#0c1114e8;color:#fff4de;cursor:pointer;touch-action:manipulation}
+#map .near button:active{background:#ffd79a;color:#181a1b}
 #map .do b{color:#ffd79a;margin-right:6px}
 body.now #chart{display:none}`;
   document.head.append(style);
@@ -243,14 +247,85 @@ body.now #chart{display:none}`;
   sheet.append(boat, horse, me);
   const press = (key, name, go) => {
     const b = document.createElement("button");
-    b.innerHTML = `<b class="talkKey">${key}</b>${say(name)}`;
+    const i = icon(name);
+    b.innerHTML = `<b class="talkKey">${key}</b>${i?.svg ?? say(name)}`;
+    b.setAttribute("aria-label", say(name));
     b.onclick = go;
     tools.append(b);
     return b;
   };
-  box.append(sheet, tools);
+  const near = document.createElement("div");
+  near.className = "near";
+  box.append(sheet, tools, near);
   document.body.append(box);
   let h = null, cam = null, on = false, page = null, clock = 0, was = null, held = [];
+  let z = matchMedia("(pointer:coarse)").matches ? 2 : 1, slid = 0, vx = 0, vy = 0, beat = 0;
+  const pan = (x, y) => {
+    box.scrollLeft -= x;
+    box.scrollTop -= y;
+  };
+  const zoom = (to, cx = innerWidth / 2, cy = innerHeight / 2) => {
+    const a = sheet.getBoundingClientRect(), u = (cx - a.left) / a.width, v = (cy - a.top) / a.height;
+    z = max(1, min(6, to));
+    box.style.setProperty("--z", z);
+    const b = sheet.getBoundingClientRect();
+    pan(cx - b.left - u * b.width, cy - b.top - v * b.height);
+  };
+  const find = () => {
+    vx = vy = 0;
+    const a = me.getBoundingClientRect();
+    pan(innerWidth / 2 - a.left, innerHeight / 2 - a.top);
+  };
+  for (const [name, go] of [["Zoom in", () => zoom(z * 1.6)], ["Zoom out", () => zoom(z / 1.6)], ["Find me", find]]) {
+    const b = document.createElement("button");
+    face(b, name);
+    b.onclick = go;
+    near.append(b);
+  }
+  box.style.setProperty("--z", z);
+  const fingers = new Map(), spread = () => {
+    const [a, b] = [...fingers.values()];
+    return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: hypot(a.x - b.x, a.y - b.y) } : { ...a, d: 0 };
+  };
+  box.onpointerdown = (e) => {
+    if (e.target.closest("button")) return;
+    if (!fingers.size) slid = 0;
+    vx = vy = 0;
+    box.setPointerCapture(e.pointerId);
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  };
+  box.onpointermove = (e) => {
+    if (!fingers.has(e.pointerId)) return;
+    const a = spread(), was = beat;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const b = spread(), dx = b.x - a.x, dy = b.y - a.y, dt = max(1, (beat = e.timeStamp) - was);
+    slid += hypot(dx, dy) + abs(b.d - a.d);
+    pan(dx, dy);
+    if (a.d > 0) zoom(z * b.d / a.d, b.x, b.y), vx = vy = 0;
+    else vx += (dx / dt - vx) * 0.4, vy += (dy / dt - vy) * 0.4;
+  };
+  box.onpointerup = box.onpointercancel = (e) => {
+    if (!fingers.delete(e.pointerId) || fingers.size) return vx = vy = 0;
+    if (e.timeStamp - beat > 80) vx = vy = 0;
+    if (slid < 6 && e.type === "pointerup" && !sheet.contains(document.elementFromPoint(e.clientX, e.clientY))) close();
+  };
+  box.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    zoom(z * Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0016)), e.clientX, e.clientY);
+  }, { passive: false });
+  let then = 0;
+  const glide = (now) => {
+    if (!on) return;
+    const dt = min(50, now - then || 16), pad = navigator.getGamepads?.()?.find?.((g) => g?.mapping === "standard");
+    then = now;
+    if (!fingers.size && hypot(vx, vy) > 0.02) pan(vx * dt, vy * dt), vx *= Math.exp(-dt / 220), vy *= Math.exp(-dt / 220);
+    if (pad) {
+      const ax = (i) => abs(pad.axes[i] ?? 0) > 0.165 ? pad.axes[i] : 0, pull = (pad.buttons[7]?.value ?? 0) - (pad.buttons[6]?.value ?? 0);
+      pan(-(ax(0) + ax(2)) * dt * 0.9, -(ax(1) + ax(3)) * dt * 0.9);
+      if (abs(pull) > 0.05) zoom(z * Math.exp(pull * dt * 0.0024));
+    }
+    requestAnimationFrame(glide);
+  };
   const whistle = () => {
     close();
     h?.parts.find((p) => p.herd)?.whistle(h, cam);
@@ -269,6 +344,7 @@ body.now #chart{display:none}`;
     const now = navigator.getGamepads?.()?.find?.((g) => g?.mapping === "standard")?.buttons.map((b) => b.pressed) ?? [], hit = (i) => now[i] && !held[i];
     if (hit(3)) faster();
     if (hit(2)) richer();
+    if (hit(11)) find();
     if (hit(13)) whistle();
     else if (hit(9) || hit(1)) close();
     h.pads = held = now;
@@ -289,14 +365,17 @@ body.now #chart{display:none}`;
     held = Array(20).fill(true);
     requestAnimationFrame(() => {
       if (!page) sheet.prepend(page = draw(world));
-      box.scrollLeft = me.offsetLeft - innerWidth / 2;
-      box.scrollTop = me.offsetTop - innerHeight / 2;
+      find();
+      then = 0;
+      glide(performance.now());
     });
     requestAnimationFrame(pads);
   };
   const close = () => {
     if (!on) return;
     on = world.paper = false;
+    fingers.clear();
+    vx = vy = 0;
     box.classList.remove("on");
   };
   const clockwork = () => h?.parts.find((p) => p.cycle)?.cycle;
@@ -315,14 +394,16 @@ body.now #chart{display:none}`;
   press("T", "Whistle for the horse", whistle);
   const pace = press("Y", "Time stands still", faster);
   const look = press("G", "Graphics", richer);
-  box.onclick = (e) => e.target === box && close();
-  if (button) button.onclick = () => (button.blur(), toggle());
+  if (button) face(button, "Map"), button.onclick = () => (button.blur(), toggle());
   addEventListener("keydown", (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === "Tab") e.preventDefault(), toggle();
     else if (e.code === "Escape") close();
     else if (e.code === "KeyY" && on) faster();
     else if (e.code === "KeyG" && on) richer();
+    else if (e.code === "KeyC" && on) find();
+    else if (on && /^[+=]$/.test(e.key)) zoom(z * 1.6);
+    else if (on && e.key === "-") zoom(z / 1.6);
     else if (e.code === "KeyT" && h && !document.body.classList.contains("now")) whistle();
   });
   return {

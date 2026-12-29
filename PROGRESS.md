@@ -1,5 +1,13 @@
 # Progress
 
+## Phone controls the owner asked for · 29 December 2026
+
+- **Camera:** it swings behind him 1.5 s after the last look while he runs or swims, and 0.6 s after on a mount, with the old game's numbers. See `behind` in `jetty/src/camera.js`. Not in fights, jumps, or towards the camera.
+- **Landscape:** tapping Play goes full screen and locks landscape (`wide.js`). The installed app asks for landscape too. Held upright, the game pauses behind a sign, with a button to play upright anyway.
+- **Map:** drag, pinch, wheel, + and −, and a find-me button (C, or R3). On a controller the sticks move it and the triggers zoom.
+- **Buttons:** icons from `icons.js`. Unusual actions such as Accuse and Buy keep a word. Every button keeps its name in `aria-label`. A label missing from `icons.js` shows as a word.
+- 23 fast tests, 6 jetty tests, the touch bench and the build pass. In an emulated phone, real touches ran him sideways, dragged and pinched the map and started the game in landscape. Not tried on a real phone, an iPhone or a controller.
+
 ## The thumbstick stays put · 29 December 2026
 
 - The owner reported that the stick followed the thumb while running. It now stays where the thumb landed until it lifts. The knob stops at the edge and he keeps running. `tests/fast/stick.test.mjs` covers it. Not tried on a real phone.

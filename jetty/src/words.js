@@ -1,4 +1,9 @@
 export const MS = {
+  'Turn your phone sideways': 'Pusingkan telefon ke sisi',
+  'Play upright anyway': 'Main menegak juga',
+  'Zoom in': 'Besarkan',
+  'Zoom out': 'Kecilkan',
+  'Find me': 'Cari aku',
   'Graphics': 'Grafik',
   'from the next start': 'mulai permainan seterusnya',
   'Phone': 'Telefon',

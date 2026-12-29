@@ -24,9 +24,9 @@ async function controls(t, time) {
   const {atBench} = await import('./bench.mjs')
   const {player, tick} = await atBench(time)
   const buttons = () => [...document.querySelectorAll('#side button')].filter(b => !b.closest('[hidden]'))
-  const labels = () => buttons().map(b => b.textContent).sort()
+  const labels = () => buttons().map(b => b.getAttribute('aria-label')).sort()
   function tap(label) {
-    const b = buttons().find(b => b.textContent === label)
+    const b = buttons().find(b => b.getAttribute('aria-label') === label)
     assert.ok(b, 'Missing button ' + label)
     b.onpointerdown({pointerId:1})
     b.onpointerup({pointerId:1})

@@ -11,6 +11,13 @@ export const stout = (p) => {
     return big;
   };
 };
+const FOOT = { wait: 1.5, ramp: 1, rate: 1.6, most: 1.4, wide: 2.4 }, MOUNT = { wait: 0.6, ramp: 0.6, rate: 2.4, most: 2.2, wide: PI };
+export function behind(p, dt) {
+  const name = p.mode?.name, rides = name === "ride", a = rides ? MOUNT : FOOT;
+  if (p.action || p.mode && !rides && name !== "swim" || p.looked < a.wait || (rides ? p.mount : p.speed) < 0.3) return 0;
+  const off = atan2(sin(p.heading + PI - p.yaw), cos(p.heading + PI - p.yaw));
+  return abs(off) > a.wide ? 0 : max(-a.most, min(a.most, off * a.rate)) * dt * min(1, (p.looked - a.wait) / a.ramp);
+}
 export function camera(p) {
   const wide = stout(p), country = p.w.floors.find((f) => f.country);
   let big = wide(), all = p.around(0);
@@ -32,6 +39,8 @@ export function camera(p) {
       const off = p.heading + PI - p.yaw;
       p.yaw += atan2(sin(off), cos(off)) * min(1, dt * 1.4);
     }
+    p.looked += dt;
+    p.yaw += behind(p, dt);
     was = p.yaw;
     const k = dt || 9, rx = cos(p.yaw), rz = -sin(p.yaw);
     const cx = -sin(p.yaw) * cos(p.pitch), cy = sin(p.pitch), cz = -cos(p.yaw) * cos(p.pitch);

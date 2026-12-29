@@ -9,6 +9,7 @@ import { lean, outlook } from "./lean.js";
 import { crowd, loadHero } from "./hero.js";
 import { loadFolk } from "./folk.js";
 import { loadParts } from "./parts.js";
+import { upright } from "./wide.js";
 import { picture } from "./picture.js";
 import { P, settle } from "./profile.js";
 import { pictures, progress } from "./load.js";
@@ -243,7 +244,7 @@ const pic = auto ? picture(gl, (to) => {
 }) : null;
 function loop(now) {
   if (window.__stop) return;
-  if (WORLD.paper) return last = 0, requestAnimationFrame(loop);
+  if (WORLD.paper || upright()) return last = 0, requestAnimationFrame(loop);
   const ms = last ? now - last : 16;
   last = now;
   const ask = pic?.start(ms);

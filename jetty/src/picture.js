@@ -1,4 +1,5 @@
 import { P } from "./profile.js";
+import { widen } from "./wide.js";
 import { say } from "./words.js";
 const { min, max, sqrt } = Math, KEY = "keris-picture", ORDER = ["auto", "sharp", "smooth"];
 const MODES = {
@@ -102,8 +103,8 @@ export function picture(gl, apply) {
   };
   full.onclick = () => {
     full.blur();
-    (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: "hide" }))?.catch?.(() => {
-    });
+    document.fullscreenElement ? document.exitFullscreen().catch(() => {
+    }) : widen();
   };
   document.addEventListener("fullscreenchange", seen);
   whole.addEventListener?.("change", seen);

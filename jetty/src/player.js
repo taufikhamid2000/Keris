@@ -22,6 +22,8 @@ class Player extends Motion {
     this.spent = this.dash = this.latched = this.sprinting = this.fast = this.stroll = false;
     this.winded = 0;
     this.moved = false;
+    this.looked = 9;
+    this.mount = 0;
     this.speed = 0;
     this.mode = null;
     this.parts = [];
@@ -31,6 +33,7 @@ class Player extends Motion {
     this.listen(canvas);
   }
   look(dx, dy) {
+    if (dx || dy) this.looked = 0;
     this.yaw -= dx;
     this.pitch = max(-1.1, min(0.62, this.pitch - dy));
   }

@@ -1,10 +1,12 @@
 import * as THREE from "three";
 import { LENGTH, keris } from "./blade.js";
 import { grips } from "./grip.js";
+import { DOORS, roomAt, walk } from "./denah.js";
 import { ROOM, buildHouse } from "./house.js";
 import { air, hour } from "./hours.js";
 import { mind } from "./mind.js";
 import { G, NL } from "./shading.js";
+import { LAMP } from "./tok.js";
 import { say } from "./words.js";
 const { sin, cos, min, max, abs, hypot, floor, round, random, PI } = Math, V3 = THREE.Vector3, Y = 40, EYE = 1.56, KEY = "keris-2026";
 const ss = (a, b, x) => {
@@ -20,7 +22,15 @@ const LOOK = [
   { at: [-2.37, 1.42, 0.86], near: 1.5, label: "Look at the congkak board", say: "Tok never lost at congkak. We’re fairly sure he cheated." },
   { at: [0.52, 0.83, -1.66], near: 1.45, label: "Look at the glasses", say: "His glasses. I keep thinking he’ll come back for them." },
   { at: [1.6, 1.62, -2.18], near: 1.6, label: "Look at the calendar", say: "He circled the 24th of August. The day Melaka fell. He did that every year." },
-  { at: [0, 1.75, -2.2], near: 1.7, label: "Look out of the window", say: "Taming Sari Tower. In this city even the tower is named after a keris." }
+  { at: [0, 1.75, -2.2], near: 1.7, label: "Look out of the window", say: "Kampung Baru, with the whole of KL standing over it. Tok never wanted any other view." },
+  { room: "living", at: [-0.75, 1.6, 2.28], near: 2, label: "Look at the photos", say: "Ayah and his brother, on the steps outside. Tok kept this one where visitors would see it." },
+  { room: "living", at: [2, 1.2, 3.83], near: 1.6, label: "Look at the cabinet", say: "The good plates. They only came out for Raya." },
+  { room: "living", at: [2.06, 0.77, 6.1], near: 1.6, label: "Look at the radio", say: "Tok’s radio. Keroncong every morning, loud enough for the whole street." },
+  { room: "living", at: [0.7, 1.52, 6.86], near: 1.5, label: "Look at the front door", say: "It’s pouring out there. I’m staying in tonight." },
+  { room: "kitchen", at: [3.95, 1.6, -0.9], near: 1.7, label: "Look out of the window", say: "The Twin Towers, over the zinc roofs. Tok watched them go up from this sink." },
+  { room: "kitchen", at: [4.62, 0.86, 1.68], near: 1.5, label: "Look under the food cover", say: "Mak left nasi lemak. Two packets. She still counts him." },
+  { room: "bedroom", at: [4.6, 0.6, 6], near: 1.7, label: "Look at the bed", say: "Mak changed the sheets. Nobody has slept here since." },
+  { room: "bedroom", at: [2.68, 0.75, 6], near: 1.5, label: "Look at the prayer mat", say: "His prayer mat, folded the way he left it." }
 ];
 
 function voices() {
@@ -91,6 +101,7 @@ function voices() {
     scrape: (k) => puff(3300 + 2600 * k + random() * 500, 4200 + 2600 * k, 3, 0.09, 0.03 + 0.05 * k),
     ring: () => [[523, 0.16, 3.4], [1187, 0.12, 2.9], [1961, 0.09, 2.3], [2794, 0.06, 1.7], [4210, 0.035, 1.1]].forEach(([f, g, l]) => tone(f, f * 0.998, l, g)),
     whoosh: () => puff(200, 2400, 0.5, 1.5, 0.34, 0, 1.1),
+    door: () => (tone(210, 150, 0.5, 0.035, 0, 0.1), tone(330, 250, 0.38, 0.02, 0.08, 0.1), puff(500, 260, 0.8, 0.12, 0.09, 0.55)),
     home: () => puff(2400, 240, 0.5, 1.2, 0.26, 0, 0.1),
     step: () => (tone(108, 60, 0.09, 0.11), puff(700, 380, 0.8, 0.05, 0.05))
   };
@@ -121,6 +132,7 @@ export async function loadNow({ r, S, man, post, hero, folk, faces = [] }) {
   scene.environmentRotation.copy(S.scene.environmentRotation);
   root.position.y = Y;
   scene.add(root);
+  if (faces[0]) Object.assign(h.more[0].material, { map: faces[0], needsUpdate: true });
   faces.forEach((t, i) => t && Object.assign(h.faces[i].m.material, { map: t, needsUpdate: true }));
 
   const lamp = (x, y, z, c, power, shadow) => {
@@ -139,6 +151,7 @@ export async function loadNow({ r, S, man, post, hero, folk, faces = [] }) {
   };
   const tube = lamp(-2.2, 2.4, -0.25, [0.8, 0.95, 1], 0, true), desk = lamp(-0.33, 1.23, -1.81, [1, 0.68, 0.36], 0, true), flame = lamp(2.16, 1.29, 0.12, [1, 0.5, 0.17], 0, true);
   const neon = [lamp(-0.7, 1.7, -2.75, [1, 0.24, 0.3], 0), lamp(0.75, 1.85, -2.75, [0.25, 0.7, 1], 0)], fill = lamp(0.3, 2, 0.9, [1, 0.8, 0.6], 0), cell = lamp(0.47, 0.95, -1.42, [0.75, 0.88, 1], 0), soul = lamp(0, 1.3, -0.5, [1, 0.62, 0.22], 0);
+  const far = { kitchen: lamp(...LAMP.kitchen, [0.85, 0.95, 1], 0), bedroom: lamp(...LAMP.bedroom, [1, 0.66, 0.34], 0) }, POWER = { living: 6.5, kitchen: 5.5, bedroom: 3.4 };
   const sun = new THREE.DirectionalLight(new THREE.Color(0.6, 0.75, 1), 0);
   sun.position.set(-2.6, 5.4, -7);
   sun.target.position.set(0.2, 0, 0.4);
@@ -208,7 +221,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
   };
   h.screen(draws);
 
-  let state = "off", p = 0, was = 0, t = 0, clock = 0, seen = false, unwrapped = 0, lift = 0, year = 2026, name = "", x = 0, z = 1.45, pace = 0, foot = 0, still = 0, until = 0, sway = new V3(), kept = null, wild = 0, met = false, arrived = 9, rung = 0, first = true, leaving = false;
+  let state = "off", p = 0, was = 0, t = 0, clock = 0, seen = false, unwrapped = 0, lift = 0, year = 2026, name = "", x = 0, z = 1.45, pace = 0, foot = 0, still = 0, until = 0, sway = new V3(), kept = null, wild = 0, met = false, arrived = 9, rung = 0, first = true, leaving = false, swing = 0, ajar = false, room = "study", lent = "", stale = 0;
   const think = (line, seconds = 0, ready = false) => {
     thought.textContent = ready ? line : say(line);
     thought.style.opacity = 1;
@@ -305,6 +318,8 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
     if (state !== "off") return;
     kept = { yaw: hero.yaw, pitch: hero.pitch, mode: hero.mode, fov: 48 };
     first = start;
+    ajar = false;
+    swing = 0;
     api.on = true;
     hero.away = true;
     hero.mode = mode;
@@ -338,7 +353,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
     }
     t = 0;
     r.shadowMap.needsUpdate = true;
-    if (start) title("Melaka, 2026", 4.5);
+    if (start) title("Kuala Lumpur, 2026", 4.5);
   };
   const leave = () => {
     state = "off";
@@ -376,7 +391,8 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
   const spot = () => {
     const f = [-sin(hero.yaw) * cos(hero.pitch), sin(hero.pitch), -cos(hero.yaw) * cos(hero.pitch)];
     let best = null, top = 0.86;
-    for (const o of [{ keris: true, at: [0.02, 0.84, ROOM.lay], near: 1.6 }, { phone: true, at: [0.47, 0.82, -1.42], near: 1.4 }, ...LOOK]) {
+    for (const o of [{ keris: true, at: [0.02, 0.84, ROOM.lay], near: 1.6 }, { phone: true, at: [0.47, 0.82, -1.42], near: 1.4 }, { door: true, at: [1.38, 1.52, 2.2], near: 1.7 }, ...LOOK]) {
+      if ((o.room ?? "study") !== room) continue;
       const [u, v, w] = [o.at[0] - x, o.at[1] - EYE, o.at[2] - z], d = hypot(u, v, w), on = (u * f[0] + v * f[1] + w * f[2]) / d;
       if (d < o.near && on > top) top = on, best = o;
     }
@@ -386,13 +402,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
     name: "now",
     step(_, input, dt) {
       if (state !== "free" && state !== "hold") return 0;
-      let nx = x + input.dx * 0.72, nz = z + input.dz * 0.72;
-      nx = max(-ROOM.x + 0.3, min(ROOM.x - 0.3, nx));
-      nz = max(-ROOM.z + 0.3, min(ROOM.z - 0.3, nz));
-      for (const [a, b, u, v] of [[0, -1.62, 0.95, 0.56], [2.05, -0.3, 0.52, 0.8], [-1.08, -1.12, 0.52, 0.5]]) {
-        const du = u - abs(nx - a), dv = v - abs(nz - b);
-        if (du > 0 && dv > 0) du < dv ? nx = a + (nx < a ? -u : u) : nz = b + (nz < b ? -v : v);
-      }
+      const [nx, nz] = walk(x, z, input.dx * 0.72, input.dz * 0.72, swing > 0.85);
       const d = hypot(nx - x, nz - z);
       x = nx;
       z = nz;
@@ -415,11 +425,19 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
       const o = spot();
       if (first) hero.acts.push({ label: say("Skip"), key: "X", go: () => (p = 1, cross()) });
       if (o?.keris) hero.offer = unwrapped < 1 ? { text: say("Unwrap the yellow cloth"), label: "Unwrap", go: () => (state = "open", t = 0, V.play("cloth"), chat.classList.remove("on")) } : { text: say("Pick up the keris"), label: "Pick up", go: () => (state = "lift", t = 0, V.play("take"), chat.classList.remove("on")) };
+      else if (o?.door) hero.offer = { text: say(ajar ? "Close the door" : "Open the door"), label: ajar ? "Close" : "Open", go: () => z < DOORS.study[1] - 0.29 && (ajar = !ajar, V.play("door")) };
       else if (o?.phone) hero.offer = { text: say("Read the messages"), label: "Read", go: () => (chat.classList.toggle("on"), met = true) };
       else if (o) hero.offer = { text: say(o.label), label: "Look", go: () => think(o.say) };
       if (!o?.phone) chat.classList.remove("on");
       if (!met && clock > 3.4 && clock - rung > 9) rung = clock, V.play("buzz");
     }
+    if (ajar && lift > 0) ajar = false, V.play("door");
+    if (swing !== +ajar) swing = ajar ? min(1, swing + dt / 0.9) : max(0, swing - dt / 0.6), stale = 2;
+    const e = ss(0, 1, swing), was2 = room;
+    h.door.leaf.rotation.y = -1.66 * e;
+    h.door.plug.visible = !swing;
+    h.rooms.visible = swing > 0;
+    if ((room = roomAt(x, z)) !== was2) stale = 2;
     if (state === "open") {
       unwrapped = min(1, t / 1.7);
       h.open(unwrapped);
@@ -467,6 +485,18 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
     flame.intensity = 2.6 * lit * (0.92 + 0.08 * sin(clock * 11) * sin(clock * 5.3));
     neon[0].intensity = 0.75 * ss(1985, 1995, year) * (0.72 + 0.28 * sin(clock * 0.9));
     neon[1].intensity = 0.8 * ss(1985, 2010, year) * (0.7 + 0.3 * sin(clock * 0.57 + 2));
+    const away = room !== "study", near = z < 3.53 ? "kitchen" : "bedroom", lend = away ? near : "", glow = swing > 0;
+    if (lend !== lent) {
+      lent = lend;
+      stale = 2;
+      desk.position.set(...lent ? LAMP[lent] : [-0.33, 1.23, -1.81]);
+      desk.color.copy(lent ? far[lent].color : new THREE.Color(1, 0.68, 0.36));
+    }
+    for (const k in far) far[k].intensity = glow && k !== lent ? POWER[k] : 0;
+    if (lent) desk.intensity = POWER[lent];
+    flame.position.set(...glow ? LAMP.living : [2.16, 1.29, 0.12]);
+    flame.color.setRGB(1, glow ? 0.76 : 0.5, glow ? 0.48 : 0.17);
+    if (glow) flame.intensity = POWER.living;
     fill.intensity = 0.7 * ss(1955, 1974, year) + 0.16 * lit;
     cell.intensity = 0.035 * +(year > 2024);
     soul.intensity = 0.05 * ss(0.4, 1, lift) + 0.75 * ss(0.35, 1, p) ** 2;
@@ -496,8 +526,9 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
     }
     still += dt;
     const live = year > 1983 && year < 2027 || lit > 0 || lift > 0;
-    lights.forEach((l) => l.shadow.autoUpdate = l.shadow.needsUpdate = l.intensity > 0 && (l !== flame || lit > 0));
-    if (live && (still > 0.045 || dt === 0)) still = 0, r.shadowMap.needsUpdate = true;
+    lights.forEach((l) => l.shadow.autoUpdate = l.shadow.needsUpdate = l.intensity > 0 && (stale > 0 || !away && (l !== flame || lit > 0)));
+    if (stale > 0) stale--, r.shadowMap.needsUpdate = true;
+    else if (live && !away && (still > 0.045 || dt === 0)) still = 0, r.shadowMap.needsUpdate = true;
   };
   const look = (cam, dt) => {
     kept.fov = cam.fov === 60 || cam.fov === 74 ? kept.fov : cam.fov;
@@ -521,7 +552,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
       }
       l.getWorldPosition(eye);
       v.set(eye.x, eye.y, eye.z, 0.05);
-      const k = l.intensity * [0.0011, 0.0035, 0.004, 0.007][i];
+      const k = l.intensity * (swing > 0 ? [0.0011, lent ? 0.0008 : 0.0035, 0.0008, 0.007] : [0.0011, 0.0035, 0.004, 0.007])[i];
       G.uLC.value[i].set(l.color.r * k, l.color.g * k, l.color.b * k);
     }
   };
@@ -558,7 +589,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
     }
   };
   const api = { on: false, enter, step, look, draw, wakeUp, think, scene, get state() {
-    return { state, p, lift, year, x, z };
+    return { state, p, lift, year, x, z, room, swing };
   }, set(o) {
     if ("p" in o) p = was = o.p;
     if ("lift" in o) lift = o.lift;
@@ -581,6 +612,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
   addEventListener("keydown", (e) => e.code === "KeyK" && !e.repeat && !e.ctrlKey && !e.metaKey && home());
   paintAll();
   post.compile(scene);
+  h.rooms.visible = false;
   return api;
 }
 

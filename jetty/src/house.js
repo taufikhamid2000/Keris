@@ -3,6 +3,7 @@ import { GB, flatten, mat4 } from "./kit.js";
 import { model, surface } from "./load.js";
 import { rng } from "./noise.js";
 import { patch } from "./shading.js";
+import { buildRooms } from "./tok.js";
 const { sin, cos, min, max, abs, floor, PI } = Math;
 const ss = (a, b, x) => {
   const t = min(1, max(0, (x - a) / (b - a)));
@@ -12,6 +13,9 @@ export const ROOM = { x: 2.4, z: 2.2, top: 2.72, desk: 0.8, lay: -1.61 };
 const IDS = ["television_02", "painted_wooden_cabinet", "wooden_table_02", "plastic_monobloc_chair_01", "ceiling_fan", "wall_clock", "hanging_picture_frame_02", "hanging_picture_frame_03", "standing_picture_frame_01", "round_spectacles", "vintage_oil_lamp", "sungka_board", "digital_wrist_watch", "plastic_thermos", "desk_lamp_arm_01", "mounted_fluorescent_lights"];
 const SHINE = { desk_lamp_arm_01_light: [5, 2.9, 1.3], mounted_fluorescent_lights_glass: [3.6, 4.3, 4.6] };
 const FADE = `{ if(uGone>0.){ float n=texture2D(uNoise,vWPos.xz*.7+vWPos.y*.45).r*.6+texture2D(uNoise,vWPos.zy*2.1+vWPos.x*1.3).g*.4, k=n-uGone*1.15+.1; if(k<0.) discard; totalEmissiveRadiance+=vec3(1.,.34,.06)*smoothstep(.06,0.,k)*1.6*min(1.,uGone*7.); } }`;
+const ZONE = `uniform float uGone;
+float lampAt(int i){ bool a=vWPos.x<2.43, b=vWPos.z<3.53; if(i<3||i==7) return 1.; if(i==8) return !a&&b?1.:0.; if(i==9) return !a&&!b?1.:0.; return a&&vWPos.z<2.23?1.:0.; }`;
+const LIT = THREE.ShaderChunk.lights_fragment_begin.replace("getPointLightInfo( pointLight, geometryPosition, directLight );", "$&\n directLight.color*=lampAt(i);").replace("getDirectionalLightInfo( directionalLight, directLight );", "$&\n directLight.color*=lampAt(3);");
 
 export const paint = (w, h, draw) => {
   const c = document.createElement("canvas");
@@ -41,10 +45,11 @@ export async function buildHouse({ vase } = {}) {
     return f;
   };
   const skin = (over, f, o = {}) => {
-    const m = patch(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 0, ...over }), "plain", { shade: 1, extra: FADE, fragPars: "uniform float uGone;", ...o }), base = m.onBeforeCompile;
+    const m = patch(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 0, ...over }), "plain", { shade: 1, extra: FADE, fragPars: ZONE, ...o }), base = m.onBeforeCompile;
     m.onBeforeCompile = (s) => {
       base(s);
       s.uniforms.uGone = f.gone;
+      s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_begin>", LIT);
     };
     return m;
   };
@@ -56,7 +61,7 @@ export async function buildHouse({ vase } = {}) {
     to.add(o);
     return o;
   };
-  const planks = (id) => ({ map: surface(id, "Diffuse", true), normalMap: surface(id, "nor_gl"), roughnessMap: surface(id, "arm"), aoMap: null });
+  const known = {}, planks = (id) => known[id] ??= { map: surface(id, "Diffuse", true), normalMap: surface(id, "nor_gl"), roughnessMap: surface(id, "arm"), aoMap: null };
   const cube = (gb, [x0, y0, z0], [x1, y1, z1], k, tint, flip = false) => {
     const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, m = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2];
     for (let i = 0; i < P.count; i++) {
@@ -65,7 +70,7 @@ export async function buildHouse({ vase } = {}) {
     }
     gb.add(g, mat4(m), { tint });
   };
-  const { x: X, z: Z, top: H } = ROOM, built = fade(1931, 0.1), T = 0.06, WIN = [-1.02, 1.02, 0.98, 2.2];
+  const { x: X, z: Z, top: H } = ROOM, built = fade(1931, 0.1), T = 0.06, WIN = [-1.02, 1.02, 0.98, 2.2], door = { leaf: new THREE.Group(), plug: new THREE.Group() };
   {
     const wall = new GB(), trim = new GB(), dark = new GB(), mint = [0.36, 0.56, 0.47], cream = [0.62, 0.57, 0.45], [a, b, c, d] = WIN;
     cube(wall, [-X, 0, -Z - T], [a, H, -Z], 1.5, mint);
@@ -74,8 +79,13 @@ export async function buildHouse({ vase } = {}) {
     cube(wall, [a, d, -Z - T], [b, H, -Z], 1.5, mint);
     cube(wall, [-X - T, 0, -Z], [-X, H, Z], 1.5, mint);
     cube(wall, [X, 0, -Z], [X + T, H, Z], 1.5, mint);
-    cube(wall, [-X, 0, Z], [X, H, Z + T], 1.5, mint);
-    show(wall.build(), skin(planks("distressed_painted_planks"), built), built);
+    cube(wall, [-X, 0, Z], [0.95, H, Z + T], 1.5, mint);
+    cube(wall, [1.8, 0, Z], [X, H, Z + T], 1.5, mint);
+    cube(wall, [0.95, 2.05, Z], [1.8, H, Z + T], 1.5, mint);
+    const mints = skin(planks("distressed_painted_planks"), built), plug = new GB();
+    show(wall.build(), mints, built);
+    cube(plug, [0.95, 0, Z], [1.8, 2.05, Z + T], 1.5, mint);
+    show(plug.build(), mints, built, true, door.plug);
     for (const [p, q] of [[[-X, 0, -Z], [X, 0.11, -Z + 0.02]], [[-X, 0, -Z], [-X + 0.02, 0.11, Z]], [[X - 0.02, 0, -Z], [X, 0.11, Z]], [[-X, 0.9, -Z], [a, 0.95, -Z + 0.025]], [[b, 0.9, -Z], [X, 0.95, -Z + 0.025]], [[-X, 0.9, -Z], [-X + 0.025, 0.95, Z]], [[X - 0.025, 0.9, -Z], [X, 0.95, Z]], [[a - 0.09, c - 0.07, -Z - 0.03], [b + 0.09, c, -Z + 0.13]], [[a - 0.08, d, -Z - 0.03], [b + 0.08, d + 0.09, -Z + 0.035]], [[a - 0.08, c, -Z - 0.03], [a, d, -Z + 0.035]], [[b, c, -Z - 0.03], [b + 0.08, d, -Z + 0.035]]]) cube(trim, p, q, 1.2, cream);
     for (const x of [a + 0.68, b - 0.68]) cube(trim, [x - 0.02, c, -Z - 0.045], [x + 0.02, d, -Z - 0.005], 1.2, cream);
     for (const x of [a + 0.34, 0, b - 0.34]) cube(trim, [x - 0.008, c, -Z - 0.035], [x + 0.008, d, -Z - 0.018], 1.2, cream);
@@ -91,10 +101,10 @@ export async function buildHouse({ vase } = {}) {
     show(boards.build(), skin(white, built), built, false);
     cube(sheet, [-X, -0.004, -Z], [X, 0, Z], 1.7, [0.62, 0.5, 0.4]);
     show(sheet.build(), skin({ ...planks("old_linoleum_flooring_01"), roughness: 0.75 }, lino), lino, false);
-    const door = new GB(), way = fade(1958);
-    cube(door, [0.95, 0, Z - 0.03], [1.8, 2.05, Z], 1.1, [0.42, 0.36, 0.27]);
-    for (const y of [0.25, 0.85, 1.45]) cube(door, [1.05, y, Z - 0.05], [1.7, y + 0.45, Z - 0.03], 1.1, [0.48, 0.41, 0.3]);
-    show(door.build(), skin(white, way), way);
+    const panel = new GB(), way = fade(1958), geo = (cube(panel, [0.95, 0, Z - 0.03], [1.8, 2.05, Z], 1.1, [0.42, 0.36, 0.27]), [0.25, 0.85, 1.45].forEach((y) => cube(panel, [1.05, y, Z - 0.05], [1.7, y + 0.45, Z - 0.03], 1.1, [0.48, 0.41, 0.3])), panel.build());
+    show(geo.translate(-0.95, 0, -Z), skin(white, way), way, true, door.leaf);
+    door.leaf.position.set(0.95, 0, Z);
+    root.add(door.leaf, door.plug);
   }
 
   const maps = new Map(), flat8 = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1), full = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), dress = (m, f) => {
@@ -103,15 +113,15 @@ export async function buildHouse({ vase } = {}) {
     if (!maps.has(k)) maps.set(k, skin({ map: m.map ?? full, normalMap: m.normalMap ?? flat8, roughnessMap: m.roughnessMap ?? full, metalnessMap: m.roughnessMap ?? full, aoMap: m.roughnessMap ?? full, roughness: m.roughnessMap ? 1 : 0.5, metalness: m.roughnessMap ? 1 : 0, ...SHINE[m.name] && { emissive: new THREE.Color(...SHINE[m.name]) } }, f));
     return maps.get(k);
   };
-  const item = (id, at, ry = 0, s = 1, born = 1990, { from = part[id], tint, only, rx = 0, rz = 0 } = {}) => {
-    const f = fade(born), g = new THREE.Group();
+  const item = (id, at, ry = 0, s = 1, born = 1990, { from = part[id], tint, only, rx = 0, rz = 0, to = root, f = fade(born) } = {}) => {
+    const g = new THREE.Group();
     g.applyMatrix4(mat4(at, ry, s, rx, rz));
     for (const { mat, geo } of from ? flatten(from) : []) {
       if (only && !only.test(mat.name)) continue;
       if (tint) for (let i = 0, c = geo.attributes.color; i < c.count; i++) c.setXYZ(i, ...tint);
       show(geo, dress(mat, f), f, !/glass|light$/.test(mat.name), g).name = mat.name;
     }
-    root.add(g);
+    to.add(g);
     return { g, f };
   };
   item("wooden_table_02", [0, 0, -1.62], 0, [1.25, 1, 0.92], 1978);
@@ -184,7 +194,7 @@ export async function buildHouse({ vase } = {}) {
     }
     g.fillStyle = "#6d6455";
     g.font = "500 20px system-ui,sans-serif";
-    g.fillText("Kedai Runcit Pak Mat · Kg. Morten", w / 2, 542);
+    g.fillText("Kedai Runcit Pak Mat · Kg. Baru", w / 2, 542);
   }), [1.62, 1.6, -2.185], 0, 2025);
 
   const cloth = new THREE.PlaneGeometry(1, 1, 46, 52), CP = cloth.attributes.position, flat = [];
@@ -376,7 +386,7 @@ export async function buildHouse({ vase } = {}) {
       x += a + (r() < 0.3 ? 18 + r() * 60 : 2);
     }
   });
-  layer(-54, 170, 4.4, 2.3, 1652, town(26, 14, 16, 0.3, "255,190,110"), 1, { times: 2 });
+  layer(-54, 170, 4.4, 2.3, 1652, town(26, 14, 16, 0.3, "255,190,110"), 1, { times: 2, died: 1990 });
   layer(-55, 6.6, 3.7, 6.5, 1566, paint(180, 100, (g, w, h) => {
     glow(g, 92, 78, 74, "255,190,120", 0.35);
     g.fillStyle = "#5d5143";
@@ -385,7 +395,7 @@ export async function buildHouse({ vase } = {}) {
     g.fill();
     g.fillStyle = "#1a1512";
     for (const [x, y, a, b] of [[46, 56, 10, 20], [72, 50, 10, 24], [96, 56, 10, 20], [125, 26, 9, 14], [84, 78, 13, 20]]) g.fillRect(x, y, a, b);
-  }), 0.62, { x: -21.2 });
+  }), 0.62, { x: -21.2, died: 1990 });
   layer(-51, 62, 6, 2.2, 1512, paint(1024, 100, (g, w, h) => {
     g.fillStyle = "#4a4740";
     const top = (x) => 40 + (abs(x - 180) < 60 || abs(x - 830) < 66 ? -9 : 0) - (abs(x - 505) < 52 ? 30 : 0);
@@ -423,70 +433,122 @@ export async function buildHouse({ vase } = {}) {
   }), 1.25, { died, x });
   fleet(1641, 1796, [[260, 128, 1, [[-30, 86, 2], [2, 100, 3], [32, 84, 2]]], [760, 118, 0.66, [[-30, 86, 2], [2, 100, 3], [32, 84, 2]]]], 4);
   fleet(-9e3, 1640, [[330, 126, 0.92, [[-34, 74, 2], [0, 96, 2], [34, 70, 1]]], [820, 116, 0.5, [[-24, 70, 2], [14, 84, 2]]], [640, 114, 0.42, [[-24, 70, 2], [14, 84, 2]]]], -3);
-  layer(-60, 74, 14, 6.6, 2014, paint(1100, 208, (g, w, h) => {
-    for (const [x, y, a, b, n, m] of [[90, 74, 44, 134, 6, 22], [350, 22, 40, 186, 5, 31], [404, 60, 52, 148, 7, 22], [742, 40, 46, 168, 6, 28], [796, 98, 66, 110, 9, 14], [980, 66, 50, 142, 7, 20]]) {
+  const blocks = paint(1100, 208, (g) => {
+    for (const [x, y, a, b, n, m] of [[90, 74, 44, 134, 6, 22], [250, 52, 40, 156, 5, 26], [350, 96, 60, 112, 8, 16], [742, 60, 46, 148, 6, 25], [812, 98, 66, 110, 9, 14], [980, 66, 50, 142, 7, 20]]) {
       g.fillStyle = "#0e131b";
       g.fillRect(x, y, a, b);
       windows(g, x, y, a, b, n, m, 0.32, WARM);
       glow(g, x + a / 2, y, 7, "255,60,50", 1);
     }
-  }), 1.1);
-  layer(-52, 5.2, 11.6, 5.7, 2008, paint(180, 400, (g, w, h) => {
-    const c = w / 2, col = g.createLinearGradient(0, 0, 0, h);
-    col.addColorStop(0, "#9ad0ff");
-    col.addColorStop(0.5, "#5f7dff");
-    col.addColorStop(1, "#b05cff");
-    g.fillStyle = col;
-    g.fillRect(c - 4, 76, 8, h - 76);
-    for (let i = 0; i < 27; i++) {
-      g.fillStyle = "rgba(5,8,20,.5)";
-      g.fillRect(c - 4, 84 + i * 12, 8, 4);
+  });
+  for (const x of [0, 92, -92, 184]) layer(-60, 74, 14, 6.6, 2014, blocks, 1.1, { x });
+  layer(-53, 7.4, 16.4, 6.4, 1998, paint(280, 620, (g, w, h) => {
+    glow(g, 140, 330, 140, "190,215,255", 0.3);
+    for (const x of [82, 198]) {
+      const steel = g.createLinearGradient(x - 34, 0, x + 34, 0);
+      for (const [k, c] of [[0, "#5d6b7c"], [0.45, "#f3f7ff"], [1, "#4f5b6b"]]) steel.addColorStop(k, c);
+      for (const [half, y] of [[34, 250], [29, 196], [23, 156], [16, 124], [9, 98]]) {
+        g.fillStyle = steel;
+        g.fillRect(x - half, y, half * 2, h - y);
+      }
+      g.fillStyle = "#f3f7ff";
+      g.fillRect(x - 2, 34, 4, 66);
+      glow(g, x, 36, 12, "255,255,255", 0.9);
+      g.fillStyle = "rgba(18,26,40,.62)";
+      for (let y = 104; y < h; y += 7) g.fillRect(x - 34, y, 68, 3.4);
+      windows(g, x - 32, 260, 64, h - 262, 9, 50, 0.3, ["255,240,205", "230,240,255"]);
     }
-    g.fillStyle = "#e9f4ff";
-    g.fillRect(c - 25, 150, 50, 15);
-    windows(g, c - 25, 150, 50, 15, 12, 1, 1, ["255,240,200"]);
-    glow(g, c, 157, 52, "140,190,255", 0.45);
-    g.strokeStyle = "#ffd58a";
-    g.lineWidth = 10;
-    g.lineCap = "round";
+    g.fillStyle = "#dfe8f5";
+    g.fillRect(114, 398, 52, 8);
+    g.lineWidth = 3;
+    g.strokeStyle = "#aebccd";
     g.beginPath();
-    g.moveTo(c, 78);
-    g.bezierCurveTo(c - 15, 58, c - 13, 34, c + 1, 25);
-    g.bezierCurveTo(c + 10, 19, c + 21, 21, c + 23, 31);
+    g.moveTo(116, 450);
+    g.lineTo(140, 407);
+    g.lineTo(164, 450);
     g.stroke();
-    glow(g, c + 4, 42, 38, "255,190,90", 0.5);
-  }), 1.6, { x: 6.4 });
-  layer(-44, 78, 11.5, -1.6, 1985, paint(1240, 230, (g, w, h) => {
+  }), 1.05, { x: 7 });
+  layer(-54, 3, 13.4, 5.6, 1995, paint(120, 536, (g, w, h) => {
+    g.fillStyle = "#8d86a8";
+    g.fillRect(55, 150, 10, h - 150);
+    g.fillStyle = "#d7d2e6";
+    g.fillRect(58, 20, 4, 90);
+    glow(g, 60, 22, 10, "255,70,60", 1);
+    g.fillStyle = "#efe4ff";
+    g.beginPath();
+    for (const [x, y] of [[50, 104], [70, 104], [88, 128], [84, 146], [66, 168], [54, 168], [36, 146], [32, 128]]) g.lineTo(x, y);
+    g.fill();
+    windows(g, 33, 126, 54, 18, 12, 2, 1, ["255,225,160"]);
+    glow(g, 60, 134, 58, "190,120,255", 0.5);
+  }), 1.2, { x: -9 });
+  layer(-55, 4, 19, 7.5, 2023, paint(130, 620, (g, w, h) => {
+    g.fillStyle = "#1a2636";
+    g.beginPath();
+    for (const [x, y] of [[62, 10], [66, 10], [70, 150], [94, 210], [104, h], [24, h], [34, 230], [58, 150]]) g.lineTo(x, y);
+    g.fill();
+    g.save();
+    g.clip();
+    windows(g, 24, 160, 80, h - 160, 10, 62, 0.42, ["200,225,255", "255,236,200"]);
+    g.restore();
+    g.strokeStyle = "rgba(190,220,255,.8)";
+    g.lineWidth = 2;
+    for (const line of [[[64, 10], [64, 150], [58, 230], [66, h]], [[64, 150], [94, 210], [104, h]]]) {
+      g.beginPath();
+      line.forEach((p) => g.lineTo(...p));
+      g.stroke();
+    }
+    glow(g, 64, 12, 10, "255,70,60", 1);
+  }), 1.1, { x: -17.5 });
+  layer(-44, 276, 11.5, -1.6, 1985, paint(1460, 230, (g, w, h) => {
     const base = 112;
-    for (let x = -10; x < w;) {
-      const a = 30 + r() * 58, b = 24 + r() * r() * 70;
+    for (let x = 0; x < w;) {
+      const a = min(w - x, 30 + r() * 58), b = 16 + r() * r() * 46;
       g.fillStyle = ["#17161b", "#13161c", "#1b1717"][floor(r() * 3)];
       g.fillRect(x, base - b, a - 3, b);
-      windows(g, x + 3, base - b + 4, a - 9, b - 12, max(2, floor(a / 11)), max(1, floor(b / 10)), 0.4, WARM);
-      if (r() < 0.42) {
-        const c = ["255,60,70", "60,230,190", "255,170,40", "90,140,255", "255,70,190"][floor(r() * 5)], y = base - 9 - r() * min(26, b - 14);
-        g.fillStyle = `rgba(${c},.95)`;
-        g.fillRect(x + a * 0.24, y, a * 0.42, 3);
-        glow(g, x + a * 0.45, y, 18, c, 0.7);
-      }
+      windows(g, x + 3, base - b + 4, a - 9, b - 10, max(2, floor(a / 11)), max(1, floor(b / 10)), 0.4, WARM);
       x += a;
     }
-    for (let x = 14; x < w; x += 46) {
-      g.fillStyle = "#0b0d10";
-      g.fillRect(x - 1, base - 20, 2, 20);
-      glow(g, x, base - 21, 13, "255,204,130", 1);
-      glow(g, x, base - 21, 3.5, "255,246,220", 1);
-    }
-    const strip = g.getImageData(0, base - 60, w, 60).data;
-    for (let y = base; y < h; y++) {
-      const k = (y - base) / (h - base), row = min(59, floor(k * 46 + 2)), wob = 2 + k * 9;
-      for (let x = 0; x < w; x += 2) {
-        const sx = min(w - 1, max(0, floor(x + sin(y * 0.9 + sin(x * 0.05) * 2) * wob + (r() - 0.5) * wob))), i = ((59 - row) * w + sx) * 4, f = (0.82 - 0.55 * k) * (0.62 + 0.38 * sin(y * 1.7 + x * 0.02));
-        g.fillStyle = `rgb(${strip[i] * f + 5},${strip[i + 1] * f + 8},${strip[i + 2] * f + 12})`;
-        g.fillRect(x, y, 2, 1);
+    const yard = g.createLinearGradient(0, base - 8, 0, h);
+    yard.addColorStop(0, "#0c1210");
+    yard.addColorStop(1, "#040605");
+    g.fillStyle = yard;
+    g.fillRect(0, base - 8, w, h);
+    for (let row = 0; row < 5; row++) {
+      const y = base + 2 + row * row * 5 + row * 6, s = 0.6 + row * 0.42;
+      for (let x = 20 * r(); x < w - 60 * s;) {
+        const a = (34 + r() * 26) * s, c = 10 * s + r() * 5;
+        if (r() < 0.24) {
+          g.fillStyle = "#07100b";
+          for (let i = 0; i < 6; i++) {
+            g.beginPath();
+            g.arc(x + r() * a, y - r() * 16 * s, 7 * s, 0, 7);
+            g.fill();
+          }
+        } else {
+          g.fillStyle = "#0e0d0c";
+          g.fillRect(x + 4 * s, y, a - 8 * s, 14 * s);
+          if (r() < 0.6) windows(g, x + 6 * s, y + 1, a - 12 * s, 9 * s, 3, 1, 0.65, ["255,196,110", "255,220,160", "190,220,255"]);
+          g.fillStyle = ["#2a2422", "#232a2e", "#33231d", "#1f2723"][floor(r() * 4)];
+          g.beginPath();
+          g.moveTo(x, y + 1);
+          g.lineTo(x + a * 0.2, y - c);
+          g.lineTo(x + a * 0.8, y - c);
+          g.lineTo(x + a, y + 1);
+          g.fill();
+          g.strokeStyle = "rgba(170,190,205,.16)";
+          g.lineWidth = 1;
+          for (let i = 2; i < 9; i++) {
+            g.beginPath();
+            g.moveTo(x + a * (0.2 + 0.06 * i), y - c);
+            g.lineTo(x + a * i / 10, y);
+            g.stroke();
+          }
+        }
+        x += a + 4 * s;
       }
+      for (let i = 0; i < 5; i++) glow(g, r() * w, y + 3, 9 * s, "255,200,120", 0.75);
     }
-  }), 1.35);
+  }), 1.35, { times: 3 });
   layer(-9, 26, 1.1, 0.28, 2003, paint(1040, 88, (g, w) => {
     g.strokeStyle = "#07090c";
     g.lineWidth = 5;
@@ -574,5 +636,7 @@ export async function buildHouse({ vase } = {}) {
     root.add(o);
     return { o, m, map, k: i ? 0.5 : 0.34 };
   });
-  return { root, fades, city, glass, fan: hub, hands, faces, wrap, open, phone, screen, moon, mist, leaves, watch: part.digital_wrist_watch, dress, fade, show };
+  const more = [], rooms = buildRooms({ skin, show, item, cube, planks, paint, fade, faces: more, glass });
+  root.add(rooms);
+  return { root, rooms, door, more, fades, city, glass, fan: hub, hands, faces, wrap, open, phone, screen, moon, mist, leaves, watch: part.digital_wrist_watch, dress, fade, show };
 }

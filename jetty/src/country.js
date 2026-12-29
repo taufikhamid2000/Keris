@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import { air } from "./hours.js";
 import { soil } from "./land.js";
-import { BED, beyond, cover, height, MAP, mix, noise, outside, RIVER, ss, WATER } from "./map.js";
+import { BED, beyond, cover, height, MAP, mix, murk, noise, outside, RIVER, ss, WATER } from "./map.js";
 import { meadow } from "./plants.js";
 import { patch } from "./shading.js";
+import { sea as ocean } from "./sea.js";
 import { lightFar, REACH, solids } from "./stage.js";
 const { abs, floor, hypot, max, min, round, sqrt } = Math;
 const NEAR = { n: 160, s: 1, snap: 8, move: 18 }, MID = { n: 152, s: 4, snap: 32, move: 48 }, LAST = 1104, OUT = 9;
@@ -47,6 +48,7 @@ class Ring {
     const v = (n + 1) ** 2, g = new THREE.BufferGeometry();
     this.h = new Float32Array(this.m ** 2);
     this.c = new Float32Array(this.m ** 2 * 3);
+    this.w = new Float32Array(this.m ** 2);
     for (const k of ["position", "normal", "color"]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(v * 3), 3).setUsage(THREE.DynamicDrawUsage));
     g.setIndex(new THREE.BufferAttribute(new Uint16Array(n * n * 6), 1).setUsage(THREE.DynamicDrawUsage));
     this.o = quarters(g, mat);
@@ -54,7 +56,7 @@ class Ring {
   want(x, z) {
     const { snap, move, job } = this, a = job ?? this;
     if ((this.ready || job) && max(abs(x - a.x), abs(z - a.z)) < move) return;
-    const to = { x: round(x / snap) * snap, z: round(z / snap) * snap, j: 0, h: new Float32Array(this.m ** 2), c: new Float32Array(this.m ** 2 * 3) };
+    const to = { x: round(x / snap) * snap, z: round(z / snap) * snap, j: 0, h: new Float32Array(this.m ** 2), c: new Float32Array(this.m ** 2 * 3), w: new Float32Array(this.m ** 2) };
     if (!job || max(abs(x - job.x), abs(z - job.z)) > move * 2.2) this.job = to;
   }
   work(until) {
@@ -68,23 +70,29 @@ class Ring {
         if (this.ready && I >= 0 && I < m && J >= 0 && J < m) {
           const q = J * m + I;
           job.h[k] = this.h[q];
+          job.w[k] = this.w[q];
           for (let e = 0; e < 3; e++) job.c[k * 3 + e] = this.c[q * 3 + e];
           continue;
         }
         const x = x0 + i * s, y = job.h[k] = height(x, z, fine);
+        if (y < WATER + 0.4) job.w[k] = murk(x, z);
         if (y < WATER - 0.6) continue;
         const [path, wet, wood] = cover(x, z);
         job.c.set([path, max(0.2, (0.86 + 0.16 * noise(x * 0.05, z * 0.05)) * (1 - path * 0.78) * (1 - wood * 0.36)), wet > 0 ? wet : 0.1 * wood], k * 3);
       }
       if (performance.now() > until) return false;
     }
-    Object.assign(this, { x: job.x, z: job.z, h: job.h, c: job.c, job: null, ready: true });
+    Object.assign(this, { x: job.x, z: job.z, h: job.h, c: job.c, w: job.w, job: null, ready: true });
     this.rect = [job.x - n * s / 2, job.x + n * s / 2, job.z - n * s / 2, job.z + n * s / 2];
     return true;
   }
   at(x, z) {
     const { m, s, n, h } = this, u = (x - this.x) / s + n / 2 + 1, v = (z - this.z) / s + n / 2 + 1, i = min(m - 2, max(0, floor(u))), j = min(m - 2, max(0, floor(v))), a = u - i, b = v - j, k = j * m + i;
     return a + b < 1 ? h[k] + (h[k + 1] - h[k]) * a + (h[k + m] - h[k]) * b : h[k + m + 1] + (h[k + m] - h[k + m + 1]) * (1 - a) + (h[k + 1] - h[k + m + 1]) * (1 - b);
+  }
+  chart(to, i) {
+    const { n, s, m, h, w } = this;
+    to.chart(i, n + 1, this.x - n * s / 2, this.z - n * s / 2, s, (k, j) => h[(j + 1) * m + k + 1], (k, j) => w[(j + 1) * m + k + 1]);
   }
   covers(x, z) {
     const r = this.rect;
@@ -163,6 +171,8 @@ function far(mat) {
   }, at(x, z) {
     const i = line(X, x), j = line(Z, z), a = (x - X[i]) / (X[i + 1] - X[i]), b = (z - Z[j]) / (Z[j + 1] - Z[j]), k = j * w + i;
     return a + b < 1 ? H[k] + (H[k + 1] - H[k]) * a + (H[k + w] - H[k]) * b : H[k + w + 1] + (H[k + w] - H[k + w + 1]) * (1 - a) + (H[k + 1] - H[k + w + 1]) * (1 - b);
+  }, chart(to) {
+    to.chart(2, half * 2 + 1, -LAST, -LAST - 416, s, (k, j) => H[(j + OUT) * w + k + OUT], (k, j) => murk(k * s - LAST, j * s - LAST - 416));
   }, cut(hole, home) {
     const v = new THREE.Vector3();
     share(o, w - 1, (i, j, box) => {
@@ -229,19 +239,20 @@ export async function loadCountry({ S, world }) {
   };
   const solid = solids(world);
   S.land = { haze, own, dress, solid, shown: () => group.visible };
-  const sea = { at: S.water.position.clone(), wide: false };
+  const sea = ocean(S, river);
   S.hideInDeck.push(group);
   S.hideInWater.push(river, ...grass.meshes);
   S.fogs ??= [];
-  let home = true, moved = { near: false, mid: false };
+  let home = true, charted = false, moved = { near: false, mid: false };
   const bare = (x, z) => beyond(x, z) < 0.6;
   const settle = () => {
     const a = near.rect, b = mid.rect, inside = !!a && !!b && a[0] >= b[0] && a[1] <= b[1] && a[2] >= b[2] && a[3] <= b[3];
     near.o.visible = inside;
-    if (inside && moved.near) near.shape(mid), near.cut(null, true), grass.lay(near, bare);
-    if (b && moved.mid) mid.shape(last);
+    if (inside && moved.near) near.shape(mid), near.cut(null, true), grass.lay(near, bare), near.chart(sea, 0);
+    if (b && moved.mid) mid.shape(last), mid.chart(sea, 1);
     if (b) mid.cut(inside ? a : null, true);
     if (b && moved.mid || moved.home) last.cut(b, home);
+    if (!charted) charted = true, last.chart(sea);
     moved = { near: moved.near && !inside, mid: false };
   };
   const build = (x, z, ms) => {
@@ -259,7 +270,7 @@ export async function loadCountry({ S, world }) {
   };
   return {
     groups: [group],
-    see: [...last.o.children, ...mid.o.children, river, ...grass.meshes],
+    see: [sea.o, ...last.o.children, ...mid.o.children, river, ...grass.meshes],
     country: { group, near, mid, last, river, floor, haze, own, fill(x, z) {
       while (!near.ready || near.job || mid.job || hypot(x - near.x, z - near.z) > 40) if (build(x, z, 50)) settle();
     } },
@@ -276,11 +287,7 @@ export async function loadCountry({ S, world }) {
         cam.updateProjectionMatrix();
       }
       const wide = air.clear > 0 || out > 0 && (p.z < -20 || abs(p.x) > 60);
-      if (wide || sea.wide) {
-        S.water.position.set(wide ? round(p.x / 40) * 40 : sea.at.x, WATER, wide ? round(p.z / 40) * 40 : sea.at.z);
-        S.water.scale.setScalar(wide ? 26 : 1);
-        sea.wide = wide;
-      }
+      sea.step(p, wide && group.visible, out);
       const k = min(1, max(0, (-1 - p.z) / 11));
       haze.value = air.clear ? 1 : mix(1 + 6 * (1 - k) ** 2, 0.4, world.away);
       if (!air.clear && world.away > 0) for (const f of S.fogs) f.value = mix(f.value, 0.4, world.away);

@@ -6,6 +6,8 @@ import { SWIM, newSwim, breathe, swimSpeed } from "../../src/swim.js";
 import { createSplash } from "../../src/splash.js";
 import { say } from "./words.js";
 import { air } from "./hours.js";
+import { lift } from "./lift.js";
+import { wake } from "./wake.js";
 import { MAP } from "./map.js";
 const { sin, cos, min, max, abs, hypot, atan2, PI } = Math;
 export const WATER = -1.45, BED = -4.8;
@@ -128,7 +130,7 @@ function gauge() {
 }
 
 export async function loadSwim({ S, world }) {
-  const below = sea(world), spray = new THREE.Group(), splash = createSplash(spray, WATER), bar = gauge();
+  const below = sea(world), spray = new THREE.Group(), splash = createSplash(spray, WATER), bar = gauge(), trail = wake(S, { wide: 0.45, life: 5, from: 0.3 });
   const foam = new THREE.RingGeometry(0.86, 1.06, 56, 2), edge = foam.attributes.position;
   foam.setAttribute("color", new THREE.Float32BufferAttribute(Array.from({ length: edge.count }, (_, i) => [1, 1, 1, abs(hypot(edge.getX(i), edge.getY(i)) - 0.96) < 0.03 ? 1 : 0]).flat(), 4));
   for (const o of spray.children) {
@@ -242,8 +244,8 @@ export async function loadSwim({ S, world }) {
     s.vx += (dx / along * speed * cos(head) - s.vx) * k;
     s.vz += (dz / along * speed * cos(head) - s.vz) * k;
     s.sink = max(0, s.sink - dt);
-    const bed = ground(p, p.x, p.z), idle = hypot(s.vx, s.vz) < 0.5;
-    const want = s.down ? held || s.sink ? -SWIM.descend : idle && p.feet < bed - 0.3 ? 0.8 : sin(head) * speed : max(-0.4, min(SWIM.rise, (FLOAT - p.feet) * 4));
+    const bed = ground(p, p.x, p.z), idle = hypot(s.vx, s.vz) < 0.5, bob = lift(p.x, p.z).y * 0.85;
+    const want = s.down ? held || s.sink ? -SWIM.descend : idle && p.feet < bed - 0.3 ? 0.8 : sin(head) * speed : max(-0.4, min(SWIM.rise, (FLOAT + bob - p.feet) * 4));
     s.vy += (want - s.vy) * min(1, dt * (s.plunge > 0 ? 1.5 : 4));
     if (push > 0.05) p.heading = atan2(dx, dz);
 
@@ -256,7 +258,7 @@ export async function loadSwim({ S, world }) {
       p.z = nz;
       break;
     }
-    const base = ground(p, p.x, p.z), feet = min(s.down ? UNDER + 0.25 : max(FLOAT, p.feet), max(min(base - (idle && p.feet >= base - 0.31 ? 0.3 : 0.93), p.feet + 3 * dt), p.feet + s.vy * dt));
+    const base = ground(p, p.x, p.z), feet = min(s.down ? UNDER + 0.25 : max(FLOAT + bob, p.feet), max(min(base - (idle && p.feet >= base - 0.31 ? 0.3 : 0.93), p.feet + 3 * dt), p.feet + s.vy * dt));
     if (stuck || !solid(p, p.x, p.z, lo(feet), hi(feet))) p.feet = feet;
     else {
       s.vy = 0;
@@ -275,7 +277,7 @@ export async function loadSwim({ S, world }) {
       return hypot(p.x - x0, p.z - z0);
     }
 
-    const wet = p.feet < FLOAT - 0.2, breath = s.breath, tired = s.gasp;
+    const wet = p.feet < FLOAT - 0.2 + min(0, bob), breath = s.breath, tired = s.gasp;
     breathe(s, dt, s.down);
     if (s.gasp > tired) s.down = false;
     if (wet && !s.under) s.breath = min(s.breath, breath);
@@ -306,7 +308,9 @@ export async function loadSwim({ S, world }) {
 
   const update = (p, cam, dt) => {
     splash.step(dt);
-    const on = p.mode === mode, wet = on && cam.position.y < WATER;
+    const on = p.mode === mode;
+    trail.step(p.x, p.z, on ? atan2(-s.vx, -s.vz) : 0, on && !s.down && s.dive <= 0 ? hypot(s.vx, s.vz) * 1.2 : 0, dt);
+    const wet = on && cam.position.y < WATER;
     if (wet !== sunk) {
       sunk = p.sunk = wet;
       below.group.visible = wet;

@@ -4,6 +4,9 @@ import { GB, mat4, rope, sag, wrap } from "./kit.js";
 import { COMMON, G, patch } from "./shading.js";
 import { MOVES, path } from "./parkour.js";
 import { PADDLE, rower, stroke } from "./rower.js";
+import { lift } from "./lift.js";
+import { HEAVE } from "./swell.js";
+import { wake } from "./wake.js";
 import { say } from "./words.js";
 const { sin, cos, abs, min, max, hypot, sign, atan2, PI } = Math, V3 = THREE.Vector3;
 const WATER = -1.45, L = 4.6, W = 1.1, H = 0.55, DRAFT = 0.16, SEAT = -0.35, FLOOR = 0.1, EYE = -0.85;
@@ -118,7 +121,7 @@ function ripples() {
   geo.setIndex(new THREE.BufferAttribute(index, 1).setUsage(THREE.DynamicDrawUsage));
   const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: G,
-    vertexShader: "attribute float lit; varying float vA; varying vec3 vP; void main(){ vA=lit; vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }",
+    vertexShader: "attribute float lit; varying float vA; varying vec3 vP; uniform float uTime;" + HEAVE + " void main(){ vA=lit; vP=position; if(uSwell>0.){ vec2 bed=bedAt(vP.xz); vP+=heave(vP.xz)*calmAt(vP.xz,-1.45-bed.x)*(1.-bed.y); vP.y+=.03; } gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }",
     fragmentShader: "varying float vA; varying vec3 vP; uniform sampler2D uNoise; uniform float uLite;" + COMMON + `void main(){ vec4 n=texture2D(uNoise,vP.xz*.9+uTime*.01), k=texture2D(uNoise,vP.xz*3.1); float a=vA*smoothstep(.32,.66,n.r*.45+k.g*.55);
       vec3 c=fogTint(vec3(0.,.25,-.97))*.55+vec3(.02,.03,.034); for(int i=0;i<6;i++){ vec3 q=uLP[i].xyz-vP; c+=uLC[i]*3./(dot(q,q)+1.); } gl_FragColor=vec4(applyFog(c,vP,cameraPosition,uLite),a); }`
   }));
@@ -146,7 +149,7 @@ function ripples() {
     rings = rings.filter((r) => r.t < 1.8);
     if (b.speed > 0.3 && (!last || hypot(last.x - b.x - fx * 1.7, last.z - b.z - fz * 1.7) > 0.28)) trail.unshift(at(0));
     v = n = 0;
-    if (trail.length > 1) for (const s of [-1, 1]) for (const [out, wide, k] of [[0.3, 0.05, 1], [0.17, 0.09, 0.45]]) strip(trail.map((p, i) => {
+    if (trail.length > 1 && !(G.uSwell.value > 0)) for (const s of [-1, 1]) for (const [out, wide, k] of [[0.3, 0.05, 1], [0.17, 0.09, 0.45]]) strip(trail.map((p, i) => {
       const d = 0.06 + p.t * out + 0.5 * ss(0, 1, p.t * p.v / 1.9);
       return { x: p.x + p.nx * d * s, z: p.z + p.nz * d * s, nx: p.nx, nz: p.nz, w: wide * (1 + p.t * 0.6), a: k * 0.5 * min(1, p.v / 2.4) * (1 - p.t / 4.5) ** 1.6 * min(1, i / 2) };
     }));
@@ -245,7 +248,7 @@ function harbour(world, scene, own) {
 }
 
 export async function loadBoat({ S, world }) {
-  const [hull, paddle] = build(wood(S.deckMesh.children[0].material)), body = new THREE.Group(), water = ripples(), line = new GB();
+  const [hull, paddle] = build(wood(S.deckMesh.children[0].material)), body = new THREE.Group(), water = ripples(), foam = wake(S), line = new GB();
   body.add(hull);
   body.rotation.order = "YXZ";
   const b = { x: -2.05, z: 3.75, hd: PI, speed: 0, roll: 0, rolling: 0, pitch: 0 }, inHull = (x, y, z, out = new V3()) => body.localToWorld(out.set(x, y, z));
@@ -253,8 +256,10 @@ export async function loadBoat({ S, world }) {
   world.boxes.push(...shell);
   const place = (t, afloat = true) => {
     for (const s of shell) Object.assign(s, { x: b.x + sin(b.hd) * s.off, z: b.z + cos(b.hd) * s.off, a: b.hd, y0: afloat ? WATER - 0.4 : -1000, y1: afloat ? WATER + FLOOR : -1000 });
-    body.position.set(b.x, WATER + 0.014 * sin(t * 1.3), b.z);
-    body.rotation.set(b.pitch + 0.009 * sin(t * 0.9 + 1), b.hd + PI, b.roll + 0.02 * sin(t * 1.1));
+    G.uHull.value.set(b.x, b.z, cos(b.hd), sin(b.hd));
+    const w = lift(b.x, b.z), fx = -sin(b.hd), fz = -cos(b.hd);
+    body.position.set(b.x, WATER + 0.014 * sin(t * 1.3) + w.y * 0.9, b.z);
+    body.rotation.set(b.pitch + 0.009 * sin(t * 0.9 + 1) - (w.sx * fx + w.sz * fz) * 0.8, b.hd + PI, b.roll + 0.02 * sin(t * 1.1) + (w.sx * fz - w.sz * fx) * 0.8);
     body.updateMatrixWorld(true);
   };
   place(0);
@@ -421,6 +426,7 @@ export async function loadBoat({ S, world }) {
       lay();
     }
     water.update(b, dt);
+    foam.step(b.x, b.z, b.hd, hero.mode === rowing ? b.speed : 0, dt);
     offer(hero);
   };
   return { groups: [body, paddle, tied, water.mesh], see: [water.mesh], update, boat: b };

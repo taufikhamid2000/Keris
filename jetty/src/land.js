@@ -27,7 +27,7 @@ const LAND = `{
   vec3 green=mix((mossC*.6+mossF*.55)*vec3(.50,.40,.30)*(.3+.9*c.b*(.5+e.r)),mix(vec3(.040,.058,.014),vec3(.105,.135,.030),clamp(c.b*.6+e.r*.5,0.,1.))*(.6+.8*mossF.g*2.),.55);
   if(wood>0.) green*=mix(vec3(1.),vec3(.62,.74,.66),wood);
   float sand=1.-smoothstep(-.75,-.12,y+edge*.5); vec3 shoreC=mix(vec3(.060,.050,.040),vec3(.155,.130,.100),b.b*.5+e.r*.5)*(1.+1.1*uClear);
-  float wash=1.-smoothstep(-1.38,-1.02,y+edge*.25), pud=smoothstep(.62,.69,b.g*.55+a.b*.5+path*.04-.2*uClear)*(1.-grass)*(1.-sand);
+  float wash=1.-smoothstep(-1.38+.13*uSwell,-1.02+.17*uSwell,y+edge*.25), pud=smoothstep(.62,.69,b.g*.55+a.b*.5+path*.04-.2*uClear)*(1.-grass)*(1.-sand);
   diffuseColor.rgb=mix(mix(earth,green,grass),shoreC,sand)*mix(1.,.45,max(wash,pud*.8));
   roughnessFactor=mix(mix(.86,.95,grass),.24,max(wash*.8,pud)); roughnessFactor=mix(roughnessFactor,.5,sand*(1.-wash)*c.r);
   float crop=smoothstep(.12,.32,vColor.b), pond=smoothstep(.62,.9,vColor.b); if(crop>0.){ vec2 row=abs(fract(p*3.571)-.5); float far=smoothstep(14.,46.,dist); vec3 shoots=mix(vec3(.052,.098,.014),vec3(.115,.172,.026),c.g*.6+a.r*.4), mud=vec3(.058,.045,.030)*(.7+.6*c.r);
@@ -43,7 +43,7 @@ export function soil(patch) {
   mat.onBeforeCompile = (sh) => {
     f(sh);
     Object.assign(sh.uniforms, EARTH);
-    sh.fragmentShader = sh.fragmentShader.replace("void main() {", "uniform sampler2D uEarth, uEarthN; uniform float uEarthOn;\nvoid main() {").replace("reflW=0., cav=1.;\n", (m) => m + LAND);
+    sh.fragmentShader = sh.fragmentShader.replace("void main() {", "uniform sampler2D uEarth, uEarthN; uniform float uEarthOn, uSwell;\nvoid main() {").replace("reflW=0., cav=1.;\n", (m) => m + LAND);
   };
   return mat;
 }

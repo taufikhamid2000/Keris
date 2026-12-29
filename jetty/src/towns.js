@@ -11,6 +11,7 @@ import { BRIDGE, FOOTBRIDGE, HOUSES } from "./plan.js";
 import { Frame, frame, kinds, settle, speck, spin, STUFF } from "./rumah.js";
 import { JARS } from "./goods.js";
 import { stock as arrange, wares } from "./pasar.js";
+import { calm, lift } from "./lift.js";
 import { LAMPS } from "./scene.js";
 import { places } from "./tempat.js";
 import { TRADES } from "./townsfolk.js";
@@ -262,7 +263,8 @@ export async function loadTowns({ S, world }) {
     for (const [i, gb] of [[0, hulls[0]], [1, big]]) {
       const mine = BOATS.filter((b) => b.big === i), o = new THREE.InstancedMesh(gb.build(), M.wood, mine.length);
       mine.forEach((b, j) => {
-        o.setMatrixAt(j, mat4([b.x, b.y, b.z], b.yaw, 1, (chance(j, 3) - 0.5) * 0.06, (chance(3, j) - 0.5) * 0.14));
+        Object.assign(b, { o, j, still: calm(b.x, b.z), tx: (chance(j, 3) - 0.5) * 0.06, tz: (chance(3, j) - 0.5) * 0.14 });
+        o.setMatrixAt(j, mat4([b.x, b.y, b.z], b.yaw, 1, b.tx, b.tz));
         o.setColorAt(j, WHITE);
         const h = i ? 5.2 : 2.6, w = i ? 1.2 : 0.55;
         land.solid.add("boxes", { x: b.x, z: b.z, hx: w * 0.8, hz: h * 0.8, a: b.yaw, y0: b.y - 1, y1: b.y + (i ? 0.62 : 0.3) });
@@ -378,6 +380,12 @@ export async function loadTowns({ S, world }) {
       group.visible = works.visible = land.shown();
       if (!group.visible) return home && release();
       if (!at || hypot(p.x - at[0], p.y - at[1], p.z - at[2]) > 3) deal(p, hero);
+      if (G.uSwell.value > 0 && dt) for (const b of BOATS) {
+        if (!b.o || b.still < 0.02 || b.y > WATER + 0.4 || hypot(b.x - p.x, b.z - p.z) > 150) continue;
+        const w = lift(b.x, b.z, b.still), fx = sin(b.yaw), fz = cos(b.yaw), k = b.big ? 0.6 : 0.85;
+        b.o.setMatrixAt(b.j, mat4([b.x, b.y + w.y * k, b.z], b.yaw, 1, b.tx - (w.sx * fx + w.sz * fz) * k, b.tz + (w.sx * fz - w.sz * fx) * k));
+        b.o.instanceMatrix.needsUpdate = true;
+      }
       wait = world.away > 0.5 ? wait + 1 : 0;
       if (wait > 2 && air.lamp > 0) borrow(hero);
       else if (home) release();

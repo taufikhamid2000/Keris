@@ -190,6 +190,12 @@ export const bank = (x, z) => {
   const d = RIVER.far(x, z, 260);
   return d >= 260 ? 260 : d - RIVER.wide + noise(x * 0.07, z * 0.07 + 9) * 1.4;
 };
+export const murk = (x, z) => {
+  const d = RIVER.far(x, z, 110);
+  if (d >= 110) return 0;
+  const open = ss(-64, 120, z), w = RIVER.wide * (1 + 0.7 * open);
+  return (1 - ss(w + 2, w + 9 + 40 * open, d)) * (1 - open);
+};
 export const road = (x, z, most = 40) => {
   let d = most;
   for (const { line } of ROADS) {

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { HEAVE, ROLL, SLOPE } from "./swell.js";
 const NL = 12;
 const G = {
   uTime: { value: 0 },
@@ -27,6 +28,15 @@ const G = {
   uSky: { value: null },
   uSkyOn: { value: 0 },
   uSkyT: { value: 0 },
+  uSunDir: { value: new THREE.Vector3(0.4, 0.74, 0.54) },
+  uSwell: { value: 0 },
+  uFoam: { value: null },
+  uWaterF: { value: null },
+  uHull: { value: new THREE.Vector4(1e6, 0, 1, 0) },
+  uBedA: { value: null },
+  uBedB: { value: null },
+  uBedC: { value: null },
+  uBedP: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
   uHeroA: { value: new THREE.Vector4(0, -50, 0, 0.17) },
   uHeroB: { value: new THREE.Vector4(0, -49, 0, 0) }
 };
@@ -181,6 +191,36 @@ const SURF = {
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.010,.062,.072),uClear); n*=1.0/(1.+dist*.03); vec3 wN=normalize(vec3(-n.x,1.,-n.y)); normal=normalize((viewMatrix*vec4(wN,0.)).xyz); reflRough=.14; roughnessFactor=.6; reflW=1.;
   }`
 };
+SURF.sea = `{
+  vec2 p=vWPos.xz; if(inHull(p)) discard; float t=uTime, dist=length(vWPos-cameraPosition), low=uSwell; vec2 n=(texture2D(uWaterF,p*.11+vec2(.006,.011)*t).xy-.502)*1.3+(texture2D(uWaterF,p.yx*.31+vec2(-.013,.009)*t).xy-.502)*.9+(texture2D(uWaterF,p*.035-vec2(.003,.002)*t).xy-.502)*1.4;
+  vec2 bed=bedAt(p); float mud=bed.y, foam=0., thin=1., web=0.; vec3 deep=mix(mix(vec3(.010,.017,.019),vec3(.010,.062,.072),uClear),mix(vec3(.015,.016,.010),vec3(.052,.054,.026),uClear),mud), body=deep; vec2 fine=n; n*=1./(1.+dist*.03);
+  if(low>0.){
+    float D=-1.45-bed.x, d=vWPos.y-bed.x; n+=slope(p)*calmAt(p,D)*(1.-mud)+vCrest; deep=mix(deep,mix(vec3(.010,.017,.019),vec3(.008,.056,.072),uClear),low*(1.-mud)); body=deep;
+    if(D<3.2){
+      float see=max(d,0.)+max(D-1.6,0.)*3.5; vec3 a=exp(-see*mix(vec3(2.5,.60,.70),vec3(3.,2.7,3.6),mud)), sand=mix(vec3(.070,.060,.048),mix(vec3(.42,.36,.255),vec3(.23,.18,.115),mud),uClear); vec2 q=p*.27+n*.05;
+      float ca=min(texture2D(uFoam,q+vec2(.019,.012)*t).r,texture2D(uFoam,q.yx*1.31-vec2(.016,.021)*t).r); sand*=.92+2.2*ca*uClear*(1.-mud*.8)*exp(-d*.9)*smoothstep(.04,.35,d)*(1.-smoothstep(18.,60.,dist));
+      body=mix(deep,sand*a+deep*(1.-a.g)*1.1,low); thin=smoothstep(-.01,.16,d);
+      if(D<1.9){
+        vec3 r=roll(p,D); float f=r.x; vec4 z=texture2D(uNoise,p*.57); vec2 w=p+(texture2D(uNoise,p*.16).rg-.5)*2.2+(z.rg-.5)*.7;
+        vec4 L=texture2D(uFoam,w*.21+n*.05+vec2(.004,.007)*t), M=texture2D(uFoam,w*.63+.4); web=clamp(L.r*.5+M.g*.45+M.b*.25+(z.b-.5)*.9,0.,1.); float age=f*1.05;
+        foam=r.y*max(smoothstep(.13,.02,f)*(.62+.6*web),smoothstep(age-.05,age+.42,web+.1)*(1.-f)*1.05);
+        foam=max(foam,smoothstep(.10,.015,d+(web-.5)*.09)*(.5+.5*r.z));
+        foam=max(foam,smoothstep(.55,1.,web)*smoothstep(1.3,.2,D)*.3)*smoothstep(-.03,.012,d)*low*(1.-mud*.85); foam=min(foam,1.);
+      }
+    }
+  }
+  diffuseColor.rgb=mix(body,mix(vec3(.26,.28,.29),vec3(.70,.72,.70),uClear)*(.72+.36*web),foam); vec3 wN=normalize(vec3(-n.x,1.,-n.y)); normal=normalize((viewMatrix*vec4(wN,0.)).xyz);
+  seaN=normalize((viewMatrix*vec4(normalize(vec3(-n.x-fine.y*.16,1.,-n.y-fine.x*.16)),0.)).xyz); seaK=low*(1.-foam)*(1.-mud*.6); seaW=mix(230.,34.,smoothstep(6.,240.,dist));
+  reflRough=.14+foam*.5; roughnessFactor=mix(.6,1.,foam); reflW=(1.-foam*.9)*mix(1.,mix(.4,1.,thin),low);
+}`;
+SURF.wake = `{
+  vec2 p=vWPos.xz; if(inHull(p)) discard; float x=abs(vFoam.x), wd=vWide, a=vFoam.z, t=vFoam.w; vec4 z=texture2D(uNoise,p*.57); vec2 w=p+(texture2D(uNoise,p*.21).rg-.5)*1.4+(z.rg-.5)*.5;
+  vec4 L=texture2D(uFoam,w*.37), M=texture2D(uFoam,w*1.07+.4); float web=clamp(L.r*.45+M.g*.5+M.b*.3+(z.b-.5)*1.1,0.,1.);
+  float side=sign(vFoam.x), gap=smoothstep(.42,.60,texture2D(uNoise,vec2(vFoam.y*.19+side*.23,side*.31)).g*.65+texture2D(uNoise,p*.41).r*.35);
+  float off=wd*.9-x+(z.g-.5)*.3, arm=smoothstep(-.05,.02,off)*smoothstep(.16+wd*.10,.02,off)*gap*exp(-t*.30), core=smoothstep(.36+t*.10,.04,x)*exp(-t*.48);
+  float foam=a*max(arm*smoothstep(.18,.72,web+arm*.3)*.85,core*smoothstep(.62-core*.35,1.05-core*.35,web+core*.2))*smoothstep(0.,.25,t+.08);
+  diffuseColor=vec4(vec3(mix(.30,.72,uClear))*(.75+.3*web),clamp(foam,0.,.9)*uSwell); roughnessFactor=1.;
+}`;
 SURF.river = SURF.water.replace("diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.010,.062,.072),uClear);", "diffuseColor.rgb=mix(mix(vec3(.015,.016,.010),vec3(.052,.054,.026),uClear),mix(vec3(.01,.017,.019),vec3(.010,.062,.072),uClear),vColor.r);");
 const THROUGH = `uniform float uVein;
 void RE_Direct_Leaf(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight){
@@ -189,6 +229,15 @@ void RE_Direct_Leaf(const in IncidentLight directLight, const in vec3 geometryPo
 }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Leaf
+`;
+const INHULL = `uniform vec4 uHull; bool inHull(vec2 p){ vec2 d=p-uHull.xy, q=vec2(d.x*uHull.z-d.y*uHull.w,d.x*uHull.w+d.y*uHull.z); float s=abs(q.y)/2.14; return s<1.&&abs(q.x)<.53*(1.-pow(s,2.35)); }`;
+const GLINT = `uniform sampler2D uFoam,uWaterF; varying vec2 vCrest; vec3 seaN=vec3(0.); float seaK=0., seaW=200.;${INHULL}${HEAVE}${SLOPE}${ROLL((uv) => `texture2D(uNoise,${uv})`)}
+void RE_Direct_Sea(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight){
+  RE_Direct_Physical(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
+  if(seaK>0.){ vec3 h=normalize(directLight.direction+geometryViewDir); float c=saturate(dot(seaN,h)), f=.02+.98*pow(1.-saturate(dot(geometryViewDir,h)),5.), a=(seaW+2.)*.04*pow(c,seaW)+seaW*.5*pow(c,seaW*9.); reflectedLight.directSpecular+=directLight.color*min(f*a,6.)*seaK; }
+}
+#undef RE_Direct
+#define RE_Direct RE_Direct_Sea
 `;
 const SWAY = `vec3 pAt=(modelMatrix*
 #ifdef USE_INSTANCING
@@ -226,6 +275,7 @@ function patch(m, kind, o = {}) {
 #define FOG_K uFogK
 uniform int uKind; uniform float uShade,uFogK,uWood; uniform vec3 uGlow;
 ${o.hero ? "#define HERO" : ""}`);
+    if (kind === "sea") f = f.replace("#include <lights_physical_pars_fragment>", "#include <lights_physical_pars_fragment>\n" + GLINT);
     if (kind === "plant") f = f.replace("#include <lights_physical_pars_fragment>", "#include <lights_physical_pars_fragment>\n" + THROUGH);
     f = f.replace("#include <fog_pars_fragment>", "#include <fog_pars_fragment>" + (refl ? REFL_PARS : ""));
     f = f.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n float reflRough=roughnessFactor, reflW=0., cav=1.;\n" + (own ? SURF[kind] || "" : ANY));
@@ -293,6 +343,8 @@ class Mirror {
   }
 }
 export {
+  INHULL,
+  SURF,
   COMMON,
   G,
   Mirror,

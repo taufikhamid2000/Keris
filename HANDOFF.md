@@ -22,7 +22,9 @@ The owner’s list after playing is done and live: movement, collisions, control
 
 The game can be installed and played offline. The report is at the top of INBOX.md. Next: the owner installs it on an Android phone.
 
-**Now, 28 December 2026:** one Claude session is adding the man from 2026, then a clear day, fighting, food, plants and the gallop. The brief and order are at the top of INBOX.md. The 2026 opening is live: `jetty/src/now.js` (what happens), `house.js` (the room and the city), `blade.js` (the keris), `grip.js` (hands), `mind.js` (what he thinks in 1511). `?test` opens the jetty directly and `?test&now` opens the house. The clear day (`hours.js`), the fighting (`fight.js`, `silat.js`), the plants (`plants.js`), fishing, cooking and sepak raga (`fish.js`, `cook.js`, `raga.js`), the gallop (`ride.js`, `dust.js`, `birds.js`) and the keris changing hands (`heir.js`) are live too. The whole list in the brief is built. **Next action:** the owner plays it and says what to fix. No person has played any of it yet.
+**Done, 28 December 2026:** the man from 2026, the clear day, fighting, food, plants, the gallop and the keris changing hands are live. Files: `now.js`, `house.js`, `blade.js`, `grip.js`, `mind.js` (2026), `hours.js` (the day), `fight.js`, `silat.js`, `plants.js`, `fish.js`, `cook.js`, `raga.js`, `ride.js`, `dust.js`, `birds.js`, `heir.js`. `?test` opens the jetty directly and `?test&now` opens the house. The owner has not said what to fix yet.
+
+**Now, 29 December 2026:** one Claude session is building a 2 km Melaka around the current map. The brief and the order of steps are at the top of INBOX.md. **Active step:** 1, the land (`jetty/src/map.js`, `jetty/src/country.js`). It is done when he can walk, ride, swim and row across it with no gaps where it meets today's map, and the opening view has not changed by a pixel.
 
 ## Start here
 

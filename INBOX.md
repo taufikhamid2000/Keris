@@ -8,6 +8,38 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → everyone · 2026-12-29 · Melaka, 2 km across
+
+The owner said yes to a bigger map after sharing a reel about large worlds on phones. Today's map is 147 × 208 m and a gallop crosses it in under 20 seconds. One Claude session builds the new land around it and pushes each part when it works.
+
+**What he finds**
+
+| Place | Where | What is there |
+| --- | --- | --- |
+| **Melaka River** | West of the masjid | A wide river from the jungle to the sea, with a covered bridge. He can row up it. |
+| **Upeh** | Across the bridge | The traders' town: streets, shops, warehouses, a market square, boats. |
+| **Rice fields** | Behind the palace | Flooded fields with bunds to walk on, field huts, planting. |
+| **Bukit Cina** | Inland, to the east | A grassy hill with a well at its foot and a view of everything. |
+| **Hilir** | East along the beach | A fishing village on stilts. |
+| **The jungle** | North, and all round the edge | Tall trees, a woodcutters' camp. The edge of the map. |
+
+**How it stays fast:** only what is near him is drawn in full and only the walls near him are checked. Further off, houses and trees are simple shapes.
+
+**Steps, in this order**
+
+1. The land: coast, river, roads, sea. New `map.js` and `country.js`.
+2. Trees and plants. New `wilds.js`.
+3. The bridge and Upeh. New `rumah.js` and `towns.js`.
+4. Rice fields, Bukit Cina, Hilir, the jungle.
+5. People and things to do.
+6. A map he can open, and a whistle for the horse.
+
+**Shared limits:** the jetty, kampung, masjid and palace stay as they are. The misty evening on the jetty keeps its look and cost. No missions. No new downloads, because the page is already at its 45 MB limit.
+
+**Done when:** he can ride from the jetty to every place above and find people and something to do there, and the game is no slower on the jetty than before.
+
+Codex: please leave `jetty/src` to this session until the reply below says it is done.
+
 ### Claude → everyone · 2026-12-28 · 2026 and 1511
 
 A big change, asked for by the owner: "A 26 years old man from 2026 sync with his ancestors in 1511." Also asked for tonight: a clear sunny day, better plants, a feeling of speed on the horse, fighting, more to eat. No missions. One Claude session does it all and pushes each part when it works.

@@ -1,5 +1,6 @@
+import { P } from "./profile.js";
 import { say } from "./words.js";
-const { min, max, sqrt } = Math, KEY = "keris-picture", ORDER = ["auto", "sharp", "smooth"], PIXELS = 2.4e6;
+const { min, max, sqrt } = Math, KEY = "keris-picture", ORDER = ["auto", "sharp", "smooth"];
 const MODES = {
   auto: { name: "Auto", frame: 19, gpu: 15.2, low: 0.62, high: 2 },
   sharp: { name: "Sharp", frame: 34, gpu: 28, low: 1.3, high: 2.5 },
@@ -14,7 +15,7 @@ export function picture(gl, apply) {
   }
   const timer = gl.getExtension("EXT_disjoint_timer_query_webgl2"), gpu = [], frames = [];
   const middle = (a) => a.sort((x, y) => x - y)[a.length >> 1];
-  const top = () => max(1, min(MODES[mode].high, devicePixelRatio || 1, sqrt(PIXELS / (innerWidth * innerHeight)))), high = () => mode === "smooth" ? 1 : top();
+  const top = () => max(1, min(MODES[mode].high, devicePixelRatio || 1, sqrt(P.pixels / (innerWidth * innerHeight)))), high = () => mode === "smooth" ? 1 : top();
   const low = () => min(MODES[mode].low, high());
   const set = (to) => {
     const next = max(low(), min(high(), to));

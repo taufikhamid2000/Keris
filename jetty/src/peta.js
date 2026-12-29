@@ -1,5 +1,6 @@
 import { BRIDGE, FOOTBRIDGE, HOUSES } from "./plan.js";
 import { bank, chance, FIELDS, HILLS, ISLES, jungle, noise, PLACES, plotAt, RIVER, ROADS, SHORE, shoreline } from "./map.js";
+import { choose, chosen } from "./profile.js";
 import { say } from "./words.js";
 const { cos, hypot, max, min, PI, round, sin } = Math, X0 = -1000, Z0 = -1010, W = 2000, H = 1350;
 const ICON = { horse: "M6 23L6 19C7 15 11 14 10 11L6 14L2 11L8 4L10 0L12 4C19 5 21 13 20 23Z", boat: "M1 14L23 14L18 21L6 21ZM11 1L11 12L4 12ZM13 4L20 12L13 12Z" }, INK = "#4a3422", PAPER = "#e6d4aa", SEA = "#b3c2b1", ROOF = "#8d4a2c";
@@ -267,6 +268,7 @@ body.now #chart{display:none}`;
     if (!on) return;
     const now = navigator.getGamepads?.()?.find?.((g) => g?.mapping === "standard")?.buttons.map((b) => b.pressed) ?? [], hit = (i) => now[i] && !held[i];
     if (hit(3)) faster();
+    if (hit(2)) richer();
     if (hit(13)) whistle();
     else if (hit(9) || hit(1)) close();
     h.pads = held = now;
@@ -282,6 +284,7 @@ body.now #chart{display:none}`;
     h.heard?.push("paper");
     show();
     tell();
+    rate();
     box.classList.add("on");
     held = Array(20).fill(true);
     requestAnimationFrame(() => {
@@ -301,11 +304,17 @@ body.now #chart{display:none}`;
     const c = clockwork(), at = c?.time ?? 0;
     pace.lastChild.textContent = `${String(Math.floor(at)).padStart(2, "0")}:${String(Math.floor(at % 1 * 60)).padStart(2, "0")} · ${c?.minutes ? say("A day in %1 minutes").replace("%1", c.minutes) : say("Time stands still")}`;
   };
+  const rate = () => {
+    const c = chosen();
+    look.lastChild.textContent = `${say("Graphics")}: ${say(c.name)}${c.auto ? ` (${say("Auto")})` : ""}${c.later ? " · " + say("from the next start") : ""}`;
+  };
+  const richer = () => (choose(), rate());
   const faster = () => (clockwork()?.faster(), tell());
   const toggle = () => on ? close() : open();
   press("Tab", "Close the map", close);
   press("T", "Whistle for the horse", whistle);
   const pace = press("Y", "Time stands still", faster);
+  const look = press("G", "Graphics", richer);
   box.onclick = (e) => e.target === box && close();
   if (button) button.onclick = () => (button.blur(), toggle());
   addEventListener("keydown", (e) => {
@@ -313,6 +322,7 @@ body.now #chart{display:none}`;
     if (e.code === "Tab") e.preventDefault(), toggle();
     else if (e.code === "Escape") close();
     else if (e.code === "KeyY" && on) faster();
+    else if (e.code === "KeyG" && on) richer();
     else if (e.code === "KeyT" && h && !document.body.classList.contains("now")) whistle();
   });
   return {

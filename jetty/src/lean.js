@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { air } from "./hours.js";
+import { P } from "./profile.js";
 const WOOD = 13, UV = 14, NEAR = 7, FACE = 11, MIRROR = 9, SOLID = 5, ROPE = 34;
 const made = new WeakMap(), at = new THREE.Vector3(), { min } = Math;
 
@@ -94,8 +95,8 @@ export function outlook(groups, skip, hide = []) {
     const { o, split: s } = l, r = l.full.boundingSphere.radius, near = [], far = [];
     for (let i = 0; i < s.n; i++) {
       const k = i * 16, d = v.set(s.m[k + 12], s.m[k + 13], s.m[k + 14]).applyMatrix4(o.matrixWorld).distanceTo(cam.position) - min(r, 3) * Math.hypot(s.m[k], s.m[k + 1], s.m[k + 2]);
-      if (d < LOW) near.push(i);
-      else if (!l.small || d < GONE) far.push(i);
+      if (d < LOW * P.close) near.push(i);
+      else if (!l.small || d < GONE * P.far) far.push(i);
     }
     const key = near + "/" + far;
     if (key === s.key) return;
@@ -143,11 +144,11 @@ export function outlook(groups, skip, hide = []) {
         continue;
       }
       ball.copy(o.isInstancedMesh ? o.boundingSphere : l.full.boundingSphere).applyMatrix4(o.matrixWorld);
-      const d = ball.distanceToPoint(cam.position), far = d > LOW;
-      o.geometry = d > HAZE && l.least ? l.least : far && l.low ? l.low : l.full;
+      const d = ball.distanceToPoint(cam.position), far = d > LOW * P.close;
+      o.geometry = d > HAZE * P.close && l.least ? l.least : far && l.low ? l.low : l.full;
       if (d > 12 || l.small) noPre.push(o);
-      if (l.small && d > GONE) o.layers.disable(0);
-      else if (l.small && d < GONE - 2) o.layers.enable(0);
+      if (l.small && d > GONE * P.far) o.layers.disable(0);
+      else if (l.small && d < GONE * P.far - 2) o.layers.enable(0);
     }
   };
   return Object.assign(step, { work, list });
@@ -193,19 +194,19 @@ export function lean(crowd, post, ropes, wood, far) {
   };
   const view = (cam) => {
     meet();
-    reach(cam, ROPE);
-    for (const { o, full, low } of beams) o.geometry = full.boundingBox.distanceToPoint(cam.position) < WOOD ? full : low;
+    reach(cam, ROPE * P.far);
+    for (const { o, full, low } of beams) o.geometry = full.boundingBox.distanceToPoint(cam.position) < WOOD * P.close ? full : low;
     post.noPre = [...base];
     far?.(cam, post.noPre);
     for (const p of people) {
       p.d = at.setFromMatrixPosition(p.group.matrixWorld).distanceTo(cam.position);
       for (const { m, full, low } of p.body) {
-        m.geometry = p.d < NEAR ? full : low;
+        m.geometry = p.d < NEAR * P.close ? full : low;
         draw(m, true);
         if (p.d > SOLID) post.noPre.push(m);
       }
       for (const m of p.face) {
-        draw(m, p.d < FACE);
+        draw(m, p.d < FACE * P.close);
         if (p.d > SOLID) post.noPre.push(m);
       }
     }

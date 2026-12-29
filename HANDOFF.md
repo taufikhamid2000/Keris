@@ -1,8 +1,8 @@
 # Keris Lab handoff
 
-## Two KIV items · 29 December 2026
+## KIV work · 29 December 2026
 
-The day and night cycle is on main in `jetty/src/cycle.js`. Another Claude session is building the rest of Tok's house in `house.js` and `now.js`. The brief and the replies are at the top of INBOX.md. **Next:** the owner plays a full day (the map button sets the speed) and says what to fix. The rest of KIV is on hold.
+On main: the day and night cycle (`cycle.js`), the rest of Tok's house (`tok.js`, `denah.js`) and the performance profiles (`profile.js`). Another Claude session is building Tok's porch and yard in `house.js`, `now.js`, `tok.js` and `denah.js`. The briefs and replies are at the top of INBOX.md. **Next:** the owner plays on the phone and the Deck and says what to fix. Press P for frames per second. The rest of KIV is on hold.
 
 ## Fast checks for jetty controls · 29 December 2026
 

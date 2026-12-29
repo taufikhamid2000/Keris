@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { P } from "./profile.js";
 import { noiseTex, waterNormals, rng } from "./noise.js";
 import { DUSK, G, patch, Mirror, COMMON, NL } from "./shading.js";
 import { GB, Pier, SACKS, flatten, mat4, rope, sag, wrap, coil, thatch, sack, litter, palm, COL } from "./kit.js";
@@ -487,17 +488,17 @@ async function buildScene(renderer, warm) {
   sun.target.position.set(0, 0, -3);
   scene.add(sun, sun.target);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(P.sun, P.sun);
   Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 11, bottom: -9, near: 1, far: 45 });
   sun.shadow.bias = -6e-4;
-  sun.shadow.normalBias = 0.02;
+  sun.shadow.normalBias = 0.02 * Math.max(1, 2048 / P.sun);
   sun.shadow.radius = 5;
   for (const l of LAMPS) if (l.power) {
     const p = new THREE.PointLight(new THREE.Color(1, 0.52, 0.19), l.power, 9, 2);
     p.position.copy(l.p);
     if (l.shadow) {
       p.castShadow = true;
-      p.shadow.mapSize.set(512, 512);
+      p.shadow.mapSize.set(P.lamp, P.lamp);
       p.shadow.bias = -6e-3;
       p.shadow.normalBias = 0.03;
       p.shadow.radius = 3.5;

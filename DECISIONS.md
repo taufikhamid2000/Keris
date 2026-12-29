@@ -1,5 +1,9 @@
 # Decisions
 
+## An unknown graphics chip gets the Deck profile · 29 December 2026
+
+The Deck profile is the picture the owner already approved, so a wrong guess changes nothing. PC is used only for chips known to be strong. A profile is chosen at the start because shadow and picture buffers are made then.
+
 ## The study door shuts when he takes the keris · 29 December 2026
 
 The rooms beyond the study have no history of their own to fade through. The door closes when he lifts the keris, so the change to 1511 stays inside the study and costs the same as before. The window shows Kuala Lumpur in 2026 and Melaka in earlier years, until the owner decides how the keris travels.

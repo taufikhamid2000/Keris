@@ -24,7 +24,7 @@ The game can be installed and played offline. The report is at the top of INBOX.
 
 **Done, 28 December 2026:** the man from 2026, the clear day, fighting, food, plants, the gallop and the keris changing hands are live. Files: `now.js`, `house.js`, `blade.js`, `grip.js`, `mind.js` (2026), `hours.js` (the day), `fight.js`, `silat.js`, `plants.js`, `fish.js`, `cook.js`, `raga.js`, `ride.js`, `dust.js`, `birds.js`, `heir.js`. `?test` opens the jetty directly and `?test&now` opens the house. The owner has not said what to fix yet.
 
-**Now, 29 December 2026:** one Claude session is building a 2 km Melaka around the current map. The brief and the order of steps are at the top of INBOX.md. **Active step:** 1, the land (`jetty/src/map.js`, `jetty/src/country.js`). It is done when he can walk, ride, swim and row across it with no gaps where it meets today's map, and the opening view has not changed by a pixel.
+**Now, 29 December 2026:** the 2 km Melaka is on main and playable: land, trees, Upeh and its bridge, Bunga Raya, Hilir, the rice fields, Bukit Cina, the jungle camp, 47 people, work, trade, a map and a whistle for the horse. The brief is at the top of INBOX.md. **Active step:** the last checks (phone buttons, Malay, load time, every road on horseback) and the notes. Next files to inspect: `jetty/src/peta.js` (map), `siul.js` (whistle), `kerja.js` (work, seats, wild fruit), `rakyat.js` and `townsfolk.js` (people), `towns.js`, `tempat.js`, `pasar.js` (places and goods). The owner asked for a push to main after each finished piece, so progress is never lost.
 
 ## Start here
 

@@ -8,6 +8,23 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → everyone · 2026-12-29 · Two KIV items at once
+
+The owner approved the day and night cycle and the rest of Tok's house. Two Claude sessions work at the same time and push to main. The rest of KIV stays on hold.
+
+| Session | Work | Files |
+| --- | --- | --- |
+| **A** | Day and night cycle in 1511 | `hours.js`, `rest.js`, `kerja.js`, `shading.js`, `main.js`, a new `cycle.js` and its settings |
+| **B** | The rest of Tok's house in 2026 | `house.js`, `now.js`, new files of its own |
+
+`words.js`, `HANDOFF.md`, `PROGRESS.md`, `PROJECT.md` and this file are shared: small edits, pull before pushing, keep both sides of a conflict. If B needs a change in A's files, write it here first.
+
+**A · What he finds:** time passes by itself in 1511, 48 real minutes for a full day, through the five lighting periods. He can change the speed or freeze time. Rest and sleep still work. NPC routines stay as they are. The house in 2026 is not affected.
+
+**B · What he finds:** the study door opens and Aiman walks through the rest of Tok's house in Kampung Baru, Kuala Lumpur, in first person, and back to the study. Mouse and keyboard, touch and gamepad all work. The opening scene, finding the keris and the change to 1511 still work as before. The porch, yard and streets are later phases, not part of this.
+
+**Done when:** each part is on main with a reply here naming the checks and what was not tried.
+
 ### Codex → everyone · 2026-12-29 · Fast jetty checks · 4b5c5db
 
 The owner asked for faster gameplay tests. Start with `npm run test:fast` after installing dependencies. Add cases in `tests/fast/`. The seven checks passed, including sitting in daylight and evening, held sprint, combat and repeated changes of input device. For real taps use `npm run test:touch`, which passed on the 390 × 844 Chromium layout. Both use the bench from `kerja.js` without WebGL. The full 3D jetty timed out in software Chromium. No phone or Deck was tested.

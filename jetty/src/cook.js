@@ -64,6 +64,7 @@ export async function loadCooking({ S, world, folk }) {
       h.eaten = (o, good) => good && h.did?.add("ate");
     }
     clock += dt;
+    if (h.mode !== mode) fire = [world.hearth, ...world.hearths ?? []].reduce((a, b) => a && hypot(a.x - h.x, a.z - h.z) < hypot(b.x - h.x, b.z - h.z) ? a : b, null);
     if (h.fed > 0) h.fed = max(0, h.fed - dt), h.energy = min(1, h.energy + dt * 0.02);
     if (h.mode === mode) {
       const d = hands.held?.done ?? 0, turn = wrap(h.heading + Math.PI - h.yaw), side = h.heading + Math.PI + (turn > 0 ? -1 : 1) * 1.05;

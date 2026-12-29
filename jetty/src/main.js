@@ -236,6 +236,7 @@ const pic = auto ? picture(gl, (to) => {
 }) : null;
 function loop(now) {
   if (window.__stop) return;
+  if (WORLD.paper) return last = 0, requestAnimationFrame(loop);
   const ms = last ? now - last : 16;
   last = now;
   const ask = pic?.start(ms);

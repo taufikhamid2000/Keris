@@ -204,7 +204,8 @@ const KINDS = {
     const X = 3.7, Z = 3, f = 1.3, h = 2.3, m = 1.1;
     k.top({ x0: -X, x1: X, z0: -Z, z1: Z, y: f + h, rise: 2.45, over: 0.95, side: 0.75, sway: 0.42 });
     k.deck(-X, X, -Z, Z, f);
-    k.grid([-X, 0, X], [-Z, m], -0.8, f + h);
+    k.grid([-X, 0, X], [-Z], -0.8, f + h);
+    k.grid([-X, -0.78, 0.78, X], [m], -0.8, f + h);
     k.grid([-X, -1.25, 1.25, X], [Z], -0.8, f + h, 0.14);
     k.screen("wall", -X, m, X, m, f, h, [[0.9, 2.1, 0.75, 1.7], [3.1, 4.3, 0, 1.95], [5.3, 6.5, 0.75, 1.7]]);
     k.screen("wall", -X, -Z, X, -Z, f, h, [[1.4, 2.5, 0.8, 1.7], [4.9, 6, 0.8, 1.7]]);
@@ -337,6 +338,7 @@ const KINDS = {
     if (!k.low) for (const x of [-1.1, 1.1]) for (const z of [-0.15, 0.75]) box(k.wood, x, y / 2, z, 0.08, y, 0.08, DARK);
     k.block(-X, X, -0.25, 0.85, 0, y);
     k.spots.push([0, 0, -0.75, 0]);
+    if (k.r() < 0.75) k.lamps.push([k.r() < 0.5 ? -1.35 : 1.35, 1.78, 0.75]);
   }
 };
 

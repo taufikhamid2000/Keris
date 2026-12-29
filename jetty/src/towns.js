@@ -6,9 +6,14 @@ import { coarse } from "./lean.js";
 import { pause } from "./load.js";
 import { chance, height, mix, ss, WATER } from "./map.js";
 import { rng } from "./noise.js";
+import { BEDS } from "./rest.js";
 import { BRIDGE, FOOTBRIDGE, HOUSES } from "./plan.js";
 import { Frame, frame, kinds, settle, speck, spin, STUFF } from "./rumah.js";
+import { JARS } from "./goods.js";
+import { stock as arrange, wares } from "./pasar.js";
 import { LAMPS } from "./scene.js";
+import { places } from "./tempat.js";
+import { TRADES } from "./townsfolk.js";
 import { G, patch } from "./shading.js";
 import { Crop, farHouses } from "./stage.js";
 const V3 = THREE.Vector3, { abs, atan2, cos, floor, hypot, max, min, PI, round, sin } = Math, NEAR = 21, MID = 128;
@@ -74,7 +79,7 @@ function ship(seed) {
 
 export async function loadTowns({ S, world }) {
   const { land } = S, base = S.kit.mats.thatch, { pier, goods, lamp } = S.kit, group = new THREE.Group(), works = new THREE.Group(), r = rng(1511), WHITE = new THREE.Color(1, 1, 1);
-  group.userData.own = true;
+  group.userData.own = works.userData.own = true;
   group.visible = works.visible = false;
   S.hideInDeck.push(group, works);
   const skin = (over, kind) => land.own(patch(Object.assign(base.clone(), over), kind, { shade: 1 })), [brick, dent] = bricks(), white = dot(255, 255, 255);
@@ -85,8 +90,9 @@ export async function loadTowns({ S, world }) {
     wall: land.own(patch(Object.assign(S.kit.mats.wall.clone(), { normalScale: S.kit.mats.wall.normalScale.clone() }), "wall", { shade: 1 })),
     stone: skin({ map: brick, normalMap: dent }, "prop"),
     cloth: skin({ map: white, normalMap: S.kit.mats.sack.normalMap, roughnessMap: white, metalnessMap: white, aoMap: white, roughness: 0.95, metalness: 0 }, "prop"),
-    pole: land.dress(S.kit.mats.pole), trim: land.dress(S.kit.mats.trim)
+    pole: land.dress(S.kit.mats.pole), trim: land.dress(S.kit.mats.trim), rope: land.dress(S.kit.mats.rope)
   };
+  land.mats = M;
   const parts = (k) => STUFF.filter((n) => k[n].i.length).map((n) => ({ geo: k[n].build(), mat: M[n], dye: n === "cloth" }));
   const DYE = [[0.62, 0.09, 0.05], [0.09, 0.13, 0.33], [0.66, 0.4, 0.09], [0.6, 0.55, 0.45], [0.42, 0.07, 0.06], [0.12, 0.27, 0.2]], TINT = [[1, 1, 1], [1.12, 1.02, 0.9], [0.86, 0.84, 0.82], [1.05, 0.94, 0.84], [0.94, 0.96, 0.92], [0.8, 0.74, 0.68]];
   const houses = HOUSES.map((h) => {
@@ -129,7 +135,7 @@ export async function loadTowns({ S, world }) {
     add("floors", { x0: low, x1, z0: z - w - 0.05, z1: z + w + 0.05, y });
     add("floors", { x0, x1: low + 0.02, z0: z - w - 0.05, z1: z + w + 0.05, y, at: deck });
     for (const o of k.roofs) add("roofs", o);
-    for (const [gb, m] of [[poles, M.pole], [trim, M.trim], [ropes, land.dress(S.kit.mats.rope)], [k.roof, M.roof], [k.wood, M.wood]]) stand(gb.build(), m);
+    for (const [gb, m] of [[poles, M.pole], [trim, M.trim], [ropes, M.rope], [k.roof, M.roof], [k.wood, M.wood]]) stand(gb.build(), m);
   };
   const footbridge = () => {
     const { a, b, y, w } = FOOTBRIDGE, dx = b[0] - a[0], dz = b[1] - a[1], l = hypot(dx, dz), ux = dx / l, uz = dz / l, A = [a[0] - ux * 5, a[1] - uz * 5], L = l + 10, yaw = atan2(ux, uz), poles = new GB(), trim = new GB(), add = (kind, o) => land.solid.add(kind, o), P = (u, s, h) => [A[0] + ux * u + uz * s, h, A[1] + uz * u - ux * s];
@@ -162,6 +168,7 @@ export async function loadTowns({ S, world }) {
     o.setColorAt(0, WHITE);
     o.castShadow = o.receiveShadow = true;
     o.computeBoundingSphere();
+    o.userData.full = geo;
     works.add(o);
     return o;
   };
@@ -172,14 +179,34 @@ export async function loadTowns({ S, world }) {
     await pause();
     footbridge();
     await pause();
+    places({ add: (kind, o) => land.solid.add(kind, o), stand: (gb, m) => stand(gb.build(), m), M, cooler: JARS });
+    await pause();
+    for (const o of [...works.children]) {
+      o.userData.low = coarse(o.userData.full, 0.07);
+      await pause();
+      o.userData.least = coarse(o.userData.full, 0.26, 2);
+      await pause();
+    }
+    const goodies = wares(M);
+    for (const [k, parts] of Object.entries(goodies)) stuff[k] = { near: new Crop(group, parts, 60, { name: k }), mid: null };
+    houses.filter((h) => h.kind === "lapak").forEach((h, i) => h.trade = TRADES[i]);
+    for (const h of houses) if (h.trade === "lauk") {
+      const [x, z] = spin(h, 1.75, 0.72);
+      (world.hearths ??= []).push(new V3(x, h.y + 0.1, z));
+      land.solid.add("circles", { x, z, r: 0.4, y0: h.y - 0.1, y1: h.y + 0.45 });
+    }
+    for (const [kind, n, u, v] of [["pondok", 27, 0.3, -0.6], ["kecil", 4, -1.2, -0.6], ["pondok", 14, 0.3, -0.6], ["pondok", 37, 0.3, -0.6], ["pondok", 35, 0.3, -0.6]]) {
+      const h = houses.filter((o) => o.kind === kind)[n], [x, z] = spin(h, u, v);
+      BEDS.push({ x, z, a: h.yaw + PI / 2, h: h.y + 3 });
+    }
     for (const k of kinds) {
       const full = frame(k, 7, false), low = frame(k, 7, true), mine = houses.filter((h) => h.kind === k), tag = { name: k };
       crops[k] = { list: mine, near: new Crop(group, parts(full), 26, { cast: true, ...tag }), mid: new Crop(group, parts(low), 170, { cast: true, ...tag }) };
       for (const h of mine) {
         settle(low, h, (kind, o) => land.solid.add(kind, o));
-        h.props = full.props.map((p) => {
+        h.props = [...full.props, ...h.trade ? arrange(h.trade, h.seed).map((p) => ({ ...p, k: p.k.replace("+", "") })) : []].map((p) => {
           const [x, z] = spin(h, p.x, p.z);
-          return { k: p.k, x, y: h.y + p.y, z, s: p.s, yaw: h.yaw + p.ry };
+          return { k: p.k, x, y: h.y + p.y, z, s: p.s, yaw: h.yaw + p.ry, dye: p.dye };
         });
         h.lamps = full.lamps.map(([x, y, z]) => {
           const [a, b] = spin(h, x, z);
@@ -213,7 +240,10 @@ export async function loadTowns({ S, world }) {
     perahu(hulls[0], 5.6, 1.35, 0.62, [1.1, 0.92, 0.76]);
     perahu(big, 11, 2.7, 1.25, [0.9, 0.72, 0.58]);
     box(big, 0, 3.2, 0.9, 0.16, 6.4, 0.16, [0.7, 0.6, 0.5]);
-    box(big, 0.5, 5, 0.9, 0.28, 0.28, 5.2, [1.6, 1.4, 1.1], 0, 0.16);
+    for (let i = 0; i < 7; i++) {
+      const u = i / 7, v = (i + 1) / 7, P = (t) => [0.16, 1.6 + t * 4.4, 3.9 - t * 5.6];
+      new Frame(3).bar(big, P(u), P(v), 0.07 + 0.09 * sin((u + 0.07) * PI), [1.5, 1.3, 1]);
+    }
     box(big, 0, 1.25, -2.9, 1.7, 0.06, 2.6, [0.9, 0.78, 0.62]);
     for (const x of [-0.8, 0.8]) for (const z of [-4, -1.8]) box(big, x, 0.85, z, 0.07, 0.8, 0.07, [0.6, 0.5, 0.4]);
     for (const [i, gb] of [[0, hulls[0]], [1, big]]) {
@@ -251,13 +281,13 @@ export async function loadTowns({ S, world }) {
       const c = crops[k], near = [], mid = [];
       for (const h of c.list) {
         const d = hypot(h.x - p.x, h.y - p.y, h.z - p.z);
-        h.d = d;
+        h.off = d;
         if (d < NEAR + h.w * 0.4) near.push(h);
         else if (d < MID) mid.push(h);
         if (d < 34) things.push(...h.props);
         if (d < 60) burn.push(...h.lamps);
       }
-      near.sort((a, b) => a.d - b.d);
+      near.sort((a, b) => a.off - b.off);
       while (near.length > 26) mid.push(near.pop());
       c.near.show(near);
       c.mid.show(mid);
@@ -266,9 +296,14 @@ export async function loadTowns({ S, world }) {
     const near = {}, mid = {};
     for (const t of things) {
       const d = hypot(t.x - p.x, t.z - p.z);
-      if (d < 38) ((d < 8 ? near : mid)[t.k] ??= []).push(t);
+      if (d < 38) ((d < 8 || !stuff[t.k].mid ? near : mid)[t.k] ??= []).push(t);
     }
-    for (const k in stuff) if (k !== "lamp") stuff[k].near.show(near[k] ?? []), stuff[k].mid.show(mid[k] ?? []);
+    for (const k in stuff) if (k !== "lamp") stuff[k].near.show(near[k] ?? []), stuff[k].mid?.show(mid[k] ?? []);
+    for (const o of works.children) {
+      const d = o.boundingSphere.distanceToPoint(p), { full, low, least } = o.userData;
+      o.geometry = d < 14 ? full : d < 55 ? low : least;
+      o.visible = d < (air.clear ? 900 : 130);
+    }
     burn = burn.filter((l) => l.p.distanceTo(p) < 60);
     stuff.lamp.near.show(burn.map((l) => ({ x: l.p.x, y: l.p.y - 0.2, z: l.p.z, s: 1.15, yaw: l.ry })));
     if (air.lamp > 0) {

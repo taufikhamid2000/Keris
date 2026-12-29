@@ -1,0 +1,324 @@
+import { BRIDGE, FOOTBRIDGE, HOUSES } from "./plan.js";
+import { bank, chance, FIELDS, HILLS, ISLES, jungle, noise, PLACES, plotAt, RIVER, ROADS, SHORE, shoreline } from "./map.js";
+import { say } from "./words.js";
+const { cos, hypot, max, min, PI, round, sin } = Math, X0 = -1000, Z0 = -1010, W = 2000, H = 1350;
+const ICON = { horse: "M6 23L6 19C7 15 11 14 10 11L6 14L2 11L8 4L10 0L12 4C19 5 21 13 20 23Z", boat: "M1 14L23 14L18 21L6 21ZM11 1L11 12L4 12ZM13 4L20 12L13 12Z" }, INK = "#4a3422", PAPER = "#e6d4aa", SEA = "#b3c2b1", ROOF = "#8d4a2c";
+const TAGS = [["The jetty", 32, 36, 0], ["The kampung", 40, -46, 0], ["The mosque", -58, 24, 1], ["The palace", -10, -196, 0.5], ["Melaka River", 6, -452, 0.5], ["Upeh", -330, -196, 0.5], ["Bunga Raya", -68, -300, 0], ["The rice fields", 163, -626, 0.5], ["Bukit Cina", 446, -742, 0.5], ["Hilir", 392, -112, 0.5], ["The jungle", -62, -962, 0.5]];
+
+function draw(world) {
+  const c = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = c.getContext("2d");
+  g.fillStyle = PAPER;
+  g.fillRect(0, 0, W, H);
+  g.translate(-X0, -Z0);
+  const line = (p, close) => {
+    g.beginPath();
+    p.forEach(([x, z], i) => i ? g.lineTo(x, z) : g.moveTo(x, z));
+    if (close) g.closePath();
+  }, points = (l) => Array.from({ length: l.n }, (_, i) => [l.p[i * 3], l.p[i * 3 + 1], l.p[i * 3 + 2]]), stroke = (color, w, a = 1) => {
+    g.strokeStyle = color;
+    g.lineWidth = w;
+    g.globalAlpha = a;
+    g.stroke();
+    g.globalAlpha = 1;
+  }, fill = (color, a = 1) => {
+    g.fillStyle = color;
+    g.globalAlpha = a;
+    g.fill();
+    g.globalAlpha = 1;
+  };
+  g.lineCap = g.lineJoin = "round";
+  for (let i = 0; i < 260; i++) {
+    const x = X0 + chance(i, 1) * W, z = Z0 + chance(i, 2) * H, r = 40 + chance(i, 3) * 190;
+    const s = g.createRadialGradient(x, z, 0, x, z, r);
+    s.addColorStop(0, i % 3 ? "rgba(150,108,52,.055)" : "rgba(255,246,216,.1)");
+    s.addColorStop(1, "rgba(150,108,52,0)");
+    g.fillStyle = s;
+    g.fillRect(x - r, z - r, r * 2, r * 2);
+  }
+  const coast = points(SHORE), sea = [...coast, [2000, 900], [-2000, 900]];
+  g.save();
+  line(sea, true);
+  g.clip();
+  line(sea, true);
+  fill(SEA);
+  const isle = ([a, b, r], more) => {
+    g.beginPath();
+    for (let i = 0; i <= 48; i++) {
+      const u = i / 48 * 2 * PI, d = r + more + 9 * noise(cos(u) * 2 + a, sin(u) * 2);
+      g.lineTo(a + cos(u) * d / 0.86, b + sin(u) * d);
+    }
+  };
+  for (const d of [46, 34, 24, 15, 7]) for (const [w, color, a] of [[d * 2 + 1.5, INK, 0.4], [d * 2, SEA, 1]]) {
+    line(coast);
+    stroke(color, w, a);
+    for (const s of ISLES) isle(s, 0), stroke(color, w, a);
+  }
+  for (let i = 0; i < 150; i++) {
+    const x = X0 + chance(i, 5) * W, z = 60 + chance(i, 6) * 280;
+    if (shoreline(x, z) > -60) continue;
+    g.beginPath();
+    g.moveTo(x - 9, z);
+    g.quadraticCurveTo(x - 4.5, z - 5, x, z);
+    g.quadraticCurveTo(x + 4.5, z - 5, x + 9, z);
+    stroke(INK, 1.1, 0.3);
+  }
+  for (const s of ISLES) isle(s, 0), fill(PAPER), stroke(INK, 2.4);
+  g.restore();
+  line(coast);
+  stroke(INK, 2.6);
+  for (const [dx, color] of [[3.4, INK], [0, SEA]]) {
+    const p = points(RIVER);
+    for (let i = 0; i < p.length - 1; i++) {
+      if (dx && p[i][1] > -14) continue;
+      line([p[i], p[i + 1]]);
+      stroke(color, p[i][2] * 2 + dx);
+    }
+  }
+  for (let x = FIELDS.x0 + 13; x < FIELDS.x1; x += 27) for (let z = FIELDS.z0 + 8; z < FIELDS.z1; z += 17) {
+    const p = plotAt(x, z);
+    if (!p) continue;
+    g.beginPath();
+    g.rect(p.a, p.b, 27, 17);
+    fill(p.wet ? "#8fa86a" : "#b9b56c", 0.5);
+    stroke(INK, 1, 0.45);
+    for (let k = 0; k < 6; k++) line([[p.a + 4 + k * 3.8, p.b + 12], [p.a + 4 + k * 3.8, p.b + 6]]), stroke("#4f6a2c", 1.2, 0.55);
+  }
+  for (const [a, b, r, h] of HILLS) for (let k = 0; k < 4; k++) {
+    const d = r * (0.16 + k * 0.17), n = round(d * 0.42);
+    for (let i = 0; i < n; i++) {
+      const u = (i + chance(i, k + 7) * 0.6) / n * 2 * PI, l = r * 0.09 * (0.7 + chance(i, k) * 0.6), x = a + cos(u) * d, z = b + sin(u) * d * 0.86;
+      if (road(x, z)) continue;
+      line([[x, z], [x + cos(u) * l, z + sin(u) * l]]);
+      stroke(INK, h > 35 ? 2 : 1.5, (h > 35 ? 0.62 : 0.34) * (sin(u) > -0.2 ? 1 : 0.5));
+    }
+  }
+  const near = HOUSES.map((h) => [h.x, h.z]);
+  for (let i = 0; i < W / 19; i++) for (let j = 0; j < (H - 330) / 19; j++) {
+    const x = X0 + (i + 0.15 + 0.7 * chance(i, j)) * 19, z = Z0 + (j + 0.15 + 0.7 * chance(j, i + 3)) * 19, k = jungle(x, z);
+    if (k < 0.3 + chance(i + 9, j) * 0.4 || shoreline(x, z) < 12 || bank(x, z) < 9 || road(x, z) || near.some(([a, b]) => Math.abs(a - x) < 10 && Math.abs(b - z) < 10)) continue;
+    const s = 5.4 + chance(i, j + 5) * 3.4;
+    line([[x, z + s * 0.4], [x, z + s * 1.25]]);
+    stroke(INK, 1.4, 0.8);
+    g.beginPath();
+    for (const [u, v, r] of [[-0.55, 0, 0.6], [0.55, 0.02, 0.6], [0, -0.5, 0.72]]) g.moveTo(x + (u + r) * s, z + v * s), g.arc(x + u * s, z + v * s, r * s, 0, 2 * PI);
+    stroke(INK, 1.5, 0.75);
+    fill(chance(i, j) < 0.5 ? "#7d9257" : "#6a834b");
+  }
+  for (const { line: l, wide } of ROADS) line(points(l)), stroke(INK, wide * 2 + 2.6, 0.75);
+  for (const { line: l, wide } of ROADS) line(points(l)), stroke("#f0dfb6", wide * 2 + 0.4);
+  const roof = (x, z, w, d, yaw, color = ROOF) => {
+    g.save();
+    g.translate(x, z);
+    g.rotate(-yaw);
+    g.beginPath();
+    g.rect(-w / 2, -d / 2, w, d);
+    fill(color);
+    stroke(INK, 1.2);
+    line([[-w / 2, 0], [w / 2, 0]]);
+    stroke("#e0b083", 1, 0.7);
+    g.restore();
+  };
+  for (const h of HOUSES) roof(h.x, h.z, h.w * 1.12, h.d * 1.12, h.yaw, h.kind === "lapak" ? "#b98b52" : ROOF);
+  for (const r of world.roofs) if (r.x1 > -58 && r.x0 < 20 && r.z0 > -190 && r.x1 - r.x0 > 2.4 && r.z1 - r.z0 > 2.4) roof((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, r.x1 - r.x0, r.z1 - r.z0, 0);
+  for (const [a, b, w] of [[[BRIDGE.x0 - 3, BRIDGE.z], [BRIDGE.x1 + 2, BRIDGE.z], 6], [FOOTBRIDGE.a, FOOTBRIDGE.b, 4], [[0, -26], [0, 14], 5]]) line([a, b]), stroke(INK, w + 3), stroke("#a2744a", w);
+  const ship = (x, z, s, way = 1) => {
+    g.save();
+    g.translate(x, z);
+    g.scale(s * way, s);
+    line([[-13, 0], [-9, 6], [9, 6], [14, -2], [7, 0]], true);
+    fill("#7d4c2d");
+    stroke(INK, 1.4);
+    for (const [u, v, w] of [[-5, 15, 7], [4, 19, 8]]) {
+      g.beginPath();
+      g.moveTo(u, 0);
+      g.lineTo(u, -v - 2);
+      g.quadraticCurveTo(u + w, -v * 0.6, u + w - 1, -3);
+      g.lineTo(u, -3);
+      fill("#ecdcb2");
+      stroke(INK, 1.2);
+    }
+    g.restore();
+  };
+  for (const [x, z, s, w] of [[-9, 0, 1.1, 1], [-330, 175, 1.6, 1], [-210, 268, 1.7, -1], [330, 236, 1.6, 1], [500, 292, 1.7, -1], [-520, 128, 1.5, -1]]) ship(x, z, s, w);
+  g.save();
+  g.translate(-10.6, -142);
+  for (const [w, y, h] of [[44, 6, 14], [30, -6, 13], [17, -17, 13]]) {
+    line([[-w / 2, y], [-w / 2 + 6, y - h], [w / 2 - 6, y - h], [w / 2, y]], true);
+    fill(ROOF);
+    stroke(INK, 1.8);
+  }
+  g.restore();
+  g.save();
+  g.translate(-41, -47);
+  for (const [w, y, h] of [[25, 6, 9], [17, -2, 8], [9, -9, 10]]) {
+    line([[-w / 2, y], [0, y - h - 3], [w / 2, y]], true);
+    fill("#a4603a");
+    stroke(INK, 1.6);
+  }
+  g.restore();
+  g.beginPath();
+  g.arc(372, -492, 5, 0, 2 * PI);
+  fill(SEA);
+  stroke(INK, 2.4);
+  g.save();
+  g.translate(845, 205);
+  for (let i = 0; i < 16; i++) {
+    const a = i * PI / 8, r = i % 4 ? i % 2 ? 38 : 56 : 92, u = PI / 16 * (i % 4 ? 1 : 1.2);
+    for (const s of [-1, 1]) {
+      line([[0, 0], [sin(a) * r, -cos(a) * r], [sin(a + s * u) * r * 0.3, -cos(a + s * u) * r * 0.3]], true);
+      fill(s > 0 ? "#7c4a2c" : "#ecdcb2");
+      stroke(INK, 1.1);
+    }
+  }
+  g.beginPath();
+  g.arc(0, 0, 64, 0, 2 * PI);
+  stroke(INK, 1.4, 0.7);
+  g.restore();
+  g.fillStyle = INK;
+  g.textAlign = "center";
+  g.font = "600 34px Georgia,serif";
+  g.fillText(say("N"), 845, 102);
+  g.font = "italic 400 38px Georgia,serif";
+  g.globalAlpha = 0.62;
+  "SELAT MELAKA".split("").forEach((q, i) => g.fillText(q, -452 + i * 45, 226 + 7 * sin(i * 0.55)));
+  g.globalAlpha = 1;
+  g.font = "400 66px Georgia,serif";
+  g.fillText("MELAKA", -808, 236);
+  g.font = "400 42px Georgia,serif";
+  g.fillText("1511", -808, 290);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const edge = g.createRadialGradient(W / 2, H / 2, H * 0.52, W / 2, H / 2, W * 0.62);
+  edge.addColorStop(0, "rgba(96,60,24,0)");
+  edge.addColorStop(1, "rgba(80,48,18,.5)");
+  g.fillStyle = edge;
+  g.fillRect(0, 0, W, H);
+  g.strokeStyle = INK;
+  for (const [m, w] of [[14, 5], [26, 1.6]]) g.lineWidth = w, g.strokeRect(m, m, W - 2 * m, H - 2 * m);
+  return c;
+}
+const road = (x, z) => ROADS.some(({ line, wide }) => line.far(x, z, 9) < wide + 6);
+
+export async function loadPeta({ world }) {
+  const box = document.createElement("div"), style = document.createElement("style"), button = document.getElementById("chart");
+  style.textContent = `#map{position:fixed;inset:0;display:flex;overflow:auto;background:#0a0d0eed;z-index:4;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+#map.on{opacity:1;visibility:visible}
+#map .sheet{position:relative;flex:none;margin:auto;height:max(56vh,min(100vh - 20px,(100vw - 20px)*.675));aspect-ratio:${W}/${H};box-shadow:0 10px 60px #000c;background:${PAPER}}
+#map canvas{display:block;width:100%;height:100%}
+#map .tag,#map .at{position:absolute;white-space:nowrap;pointer-events:none}
+#map .tag{font:italic 600 clamp(11px,2.1vh,20px)/1 Georgia,serif;color:#3a2614;text-shadow:0 0 3px #ecdcb4,0 0 3px #ecdcb4,0 0 6px #ecdcb4,0 0 6px #ecdcb4}
+#map .at i{position:absolute;left:-12px;top:-12px;width:20px;height:20px;border-radius:50%;border:2px solid #fff4d8;background:#6b3f1f;box-shadow:0 1px 4px #0008}
+#map .at i svg{display:block;margin:3px;fill:#fff4d8}
+#map .me svg{position:absolute;left:-17px;top:-17px;overflow:visible;filter:drop-shadow(0 1px 2px #0009)}
+#map .me b{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;background:#c8371f55;animation:ping 1.8s infinite}
+@keyframes ping{from{transform:scale(.4)}to{transform:scale(1.7);opacity:0}}
+#map .do{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#map .do button{height:44px;padding:0 16px;border-radius:22px;border:1px solid #f4e6c8a0;background:#0c1114e8;color:#fff4de;font:600 14px system-ui;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#map .do button:active{background:#ffd79a;color:#181a1b}
+#map .do b{color:#ffd79a;margin-right:6px}
+body.now #chart{display:none}`;
+  document.head.append(style);
+  box.id = "map";
+  const sheet = document.createElement("div"), tools = document.createElement("div"), place = (o, x, z) => {
+    o.style.left = (x - X0) / W * 100 + "%";
+    o.style.top = (z - Z0) / H * 100 + "%";
+  }, at = (kind, name) => {
+    const o = document.createElement("div");
+    o.className = "at " + kind;
+    if (name) o.title = say(name);
+    o.innerHTML = name ? `<i><svg width="14" height="14" viewBox="0 0 24 24"><path d="${ICON[kind]}"/></svg></i>` : '<b></b><svg width="34" height="34" viewBox="-17 -17 34 34"><path d="M0-14L10 11L0 5L-10 11Z" fill="#c8371f" stroke="#fff4d8" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+    return o;
+  };
+  sheet.className = "sheet";
+  tools.className = "do";
+  const horse = at("horse", "Horse"), boat = at("boat", "Sampan"), me = at("me");
+  for (const [name, x, z, k] of TAGS) {
+    const o = document.createElement("div");
+    o.className = "tag";
+    o.textContent = say(name);
+    o.style.transform = `translate(${-k * 100}%,-50%)`;
+    place(o, x, z);
+    sheet.append(o);
+  }
+  sheet.append(boat, horse, me);
+  const press = (key, name, go) => {
+    const b = document.createElement("button");
+    b.innerHTML = `<b class="talkKey">${key}</b>${say(name)}`;
+    b.onclick = go;
+    tools.append(b);
+    return b;
+  };
+  box.append(sheet, tools);
+  document.body.append(box);
+  let h = null, cam = null, on = false, page = null, clock = 0, was = null, held = [];
+  const whistle = () => {
+    close();
+    h?.parts.find((p) => p.herd)?.whistle(h, cam);
+  };
+  const show = () => {
+    const { herd } = h.parts.find((p) => p.herd) ?? {}, s = herd?.[0].steed ?? herd?.[0], b = h.parts.find((p) => p.boat)?.boat, far = (o) => o && hypot(o.x - h.x, o.z - h.z) > 30;
+    place(me, max(X0 + 20, min(X0 + W - 20, h.x)), max(Z0 + 20, min(Z0 + H - 20, h.z)));
+    me.lastChild.style.transform = `rotate(${PI - h.heading}rad)`;
+    horse.hidden = !far(s);
+    boat.hidden = !far(b);
+    if (s) place(horse, s.x, s.z);
+    if (b) place(boat, b.x, b.z);
+  };
+  const pads = () => {
+    if (!on) return;
+    const now = navigator.getGamepads?.()?.find?.((g) => g?.mapping === "standard")?.buttons.map((b) => b.pressed) ?? [], hit = (i) => now[i] && !held[i];
+    if (hit(13)) whistle();
+    else if (hit(9) || hit(1)) close();
+    h.pads = held = now;
+    requestAnimationFrame(pads);
+  };
+  const open = () => {
+    if (on || !h || document.body.classList.contains("now") || h.mode?.name === "caught") return;
+    on = world.paper = true;
+    h.keys.clear();
+    h.stickX = h.stickZ = 0;
+    h.dash = h.latched = h.grip = false;
+    document.exitPointerLock?.();
+    h.heard?.push("paper");
+    show();
+    box.classList.add("on");
+    held = h.pads ?? [];
+    requestAnimationFrame(() => {
+      if (!page) sheet.prepend(page = draw(world));
+      box.scrollLeft = me.offsetLeft - innerWidth / 2;
+      box.scrollTop = me.offsetTop - innerHeight / 2;
+    });
+    requestAnimationFrame(pads);
+  };
+  const close = () => {
+    if (!on) return;
+    on = world.paper = false;
+    box.classList.remove("on");
+  };
+  const toggle = () => on ? close() : open();
+  press("Tab", "Close the map", close);
+  press("T", "Whistle for the horse", whistle);
+  box.onclick = (e) => e.target === box && close();
+  if (button) button.onclick = () => (button.blur(), toggle());
+  addEventListener("keydown", (e) => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === "Tab") e.preventDefault(), toggle();
+    else if (e.code === "Escape") close();
+    else if (e.code === "KeyT" && h && !document.body.classList.contains("now")) whistle();
+  });
+  return {
+    groups: [],
+    peta: { open, close, whistle, draw: () => page ??= draw(world), get on() {
+      return on;
+    } },
+    update(hero, c, dt) {
+      if (!h) h = hero, h.chart = open, h.whistle = whistle;
+      cam = c;
+      clock += dt;
+      const here = PLACES.find((p) => hypot(h.x - p.x, h.z - p.z) < p.r && !(h.mode?.name === "sleep"));
+      if (here !== was) {
+        was = here;
+        if (here && !(here.told > clock)) here.told = clock + 240, h.arrive?.(here.name, 3);
+      }
+    }
+  };
+}

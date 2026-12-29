@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { file, picture, unzip } from "./load.js";
 import { acting } from "./poses.js";
 import { patch } from "./shading.js";
@@ -7,7 +8,11 @@ const { min, max, cos, sin, PI } = Math, ss = (a, b, x) => {
   const t = min(1, max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 }, mix = (a, b, t) => a + (b - a) * t;
-const shared = new Map(), crowd = [];
+const shared = new Map(), models = new Map(), crowd = [];
+const model = (dir) => {
+  if (!models.has(dir)) models.set(dir, file(dir + "hero.glb.gz").then(unzip).then((b) => new GLTFLoader().parseAsync(b, "")));
+  return models.get(dir);
+};
 const HS_GLSL = (
   
   `uniform highp sampler2D uHsT; uniform mat4 uHsM; uniform vec4 uHsL;
@@ -36,7 +41,7 @@ async function loadHero(renderer, { dir: DIR = "hero/", skin = "hero/skin", bump
     shared.set(f, t);
     return t;
   }, json = async (f) => JSON.parse(new TextDecoder().decode(await file(DIR + f)));
-  const [g, pose, M, cc, cn, co, sc, sn, so, eye, brow] = await Promise.all([file(DIR + "hero.glb.gz").then(unzip).then((b) => new GLTFLoader().parseAsync(b, "")), json("pose.json"), json("moves.json"), tex(DIR + "cloth_color", 1), tex(DIR + "cloth_normal"), tex(DIR + "cloth_orm"), tex(skin + "_color", 1), tex("hero/skin_normal"), tex(skin + "_orm"), tex("hero/eye", 1), tex("hero/brow", 1)]);
+  const [g, pose, M, cc, cn, co, sc, sn, so, eye, brow] = await Promise.all([model(DIR), json("pose.json"), json("moves.json"), tex(DIR + "cloth_color", 1), tex(DIR + "cloth_normal"), tex(DIR + "cloth_orm"), tex(skin + "_color", 1), tex("hero/skin_normal"), tex(skin + "_orm"), tex("hero/eye", 1), tex("hero/brow", 1)]);
   const S = (o2) => new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, side: THREE.DoubleSide, ...o2 }), P = (m, extra) => ownShadow(patch(m, "plain", { shade: 0.3, hero: true, extra }), HS);
   const mats = {
     cloth: P(S({ map: cc, normalMap: cn, roughnessMap: co, metalnessMap: co, aoMap: co }), `{ float fz=pow(1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.),3.); reflectedLight.directDiffuse*=mix(1.,ambientOcclusion,.6)*(1.+.55*fz); reflectedLight.indirectDiffuse*=1.+1.1*fz; reflectedLight.directSpecular*=ambientOcclusion; }`),
@@ -44,7 +49,7 @@ async function loadHero(renderer, { dir: DIR = "hero/", skin = "hero/skin", bump
     eye: P(S({ map: eye, roughness: 0.12, metalness: 0 })),
     brow: P(S({ map: brow, roughness: 0.8, metalness: 0, alphaTest: 0.35 }))
   };
-  const o = g.scene, meshes = [], bone = {};
+  const o = clone(g.scene), meshes = [], bone = {};
   o.traverse((m) => {
     if (m.isBone) bone[m.name] = m;
     if (!m.isMesh) return;

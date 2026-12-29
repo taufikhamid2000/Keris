@@ -4,6 +4,8 @@ import { loadHero } from "./hero.js";
 import { file } from "./load.js";
 import { GB, mat4, rope, sag, wrap as wound } from "./kit.js";
 import { ground } from "./land.js";
+import { beyond, height } from "./map.js";
+import { gap } from "./parkour.js";
 import { BLOCK, BLOCKD, DIZZY, DRAWN, FALL, GUARD, HURT, MOVES, RISE, SPEAR, mix, play, sway } from "./silat.js";
 import { puppet, runner } from "./tackle.js";
 import { trouble } from "./wanted.js";
@@ -57,7 +59,16 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
   };
 
   const foe = (o) => Object.assign({ hp: 4, full: 4, st: "near", t: 0, cd: 0.8 + random() * 0.7, side: random() < 0.5 ? 1 : -1, w: 0, sway: random() * 9, vx: 0, vz: 0, weapon: "fist", down: false, friendly: false, on: false, wary: 0.12, steady: 0 }, o);
-  const stand = (x, z, y) => nav?.()?.stand(x, z, y) ?? null;
+  const roam = (x, z, y) => {
+    const g = h.floor(x, z, y + 0.4);
+    return !(g > -1.2) || abs(g - y) > 0.7 || h.solids.some((s) => !s.person && s.y0 < g + 1.6 && s.y1 > g + 0.35 && gap(s, x, z) < 0.26) ? null : g;
+  }, stand = (x, z, y) => nav?.()?.stand(x, z, y) ?? (beyond(x, z) > 0 ? roam(x, z, y) : null);
+  const straight = (a, b, y) => {
+    if (!(beyond(b.x, b.z) > 0)) return nav().straight(a, b, y);
+    const n = Math.ceil(hypot(b.x - a.x, b.z - a.z) / 0.6);
+    for (let i = 1; i < n; i++) if ((y = stand(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n, y)) === null) return false;
+    return true;
+  };
   const shove = (f, x, z, d) => {
     const l = hypot(x, z) || 1;
     f.vx = x / l * d * 5;
@@ -570,7 +581,7 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
     const back = atan2(-sin(cam.rotation.y), -cos(cam.rotation.y));
     for (let i = 0; i < 24; i++) {
       const a = h.yaw + (random() - 0.5) * 1.6 + (i % 2 ? PI : 0), d = 9 + random() * 6, x = h.x - sin(a) * d, z = h.z - cos(a) * d, y = stand(x, z, h.feet);
-      if (y === null || !nav().straight({ x, z }, h, y) && i < 18) continue;
+      if (y === null || !straight({ x, z }, h, y) && i < 18) continue;
       gang.forEach((n, k) => {
         Object.assign(n.b, { x: x + (k ? 0.7 : 0), z: z + (k ? 0.5 : 0), y, yaw: atan2(h.x - x, h.z - z) });
         n.f = null;
@@ -610,7 +621,7 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
     });
   };
   const thugs = (cam, dt) => {
-    const calm = ready && world.holder !== "wan" && !h.mode && !h.action && !(law?.level > 0) && !world.arrest && !bout, open = air.name !== "day" && h.z < 14 && h.z > -58 && h.feet < 1.2;
+    const calm = ready && world.holder !== "wan" && !h.mode && !h.action && !(law?.level > 0) && !world.arrest && !bout, open = air.name !== "day" && (beyond(h.x, h.z) > 0 ? abs(h.feet - height(h.x, h.z, true)) < 0.5 : h.z < 14 && h.z > -58 && h.feet < 1.2);
     if (mood === "away") {
       if (h.moved && calm && open && (world.pitis ?? 0) > 2 && (gangT -= dt) < 0) ambush(cam), gangT = max(gangT, 12);
       return;

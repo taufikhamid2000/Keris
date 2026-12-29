@@ -42,6 +42,14 @@ export const WORK = {
     const s = sin(t * 2.4);
     return { lean: 10, bend: 8, head: 16, L: [0.12, 1.02, 0.28], R: [-0.16 - 0.16 * s, 1 + 0.05 * s, 0.34 + 0.14 * s], tips: [0, -0.1, 1], palm: [0.2, 0.9, 0], w: 0.6 };
   }, { up: true, tool: "bowl" }),
+  plant: work((t) => {
+    const k = t * 0.62 % 1, d = k < 0.35 ? k / 0.35 : k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4, e = d * d * (3 - 2 * d);
+    return { hip: [0.8, -0.24], lean: 58, bend: 24, head: -6, l: [0.17, 0.07, 0.1, 0], r: [-0.17, 0.07, -0.12, 10], knee: [0.15, 0.1, 1], L: [0.16, 0.62, 0.5], R: [-0.1 - 0.06 * sin(t * 1.3), 0.62 - 0.48 * e, 0.5 + 0.14 * e] };
+  }, { up: true, rate: 10 }),
+  sell: work((t) => {
+    const g = max(0, sin(t * 0.31)) ** 6, w = sin(t * 5.2) * 0.05 * g;
+    return { lean: 5 + 3 * g, bend: 5, head: 5 - 4 * g, turn: 4 * sin(t * 0.21), L: [0.24, 0.96, 0.26], R: [-0.24 - 0.05 * g + w, 0.96 + 0.28 * g, 0.27 + 0.14 * g] };
+  }, { up: true, rate: 7 }),
   sweep: work((t) => {
     const s = sin(t * 2.1);
     return { hip: [0.85, 0], lean: 20, bend: 14, head: 12, turn: 5 * s, L: [0.1, 0.98, 0.2], R: [-0.08 + 0.2 * s, 0.8, 0.42] };

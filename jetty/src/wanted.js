@@ -87,6 +87,7 @@ export async function loadWanted({ renderer, world, folk }) {
     asked = 0;
     if (world.holder === "wan" && (level || hunted)) calm();
     if (!to || hero.mode === held || safe && !hunted) return;
+    if (!hunted && guards.list.every((g) => hypot(g.x - hero.x, g.z - hero.z) > 85)) return void (world.trust = max(0, (world.trust || 0) - to * 0.5));
     if (to > 1) return (to > level || !hunted) && chase(hero, to);
     if (hunted) return;
     cool = 0;

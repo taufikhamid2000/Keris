@@ -120,6 +120,8 @@ class Player extends Motion {
     this.gripped = this.keys.has("KeyE") || !!held[2] || !!this.grip;
     [3, 5, 4, 12].forEach((b, i) => hit(b) && this.acts?.[i]?.go());
     if (hit(8)) this.home?.();
+    if (hit(9)) this.chart?.();
+    if (hit(13)) this.whistle?.();
     this.pads = held;
     this.t += dt;
     const riding = this.mode?.name === "ride", sprint = going && (dash || this.latched) && !this.spent;

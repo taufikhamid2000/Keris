@@ -18,7 +18,7 @@ const ss = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 const OUCH = ["Ow! Who threw that?", "Are you mad? That hurt!", "Hey! Keep your hands to yourself!"], BUMP = ["Oi! Something hit my foot!", "Careful with that!"];
-const THIEF = ["Thief! He didn’t pay for that!", "Stop him! That was mine!"], THANKS = ["Thank you. Come again.", "Good choice. Eat it while it’s fresh."], POOR = ["You don’t have enough pitis for that.", "No pitis, no food. I have children too."];
+const CROSS = ["Not to you. I remember your face.", "You took from me. Go and buy somewhere else."], THIEF = ["Thief! He didn’t pay for that!", "Stop him! That was mine!"], THANKS = ["Thank you. Come again.", "Good choice. Eat it while it’s fresh."], POOR = ["You don’t have enough pitis for that.", "No pitis, no food. I have children too."];
 const HOLD = { R: [-0.27, 1, 0.25] };
 const TIMES = { take: 0.5, put: 0.5, throw: 0.55, eat: 2.3, drink: 2.4 };
 
@@ -107,9 +107,10 @@ export async function loadHands({ S, world, folk }) {
     make(k, x, (z < -28.9 ? ground(x, z) : 0) + up, z, { price, seller, ware: w });
   };
   const seller = (o) => folk.list.find((p) => p.who === o.seller && !p.gone && hypot(p.x - o.x, p.z - o.z) < 5);
-  const wake = (o) => Object.assign(o, { price: 0, seller: null, ware: null, bunch: null });
+  const wake = (o) => Object.assign(o, { price: 0, seller: null, ware: null, bunch: null, again: null });
   const refill = (o) => {
-    if (o.ware) later.push([clock + 45, o.ware]);
+    if (o.ware) later.push([clock + 45, o.ware, o.ware[2], o.ware[3]]);
+    if (o.again) later.push([clock + 45, o.again, o.x, o.z]);
     wake(o);
   };
   const later = [], sprouting = [];
@@ -134,6 +135,7 @@ export async function loadHands({ S, world, folk }) {
   const buy = (o) => {
     const p = seller(o);
     if (!ready() || !p) return;
+    if (p.cross > clock) return folk.hail(p.name, any(CROSS), 2.8, p);
     if (world.pitis < o.price) return folk.hail(p.name, any(POOR), 2.6, p);
     world.pitis -= o.price;
     refill(o);
@@ -148,6 +150,7 @@ export async function loadHands({ S, world, folk }) {
     if (!p) return;
     folk.hail(p.name, any(THIEF), 3, p);
     folk.startle?.(p, who.x, who.z);
+    if (p.town) p.cross = clock + 180;
     trouble(++stolen > 1 ? 2 : 1, "theft");
   };
   const ACTS = {
@@ -472,7 +475,10 @@ export async function loadHands({ S, world, folk }) {
       if (o.end < clock) o.state = "gone";
     }
     if (items.some((o) => o.state === "gone")) stock(false);
-    for (let i = later.length; i--;) if (clock > later[i][0] && hypot(later[i][1][2] - hero.x, later[i][1][3] - hero.z) > 3) shelve(later.splice(i, 1)[0][1]);
+    for (let i = later.length; i--;) if (clock > later[i][0] && hypot(later[i][2] - hero.x, later[i][3] - hero.z) > 3) {
+      const [, w] = later.splice(i, 1)[0];
+      typeof w === "function" ? w() : shelve(w);
+    }
     for (let i = sprouting.length; i--;) if (clock > sprouting[i][0] && hypot(sprouting[i][1].x - hero.x, sprouting[i][1].z - hero.z) > 4) grow(sprouting.splice(i, 1)[0][1]);
     splash.step(dt);
     seek(hero);

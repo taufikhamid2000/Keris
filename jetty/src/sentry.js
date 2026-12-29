@@ -79,7 +79,7 @@ export function sentries({ renderer, world, folk }) {
   const update = (hero, cam, dt) => {
     if (!law) arm(hero);
     clock += dt;
-    const near = hero.z < -52 && hero.z > -152, tan = Math.tan(cam.fov * PI / 360) * cam.aspect;
+    const near = hero.z < -52 && hero.z > -152 && abs(hero.x + 10.6) < 80, tan = Math.tan(cam.fov * PI / 360) * cam.aspect;
     fog.value = 1 - 0.7 * min(1, max(0, (-56 - hero.z) / 16));
     for (const g of men) {
       const { p } = g, dx = hero.x - p.x, dz = hero.z - p.z, d = hypot(dx, dz), a = atan2(dx, dz), hunted = law.level > 1 && folk.busy;

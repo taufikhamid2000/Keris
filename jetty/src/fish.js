@@ -14,8 +14,9 @@ const ss = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 const RINGS = 14, SIDES = 5, LONG = 2.75, THREAD = 16;
-const SPOTS = [{ x: 0.72, z: 7.3, face: PI / 2, side: -0.4, lean: [[0.98, 0, 8.05], [1.13, 2.62, 8.72]] }, { x: -0.72, z: -8.6, face: -PI / 2, side: 0.4, lean: [[-0.98, 0, -10.5], [-1.14, 2.62, -11.3]] }, { x: -0.7, z: -24, face: -PI / 2, side: 0.4, lean: [[-0.98, 0, -25], [-1.13, 2.62, -25.7]] }];
+const SPOTS = [{ x: 0.72, z: 7.3, face: PI / 2, side: -0.4, lean: [[0.98, 0, 8.05], [1.13, 2.62, 8.72]] }, { x: -0.72, z: -8.6, face: -PI / 2, side: 0.4, lean: [[-0.98, 0, -10.5], [-1.14, 2.62, -11.3]] }, { x: -0.7, z: -24, face: -PI / 2, side: 0.4, lean: [[-0.98, 0, -25], [-1.13, 2.62, -25.7]] }, { x: -138.2, z: -110.2, y: 1.75, river: true, face: 0, side: 0.4, lean: [[-137.3, 1.75, -109.62], [-136.7, 4.35, -109.5]] }];
 const FISH = [{ kind: "kembung", odds: 0.52, kati: [0.4, 1], fight: 0.75 }, { kind: "todak", odds: 0.16, kati: [1, 2.6], fight: 1.05 }, { kind: "siakap", odds: 0.2, kati: [1.4, 5], fight: 1.15 }, { kind: "pari", odds: 0.12, kati: [3, 9], fight: 1.4 }];
+const RIVER = [{ ...FISH[2], odds: 0.6 }, { ...FISH[3], odds: 0.22 }, { ...FISH[1], odds: 0.18 }];
 const HOLD = { hip: [0.84, -0.02, 0], turn: -16, twist: -4, lean: 3, bend: 4, head: 2, look: 1, l: [0.12, 0.07, 0.17, 0, 6], r: [-0.13, 0.07, -0.14, 0, -34], R: [-0.13, 1.06, 0.33], Rh: [0.3, 0.3, 0.9, 0.9, -0.3, 0, 0.95], Re: [-0.7, -0.7, -0.2], L: [0.03, 0.93, 0.21], Lh: [-0.6, 0.2, 0.8, -0.2, 0.9, 0.2, 0.95], Le: [0.7, -0.6, -0.2] };
 const BACK = { ...HOLD, turn: -40, twist: -18, lean: -4, hip: [0.84, -0.07, 0], R: [-0.25, 1.44, 0.02], L: [-0.1, 1.2, 0.16], head: -4 };
 const FLING = { ...HOLD, turn: 6, twist: 12, lean: 12, hip: [0.82, 0.07, 0], R: [-0.08, 1.24, 0.5], L: [0.02, 1.04, 0.36], r: [-0.12, 0.1, -0.24, 26, -30] };
@@ -109,7 +110,7 @@ export async function loadFishing({ S, world, folk }) {
   const outward = (d, x = 0) => v.set(spot.x + sin(spot.face) * d + cos(spot.face) * x, WATER, spot.z + cos(spot.face) * d - sin(spot.face) * x);
   const pick = () => {
     let r = random();
-    const k = FISH.find((f) => (r -= f.odds) < 0) ?? FISH[0], n = random() ** 1.7;
+    const list = spot.river ? RIVER : FISH, k = list.find((f) => (r -= f.odds) < 0) ?? list[0], n = random() ** 1.7;
     return { ...k, kati: mix(...k.kati, n), fight: k.fight * (0.9 + n * 0.3) };
   };
   const cast = () => {
@@ -300,14 +301,14 @@ export async function loadFishing({ S, world, folk }) {
     floater.instanceMatrix.needsUpdate = true;
   };
 
-  const buyer = () => folk.list.find((o) => o.who === "dara" && hypot(o.x - h.x, o.z - h.z) < 2.1);
+  const buyer = (k) => folk.list.find((o) => (o.who === "dara" ? k.sell : o.buys && (k.sell ? o.buys.fresh : o.buys[hands.held.kind])) && hypot(o.x - h.x, o.z - h.z) < 2.4);
   const update = (hero, cam, dt) => {
     if (!h) {
       h = hero;
       self = puppet(h.hero, rest.bones);
       hands = h.parts.find((o) => o.hands)?.hands;
     }
-    group.visible = hypot(h.x, max(0, h.z - 10, -25 - h.z)) < 26 * air.reach;
+    group.visible = hypot(h.x, max(0, h.z - 10, -25 - h.z)) < 26 * air.reach || hypot(h.x + 138, h.z + 110) < 40;
     if (state !== "off" && h.mode !== mode) quit();
     splash.step(dt);
     bar.style.opacity = +(state === "fight");
@@ -323,20 +324,20 @@ export async function loadFishing({ S, world, folk }) {
       return;
     }
     if (h.mode || h.action || !hands) return;
-    const o = hands.held, k = o && KINDS[o.kind], b = k?.sell && buyer();
+    const o = hands.held, k = o && KINDS[o.kind], b = k && !hands.held.price && buyer(k);
     if (b) {
-      const price = max(1, Math.round(k.sell * (0.6 + (o.kati ?? 1) * 0.4) * (o.done > 0.7 && o.done < 1.3 ? 1.5 : o.done > 0.2 ? 0.5 : 1)));
+      const price = !k.sell ? max(1, Math.round(b.buys[o.kind])) : max(1, Math.round((b.buys?.fresh ?? 1) * k.sell * (0.6 + (o.kati ?? 1) * 0.4) * (o.done > 0.7 && o.done < 1.3 ? 1.5 : o.done > 0.2 ? 0.5 : 1)));
       h.offer = { text: say("Sell the %1 for %2 pitis").replace("%1", hands.name(o)).replace("%2", price), label: `${say("Sell")} · ${price} pitis`, first: true, go() {
         hands.lose();
         world.pitis = (world.pitis ?? 0) + price;
         hear("coins");
-        folk.hail(b.name, say(["Fresh from the water! I’ll take it.", "Good fish. Bring me more.", "Look at the size of it!"][sold++ % 3]), 2.6, b);
+        folk.hail(b.name, say((k.sell ? ["Fresh from the water! I’ll take it.", "Good fish. Bring me more.", "Look at the size of it!"] : ["Ripe and heavy. Here you are.", "Did you climb for this? Good.", "I’ll have it sold before noon."])[sold++ % 3]), 2.6, b);
       } };
       return;
     }
     if (h.offer?.first || o && !o.kati) return;
     const near = SPOTS.findIndex((s) => hypot(s.x - h.x, s.z - h.z) < 1.25);
-    if (near < 0 || !(abs0(h.feet) < 0.5)) return;
+    if (near < 0 || !(abs0(h.feet - (SPOTS[near].y ?? 0)) < 0.5)) return;
     h.offer = { text: say("Take the fishing rod"), label: "Fish", go() {
       spot = SPOTS[near];
       rod = rods[near];

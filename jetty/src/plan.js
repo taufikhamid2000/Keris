@@ -62,10 +62,7 @@ const cut = (r) => r.line.n - 1;
 {
   const main = line("upeh"), quay = line("quay"), back = line("back");
   put("balai", -193, -88, PI / 2, { sure: true });
-  for (let i = 0; i < 24; i++) {
-    const row = i % 4, col = floor(i / 4), x = -210 - col * 6.1 - (row > 1 ? 0.8 : 0), z = -94.5 + row * 8.6 + (row % 2 ? -3.9 : 0);
-    if (row < 2 || col < 5) put("lapak", x + chance(i, 2) * 0.5, z + 6, row % 2 ? 0 : PI, { lax: 0.6 });
-  }
+  for (const [n, z, yaw] of [[6, -88.9, PI], [6, -84, 0], [5, -72.5, PI]]) for (let i = 0; i < n; i++) put("lapak", -210.5 - i * 6.1 - (n < 6 ? 2.6 : 0) + chance(i, floor(-z)) * 0.5, z, yaw, { sure: true });
   street(main, 4.6, 42, (k, s, h, n) => h < 0.1 ? "gudang" : h < 0.62 || k < 20 ? "kedai" : h < 0.8 ? "rumah" : h < 0.88 ? "besar" : "kecil");
   street(quay, 7, 40, (k, s, h) => s < 0 ? h < 0.62 ? "gudang" : "kedai" : h < 0.4 ? "gudang" : h < 0.75 ? "kedai" : "kecil", { gap: 1.8 });
   for (const n of [0, 1, 2]) street(line("lane", n), 0.6, cut(line("lane", n)) - 0.4, (k, s, h) => h < 0.55 ? "kecil" : h < 0.8 ? "kedai" : "rumah", { gap: 1.5 });

@@ -6,6 +6,7 @@ import { rider } from "./rider.js";
 import { LAMPS } from "./scene.js";
 import { COMMON, G, patch } from "./shading.js";
 import { loadSteed, mist } from "./steeds.js";
+import { approach } from "./siul.js";
 import { say } from "./words.js";
 const { sin, cos, abs, min, max, hypot, sign, atan2, PI } = Math, V3 = THREE.Vector3, WATER = -1.45, NEAR = 46, FETCH = 62;
 
@@ -110,7 +111,9 @@ function terrain(world) {
     Object.assign(s, { x, z, yaw });
     return settle(s, spec, near, true) <= slack;
   };
-  return { floor, around, free };
+  const soil = (x, z) => tile(x, z).floors.reduce((h, f) => f.at && inside(f, x, z) ? max(h, f.at(x, z)) : h, -Infinity);
+  const clear = (x, z, y, { wade, tall }) => y > WATER - wade * 0.8 && !under(x, z, y, tall) && !outside(x, z);
+  return { floor, around, free, soil, clear };
 }
 
 function shadow(steed, floor, size) {
@@ -442,42 +445,47 @@ export async function loadRide({ renderer, S, world, folk }) {
     };
   };
 
+  const drive = (h, dt, { want, aim, top, back = false, hard = false, hop = false }) => {
+    const s = h.steed, spec = h.spec, off = wrap(aim - s.yaw), old = { x: s.x, z: s.z, yaw: s.yaw, y: s.y };
+    const rate = top > s.speed ? spec.quick * (1 + 0.4 * (s.speed > 2)) : hard ? 7 : 4.2 * (spec.big > 1 ? 0.55 : 1);
+    s.speed += max(-rate * dt * 1.6, min(rate * dt * 1.6, top - s.speed));
+    const most = spec.turn * (1 - 0.42 * s.gallop), spin = back ? 0 : max(-most, min(most, off * 3.2)) * want;
+    s.spin += (spin - s.spin) * min(1, dt * (spec.big > 1 ? 3 : 7));
+    if (hop && spec.hop && !s.lift) s.fall = spec.hop, s.lift = 0.001, thud(0.6, false, 0);
+    if (s.lift) {
+      s.fall -= 11.5 * dt;
+      s.lift += s.fall * dt;
+      if (s.lift <= 0) s.lift = 0;
+    }
+    const near = land.around(s, spec), n = max(1, Math.ceil(abs(s.speed) * dt / 0.12)), d = dt / n;
+    for (let i = 0; i < n; i++) {
+      const was = { x: s.x, z: s.z, yaw: s.yaw, y: s.y }, mx = sin(s.yaw) * s.speed * d, mz = cos(s.yaw) * s.speed * d, yaw = s.yaw + s.spin * d;
+      if (![[1, 1], [1, 0], [0, 1]].some(([go, r]) => {
+        Object.assign(s, { x: was.x + mx * go, z: was.z + mz * go, yaw: r ? yaw : was.yaw });
+        return land.free(s, spec, was, near);
+      })) {
+        Object.assign(s, was);
+        break;
+      }
+      const y = land.floor(s.x, s.z, s.y);
+      if (Number.isFinite(y)) s.y = y;
+    }
+    const real = ((s.x - old.x) * sin(old.yaw) + (s.z - old.z) * cos(old.yaw)) / dt;
+    if (real * s.speed <= 0) s.speed = want && real === 0 ? s.speed * 0.5 : 0;
+    else if (abs(real) < abs(s.speed)) s.speed = real;
+    s.spin = max(-3, min(3, wrap(s.yaw - old.yaw) / dt));
+    s.stuck = want && abs(real) < 0.15 && abs(s.spin) < 0.15 ? (s.stuck ?? 0) + dt : max(0, (s.stuck ?? 0) - dt * (back ? 0.12 : 1));
+  };
+
   const riding = {
     name: "ride",
     step(hero, input, dt) {
       const h = sat, s = h.steed, spec = h.spec, touch = hero.stickX || hero.stickZ, pushd = min(1, hypot(input.x, input.z)), want = leaving || pushd < 0.12 ? 0 : 1, run = input.run && !(touch && pushd < 0.8);
-      const aim = want ? atan2(input.dx, input.dz) : s.yaw, off = wrap(aim - s.yaw), old = { x: s.x, z: s.z, yaw: s.yaw, y: s.y };
+      const aim = want ? atan2(input.dx, input.dz) : s.yaw, off = wrap(aim - s.yaw);
       const back = want && abs(off) > 2.2 && s.stuck > 0.25, top = want ? (run ? spec.run : spec.walk * max(0.5, pushd)) * (back ? -0.45 : max(0.16, 1 - max(0, abs(off) - 0.5) * 0.75)) : 0;
       if (want) moved = true;
       if (dt > 0) {
-        const rate = top > s.speed ? spec.quick * (1 + 0.4 * (s.speed > 2)) : leaving ? 7 : 4.2 * (spec.big > 1 ? 0.55 : 1);
-        s.speed += max(-rate * dt * 1.6, min(rate * dt * 1.6, top - s.speed));
-        const most = spec.turn * (1 - 0.42 * s.gallop), spin = back ? 0 : max(-most, min(most, off * 3.2)) * want;
-        s.spin += (spin - s.spin) * min(1, dt * (spec.big > 1 ? 3 : 7));
-        if ((input.up || input.down) && spec.hop && !s.lift && !leaving) s.fall = spec.hop, s.lift = 0.001, thud(0.6, false, 0);
-        if (s.lift) {
-          s.fall -= 11.5 * dt;
-          s.lift += s.fall * dt;
-          if (s.lift <= 0) s.lift = 0;
-        }
-        const near = land.around(s, spec), n = max(1, Math.ceil(abs(s.speed) * dt / 0.12)), d = dt / n;
-        for (let i = 0; i < n; i++) {
-          const was = { x: s.x, z: s.z, yaw: s.yaw, y: s.y }, mx = sin(s.yaw) * s.speed * d, mz = cos(s.yaw) * s.speed * d, yaw = s.yaw + s.spin * d;
-          if (![[1, 1], [1, 0], [0, 1]].some(([go, r]) => {
-            Object.assign(s, { x: was.x + mx * go, z: was.z + mz * go, yaw: r ? yaw : was.yaw });
-            return land.free(s, spec, was, near);
-          })) {
-            Object.assign(s, was);
-            break;
-          }
-          const y = land.floor(s.x, s.z, s.y);
-          if (Number.isFinite(y)) s.y = y;
-        }
-        const real = ((s.x - old.x) * sin(old.yaw) + (s.z - old.z) * cos(old.yaw)) / dt;
-        if (real * s.speed <= 0) s.speed = want && real === 0 ? s.speed * 0.5 : 0;
-        else if (abs(real) < abs(s.speed)) s.speed = real;
-        s.spin = max(-3, min(3, wrap(s.yaw - old.yaw) / dt));
-        s.stuck = want && abs(real) < 0.15 && abs(s.spin) < 0.15 ? (s.stuck ?? 0) + dt : max(0, (s.stuck ?? 0) - dt * (back ? 0.12 : 1));
+        drive(h, dt, { want, aim, top, back, hard: leaving, hop: (input.up || input.down) && !leaving });
         if (input.z > 0.1 && abs(s.speed) > 0.8) hero.yaw += wrap(s.yaw + PI - hero.yaw) * min(1, dt * 0.7);
       }
       Object.assign(hero, { x: s.x, z: s.z, feet: s.y, heading: s.yaw, turned: s.yaw });
@@ -542,6 +550,41 @@ export async function loadRide({ renderer, S, world, folk }) {
     hero.me.body.visible = true;
   };
 
+  let told = 0;
+  const call = (hero, cam) => {
+    const h = herd[0], s = h.steed;
+    if (sat || hero.mode?.name === "ride" || hero.mode?.name === "caught") return;
+    hero.heard?.push("whistle");
+    h.wanted = !s;
+    if (!s) return h.asked || fetchOne(h).catch(() => h.asked = false);
+    const way = approach({ world, land, spec: h.spec, hero, cam, steed: s });
+    if (!way) return hero.tell?.(["The horse can’t get to me here.", "Too tight for a horse. I should find open ground."][told++ % 2], 3);
+    const [x, z] = way.path[0];
+    if (way.fresh) Object.assign(s, { x: way.x, z: way.z, y: way.y, yaw: atan2(x - way.x, z - way.z), speed: 6, spin: 0, lift: 0 }), s.plant?.();
+    h.come = { path: way.path, t: 0, again: 2, to: [hero.x, hero.z] };
+  };
+  const come = (h, hero, cam, dt) => {
+    const s = h.steed, c = h.come;
+    c.t += dt;
+    if ((c.again -= dt) < 0) {
+      c.again = 1.2;
+      if (hypot(hero.x - c.to[0], hero.z - c.to[1]) > 2.5 || s.stuck > 0.8) {
+        const way = approach({ world, land, spec: h.spec, hero, cam, steed: s });
+        if (way && !way.fresh) c.path = way.path, c.to = [hero.x, hero.z];
+      }
+    }
+    while (c.path.length > 1 && hypot(c.path[0][0] - s.x, c.path[0][1] - s.z) < 1.1 + abs(s.speed) * 0.24) c.path.shift();
+    let left = hypot(c.path[0][0] - s.x, c.path[0][1] - s.z);
+    const aim = left > 0.4 ? atan2(c.path[0][0] - s.x, c.path[0][1] - s.z) : s.yaw, off = abs(wrap(aim - s.yaw));
+    c.path.forEach((p, i, a) => i && (left += hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1])));
+    const slow = left < 0.35 || c.t > 30 || s.stuck > 2.5;
+    drive(h, dt, { want: slow ? 0 : 1, aim, top: slow ? 0 : min(h.spec.run, max(0.7, Math.sqrt(6.4 * left))) * max(0.2, 1 - max(0, off - 0.3)), hard: slow });
+    animate(h, dt, false);
+    h.reins?.update();
+    mark(h);
+    if (slow && abs(s.speed) < 0.3) h.come = null;
+  };
+
   const offer = (hero) => {
     if (sat && hero.mode === riding) {
       const s = sat.steed;
@@ -557,7 +600,7 @@ export async function loadRide({ renderer, S, world, folk }) {
     if (hero.mode || hero.action || hero.offer?.first) return;
     let best = null, near = 1e9;
     for (const h of herd) {
-      if (!h.steed || abs(hero.feet - h.steed.y) > 0.9) continue;
+      if (!h.steed || h.come && abs(h.steed.speed) > 2 || abs(hero.feet - h.steed.y) > 0.9) continue;
       const s = h.steed, d = min(...h.spec.shape.map(([k, r]) => hypot(hero.x - s.x - sin(s.yaw) * k, hero.z - s.z - cos(s.yaw) * k) - r));
       if (d < 1.3 && d < near) best = h, near = d;
     }
@@ -604,7 +647,10 @@ export async function loadRide({ renderer, S, world, folk }) {
       ball.center.set(s.x, s.y + h.spec.tall * 0.45, s.z);
       ball.radius = h.spec.big > 1 ? 3.2 : 1.9;
       h.wrapper.visible = h.decal.visible = mine || d < NEAR * air.reach && seen.intersectsSphere(ball);
-      if (h.wrapper.visible && !mine) {
+      if (h.wanted) h.wanted = false, call(hero, cam);
+      if (h.come && (mine || dt <= 0)) h.come = mine ? null : h.come;
+      else if (h.come) come(h, hero, cam, dt);
+      else if (h.wrapper.visible && !mine) {
         s.speed = s.spin = 0;
         animate(h, dt, false);
         h.reins?.update();
@@ -627,5 +673,5 @@ export async function loadRide({ renderer, S, world, folk }) {
     world.riding = on ? sat.name : null;
     offer(hero);
   };
-  return { groups, see: groups.slice().filter((_, i) => i % 2), update, herd, land };
+  return { groups, see: groups.slice().filter((_, i) => i % 2), update, herd, land, whistle: call };
 }

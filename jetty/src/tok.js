@@ -171,16 +171,21 @@ export function buildRooms({ skin, show, item, cube, planks, paint, fade, faces,
   skirt("x", B[3], -1, B[0], B[2], []);
   skirt("z", B[2], -1, B[1], B[3], []);
 
-  const leaf = (x0, x1) => {
-    const z = L[3] - 0.005;
-    box("wood", [x0, 0, z - 0.035], [x1, 2.1, z + 0.03], TEAK, 1.1);
-    for (const [y, h] of [[0.12, 0.7], [0.94, 0.42]]) box("wood", [x0 + 0.08, y, z - 0.055], [x1 - 0.08, y + h, z - 0.035], [0.5, 0.29, 0.15], 1.1);
-    for (let i = 0; i < 7; i++) box("wood", [x0 + 0.08, 1.47 + i * 0.075, z - 0.055], [x1 - 0.08, 1.51 + i * 0.075, z - 0.035], [0.5, 0.29, 0.15], 1.1);
-  };
-  leaf(0.15, 0.697);
-  leaf(0.703, 1.25);
-  tube("metal", [0.75, 1.02, 6.79], 0.022, 0.022, 0.05, [0.8, 0.6, 0.25], { rx: PI / 2 });
-  box("metal", [0.56, 1.2, 6.785], [0.84, 1.235, 6.805], [0.5, 0.48, 0.44]);
+  root.fronts = [[0.15, 0, 0.547], [1.25, -0.547, 0]].map(([at, x0, x1], i) => {
+    const o = new THREE.Group(), was = [bins.wood.gb, bins.metal.gb];
+    for (const b of [bins.wood, bins.metal]) b.gb = new GB();
+    box("wood", [x0, 0, -0.035], [x1, 2.1, 0.01], TEAK, 1.1);
+    for (const [y, h] of [[0.12, 0.7], [0.94, 0.42]]) box("wood", [x0 + 0.08, y, -0.055], [x1 - 0.08, y + h, -0.035], [0.5, 0.29, 0.15], 1.1);
+    for (let k = 0; k < 7; k++) box("wood", [x0 + 0.08, 1.47 + k * 0.075, -0.055], [x1 - 0.08, 1.51 + k * 0.075, -0.035], [0.5, 0.29, 0.15], 1.1);
+    if (i) tube("metal", [-0.5, 1.02, -0.07], 0.022, 0.022, 0.05, [0.8, 0.6, 0.25], { rx: PI / 2 });
+    else box("metal", [0.41, 1.2, -0.075], [0.54, 1.235, -0.055], [0.5, 0.48, 0.44]);
+    const made = [bins.wood, bins.metal].map((b) => [b.gb.build(), b.over]);
+    [bins.wood.gb, bins.metal.gb] = was;
+    made.forEach(([g, over]) => show(g, skin(over, f), f, true, o));
+    o.position.set(at, 0, L[3] - 0.005);
+    root.add(o);
+    return o;
+  });
   soft("plain", [0.25, 0, 6.2], [1.15, 0.014, 6.72], [0.16, 0.1, 0.06], 0.006);
   for (const [x, z, a] of [[1.5, 6.62, 0.05], [1.64, 6.6, -0.08]]) {
     soft("plain", [x - 0.05, 0, z - 0.13], [x + 0.05, 0.03, z + 0.13], [0.12, 0.07, 0.04], 0.012, a);

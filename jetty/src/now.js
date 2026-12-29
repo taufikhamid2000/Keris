@@ -1,13 +1,14 @@
 import * as THREE from "three";
 import { LENGTH, keris } from "./blade.js";
 import { grips } from "./grip.js";
-import { DOORS, roomAt, walk } from "./denah.js";
+import { DOORS, LOW, level, outside, roomAt, walk } from "./denah.js";
 import { ROOM, buildHouse } from "./house.js";
 import { air, hour } from "./hours.js";
 import { mind } from "./mind.js";
 import { G, NL } from "./shading.js";
 import { LAMP } from "./tok.js";
 import { say } from "./words.js";
+import { LAMPS } from "./yard.js";
 const { sin, cos, min, max, abs, hypot, floor, round, random, PI } = Math, V3 = THREE.Vector3, Y = 40, EYE = 1.56, KEY = "keris-2026";
 const ss = (a, b, x) => {
   const t = min(1, max(0, (x - a) / (b - a)));
@@ -26,15 +27,22 @@ const LOOK = [
   { room: "living", at: [-0.75, 1.6, 2.28], near: 2, label: "Look at the photos", say: "Ayah and his brother, on the steps outside. Tok kept this one where visitors would see it." },
   { room: "living", at: [2, 1.2, 3.83], near: 1.6, label: "Look at the cabinet", say: "The good plates. They only came out for Raya." },
   { room: "living", at: [2.06, 0.77, 6.1], near: 1.6, label: "Look at the radio", say: "Tok’s radio. Keroncong every morning, loud enough for the whole street." },
-  { room: "living", at: [0.7, 1.52, 6.86], near: 1.5, label: "Look at the front door", say: "It’s pouring out there. I’m staying in tonight." },
   { room: "kitchen", at: [3.95, 1.6, -0.9], near: 1.7, label: "Look out of the window", say: "The Twin Towers, over the zinc roofs. Tok watched them go up from this sink." },
   { room: "kitchen", at: [4.62, 0.86, 1.68], near: 1.5, label: "Look under the food cover", say: "Mak left nasi lemak. Two packets. She still counts him." },
   { room: "bedroom", at: [4.6, 0.6, 6], near: 1.7, label: "Look at the bed", say: "Mak changed the sheets. Nobody has slept here since." },
-  { room: "bedroom", at: [2.68, 0.75, 6], near: 1.5, label: "Look at the prayer mat", say: "His prayer mat, folded the way he left it." }
+  { room: "bedroom", at: [2.68, 0.75, 6], near: 1.5, label: "Look at the prayer mat", say: "His prayer mat, folded the way he left it." },
+  { room: "porch", at: [-0.72, 0.6, 7.42], near: 2, label: "Look at the chair", say: "Tok’s chair. He sat here every evening and greeted everyone who walked past." },
+  { room: "porch", at: [3.55, 1.75, 9.9], near: 2.6, label: "Look at the flag", say: "He put it up every August, first thing on the first. This year Mak did it." },
+  { room: "yard", at: [2.45, -0.6, 10.85], near: 2.2, label: "Look at the water jar", say: "You wash your feet before you go up. Tok never let anyone off." },
+  { room: "yard", at: [4.58, -0.6, 8.65], near: 2.4, label: "Look at the motorbike", say: "His old kapcai, under its cover. Mak still starts it every Sunday." },
+  { room: "yard", at: [-3.3, 0.5, 12.9], near: 2.6, label: "Look at the mango tree", say: "Tok planted this the day Ayah was born. Half the mangoes land on next door’s roof." },
+  { room: "yard", at: [0.75, -0.5, 17], near: 2.4, label: "Look at the gate", say: "It’s late. The rest of Kampung Baru can wait until morning." },
+  { room: "yard", at: [-9.5, 0.6, 8], near: 6.5, label: "Look at the house next door", say: "Mak Cik Zai’s place. The light’s on, so she’s already seen me." },
+  { room: "yard", far: [7, 11, -52], from: 6, label: "Look at the Twin Towers", say: "People kept offering to buy this land. Tok kept pouring them coffee and saying no." }
 ];
 
 function voices() {
-  let ctx, out, hiss, rain, blow, muted = false;
+  let ctx, out, hiss, rain, blow, town, muted = false;
   const filter = (f, q, type = "bandpass") => {
     const b = ctx.createBiquadFilter();
     b.type = type;
@@ -66,6 +74,7 @@ function voices() {
       hiss.getChannelData(0).forEach((_, i, a) => a[i] = random() * 2 - 1);
       rain = [loop(5200, 0.4, 0.05), loop(1500, 0.5, 0.05), loop(260, 0.6, 0.07, "lowpass")];
       blow = loop(230, 0.8, 0.05);
+      town = loop(140, 0.5, 0, "lowpass");
     }
     if (ctx.state === "suspended" && !document.hidden) ctx.resume();
     return ctx.state === "running" && !muted;
@@ -103,16 +112,18 @@ function voices() {
     whoosh: () => puff(200, 2400, 0.5, 1.5, 0.34, 0, 1.1),
     door: () => (tone(210, 150, 0.5, 0.035, 0, 0.1), tone(330, 250, 0.38, 0.02, 0.08, 0.1), puff(500, 260, 0.8, 0.12, 0.09, 0.55)),
     home: () => puff(2400, 240, 0.5, 1.2, 0.26, 0, 0.1),
+    soil: () => (tone(86, 52, 0.07, 0.05), puff(1100, 480, 0.7, 0.08, 0.06)),
     step: () => (tone(108, 60, 0.09, 0.11), puff(700, 380, 0.8, 0.05, 0.05))
   };
   return {
     play: (n, k) => wake() && cues[n]?.(k),
-    mix: (on, wet, turn) => {
+    mix: (on, wet, turn, open = 0) => {
       if (!wake() && !ctx) return;
       const t = ctx.currentTime;
       out.gain.setTargetAtTime(on && !muted ? 0.85 : 0, t, on ? 0.4 : 0.15);
       if (!on) return;
-      rain.forEach((g, i) => g.gain.setTargetAtTime([0.05, 0.05, 0.07][i] * wet, t, 0.12));
+      rain.forEach((g, i) => g.gain.setTargetAtTime([0.05, 0.05, 0.07][i] * wet * (1 - 0.35 * open), t, 0.12));
+      town.gain.setTargetAtTime(0.16 * open, t, 0.4);
       blow.gain.setTargetAtTime(turn * (0.035 + 0.03 * sin(t * 9)), t, 0.05);
     }
   };
@@ -221,7 +232,8 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
   };
   h.screen(draws);
 
-  let state = "off", p = 0, was = 0, t = 0, clock = 0, seen = false, unwrapped = 0, lift = 0, year = 2026, name = "", x = 0, z = 1.45, pace = 0, foot = 0, still = 0, until = 0, sway = new V3(), kept = null, wild = 0, met = false, arrived = 9, rung = 0, first = true, leaving = false, swing = 0, ajar = false, room = "study", lent = "", stale = 0;
+  let state = "off", p = 0, was = 0, t = 0, clock = 0, seen = false, unwrapped = 0, lift = 0, year = 2026, name = "", x = 0, z = 1.45, pace = 0, foot = 0, still = 0, until = 0, sway = new V3(), kept = null, wild = 0, met = false, arrived = 9, rung = 0, first = true, leaving = false, swing = 0, ajar = false, room = "study", lent = "", stale = 0, front = false, gap = 0, ground = 0, been = false;
+  const { yard } = h, town = h.city.find((c) => c.o.renderOrder === -44), near = [yard.towers[1], ...yard.own], study = h.root.children.filter((o) => !o.isLight && o !== sun.target && o !== blade && ![h.rooms, yard.root, ...Object.values(h.door), h.phone].includes(o) && !h.city.some((c) => c.o === o) && !h.mist.some((c) => c.o === o) && !h.glass.some((c) => c.o === o));
   const think = (line, seconds = 0, ready = false) => {
     thought.textContent = ready ? line : say(line);
     thought.style.opacity = 1;
@@ -252,6 +264,20 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
     }
   };
 
+  const outdoors = () => {
+    const out = outside(room), seen = h.rooms.visible && (out || room === "living" || gap > 0), w = out ? max(ss(6.9, 9.2, z), ss(5.7, 6.1, x), ss(2.5, 2.8, -x)) : 0, inner = !out || swing > 0 && gap > 0 && z < 12;
+    yard.root.visible = seen;
+    for (const c of near) c.o.visible &&= seen;
+    yard.towers[out ? 0 : 1].o.visible = false;
+    if (out) for (const { o } of [...h.city, ...h.mist]) if (o.renderOrder > -20) o.visible = false;
+    for (const { o } of h.city) o.position.x = x * 0.85 * w, o.position.z = z * 0.85 * w;
+    town.o.position.y = -1.6 + 2 * w;
+    for (const o of study) o.visible = inner;
+    h.door.plug.visible = !swing || !inner;
+    yard.rain.value = clock;
+    if (out && z > 9.4 && !been) been = true, title("Kampung Baru", 3.5);
+  };
+
   const cam3 = new THREE.PerspectiveCamera(), eye = new V3(), lay = new THREE.Matrix4(), raised = new THREE.Matrix4(), one = new V3(1, 1, 1), A = new V3(), B = new V3(), C = new V3(), from = new THREE.Quaternion(), to = new THREE.Quaternion(), pa = new V3(), pb = new V3(), m4 = new THREE.Matrix4();
   lay.makeBasis(new V3(0, 0, -1), new V3(1, 0, 0), new V3(0, -1, 0)).setPosition(0.13, ROOM.desk + 0.024, ROOM.lay);
   const pose = (dt) => {
@@ -269,7 +295,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
     blade.matrix.compose(pa.lerp(pb, e), from.slerp(to, e), one.set(1, 1, 1));
     k.blade.position.y = pull;
     blade.updateMatrixWorld(true);
-    man.group.position.set(x, Y + 0.02, z);
+    man.group.position.set(x, Y + ground + 0.02, z);
     man.group.rotation.set(0, hero.yaw + PI, 0);
     man.move(0, dt);
     man.bone.head.scale.setScalar(1e-3);
@@ -318,8 +344,8 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
     if (state !== "off") return;
     kept = { yaw: hero.yaw, pitch: hero.pitch, mode: hero.mode, fov: 48 };
     first = start;
-    ajar = false;
-    swing = 0;
+    ajar = front = false;
+    swing = gap = ground = 0;
     api.on = true;
     hero.away = true;
     hero.mode = mode;
@@ -391,10 +417,10 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
   const spot = () => {
     const f = [-sin(hero.yaw) * cos(hero.pitch), sin(hero.pitch), -cos(hero.yaw) * cos(hero.pitch)];
     let best = null, top = 0.86;
-    for (const o of [{ keris: true, at: [0.02, 0.84, ROOM.lay], near: 1.6 }, { phone: true, at: [0.47, 0.82, -1.42], near: 1.4 }, { door: true, at: [1.38, 1.52, 2.2], near: 1.7 }, ...LOOK]) {
-      if ((o.room ?? "study") !== room) continue;
-      const [u, v, w] = [o.at[0] - x, o.at[1] - EYE, o.at[2] - z], d = hypot(u, v, w), on = (u * f[0] + v * f[1] + w * f[2]) / d;
-      if (d < o.near && on > top) top = on, best = o;
+    for (const o of [{ keris: true, at: [0.02, 0.84, ROOM.lay], near: 1.6 }, { phone: true, at: [0.47, 0.82, -1.42], near: 1.4 }, { door: true, at: [1.38, 1.52, 2.2], near: 1.7 }, { front: true, room: "living", at: [0.7, 1.45, 6.86], near: 1.7 }, { front: true, room: "porch", at: [0.7, 1.45, 6.92], near: 1.7 }, ...LOOK]) {
+      if ((o.room ?? "study") !== room || x < o.from) continue;
+      const [u, v, w] = o.far ? [o.far[0], o.far[1] - EYE - ground, o.far[2]] : [o.at[0] - x, o.at[1] - EYE - ground, o.at[2] - z], d = hypot(u, v, w), on = (o.far ? -0.06 : 0) + (u * f[0] + v * f[1] + w * f[2]) / d;
+      if ((o.far || d < o.near) && on > top) top = on, best = o;
     }
     return best;
   };
@@ -402,11 +428,12 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
     name: "now",
     step(_, input, dt) {
       if (state !== "free" && state !== "hold") return 0;
-      const [nx, nz] = walk(x, z, input.dx * 0.72, input.dz * 0.72, swing > 0.85);
+      const [nx, nz] = walk(x, z, input.dx * 0.72, input.dz * 0.72, swing > 0.85, gap > 0.85);
       const d = hypot(nx - x, nz - z);
       x = nx;
       z = nz;
-      if ((pace += d) > 0.62) pace = 0, V.play("step");
+      ground = level(x, z);
+      if ((pace += d) > 0.62) pace = 0, V.play(ground < LOW + 0.01 ? "soil" : "step");
       return d;
     }
   };
@@ -426,16 +453,19 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
       if (first) hero.acts.push({ label: say("Skip"), key: "X", go: () => (p = 1, cross()) });
       if (o?.keris) hero.offer = unwrapped < 1 ? { text: say("Unwrap the yellow cloth"), label: "Unwrap", go: () => (state = "open", t = 0, V.play("cloth"), chat.classList.remove("on")) } : { text: say("Pick up the keris"), label: "Pick up", go: () => (state = "lift", t = 0, V.play("take"), chat.classList.remove("on")) };
       else if (o?.door) hero.offer = { text: say(ajar ? "Close the door" : "Open the door"), label: ajar ? "Close" : "Open", go: () => z < DOORS.study[1] - 0.29 && (ajar = !ajar, V.play("door")) };
+      else if (o?.front && abs(z - 6.89) > 0.325) hero.offer = { text: say(front ? "Close the door" : "Open the door"), label: front ? "Close" : "Open", go: () => (front = !front, V.play("door")) };
       else if (o?.phone) hero.offer = { text: say("Read the messages"), label: "Read", go: () => (chat.classList.toggle("on"), met = true) };
-      else if (o) hero.offer = { text: say(o.label), label: "Look", go: () => think(o.say) };
+      else if (o?.say) hero.offer = { text: say(o.label), label: "Look", go: () => think(o.say) };
       if (!o?.phone) chat.classList.remove("on");
       if (!met && clock > 3.4 && clock - rung > 9) rung = clock, V.play("buzz");
     }
-    if (ajar && lift > 0) ajar = false, V.play("door");
+    if (ajar && lift > 0) ajar = front = false, V.play("door");
+    if (gap !== +front && room === "living" && z > 6.12 && x > -0.15 && x < 1.55) z = max(6.12, z - dt * 0.7);
+    if (gap !== +front) gap = front ? min(1, gap + dt / 0.9) : max(0, gap - dt / 0.6), stale = 2;
+    h.rooms.fronts.forEach((o, i) => o.rotation.y = (i ? -1.72 : 1.72) * ss(0, 1, gap));
     if (swing !== +ajar) swing = ajar ? min(1, swing + dt / 0.9) : max(0, swing - dt / 0.6), stale = 2;
     const e = ss(0, 1, swing), was2 = room;
     h.door.leaf.rotation.y = -1.66 * e;
-    h.door.plug.visible = !swing;
     h.rooms.visible = swing > 0;
     if ((room = roomAt(x, z)) !== was2) stale = 2;
     if (state === "open") {
@@ -476,8 +506,9 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
     years.innerHTML = `${round(year)}<span>${LINE[i][0]}${LINE[i + 1] ? ` bin ${LINE[i + 1][0]}` : ""}</span>`;
     if (abs(speed) > 0.02 && random() < dt * 16) V.play("scrape", p);
     wild += abs(speed) * dt * 60;
-    V.mix(true, ss(1931, 2026, year) * (state === "cross" ? 0 : 1), ss(1983, 1990, year));
+    V.mix(true, ss(1931, 2026, year) * (state === "cross" ? 0 : 1), ss(1983, 1990, year), outside(room) ? 1 : 0.3 * gap);
     paintAll();
+    outdoors();
     const flick = min(1, abs(speed) * 7), day = 0.5 + 0.5 * sin(wild * 1.7);
     tube.intensity = 5 * ss(1972, 1974, year) * (year < 1990 && year > 1971 && sin(clock * 47) > 0.2 ? 0.45 : 1);
     desk.intensity = 1.9 * ss(1965, 1968, year);
@@ -485,7 +516,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
     flame.intensity = 2.6 * lit * (0.92 + 0.08 * sin(clock * 11) * sin(clock * 5.3));
     neon[0].intensity = 0.75 * ss(1985, 1995, year) * (0.72 + 0.28 * sin(clock * 0.9));
     neon[1].intensity = 0.8 * ss(1985, 2010, year) * (0.7 + 0.3 * sin(clock * 0.57 + 2));
-    const away = room !== "study", near = z < 3.53 ? "kitchen" : "bedroom", lend = away ? near : "", glow = swing > 0;
+    const away = room !== "study", by = z < 3.53 && !outside(room) ? "kitchen" : "bedroom", lend = away ? by : "", glow = swing > 0;
     if (lend !== lent) {
       lent = lend;
       stale = 2;
@@ -535,7 +566,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
     const fov = cam.aspect < 0.8 ? 74 : 60;
     if (cam.fov !== fov) cam.fov = fov, cam.updateProjectionMatrix();
     const bob = 0.008 * sin(pace / 0.62 * PI * 2);
-    cam.position.set(x, Y + EYE + bob, z);
+    cam.position.set(x, Y + EYE + ground + bob, z);
     cam.rotation.set(hero.pitch - 0.1 * ss(0, 1, lift) * (1 - ss(0.1, 0.5, p)), hero.yaw, 0, "YXZ");
     cam.updateMatrixWorld();
     cam3.copy(cam);
@@ -543,7 +574,14 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
     pose(dt);
   };
   const light12 = () => {
+    const out = outside(room);
     for (let i = 0; i < NL; i++) {
+      const a = out && LAMPS[[0, 1, 9, 3][i]];
+      if (a) {
+        G.uLP.value[i].set(a.at[0], a.at[1] + Y, a.at[2], 0.05);
+        G.uLC.value[i].set(...a.c).multiplyScalar(a.power * [0.0014, 0.0009, 0, 0.0014][i]);
+        continue;
+      }
       const l = [tube, desk, flame, soul][i], v = G.uLP.value[i];
       if (!l) {
         v.set(0, -99, 0, 0.1);
@@ -558,7 +596,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
   };
   const draw = (time) => {
     G.uTime.value = time;
-    G.uFogCamY.value = Y + EYE;
+    G.uFogCamY.value = Y + EYE + ground;
     G.uLite.value = 0;
     G.uReflOn.value = 0;
     light12();
@@ -589,12 +627,14 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
     }
   };
   const api = { on: false, enter, step, look, draw, wakeUp, think, scene, get state() {
-    return { state, p, lift, year, x, z, room, swing };
+    return { state, p, lift, year, x, z, room, swing, gap, ground };
   }, set(o) {
     if ("p" in o) p = was = o.p;
     if ("lift" in o) lift = o.lift;
     if ("x" in o) x = o.x;
     if ("z" in o) z = o.z;
+    ground = level(x, z);
+    if ("doors" in o) [ajar, front] = o.doors, swing = +ajar, gap = +front, stale = 2;
     if (o.open) unwrapped = 1, h.open(1);
     if (o.state) state = o.state;
   }, tick(dt) {
@@ -612,7 +652,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
   addEventListener("keydown", (e) => e.code === "KeyK" && !e.repeat && !e.ctrlKey && !e.metaKey && home());
   paintAll();
   post.compile(scene);
-  h.rooms.visible = false;
+  h.rooms.visible = yard.root.visible = false;
   return api;
 }
 

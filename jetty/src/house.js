@@ -4,6 +4,7 @@ import { model, surface } from "./load.js";
 import { rng } from "./noise.js";
 import { patch } from "./shading.js";
 import { buildRooms } from "./tok.js";
+import { buildYard } from "./yard.js";
 const { sin, cos, min, max, abs, floor, PI } = Math;
 const ss = (a, b, x) => {
   const t = min(1, max(0, (x - a) / (b - a)));
@@ -442,7 +443,7 @@ export async function buildHouse({ vase } = {}) {
     }
   });
   for (const x of [0, 92, -92, 184]) layer(-60, 74, 14, 6.6, 2014, blocks, 1.1, { x });
-  layer(-53, 7.4, 16.4, 6.4, 1998, paint(280, 620, (g, w, h) => {
+  const towers = layer(-53, 7.4, 16.4, 6.4, 1998, paint(280, 620, (g, w, h) => {
     glow(g, 140, 330, 140, "190,215,255", 0.3);
     for (const x of [82, 198]) {
       const steel = g.createLinearGradient(x - 34, 0, x + 34, 0);
@@ -637,6 +638,9 @@ export async function buildHouse({ vase } = {}) {
     return { o, m, map, k: i ? 0.5 : 0.34 };
   });
   const more = [], rooms = buildRooms({ skin, show, item, cube, planks, paint, fade, faces: more, glass });
-  root.add(rooms);
-  return { root, rooms, door, more, fades, city, glass, fan: hub, hands, faces, wrap, open, phone, screen, moon, mist, leaves, watch: part.digital_wrist_watch, dress, fade, show };
+  const yard = buildYard({ planks, paint, layer, windows, glow, chair: flatten(part.plastic_monobloc_chair_01) });
+  yard.towers = [towers, layer(-52, 11.6, 25.7, 11, 1998, towers.m.map, 1.05, { x: 7 })];
+  rooms.fronts.forEach((o, i) => o.add(yard.doors[i].o));
+  root.add(rooms, yard.root);
+  return { root, rooms, yard, door, more, fades, city, glass, fan: hub, hands, faces, wrap, open, phone, screen, moon, mist, leaves, watch: part.digital_wrist_watch, dress, fade, show };
 }

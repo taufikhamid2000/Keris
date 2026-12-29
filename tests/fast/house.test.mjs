@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {DOORS,ROOMS,SOLID,roomAt,walk} from '../../jetty/src/denah.js'
+import {DOORS,LOW,ROOMS,SHELL,SOLID,STEPS,YARD,level,roomAt,walk} from '../../jetty/src/denah.js'
 
-const go=(at,to,open=true)=>{
+const go=(at,to,open=true,front=false)=>{
   let [x,z]=at
   for(let i=0;i<900;i++){
     const d=Math.hypot(to[0]-x,to[1]-z)
     if(d<0.08)break
-    ;[x,z]=walk(x,z,(to[0]-x)/d*0.03,(to[1]-z)/d*0.03,open)
+    ;[x,z]=walk(x,z,(to[0]-x)/d*0.03,(to[1]-z)/d*0.03,open,front)
   }
   return [x,z]
 }
@@ -26,6 +26,26 @@ test('the shut study door and the front door keep him in', () => {
   assert.ok(go([0.7,5.5],[0.7,9])[1]<6.6)
 })
 
+test('he walks out to the gate, round the yard and back in', () => {
+  let at=[1.4,4.75]
+  for(const to of [[0.7,5.6],[0.7,8],[2,8],[0.7,8.6],[0.7,12],[0.75,16.5],[-5.4,16],[-5.4,1],[-5.4,11.6],[7,11.6],[9.4,8],[7,0.6],[7,11.6],[0.7,12],[0.7,8],[0.7,5.6]]){
+    at=go(at,to,true,true)
+    near(at,to)
+  }
+})
+
+test('the ground falls smoothly down the steps', () => {
+  assert.equal(level(0.7,5),0)
+  assert.equal(level(0.7,8),0)
+  for(let z=9;z<12;z+=0.03)assert.ok(Math.abs(level(0.7,z+0.03)-level(0.7,z))<0.03)
+  assert.equal(level(0.7,14),LOW)
+  assert.equal(level(7,4),LOW)
+})
+
+test('the shut front door keeps him out', () => {
+  assert.equal(roomAt(...go([0.7,8],[0.7,5],true,false)),'porch')
+})
+
 test('he slides into a doorway he meets a little off centre', () => {
   let [x,z]=[1.75,1.5]
   for(let i=0;i<80;i++)[x,z]=walk(x,z,0,0.03,true)
@@ -39,12 +59,13 @@ test('no walk ends inside a wall or furniture', () => {
   for(let i=0;i<4000;i++){
     const a=r()*7
     for(let k=0;k<25;k++){
-      at=walk(...at,Math.cos(a)*0.07,Math.sin(a)*0.07,true)
+      at=walk(...at,Math.cos(a)*0.07,Math.sin(a)*0.07,true,true)
       const [x,z]=at,within=([a,b,c,d],g=0)=>x>a-g&&x<c+g&&z>b-g&&z<d+g
       seen.add(roomAt(x,z))
-      assert.ok(Object.values(ROOMS).some(q=>within(q,-0.29))||Object.values(DOORS).some(q=>within(q,0.33)),`${at}`)
+      const out=within(YARD,-0.29)&&![SHELL,ROOMS.porch,STEPS].some(q=>within(q,0.29))
+      assert.ok(out||Object.values(ROOMS).some(q=>within(q,-0.29))||Object.values(DOORS).some(q=>within(q,0.33)),`${at}`)
       assert.ok(!Object.values(SOLID).some(q=>within(q,0.2)),`${at}`)
     }
   }
-  assert.equal(seen.size,4)
+  assert.equal(seen.size,6)
 })

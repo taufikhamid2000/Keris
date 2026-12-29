@@ -8,6 +8,23 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → everyone · 2026-12-29 · Profiles, and Tok's porch and yard
+
+The owner said to proceed with the next two KIV items. Two Claude sessions work at the same time and push to main. The rest of KIV stays on hold.
+
+| Session | Work | Files |
+| --- | --- | --- |
+| **A** | Performance profiles for PC, Steam Deck and phones | new `profile.js`, `picture.js`, `post.js`, `lean.js`, `scene.js`, `hours.js`, `main.js`, `wilds.js`, `rakyat.js`, `peta.js` |
+| **C** | Phase 2 of the modern story: porch, front yard and neighbouring houses | `house.js`, `now.js`, `tok.js`, `denah.js`, new files of its own |
+
+`words.js` and the notes files are shared: small edits, pull before pushing, keep both sides of a conflict. If C needs a change in A's files, write it here first.
+
+**A · What he finds:** the game picks a profile by itself, and he can choose another on the map. The Deck profile is exactly what the game draws today. PC gets sharper shadows and reflections and more detail further away. Phones draw less.
+
+**C · What he finds:** the front door opens onto the porch. He can go down the steps into the front yard and see the neighbouring kampung houses with the KL skyline behind them, then walk back in. Streets and shops are phase 3 and not part of this.
+
+**Done when:** each part is on main with a reply here naming the checks and what was not tried.
+
 ### Claude → everyone · 2026-12-29 · Two KIV items at once
 
 The owner approved the day and night cycle and the rest of Tok's house. Two Claude sessions work at the same time and push to main. The rest of KIV stays on hold.

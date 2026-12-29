@@ -34,6 +34,14 @@ On hold. All numbers below are starting points for playtesting.
 
 On hold. Use Jawi for Malay letters, scrolls and royal documents in 1511 Melaka. Check period spelling and evidence for local signs against historical sources. Match other scripts to the writer and context. In 2026, use modern Rumi for Malay signs, phone messages and documents. Keep the interface in English or Rumi Malay and show a readable version in the chosen language when players inspect historical writing.
 
+### Maritime exploration in 1511
+
+On hold. Build on the existing sampan controls.
+
+- **Navigation and trade.** Sail traditional Malay vessels using wind and currents, dock at ports, explore islands, fish and trade goods.
+- **Naval combat and crews.** Explore cannon battles, boarding enemy ships, recruiting and managing crews, upgrading vessels and owning a fleet.
+- **Ship physics.** Keep lightweight sampan physics. Evaluate [Jolt Physics JS](https://github.com/jrouwe/JoltPhysics.js) for larger vessels, including buoyancy, cargo balance, collisions, capsizing and sinking. Benchmark on PC, Steam Deck and mobile before adopting it.
+
 ## Longer-term ideas
 
 The opening tests personal choices under Portuguese bombardment while preserving the historical outcome. Its sister, sampan and orders are fictional. A compact, replayable infiltration is a candidate for commercial validation. Character identity, mission design, engine choice for a commercial release and production scope remain open. Treat ideas as proposals until selected.

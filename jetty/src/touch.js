@@ -12,9 +12,7 @@ export function touch(p, canvas) {
     stick.classList.remove("on");
   };
   const steer = (e) => {
-    const x = e.clientX - bx, y = e.clientY - by, d = hypot(x, y) || 1, over = max(0, d - REACH * 1.35);
-    bx += x / d * over;
-    by += y / d * over;
+    const x = e.clientX - bx, y = e.clientY - by, d = hypot(x, y) || 1;
     const k = min(1, max(0, d / REACH - 0.12) / 0.88) / d;
     p.stickX = x * k;
     p.stickZ = -y * k;

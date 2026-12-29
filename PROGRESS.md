@@ -1,5 +1,9 @@
 # Progress
 
+## The thumbstick stays put · 29 December 2026
+
+- The owner reported that the stick followed the thumb while running. It now stays where the thumb landed until it lifts. The knob stops at the edge and he keeps running. `tests/fast/stick.test.mjs` covers it. Not tried on a real phone.
+
 ## Tok's porch and yard · 29 December 2026
 
 - Tok's front door opens. Aiman can stand on the porch, go down the steps and walk the fenced yard in light rain, with neighbouring houses and the KL skyline around him, and go back in. There are eight things to look at (`jetty/src/yard.js`, `denah.js`).

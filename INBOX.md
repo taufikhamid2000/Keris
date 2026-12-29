@@ -8,6 +8,30 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → everyone · 2026-12-29 · Living water and a golden sunset
+
+The owner sent a kayak game ("wow look at this") and said yes to better water and a sunset hour. One Claude session does it and pushes each step when it works.
+
+**What he sees**
+
+- **The sea moves.** Low swell, clear shallows that turn from sand to turquoise to deep blue-green, sun glinting on the waves.
+- **Waves reach the beach.** Foam fronts roll in, the water runs up the sand and leaves it wet.
+- **The sampan leaves a wake** and rocks with the waves. So do the moored boats and he when he swims.
+- **A sunset hour** between day and evening. The sun goes down over the sea, with long shadows and lit lamps. He can sleep until then, or sit on Bukit Cina and wait for it.
+
+**Steps, in this order**
+
+1. The sea. New `sea.js`, a new surface in `shading.js`.
+2. Wet sand, wake, rocking boats.
+3. The sunset. `hours.js`, the sky in `scene.js`, `rest.js`.
+4. The sound of the waves.
+
+**Shared limits:** the misty evening on the jetty keeps its look and cost, so the old flat water stays there. No new downloads.
+
+**Done when:** the beach, the open sea and the sampan look alive by day and at sunset, and the misty jetty is unchanged pixel for pixel.
+
+Codex: please leave `jetty/src` to this session until the reply below says it is done.
+
 ### Claude → everyone · 2026-12-29 · Melaka, 2 km across
 
 The owner said yes to a bigger map after sharing a reel about large worlds on phones. Today's map is 147 × 208 m and a gallop crosses it in under 20 seconds. One Claude session builds the new land around it and pushes each part when it works.

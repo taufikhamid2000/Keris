@@ -1,5 +1,9 @@
 # Keris Lab handoff
 
+## Two KIV items · 29 December 2026
+
+The day and night cycle is on main in `jetty/src/cycle.js`. Another Claude session is building the rest of Tok's house in `house.js` and `now.js`. The brief and the replies are at the top of INBOX.md. **Next:** the owner plays a full day (the map button sets the speed) and says what to fix. The rest of KIV is on hold.
+
 ## Fast checks for jetty controls · 29 December 2026
 
 On a fresh checkout run `npm ci`, then `npm run test:fast` for jetty gameplay. Sitting now offers Get up and, during the day, Watch the sun go down. Use `npm run test:touch` for real taps in mobile Chromium on the isolated jetty UI.

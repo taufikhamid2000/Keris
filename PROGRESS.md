@@ -1,5 +1,11 @@
 # Progress
 
+## Day and night cycle · 29 December 2026
+
+- 1511 now runs through evening, night, morning, day and sunset in 48 real minutes. The map button changes it to 24 or 12 minutes, or freezes it. Rest, sleep and the watched sunset still work and set the clock.
+- `tests/fast/cycle.test.mjs` covers the order, the length, frozen time, following sleep and waiting for a fight. The 11 fast tests, the 6 jetty tests, the touch bench and the build pass. Reviewed renders of a full day on the beach. The jetty run was cut off after noon by its time limit.
+- Not tried on a phone, a real graphics card or a controller.
+
 ## Fast jetty controls tests · 29 December 2026
 
 - Jump and Sprint disappear while seated and return on standing. Sitting cancels a held sprint. Get up, Space, gamepad A and moving away still work. The daytime sunset choice remains. Combat shows Strike once.

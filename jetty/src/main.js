@@ -146,7 +146,10 @@ function tick(dt, quiet) {
     now?.wakeUp(cam, dt);
     now?.tick(dt);
   }
-  if (!quiet) frame(clock);
+  if (!quiet) {
+    frame(clock);
+    S.drawnOver?.();
+  }
 }
 if (hero) {
   hero.me.body.visible = false;

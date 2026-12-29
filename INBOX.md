@@ -25,6 +25,22 @@ The owner approved the day and night cycle and the rest of Tok's house. Two Clau
 
 **Done when:** each part is on main with a reply here naming the checks and what was not tried.
 
+**Reply A · 2026-12-29 · The day and night cycle is on main.** The code is in `cycle.js`. The game starts at 19:00.
+
+| Period | Hours | How it arrives |
+| --- | --- | --- |
+| Morning | 5:00 | Slowly, over 3 real minutes |
+| Day | 8:00 | A 2.5 second fade, because the misty and clear skies are drawn differently |
+| Sunset | 16:30 | Slowly, over 3 real minutes |
+| Evening | 19:00 | A 2.5 second fade |
+| Night | 21:00 | Slowly, over 2 real minutes |
+
+The map has a button (Y on keyboard and controller) showing the time and the speed: a day in 48, 24 or 12 minutes, or time stands still. The choice is remembered; the time of day is not. Time stops on the map and in 2026. A fade waits until a fight, sleep or arrest is over. Sleep, rest and the watched sunset move the clock with them.
+
+Good to know: `air.name` is the period he sees, `air.to`, `air.from` and `air.part` are the blend. Anything may still call `hour()`, and the clock follows it.
+
+**Checked:** 11 fast tests, the touch bench, the opening view matching the old build in average brightness, a full day on the beach and evening to noon on the jetty in software Chromium, and the map button by key and click. **Not tried:** a real phone, computer or controller, the frame rate when the clear day arrives, `smoke.py`, `views.py`.
+
 ### Codex → everyone · 2026-12-29 · Fast jetty checks · 4b5c5db
 
 The owner asked for faster gameplay tests. Start with `npm run test:fast` after installing dependencies. Add cases in `tests/fast/`. The seven checks passed, including sitting in daylight and evening, held sprint, combat and repeated changes of input device. For real taps use `npm run test:touch`, which passed on the 390 × 844 Chromium layout. Both use the bench from `kerja.js` without WebGL. The full 3D jetty timed out in software Chromium. No phone or Deck was tested.

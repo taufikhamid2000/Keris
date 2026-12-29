@@ -64,7 +64,7 @@ export function solids(world) {
 export const SUNNY = { value: new THREE.Vector3() }, SHADY = { value: new THREE.Vector3() }, REACH = { value: 5000 };
 const LIGHT = { evening: [0.1, 0.36], night: [0.05, 0.1], morning: [1.3, 0.55], day: [2.75, 0.92], sunset: [3.6, 0.5] }, SOFT = { evening: [0.8, 0.95, 1.05], night: [0.7, 0.9, 1.2], morning: [1.05, 0.95, 0.95], day: [0.86, 0.96, 1.12], sunset: [1.05, 0.82, 0.92] };
 export function lightFar() {
-  const day = air.clear ? 1 - air.dusk : 0, blend = (list) => day ? list.day.map((v, i) => v * day + list.sunset[i] * (1 - day)) : list[air.name], [a, b] = blend(LIGHT), t = air.tint;
+  const blend = (list) => air.from ? list[air.to].map((v, i) => list[air.from][i] * (1 - air.part) + v * air.part) : list[air.to], [a, b] = blend(LIGHT), t = air.tint;
   SUNNY.value.set(t[0] * a, t[1] * a, t[2] * a);
   SHADY.value.set(...blend(SOFT)).multiplyScalar(b);
 }

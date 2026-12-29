@@ -1,4 +1,6 @@
 export const MS = {
+  'A day in %1 minutes': 'Sehari dalam %1 minit',
+  'Time stands still': 'Masa terhenti',
   'Rest until sunset': 'Rehat sampai matahari terbenam',
   'Until sunset': 'Sampai matahari terbenam',
   'Sunset': 'Senja',

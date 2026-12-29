@@ -1,5 +1,9 @@
 # Decisions
 
+## The cycle fades between misty and clear skies · 29 December 2026
+
+Day and sunset use a different sky, sea and shadows from evening, night and morning, so they cannot be mixed. At those two changes the last picture fades out over the new one. The other three changes blend slowly. The clock is on by default at 48 minutes and the setting lives on the map, which already works by touch, keyboard and controller.
+
 ## Test jetty controls without rendering · 29 December 2026
 
 The two main touch buttons come from `primaryActions` in `jetty/src/actions.js`. A new mode starts with its own offers. It gets Jump, Sprint or the combat buttons only when it supports them. Space and gamepad A can still perform a mode's shortcut, such as getting up from a bench.

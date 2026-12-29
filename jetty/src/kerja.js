@@ -56,7 +56,7 @@ export async function loadKerja({ S, world, folk }) {
   young.count = 0;
   young.frustumCulled = false;
   group.add(young);
-  let h = null, self = null, hands = null, job = null, sinking = 0, k = 0, n = 0, w = 0, idle = 0, open = 0, row = 0, seat = null;
+  let h = null, self = null, hands = null, job = null, sinking = 0, low = 0, k = 0, n = 0, w = 0, idle = 0, open = 0, row = 0, seat = null;
   const tired = new Map(), m4 = new THREE.Matrix4();
   const tool = (name) => {
     if (!name) return null;
@@ -219,7 +219,7 @@ export async function loadKerja({ S, world, folk }) {
       if ((job || seat) && h.mode !== working && h.mode !== sitting) quit();
       if (sinking) {
         sinking = air.name === "day" || air.name === "sunset" ? min(1, sinking + dt / 14) : 0;
-        if (sinking) hour("sunset", "day", ease(sinking));
+        if (sinking) hour("sunset", "day", low + (1 - low) * ease(sinking));
         if (sinking === 1) sinking = 0, h.did?.add("sunset");
       }
       if (h.mode === working) {
@@ -232,6 +232,7 @@ export async function loadKerja({ S, world, folk }) {
         h.offer = { text: say("Get up"), label: "Get up", first: true, go: () => sitting.step(h, { x: 0, z: 1, up: true }, 0) };
         if (air.name === "day" && !sinking) h.acts.push({ label: say("Watch the sun go down"), key: "N", go() {
           dawn();
+          low = air.to === "sunset" ? air.part : 0;
           sinking = 1e-4;
         } });
         return;

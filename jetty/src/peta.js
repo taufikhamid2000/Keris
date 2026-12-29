@@ -266,6 +266,7 @@ body.now #chart{display:none}`;
   const pads = () => {
     if (!on) return;
     const now = navigator.getGamepads?.()?.find?.((g) => g?.mapping === "standard")?.buttons.map((b) => b.pressed) ?? [], hit = (i) => now[i] && !held[i];
+    if (hit(3)) faster();
     if (hit(13)) whistle();
     else if (hit(9) || hit(1)) close();
     h.pads = held = now;
@@ -280,6 +281,7 @@ body.now #chart{display:none}`;
     document.exitPointerLock?.();
     h.heard?.push("paper");
     show();
+    tell();
     box.classList.add("on");
     held = Array(20).fill(true);
     requestAnimationFrame(() => {
@@ -294,15 +296,23 @@ body.now #chart{display:none}`;
     on = world.paper = false;
     box.classList.remove("on");
   };
+  const clockwork = () => h?.parts.find((p) => p.cycle)?.cycle;
+  const tell = () => {
+    const c = clockwork(), at = c?.time ?? 0;
+    pace.lastChild.textContent = `${String(Math.floor(at)).padStart(2, "0")}:${String(Math.floor(at % 1 * 60)).padStart(2, "0")} · ${c?.minutes ? say("A day in %1 minutes").replace("%1", c.minutes) : say("Time stands still")}`;
+  };
+  const faster = () => (clockwork()?.faster(), tell());
   const toggle = () => on ? close() : open();
   press("Tab", "Close the map", close);
   press("T", "Whistle for the horse", whistle);
+  const pace = press("Y", "Time stands still", faster);
   box.onclick = (e) => e.target === box && close();
   if (button) button.onclick = () => (button.blur(), toggle());
   addEventListener("keydown", (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === "Tab") e.preventDefault(), toggle();
     else if (e.code === "Escape") close();
+    else if (e.code === "KeyY" && on) faster();
     else if (e.code === "KeyT" && h && !document.body.classList.contains("now")) whistle();
   });
   return {

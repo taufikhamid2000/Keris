@@ -12,10 +12,10 @@ const HOURS = {
 const AIM = [0.4, 0.74, 0.54], GLOW = [0.1, 0.12, -1];
 const FOG = ["uFogC", "uFogE", "uFogT", "uFogL", "uFogP"], SUN = new THREE.Vector3(0.4, 0.74, 0.54).normalize(), sunAt = SUN.clone(), WIDE = 28, BOUNCE = [0.4, 0.31, 0.2];
 const TURN = 0.5947 - atan2(SUN.x, -SUN.z) / (2 * PI);
-export const air = { name: "evening", clear: 0, reach: 1, ...Object.fromEntries(FOG.map((k) => [k, k === "uFogP" ? new THREE.Vector4() : new THREE.Color()])) };
+export const air = { name: "evening", to: "evening", from: null, part: 1, turn: 0, clear: 0, reach: 1, ...Object.fromEntries(FOG.map((k) => [k, k === "uFogP" ? new THREE.Vector4() : new THREE.Color()])) };
 G.uSkyT.value = TURN;
 
-let sky = null, glow = null, ember = null, turned = 0;
+let sky = null, glow = null, ember = null;
 export const dawn = () => sky ??= Promise.all([photo("assets/day1/sky.webp"), fetch("assets/day1/light.bin.gz").then((r) => r.ok ? r.arrayBuffer() : Promise.reject(new Error("no light"))).then(unzip)]).then(([t, b]) => {
   t.wrapS = THREE.RepeatWrapping;
   t.generateMipmaps = false;
@@ -62,7 +62,7 @@ function embers() {
 
 export function hour(name, from = null, part = 1) {
   const h = HOURS[name], b = from && HOURS[from], mix = (p, q) => p + (q - p) * part, of = (k, no) => b ? mix(b[k] ?? no, h[k] ?? no) : h[k] ?? no, list = (k, no) => (h[k] ?? no).map((v, i) => b ? mix((b[k] ?? no)[i], v) : v);
-  Object.assign(air, { name, sun: of("sun"), sky: of("sky"), lamp: of("lamp"), deep: of("deep"), tint: list("tint"), clear: h.clear ?? 0, reach: h.reach ?? 1, dusk: of("dusk", 0) });
+  Object.assign(air, { name: b && part < 0.5 ? from : name, to: name, from: b ? from : null, part: b ? part : 1, sun: of("sun"), sky: of("sky"), lamp: of("lamp"), deep: of("deep"), tint: list("tint"), clear: h.clear ?? 0, reach: h.reach ?? 1, dusk: of("dusk", 0) });
   for (const k of FOG) G[k].value.copy(air[k].fromArray(list(k)));
   G.uClear.value = air.clear;
   G.uWick.value = air.clear ? 0.05 + 0.75 * air.dusk : 1;
@@ -71,7 +71,7 @@ export function hour(name, from = null, part = 1) {
   if (h.aim || b) G.uSunDir.value.copy(sunAt);
   else G.uSunDir.value.set(...AIM);
   G.uGlowDir.value.set(...list("glow", GLOW)).normalize();
-  turned++;
+  air.turn++;
   if (air.clear) dawn();
 }
 hour("evening");
@@ -101,8 +101,8 @@ export function loadHours({ S }) {
         sun.due = true;
       }
       if (!bright) return;
-      if (seen !== turned && (air.dusk % 1 === 0 || cast.distanceTo(sunAt) > 0.02)) {
-        seen = turned;
+      if (seen !== air.turn && (air.dusk % 1 === 0 || cast.distanceTo(sunAt) > 0.02)) {
+        seen = air.turn;
         cast.copy(sunAt);
         sun.due = true;
       }

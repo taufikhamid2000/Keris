@@ -12,8 +12,6 @@ Keris is an original game about a 26-year-old man in 2026 who inherits a family 
 
 - **Consider a PC-first Steam release.** Keep one codebase with three performance profiles. Allow richer graphics and simulation on PC, balance quality and frame rate on Steam Deck with controller support, and keep mobile lightweight with touch controls. Retain the browser build for rapid testing. Benchmark demanding features such as ship physics on each platform before choosing defaults.
 
-- **Optional day and night cycle for 1511.** Revisit later. A full day would take 48 real minutes at normal speed. Let players adjust the speed or freeze time and use the existing five lighting periods. Keep manual rest and sleep. Leave NPC routines and other gameplay systems unchanged in the first pass.
-
 - **Set the modern story in Kuala Lumpur in 2026.** Place Tok’s house in Kampung Baru, with the KL skyline visible beyond the traditional homes. Keep the first-person view. All four phases are on hold.
   1. Open the study door and let Aiman explore the rest of Tok’s house.
   2. Extend the walk to the porch, front yard and neighbouring houses.

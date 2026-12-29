@@ -18,6 +18,8 @@ Keris is an original game about a 26-year-old man in 2026 who inherits a family 
   3. Add nearby KL streets and shops.
   4. Explore how the keris could take Aiman from KL to his ancestor’s location in Melaka in 1511.
 
+- **Split the giant functions.** On hold until the owner says so. In `jetty/src`, `fight.js`, `masjid.js` and `rooms.js` each have one function of about 800 lines. Start with `fight.js` when work begins on Health and Strength. Run `npm run test:fast` before and after, and add tests for the masjid and the palace rooms before splitting those.
+
 ### Character progression and physique
 
 On hold. All numbers below are starting points for playtesting.

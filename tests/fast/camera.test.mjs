@@ -4,7 +4,7 @@ globalThis.FILES = []
 Object.defineProperty(globalThis, 'navigator', {configurable:true, value:{userAgent:'', language:'en'}})
 const {behind} = await import('../../jetty/src/camera.js')
 const {PI} = Math
-const run = over => ({yaw:0, heading:PI + PI / 2, speed:4, mode:null, action:null, looked:3, mount:0, ...over})
+const run = over => ({yaw:0, heading:PI + PI / 2, speed:4, mode:null, action:null, looked:3, trot:0, ...over})
 
 test('the view swings behind him when he runs to one side', () => {
   const p = run()
@@ -13,5 +13,5 @@ test('the view swings behind him when he runs to one side', () => {
 })
 test('it waits after a look and leaves other moments alone', () => {
   for (const over of [{looked:1}, {speed:0}, {heading:0}, {mode:{name:'fight'}}, {mode:{name:'now'}}, {action:{name:'jump'}}]) assert.equal(behind(run(over), 1 / 60), 0, JSON.stringify(over))
-  assert.ok(behind(run({mode:{name:'ride'}, speed:0, mount:6, looked:1}), 1 / 60) > 0)
+  assert.ok(behind(run({mode:{name:'ride'}, speed:0, trot:6, looked:1}), 1 / 60) > 0)
 })

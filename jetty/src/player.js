@@ -25,7 +25,7 @@ class Player extends Motion {
     this.winded = 0;
     this.moved = false;
     this.looked = 9;
-    this.mount = 0;
+    this.trot = 0;
     this.speed = 0;
     this.mode = null;
     this.parts = [];

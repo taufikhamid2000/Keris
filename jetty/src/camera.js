@@ -14,7 +14,7 @@ export const stout = (p) => {
 const FOOT = { wait: 1.5, ramp: 1, rate: 1.6, most: 1.4, wide: 2.4 }, MOUNT = { wait: 0.6, ramp: 0.6, rate: 2.4, most: 2.2, wide: PI };
 export function behind(p, dt) {
   const name = p.mode?.name, rides = name === "ride", a = rides ? MOUNT : FOOT;
-  if (p.action || p.mode && !rides && name !== "swim" || p.looked < a.wait || (rides ? p.mount : p.speed) < 0.3) return 0;
+  if (p.action || p.mode && !rides && name !== "swim" || p.looked < a.wait || (rides ? p.trot : p.speed) < 0.3) return 0;
   const off = atan2(sin(p.heading + PI - p.yaw), cos(p.heading + PI - p.yaw));
   return abs(off) > a.wide ? 0 : max(-a.most, min(a.most, off * a.rate)) * dt * min(1, (p.looked - a.wait) / a.ramp);
 }

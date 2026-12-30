@@ -483,7 +483,7 @@ export async function loadRide({ renderer, S, world, folk }) {
       if (dt > 0) {
         drive(h, dt, { want, aim, top, back, hard: leaving, hop: (input.up || input.down) && !leaving });
       }
-      Object.assign(hero, { x: s.x, z: s.z, feet: s.y, heading: s.yaw, turned: s.yaw, mount: s.speed });
+      Object.assign(hero, { x: s.x, z: s.z, feet: s.y, heading: s.yaw, turned: s.yaw, trot: s.speed });
       if (leaving && abs(s.speed) < 0.5 && !s.lift) {
         spot = seek(hero, h);
         if (spot) alight(hero, h, spot);

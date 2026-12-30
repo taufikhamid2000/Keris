@@ -96,11 +96,11 @@ export function think(o, me, all, wind, dt, fire) {
 }
 
 export function hit(o, n = 1) {
-  if (o.out) return false;
+  if (o.out && o.st !== "beaten") return false;
   o.hp -= n;
   o.tatter = min(0.8, 1 - max(0, o.hp) / o.full);
   o.b.rolling += (random() - 0.5) * 0.5;
-  if (o.kind === "aru" && o.hp <= 4 && o.st !== "beaten") {
+  if (o.kind === "aru" && o.hp <= 4 && !o.out) {
     Object.assign(o, { st: "beaten", out: true, sunk: 0 });
     return "beaten";
   }

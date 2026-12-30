@@ -36,7 +36,7 @@ export async function loadKapal({ renderer, S, world, folk }) {
   const group = new THREE.Group(), foam = wake(S, { wide: 2.7, life: 15, from: k.L * 0.4 }), root = new THREE.Matrix4();
   group.userData.own = true;
   const plank = gangplank(world, group), GZ = (k.gap[0] + k.gap[1]) / 2, shore = new V3(), rail = new V3();
-  let h = null, self = null, hull = null, yard = null, pool = null, called = false, ready = false, clock = 0, phase = 0, rowing = 0, w = 0, solids = [], look = 0, wind = { to: 0, force: 0.8 }, slide = null, eye = 0, bumped = -9, warned = -9, spray = 0, flapped = 0, creak = 3, told = 0, stopping = false, quick = { ...PACE, nimble: 1, haul: 1 }, ropes = null, tied = 0, struck = -9, jolt = 0, was = false, greeted = -999, wrong = -99;
+  let h = null, self = null, hull = null, yard = null, pool = null, called = false, ready = false, clock = 0, phase = 0, rowing = 0, w = 0, solids = [], look = 0, wind = { to: 0, force: 0.8 }, slide = null, eye = 0, bumped = -9, warned = -9, spray = 0, flapped = 0, creak = 3, told = 0, stopping = false, quick = { ...PACE, nimble: 1, haul: 1 }, ropes = null, tied = 0, struck = -9, jolt = 0, was = false, greeted = -999, wrong = -99, ahead = 0;
   const hear = (n) => h.heard?.push(n), part = (n) => h.parts.find((p) => p[n]);
   const men = CREW.map((o) => {
     const circle = { x: 0, z: 0, r: 0.24, y0: -1000, y1: -1000, person: true, mine: true };
@@ -178,6 +178,9 @@ export async function loadKapal({ renderer, S, world, folk }) {
       return !api.armed;
     },
     fire: () => api.fire?.(),
+    get loaded() {
+      return api.loaded;
+    },
     step(_, input, dt) {
       let turn = max(-1, min(1, input.x)), push = abs(input.z) > 0.15 ? max(-1, min(1, input.z)) : 0;
       if (input.up) api.fire?.();
@@ -399,7 +402,10 @@ export async function loadKapal({ renderer, S, world, folk }) {
         }
       }
     }
-    if (b.sail > 0.4 && b.drive < 0.14 && (flapped -= dt) < 0) flapped = 0.5 + random() * 0.4, hear("luff");
+    if (b.sail > 0.4 && b.drive < 0.14) {
+      if ((flapped -= dt) < 0) flapped = 0.5 + random() * 0.4, hear("luff");
+      if ((ahead += dt) > 5) ahead = -45, call("layar", "The wind is in our faces! Turn her until the sails fill, or call the oars.", 4);
+    } else ahead = min(ahead + dt, 0);
     if ((creak -= dt * (0.5 + abs(b.rolling) * 6 + v * 0.05)) < 0) creak = 2 + random() * 3, hear("timber");
     h.rush = min(0.4, v / 26);
     h.wash = min(1, v / 10);

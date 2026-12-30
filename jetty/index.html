@@ -77,7 +77,7 @@ body.clean #tools{display:none}
 #menu>div{box-sizing:border-box;width:min(560px,100%);max-height:100%;margin:auto;padding:22px calc(24px + env(safe-area-inset-right)) 22px calc(24px + env(safe-area-inset-left));overflow-y:auto;overscroll-behavior:contain}
 #menu.title>div{margin:auto auto auto max(0px,7vw)}
 #menu.root>div,#menu.sure>div{width:min(440px,100%)}
-body.halt #gain,body.halt #keys,body.halt #hint,body.halt #tools,body.halt #touch,body.halt #saved,body.halt #thought{display:none!important}
+body.halt #gain,body.halt #keys,body.halt #hint,body.halt #tools,body.halt #touch,body.halt #saved,body.halt #thought,body.halt #place{display:none!important}
 #menu.body dl,#menu.credits dl{grid-template-columns:auto 1fr}
 #menu.body>div,#menu.credits>div,#menu.controls>div{width:min(860px,100%)}
 :is(#menu,.shop) h1{font:400 clamp(24px,5.6vh,42px)/1.2 Georgia,serif;letter-spacing:.08em;margin:0 0 2.6vh;color:#f4e6c8}
@@ -142,6 +142,7 @@ body.halt #gain,body.halt #keys,body.halt #hint,body.halt #tools,body.halt #touc
   #side .main{color:#ffd79a;border-color:#ffd79a;background:#46321bd9}
   #side #up,#side #dash{width:76px;height:76px;padding:0;border-radius:50%}
   #side #dash{width:64px;height:64px;font-size:13px}
+  #side #dash.wait{opacity:.4}
   #side button:active,#side #dash.on{background:#ffd79a;color:#181a1b}
 }
 </style></head>

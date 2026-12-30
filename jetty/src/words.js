@@ -1,4 +1,7 @@
 export const MS = {
+  'There’s a lancaran tied up in Upeh, across the river. Fast lines, a good crew, and nobody at the helm.': 'Ada lancaran tertambat di Upeh, seberang sungai. Laju, anak kapalnya bagus, tapi tak ada nakhoda.',
+  'She’s beaten! Finish the others, then we board her!': 'Dia dah kalah! Habiskan yang lain dulu, baru kita naik!',
+  'The wind is in our faces! Turn her until the sails fill, or call the oars.': 'Angin dari depan! Pusingkan sampai layar penuh, atau suruh mereka berdayung.',
   'Strike, or fire the ship’s guns': 'Serang, atau tembak lela kapal',
   'Run faster, or fire the ship’s guns': 'Lari laju, atau tembak lela kapal',
   'Fire the ship’s guns': 'Tembak lela kapal',

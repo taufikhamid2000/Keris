@@ -305,6 +305,7 @@ export async function loadDock({ S, world, folk }) {
       settle(hold, dt);
       stow();
       if (hands.carpenter && dt > 0 && kapal.health < 0.75 && !kapal.armed) kapal.health = min(0.75, kapal.health + dt / 260);
+      if (kapal.b.port && dt > 0 && kapal.health < 0.6) kapal.health = min(0.6, kapal.health + dt / 100);
       fleet.update(cam, kapal.wind, clock, dt);
       const { b } = kapal;
       if (b.port && dt > 0) b.sail += max(-dt / 1.5, min(dt / 1.5, (on && page === "sail" ? 1 : 0) - b.sail));

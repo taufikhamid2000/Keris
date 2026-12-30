@@ -64,7 +64,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
     const r = hit(o), near = hypot(o.b.x - me.b.x, o.b.z - me.b.z) < 60;
     hear(near ? "smash" : "smack");
     if (r === "sink") sink(o);
-    if (r === "beaten") call("mudi", "She’s beaten! Bring us alongside and board her!", 4), hear("gong");
+    if (r === "beaten") hear("gong"), call("mudi", alive().length ? "She’s beaten! Finish the others, then we board her!" : "She’s beaten! Bring us alongside and board her!", 4);
   };
   const sink = (o) => {
     const n = o.kind === "aru" ? 4 : 1 + floor(random() * 2);
@@ -257,6 +257,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
   };
   const marks = () => {
     const see = kapal.sight ? 900 : 260, list = alive().filter((o) => o.d < see).map((o) => ({ a: bearing(me.b, o.b.x, o.b.z), foe: true }));
+    for (const o of pack) if (o.st === "beaten" && !o.gone) list.push({ a: bearing(me.b, o.b.x, o.b.z), goal: true });
     if (hunt && !hunt.done && mood === "calm") list.push({ a: bearing(me.b, ISLES[hunt.isle][0], ISLES[hunt.isle][1]), goal: true });
     if (kapal.sight && mood === "calm") for (const o of dock.fleet?.list ?? []) if (hypot(o.x - me.b.x, o.z - me.b.z) < 420) list.push({ a: bearing(me.b, o.x, o.z) });
     return list;
@@ -353,7 +354,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
         const offer = kapal.offer, acts = kapal.acts;
         kapal.offer = () => {
           const o = pack.find((q) => q.st === "beaten" && hypot(q.b.x - me.b.x, q.b.z - me.b.z) < 34);
-          if (o && !board.on && abs(me.b.speed) < 5) {
+          if (o && !board.on && !alive().length && abs(me.b.speed) < 5) {
             h.offer = { text: say("Pull alongside and board her"), label: "Board her", first: true, go: () => board.start(o) };
             return true;
           }
@@ -433,6 +434,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
           g.yaw += ((on ? sight.a : g.s * PI / 2) - g.yaw) * min(1, dt * 6);
           g.pitch += ((on ? tilt(far) : 0.02) - g.pitch) * min(1, dt * 6);
         }
+        kapal.loaded = wait[sight.s] <= 0;
         guns.aim(kapal.aiming || clock - lastShot < 4, wait[sight.s] <= 0, list.map((g) => guns.muzzle(me, g)), heading(b.hd) + sight.a, far);
         const pad = h.pads ?? [];
         if (pad[7] && !held[7]) fire();

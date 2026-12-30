@@ -140,6 +140,7 @@ export function touch(p, canvas) {
     bar.classList.toggle("tired", p.spent);
     bar.firstElementChild.style.transform = `scaleX(${p.energy})`;
     dash.classList.toggle("on", !!p.sprinting);
+    dash.classList.toggle("wait", actions.dash === "Fire" && p.mode.loaded === false);
   };
   return { draw, steers: (e) => e.pointerId === thumb };
 }

@@ -1,5 +1,9 @@
 # Keris Lab handoff
 
+## Repository audit
+
+See [audit01.md](audit01.md) for the review of 184a074. No fixes started. If approved, start with keyboard blocking in jetty/src/player.js and the map input test in tests/fast/ using the bench fixture.
+
 ## KIV work · 29 December 2026
 
 On main: the day and night cycle (`cycle.js`), the rest of Tok's house (`tok.js`, `denah.js`) and the performance profiles (`profile.js`). Tok's porch and yard are also on main (`yard.js`, `denah.js`, `now.js`). The briefs and replies are at the top of INBOX.md. **Next:** the owner plays on the phone and the Deck, walks out to Tok's gate, and says what to fix. Press P for frames per second. The rest of KIV is on hold. The phone controls changed the same day: see the top of PROGRESS.md. Give a new action an icon in `icons.js`.

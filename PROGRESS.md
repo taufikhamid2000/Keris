@@ -1,5 +1,9 @@
 # Progress
 
+## Repository audit 01
+
+Reviewed 184a074 in [audit01.md](audit01.md). Build, 36 fast checks, touch and market views passed. All top-level Node tests together gave 128 passes and five parkour failures. Additional probes reproduced keyboard blocking, map input and market reset defects. Documentation only.
+
 ## Shared sums, and tests for fighting and riding · 29 December 2026
 
 - `wrap`, `ss`, `mix` and `ease` were copied across 31 files in `jetty/src`. They now live in `sums.js`. A recorded fight and ride came out identical before and after, to the last digit.

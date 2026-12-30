@@ -96,6 +96,7 @@ export async function loadKapal({ renderer, S, world, folk }) {
     pool = await crewPool(renderer);
     await warm(renderer, S.scene, pool.group);
     group.add(pool.group);
+    S.thin?.base.push(pool.group);
     S.hideInDeck.push(pool.group);
     S.hideInWater.push(pool.group);
     if (b.port) moor(PORTS.find((p) => p.id === b.port));

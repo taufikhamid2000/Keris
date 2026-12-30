@@ -22,6 +22,7 @@ export function wake(S, { wide = 1, life = 10, from = 1.7 } = {}) {
   S.hideInDeck.push(o);
   S.hideInWater.push(o);
   S.noPre.push(o);
+  S.thin?.base.push(o);
   let trail = [], run = 0;
   return {
     o,

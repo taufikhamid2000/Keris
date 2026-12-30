@@ -21,9 +21,9 @@ const HULL = [[-10, 2.3], [-8, 3.2], [-6, 3.7], [-3, 4.1], [0, 4.25], [3, 4.25],
 const block = (x, z, hx, hz, a = 0) => ({ x, z, hx, hz, a });
 const SCENERY = [block(0, -4.4, 1.25, 24.7), block(-6.4, -19, 2.1, 2), block(6.6, 14.5, 2.1, 2), block(-6.8, 19.5, 2.4, 2), block(2.55, 3.6, 1.35, 2.1), ...[[-7.5, -15], [-6.9, -23], [-10.4, -20], [8.5, 19], [-8.7, 14]].map(([x, z]) => ({ x, z, r: 0.25 }))];
 
-export function wood(like) {
+export function wood(like, gloss = 0.5) {
   const m = like.clone();
-  Object.assign(m, { map: G.uDetD.value, normalMap: G.uDetN.value, roughnessMap: null, metalnessMap: null, aoMap: null, roughness: 0.62, metalness: 0, vertexColors: true, side: THREE.DoubleSide });
+  Object.assign(m, { map: G.uDetD.value, normalMap: G.uDetN.value, roughnessMap: null, metalnessMap: null, aoMap: null, roughness: gloss < 0.5 ? 0.9 : 0.62, metalness: 0, vertexColors: true, side: THREE.DoubleSide });
   m.normalScale = new THREE.Vector2(1.3, 1.3);
   patch(m, "plain", { shade: 0.35 });
   const base = m.onBeforeCompile;
@@ -32,10 +32,10 @@ export function wood(like) {
     s.vertexShader = s.vertexShader.replace("void main() {", "varying vec3 vBoat;\nvoid main() {").replace("#include <begin_vertex>", "#include <begin_vertex>\nvBoat=position;");
     s.fragmentShader = s.fragmentShader.replace("void main() {", "varying vec3 vBoat;\nvoid main() {").replace("cav=1.;\n", `cav=1.;
 { vec4 a=texture2D(uNoise,vBoat.zx*vec2(.31,.9)+vBoat.y*.7), b=texture2D(uNoise,vec2(vBoat.z*.8,vBoat.y*5.+vBoat.x*4.)); float l=dot(diffuseColor.rgb,vec3(.33)); float wet=1.-smoothstep(-1.42,-1.2,vWPos.y+a.r*.08);
- diffuseColor.rgb=mix(vec3(l),diffuseColor.rgb,.8)*mix(.55,1.3,a.g)*mix(.75,1.15,b.r)*mix(1.,.5,wet); roughnessFactor=mix(roughnessFactor*mix(.75,1.1,b.g),.24,max(wet,smoothstep(.5,.75,a.b)*.5)); }
+ diffuseColor.rgb=mix(vec3(l),diffuseColor.rgb,.8)*mix(.55,1.3,a.g)*mix(.75,1.15,b.r)*mix(1.,.5,wet); roughnessFactor=mix(roughnessFactor*mix(.75,1.1,b.g),.24,max(wet,smoothstep(.5,.75,a.b)*${gloss.toFixed(2)})); }
 `);
   };
-  m.customProgramCacheKey = () => "sampan";
+  m.customProgramCacheKey = () => "sampan" + gloss;
   return m;
 }
 

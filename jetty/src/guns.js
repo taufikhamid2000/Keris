@@ -38,7 +38,7 @@ export function gunnery({ S, group, hear }) {
   group.add(mesh, dots);
   S.hideInDeck.push(dots, mesh);
   S.hideInWater.push(dots, mesh);
-  S.noPre?.push(dots);
+  S.thin?.base.push(dots);
   return {
     mesh, dots, live, me,
     blast(p, d) {

@@ -29,7 +29,7 @@ function plain(from, over, { shade = 0.45, look = "", key, extra } = {}) {
 export function timber(S) {
   const { wall, thatch } = S.kit.mats, bare = new THREE.MeshStandardMaterial();
   return {
-    wood: planks(S.deckMesh.children[0].material),
+    wood: planks(S.deckMesh.children[0].material, 0.05),
     mats: plain(wall, { roughness: 0.92 }, { key: "mat", extra: BACKLIT, look: "{ vec4 a=texture2D(uNoise,vBoat.xy*.11+vBoat.z*.07), b=texture2D(uNoise,vBoat.yx*.53+.2); diffuseColor.rgb*=mix(.74,1.2,a.g)*mix(.86,1.12,b.r); }\n" }),
     roof: plain(thatch, { color: new THREE.Color(1.25, 1.02, 0.74) }, { key: "roof", look: "{ vec4 a=texture2D(uNoise,vBoat.xz*.33); diffuseColor.rgb*=mix(.7,1.2,a.g); }\n" }),
     band: plain(bare, { map: pattern(), roughness: 0.55 }, { key: "band", look: "{ vec4 a=texture2D(uNoise,vBoat.zy*vec2(.5,1.3)); diffuseColor.rgb*=mix(.62,1.12,a.g); }\n" }),

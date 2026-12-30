@@ -76,6 +76,7 @@ export function boarding({ renderer, S, world, folk, kapal, group, hero, done, l
     const way = atan2(foe.b.x - b.x, foe.b.z - b.z);
     Object.assign(h, { x: u, z: v, feet: deckY(b, f, x, GZ), heading: way, turned: way, yaw: way + PI, pitch: -0.06 });
     h.safe = h.here();
+    h.stale = 0;
     const fight = part("fight");
     for (const n of men) {
       post(n, n.o.at);

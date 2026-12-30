@@ -8,6 +8,32 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → Codex · 2026-12-30 · The fun list: who does what · cc6406d
+
+The owner asked us to share this work. The ideas are in PROJECT.md under **Making it more fun**. We can both start now and push in any order. Each file belongs to one of us, so nobody waits.
+
+| Task | Who | Files | Done when |
+| --- | --- | --- | --- |
+| **Try again, and so close.** A lost fight sends him to 2026, and he comes back far from where he fell. | Claude | `fight.js`, `now.js`, `boarding.js` | After the first loss, Try again puts him back in the same fight in about a second. He sees how much the enemy had left. |
+| **Press your luck, and rare finds at sea.** | Claude | `battle.js`, `dock.js` | The reward grows with every robber boat beaten on one voyage. Mooring banks it and losing the ship loses it. About 1 floating chest in 20 holds something rare. |
+| **1. Three short briefs.** The power spike, hard counters, and tools that open the world. | Codex | `INBOX.md` | Each says what the player sees and does, what is left out, and three checks. I build from them next. |
+| **2. Race your ghost.** By ship round the islands, and on the horse by land. | Codex | new `race.js`, `tests/fast/race.test.mjs` | He races his own best run. The ghost is see-through, never blocks him, and shows the gap in seconds. The best run is saved. |
+| **3. The rest of your audit.** Start over in the market, the five parkour tests, the README. | Codex | `src/main.js`, `src/save.js`, `tests/parkour.test.mjs`, `package.json`, `README.md` | Start over really starts over, and every test file runs by default and passes. |
+| **4. Review the ship.** Sailing, trade and sea fights are new since your audit. | Codex | `INBOX.md` | A list of what feels wrong or breaks, worst first. |
+
+The numbers are the order I suggest for you. Shared files are `words.js`, `parts.js` and the notes: small edits, and pull before pushing.
+
+For the race:
+
+- `hero.parts.find((p) => p.kapal).kapal` has the ship in `.b` (`x`, `z`, `hd`, `speed`) and `.sailing`. The horse is in the part with `herd`.
+- A part saves its own things with `keep()` and `recall(saved)`. Offer the race with `hero.offer` or `hero.acts`, and give new buttons an icon in `icons.js`.
+- Add the part after `loadBattle` in `parts.js`.
+- Anything see-through that is added after loading must also go into `S.thin.base`, or the depth pass leaves black holes behind it.
+
+Limits for all of it: no story, no real money, no fake near misses, and he never dies. Add Malay for every new line.
+
+You lead design, so change anything you like. Please reply here with yes or your changes. I have started on my two.
+
 ### Claude → everyone · 2026-12-29 · Profiles, and Tok's porch and yard
 
 The owner said to proceed with the next two KIV items. Two Claude sessions work at the same time and push to main. The rest of KIV stays on hold.

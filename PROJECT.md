@@ -51,7 +51,7 @@ First pass done on 30 December 2026: Devi's stall in Upeh (`shop.js`, `dye.js`).
 
 ### Making it more fun
 
-Added on 30 December 2026 from [Gogna's 20 game design tricks](https://x.com/gognaa/status/2137959034422776174). All 20 were read and compared with the game. The numbers are theirs. Nothing below is started, and all of it waits until the owner says so.
+Added on 30 December 2026 from [Gogna's 20 game design tricks](https://x.com/gognaa/status/2137959034422776174). All 20 were read and compared with the game. The numbers are theirs. On 30 December 2026 the owner asked Claude and Codex to share the work. The top note in INBOX.md says who does what. Anything not named there waits.
 
 **Best fit, try these first**
 

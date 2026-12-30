@@ -8,7 +8,7 @@ export function primaryActions(mode) {
   if (!mode || mode.name === "ride") return move;
   if (mode.steady) return none;
   if (mode.name === "helm") return guns;
-  if (mode.name === "fight") return fight;
+  if (mode.name === "fight") return mode.out ? none : fight;
   if (mode.name === "swim" || mode.name === "row" || mode.name === "ship") return speed;
   return none;
 }

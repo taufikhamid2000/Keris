@@ -61,7 +61,7 @@ const PLAIN = {
   "Kick": "kick", "Look": "look", "Read": "read", "Open": "door", "Close": "door", "Skip": "skip", "Next": "next", "Draw the keris": "keris", "Sheathe the keris": "keris", "Hold to draw": "keris", "Hold to chop": "axe", "Hold to grill": "flame", "Hold to plant": "sprout", "Hold to pound": "pound", "Hold to turn them": "turn",
   "Until dawn": "dawn", "Until sunset": "sunset", "Watch the sun go down": "sunset", "Map": "map", "Close the map": "close", "Whistle for the horse": "horse", "Zoom in": "more", "Zoom out": "less", "Find me": "here"
 };
-const WORDED = { "Pay 5 pitis": "coin", "Buy": "coin", "Sell": "coin", "Steal": "hand", "Share": "eat", "Accuse": "point", "Tackle": "run", "Spar": "strike", "Join": "join", "Hand over the keris": "keris", "Until evening": "sleep", "Until night": "sleep", "Unwrap": "hand", "Cloth": "shirt", "Take the cargo": "hand", "Deliver": "coin", "Trade": "coin", "Ship": "anchor", "Board her": "join", "Take her cargo": "hand" };
+const WORDED = { "Pay 5 pitis": "coin", "Buy": "coin", "Sell": "coin", "Steal": "hand", "Share": "eat", "Accuse": "point", "Tackle": "run", "Spar": "strike", "Join": "join", "Hand over the keris": "keris", "Until evening": "sleep", "Until night": "sleep", "Unwrap": "hand", "Cloth": "shirt", "Take the cargo": "hand", "Deliver": "coin", "Trade": "coin", "Ship": "anchor", "Try again": "turn", "Give up": "sleep", "Board her": "join", "Take her cargo": "hand" };
 
 const draw = (name) => PIC[name][0] === "!" ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PIC[name].slice(1)}" fill="currentColor" stroke="none"/></svg>` : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PIC[name]}"/></svg>`;
 const known = new Map();

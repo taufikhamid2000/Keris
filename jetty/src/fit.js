@@ -84,6 +84,10 @@ export async function loadFit({ world }) {
     groups: [],
     fit: { bodies, mind, train, still, me, get slow() {
       return on;
+    }, get calm() {
+      return calm;
+    }, set calm(n) {
+      calm = n;
     } },
     keep: () => ({ fit: { bodies: Object.fromEntries(Object.entries(bodies).map(([k, { train, eat, day, ...b }]) => [k, b])), mind: { ...mind } } }),
     recall({ fit }) {
@@ -112,7 +116,7 @@ export async function loadFit({ world }) {
       calm = on ? max(0, calm - dt / (h.slow || 1) / (2.5 + mind.focus * 0.05)) : min(1, calm + dt / (h.mode?.name === "sit" ? 6 : 26));
       if (on) train("calm", "focus", dt * 0.05);
       h.slow = on ? 0.4 : 1;
-      if (h.mode?.name === "fight") h.acts.push({ label: "Focus", key: "V", go: still });
+      if (h.mode?.name === "fight" && !h.floored) h.acts.push({ label: "Focus", key: "V", go: still });
       for (const k of ["strength", "stamina"]) tell(k, b[k]);
       tell("focus", mind.focus);
       if (clock > shown) note.classList.remove("on");

@@ -91,6 +91,32 @@ test('a robber lancaran gives up, is boarded, and her crew is beaten on her own 
   assert.equal(o.st, 'sink')
 })
 
+test('beaten on her deck, he can try again from his own ship with all three back up', async () => {
+  const g = await sea(2), {battle, kapal, fight, tick, p, part} = g
+  part.recall({fight:{woken:true, best:{}}})
+  battle.spawn(['aru'], -60, 250, 60)
+  const o = battle.pack[0]
+  tick(0.5)
+  while (o.st !== 'beaten') hit(o)
+  Object.assign(o.b, {x:kapal.b.x + 12, z:kapal.b.z + 14, speed:0})
+  tick(0.1)
+  battle.board.start(o)
+  tick(9)
+  await new Promise(f => setTimeout(f, 900))
+  tick(1)
+  assert.equal(battle.board.on, 'fight')
+  Object.assign(p, {x:o.b.x, z:o.b.z})
+  p.feet = p.floor(p.x, p.z, 2)
+  Object.assign(fight.foes[0], {hp:0, down:true, out:true, st:'fall', t:1})
+  assert.ok(tick(60, () => { p.health = Math.min(p.health, 0.05); return fight.state.down }))
+  tick(0.6)
+  fight.again()
+  tick(0.2)
+  assert.ok(kapal.aboard())
+  assert.equal(battle.board.on, 'fight')
+  assert.ok(fight.foes.length === 3 && fight.foes.every(f => f.hp === f.full && !f.down))
+})
+
 test('losing costs cargo and coins, never his life, and the robbers go', async () => {
   const g = await sea(5), {battle, kapal, dock, world, tick, p} = g
   dock.hold.goods.clove = 8

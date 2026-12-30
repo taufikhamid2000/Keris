@@ -1,4 +1,12 @@
 export const MS = {
+  'Try again': 'Cuba lagi',
+  'Give up': 'Mengalah',
+  'Stay down!': 'Jangan bangun!',
+  'Had enough?': 'Dah cukup?',
+  '%1 had %2% left.': '%1 tinggal %2% lagi.',
+  'They had %2% left.': 'Mereka tinggal %2% lagi.',
+  'Your best yet.': 'Ini yang terbaik setakat ini.',
+  'Your best: %1%.': 'Terbaik kau: %1%.',
   'There’s a lancaran tied up in Upeh, across the river. Fast lines, a good crew, and nobody at the helm.': 'Ada lancaran tertambat di Upeh, seberang sungai. Laju, anak kapalnya bagus, tapi tak ada nakhoda.',
   'She’s beaten! Finish the others, then we board her!': 'Dia dah kalah! Habiskan yang lain dulu, baru kita naik!',
   'The wind is in our faces! Turn her until the sails fill, or call the oars.': 'Angin dari depan! Pusingkan sampai layar penuh, atau suruh mereka berdayung.',

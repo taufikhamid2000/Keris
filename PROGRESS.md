@@ -1,5 +1,12 @@
 # Progress
 
+## Try again after a lost fight · 30 December 2026
+
+- The first lost fight still wakes him in 2026. After that, Try again puts him back at the start of the same fight at once, with every enemy at full strength. Give up wakes him in 2026. It works with guards, thugs, Pak Damar and the robbers' deck.
+- A card shows how much the enemy had left and his best try so far. The numbers are the enemy's real strength.
+- Fixed on the way: since fighting was added, an enemy stood idle after the first hit. He showed no guard, no wind-up and no fall. Now the blow that is coming can be seen, so fights may feel different.
+- Checked with `tests/fast/fight.test.mjs` and `battle.test.mjs`, and on a phone-sized screen in software Chromium.
+
 ## Sea fights · 30 December 2026
 
 - After a while at sea, robbers come: one to three small boats, or a black lancaran. The lookout calls where they are, red marks show on the dial, and each has a bar above it.

@@ -161,3 +161,66 @@ test('by clear day no thugs come', async () => {
   assert.equal(tick(20, () => fight.state.mood !== 'away'), false)
   hour('evening')
 })
+
+async function mugged(n = 5) {
+  const g = await ring(n), {fight, tick, p, world} = g
+  let sent = 0, seen = {}
+  p.fallen = () => sent++
+  Object.assign(p, {x:0, z:-40, moved:true})
+  world.pitis = 9
+  const at = g.part.update
+  g.part.update = (...a) => { at(...a); seen = {offer:p.offer, acts:p.acts} }
+  fight.thugs()
+  assert.ok(tick(60, () => fight.state.mood === 'fight'))
+  tick(0.3)
+  return {...g, seen:() => seen, sent:() => sent, lose:() => (tick(20, () => { p.health = Math.min(p.health, 0.05); return fight.state.down }), assert.ok(fight.state.down))}
+}
+
+test('his first lost fight wakes him in 2026, later ones can be tried again on the spot', async () => {
+  const {fight, tick, p, seen, sent, lose, part} = await mugged()
+  lose()
+  tick(3)
+  assert.equal(sent(), 1)
+  assert.equal(seen().offer, null)
+  part.recall(JSON.parse(JSON.stringify(part.keep())))
+  fight.again()
+  assert.equal(fight.state.down, false)
+  tick(0.2)
+  const start = fight.foes.map(f => f.full), [one] = fight.foes
+  one.hp = 1
+  lose()
+  tick(0.6)
+  assert.equal(sent(), 1)
+  assert.equal(seen().offer.label, 'Try again')
+  assert.equal(seen().acts[0].label, 'Give up')
+  const card = [...document.querySelectorAll('#close')].at(-1)
+  assert.ok(card.classList.contains('on'))
+  assert.match(card.textContent, /They had 63% left/, 'one of eight blows is true: ' + card.textContent)
+  seen().offer.go()
+  assert.equal(p.mode.name, 'fight')
+  assert.ok(p.health >= 0.75)
+  assert.deepEqual(fight.foes.map(f => f.hp), start)
+  tick(0.1)
+  assert.ok(!card.classList.contains('on'))
+  lose()
+  tick(0.6)
+  assert.match(card.textContent, /They had 100% left. Your best: 63%/)
+  seen().acts[0].go()
+  assert.equal(sent(), 2)
+})
+
+test('Try again with Pak Damar starts the same bout over', async () => {
+  const {him, tick, p, fight, part} = await spar()
+  let offer = null
+  const at = part.update
+  part.update = (...a) => { at(...a); offer = p.offer }
+  him.hp = 3
+  assert.ok(tick(60, () => { p.health = Math.min(p.health, 0.2); return fight.state.down }))
+  tick(0.7)
+  assert.equal(offer.label, 'Try again')
+  offer.go()
+  tick(0.1)
+  assert.equal(him.hp, him.full)
+  assert.equal(p.mode.name, 'fight')
+  assert.equal(fight.teacher.f, him)
+})

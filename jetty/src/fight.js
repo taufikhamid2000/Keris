@@ -28,22 +28,28 @@ const LESSONS = [
 export async function loadFight({ renderer, S, world, folk }) {
   const read = async (n) => JSON.parse(new TextDecoder().decode(await file(n + "/pose.json")));
   const [mine, guardly] = await Promise.all([read("hero"), read("people/awang")]);
-  const group = new THREE.Group(), see = [], style = document.createElement("style"), box = document.createElement("div"), red = document.createElement("div"), pips = document.createElement("div");
+  const group = new THREE.Group(), see = [], style = document.createElement("style"), box = document.createElement("div"), red = document.createElement("div"), pips = document.createElement("div"), card = document.createElement("div");
   style.textContent = `#health{position:fixed;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));margin:auto;width:120px;height:6px;border-radius:3px;background:#0009;overflow:hidden;opacity:0;transition:opacity .4s;pointer-events:none}
 #health i{display:block;height:100%;background:#d9553f;transform-origin:left;transition:transform .2s}
 #pain{position:fixed;inset:0;background:radial-gradient(ellipse at center,#5a0a0000 45%,#6a0d06cc);opacity:0;pointer-events:none}
 #pips{position:fixed;left:0;top:0;display:flex;gap:4px;opacity:0;transition:opacity .2s;pointer-events:none;filter:drop-shadow(0 1px 2px #000)}
 #pips i{width:9px;height:9px;transform:rotate(45deg);background:#f4e6c8;border:1px solid #1a1410}
 #pips i.off{background:#0007}
-body.now #health,body.now #pips,body.clean #health{display:none}`;
+#close{position:fixed;left:0;right:0;bottom:calc(74px + env(safe-area-inset-bottom));margin:auto;box-sizing:border-box;width:min(340px,72vw);padding:12px 18px;border-radius:12px;background:#080c0ecc;color:#f4ead6;text-align:center;font-size:16px;opacity:0;transition:opacity .25s;pointer-events:none}
+#close.on{opacity:1}
+#close div{position:relative;height:9px;margin:2px 0 9px;border-radius:5px;background:#26323a}
+#close i{position:absolute;inset:0;border-radius:5px;background:#d9553f;transform-origin:left}
+#close u{position:absolute;top:-4px;width:2px;height:17px;background:#ffd79a}
+body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}`;
   document.head.append(style);
-  for (const [o, id] of [[box, "health"], [red, "pain"], [pips, "pips"]]) {
+  for (const [o, id] of [[box, "health"], [red, "pain"], [pips, "pips"], [card, "close"]]) {
     o.id = id;
     document.body.append(o);
   }
   box.append(document.createElement("i"));
+  card.innerHTML = "<div><i></i><u></u></div><span></span>";
 
-  let h = null, self = null, belt = null, nav = null, law = null, clock = 0, act = null, next = null, chain = 0, chained = 0, w = 0, target = null, dodge = null, hurt = null, down = null, since = -9, guarding = false, freeze = 0, shake = 0, quiet = 0, idle = 0, looked = 0, yawed = 0, drawnAt = -9, breath = 0, wide = 0, skill = 0, step = 0;
+  let h = null, self = null, belt = null, nav = null, law = null, clock = 0, act = null, next = null, chain = 0, chained = 0, w = 0, target = null, dodge = null, hurt = null, down = null, since = -9, guarding = false, freeze = 0, shake = 0, quiet = 0, idle = 0, looked = 0, yawed = 0, drawnAt = -9, breath = 0, wide = 0, skill = 0, step = 0, opening = null, lost = null, woken = false, best = {};
   const foes = [];
   try {
     skill = +localStorage.getItem("keris-silat") || 0;
@@ -119,6 +125,7 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
     f.rest = out ? f.friendly ? 1.4 : f.kind === "guard" ? 24 : 60 : 0.9;
     hear("fall");
     if (!out) return;
+    if (f.kind !== "lanun" || !left()) delete best[f.kind];
     f.beaten?.();
   };
 
@@ -142,12 +149,36 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
     act = next = dodge = hurt = down = null;
     chain = 0;
     idle = 0;
+    opening = { x: h.x, z: h.z, feet: h.feet, heading: h.heading, yaw: h.yaw, health: max(0.75, h.health), calm: mind()?.calm ?? 1, foes: new Map() };
     return true;
+  };
+  const mind = () => h.parts.find((p) => p.fit)?.fit;
+  const left = () => {
+    const all = [...opening?.foes.keys() ?? []].filter((f) => foes.includes(f)), full = all.reduce((a, f) => a + f.full, 0);
+    return full ? all.reduce((a, f) => a + max(0, f.hp), 0) / full : 1;
+  };
+  const again = () => {
+    if (!down || !opening) return;
+    const { x, z, feet, heading, yaw, health, calm } = opening, m = mind();
+    h.glare?.(1, 0, true);
+    down = act = next = dodge = hurt = push = last = null;
+    guarding = false;
+    chain = idle = 0;
+    freeze = 0;
+    Object.assign(h, { x, z, feet, heading, turned: heading, yaw, health, energy: 1, spent: false, winded: 0, stale: 0 });
+    if (m) m.slow && m.still(), m.calm = max(calm, 0.5);
+    for (const [f, at] of opening.foes) if (foes.includes(f)) {
+      Object.assign(f, { hp: f.full, down: false, out: false, on: true, st: "near", t: 0, cd: at.cd, taken: 0, held: false, done: false, steady: 0, vx: 0, vz: 0, pose: null });
+      Object.assign(f.b, { x: at.x, y: at.y, z: at.z, yaw: at.yaw });
+    }
+    api.home?.();
+    hear("drawn");
+    requestAnimationFrame(() => h.glare?.(0, 420, true));
   };
   const leave = () => {
     self.release();
     if (h.mode === mode) h.mode = null;
-    act = next = dodge = hurt = null;
+    act = next = dodge = hurt = opening = null;
     guarding = false;
     if (armed()) belt.draw(false);
   };
@@ -237,9 +268,19 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
   };
   let push = null;
   const drop = (f) => {
+    const n = left(), was = best[f.kind];
     down = { t: 0, f };
     act = next = dodge = hurt = null;
     hear("fall");
+    lost = { n, was, who: opening?.foes.size > 1 ? null : f.b.name };
+    best[f.kind] = min(was ?? 1, n);
+    if (!f.friendly) folk.hail(f.b.name, say(any(["Stay down!", "Had enough?"])), 2.2, f.b);
+  };
+  const ask = () => {
+    h.acts = [];
+    if (down.t < 0.5 || down.sent || !down.f.friendly && !woken) return;
+    h.offer = { text: say("Try again"), label: "Try again", first: true, go: again };
+    if (!down.f.friendly) h.acts.push({ label: "Give up", key: "K", go: () => (down.sent = true, h.fallen?.()) });
   };
 
   const slide = (dx, dz) => {
@@ -252,12 +293,16 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
   };
   const mode = {
     name: "fight",
+    get out() {
+      return !!down;
+    },
     step(_, input, dt) {
       const want = guarding;
       guarding = !act && !dodge && !down && !hurt && (h.keys.has("KeyL") || h.keys.has("Block") || !!h.pads?.[5]);
       if (guarding && !want) since = clock;
       const d0 = freeze > 0 ? 0 : dt;
       let gone = 0;
+      for (const f of foes) if (f.on && !opening.foes.has(f)) opening.foes.set(f, { x: f.b.x, z: f.b.z, y: f.b.y, yaw: f.b.yaw, cd: max(0.9, f.cd) });
       const f = target?.on && !target.down ? target : null;
       if (f && !down) {
         const a = atan2(f.b.x - h.x, f.b.z - h.z);
@@ -273,7 +318,7 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
         if (f.friendly) {
           if (down.t > 1.6 && !down.told) down.told = true, folk.hail(f.b.name, say("Down is not beaten. Breathe, and get up."), 3, f.b);
           if (down.t > 3.8) h.health = max(h.health, 0.6), finish(false), down = null;
-        } else if (down.t > 1.9 && !down.sent) down.sent = true, h.fallen?.();
+        } else if (down.t > 1.9 && !down.sent && !woken) down.sent = woken = true, h.fallen?.();
         return gone;
       }
       if (hurt && (hurt.t += d0) > 0.42) hurt = null;
@@ -695,7 +740,18 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
     const bar = box.firstElementChild;
     box.style.opacity = +(h.health < 0.995 || h.mode === mode);
     bar.style.transform = `scaleX(${h.health})`;
-    const f = h.mode === mode && target?.on && !target.down ? target : null;
+    const shut = h.mode === mode && !!down && down.t > 0.5 && !down.sent && !!lost;
+    if (shut !== card.classList.contains("on")) {
+      card.classList.toggle("on", shut);
+      if (shut) {
+        const { n, was, who } = lost, part = (v) => max(1, Math.round(v * 100)), [bar, mark] = card.firstElementChild.children;
+        bar.style.transform = `scaleX(${1 - n})`;
+        mark.hidden = was === undefined;
+        mark.style.left = `${(1 - min(was ?? 1, n)) * 100}%`;
+        card.lastElementChild.textContent = say(who ? "%1 had %2% left." : "They had %2% left.").replace("%1", who).replace("%2", part(n)) + (was === undefined ? "" : " " + (n < was ? say("Your best yet.") : say("Your best: %1%.").replace("%1", part(was))));
+      }
+    }
+    const f = h.mode === mode && !down && target?.on && !target.down ? target : null;
     pips.style.opacity = +!!f;
     if (!f) return;
     const n = min(6, f.full);
@@ -779,7 +835,9 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
     if (ready && teacher.m.group.visible) place(teacher, dt);
     if (mood !== "away") gang.forEach((n) => place(n, dt));
     for (const n of guests) place(n, dt);
-    if (lively) {
+    h.floored = !!down;
+    if (lively && down) ask();
+    else if (lively) {
       target = act ? target : nearest(SEE) ?? (target?.down ? null : target);
       const acts = [{ label: say("Strike"), key: "J", go: strike }, { label: say("Block"), key: "L", hold: "Block", go() {} }, { label: say(armed() ? "Sheathe the keris" : "Draw the keris"), key: "Z", go: swap }];
       h.acts = acts;
@@ -806,7 +864,7 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
     }
     show(cam);
   };
-  return { groups: [group], see, update, fight: { foes, strike, swap, spar, teacher, join, dismiss, engage: enter, read, get ready() {
+  const api = { home: null, again, foes, strike, swap, spar, teacher, join, dismiss, engage: enter, read, get ready() {
     return ready;
   }, get skill() {
     return skill;
@@ -822,7 +880,10 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
     if (mood !== "away") told = -99, mood = "flee";
   }, thugs: () => gangT = 0, get w() {
     return w;
-  } } };
+  } };
+  return { groups: [group], see, update, fight: api, keep: () => ({ fight: { woken, best } }), recall({ fight: s }) {
+    if (s) woken = !!s.woken, best = { ...s.best };
+  } };
 }
 
 function ring(S) {

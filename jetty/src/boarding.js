@@ -68,25 +68,29 @@ export function boarding({ renderer, S, world, folk, kapal, group, hero, done, l
       if (st === "pull") land();
     });
   };
-  const land = () => {
-    const h = hero(), { b } = kapal, x = mine * (f.half(GZ) - 1.05), [u, v] = toWorld(b, x, GZ);
-    st = "fight";
-    t = 0;
-    kapal.free();
-    const way = atan2(foe.b.x - b.x, foe.b.z - b.z);
+  const place = () => {
+    const h = hero(), { b } = kapal, x = mine * (f.half(GZ) - 1.05), [u, v] = toWorld(b, x, GZ), way = atan2(foe.b.x - b.x, foe.b.z - b.z);
     Object.assign(h, { x: u, z: v, feet: deckY(b, f, x, GZ), heading: way, turned: way, yaw: way + PI, pitch: -0.06 });
     h.safe = h.here();
     h.stale = 0;
+    for (const n of men) post(n, n.o.at);
+  };
+  const land = () => {
+    st = "fight";
+    t = 0;
+    kapal.free();
+    place();
     const fight = part("fight");
+    fight.home = place;
     for (const n of men) {
-      post(n, n.o.at);
       fight.join(n, { hp: n.o.hp, full: n.o.hp, cd: n.o.cd, weapon: n.o.weapon ?? "fist", wary: n.o.wary ?? 0.1 });
     }
     kapal.hear("knock");
     folk.hail(men[2].b.name, say("Come over here, then! Let’s see you dance!"), 3, men[2].b);
   };
   const clear = () => {
-    part("fight")?.dismiss();
+    const fight = part("fight");
+    if (fight) fight.dismiss(), fight.home = null;
     plank.lift();
     deck.settle(foe.b, false);
     st = null;

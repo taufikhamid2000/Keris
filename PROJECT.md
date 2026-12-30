@@ -18,7 +18,7 @@ Keris is an original game about a 26-year-old man in 2026 who inherits a family 
   3. **Controller.** Menus, map and play all work from the pad in tests. Still to try on a real controller and the Deck.
   4. **Enough to do.** Decide on a goal, a story and an ending or a loop worth paying for.
   5. **Windows app.** Wrap the same code as an `.exe`, for example with Electron, and keep the website. Steam installs a folder, so no installer is needed. Try a test build on the PC and the Deck first.
-  6. **Asset rights.** Check every asset in both games before selling: models, surfaces, skies, people, clothes, movements, sounds, fonts, icons and code libraries. For each, record the source, the licence, whether a paid game may use it and any credit needed. Start from `jetty/ASSETS.md`, `jetty/MOVES-LICENSE.txt` and `THREE-LICENSE.txt`, and compare them with the files in `jetty/assets`. Replace anything unclear.
+  6. **Asset rights.** Checked on 30 December 2026: `jetty/RIGHTS.md`. Every shipped file may be sold. The owner still has to decide about the Twin Towers.
   7. **Steam Deck.** Aim for Valve's Verified label and check its current rules first. Make all text readable on the 7-inch screen, carry on properly after sleep and wake, and measure the frame rate in the kampung by day. The owner's Deck runs Windows, so also test on SteamOS, through Proton first and with a Linux build if Proton gives trouble.
   8. **Public code.** Decide whether to make the GitHub repository private before release.
 
@@ -42,13 +42,12 @@ On hold. All numbers below are starting points for playtesting.
 
 ### Appearance shop
 
-On hold. Build saving first, so nothing he buys is lost.
+First pass done on 30 December 2026: Devi's stall in Upeh (`shop.js`, `dye.js`). Shirts, sarongs, headcloths, keris hilts and sheaths, the horse's cloth and reins, and the elephant's cloth. Each ancestor has their own clothes, and the keris and animals are shared. Songket makes guards notice him from less far. New clothing shapes, saddle shapes, hair and body are not started.
 
 - **Where and how.** A cloth trader or tailor in Upeh, paid in pitis only. No real money.
 - **First pass.** Colours for his shirt, sarong and headcloth, keris hilts and sheaths, and colours and patterns for the horse's saddle cloth and reins. Consider the elephant too.
 - **Later.** Songket and batik patterns for his clothes, new saddle shapes, and new clothing shapes such as a tengkolok or baju. New clothes must follow every animation without clipping. Hair, face and body belong with the physique work.
 - **Clothes that matter.** Try fine cloth that makes palace guards less suspicious and plain cloth that blends into a crowd.
-- **Open question for the owner.** Does each ancestor have their own clothes, or do they share a wardrobe? The suggestion is their own.
 
 ### Writing across eras
 

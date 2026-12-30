@@ -326,6 +326,7 @@ body.now #chart{display:none!important}`;
     requestAnimationFrame(glide);
   };
   const whistle = () => {
+    if (world.halt) return;
     close();
     if (h) h.tried.whistle++;
     h?.parts.find((p) => p.herd)?.whistle(h, cam);

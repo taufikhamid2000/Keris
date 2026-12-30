@@ -265,7 +265,7 @@ sessionStorage.removeItem("keris-play");
 const tips = hero && !test ? hints(hero) : null, menu = hero ? loadMenu({ hero, world: WORLD, pic, keeper: save, hints: tips, redraw: () => tick(0) }) : null;
 function loop(now) {
   if (window.__stop) return;
-  if (WORLD.paper || WORLD.halt || upright()) return last = 0, requestAnimationFrame(loop);
+  if (WORLD.paper || WORLD.halt && !WORLD.live || upright()) return last = 0, requestAnimationFrame(loop);
   const ms = last ? now - last : 16;
   last = now;
   const ask = pic?.start(ms);

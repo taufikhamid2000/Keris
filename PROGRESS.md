@@ -1,5 +1,12 @@
 # Progress
 
+## Cloth shop, asset rights and control fixes · 30 December 2026
+
+- Devi in Upeh sells clothes, keris fittings and cloth for the animals, for pitis. Moving through the list shows each one on him. `shop.js` holds the wares, `dye.js` repaints the cloth and keeps its folds, `panel.js` is the list that the shop and the menus share.
+- `jetty/RIGHTS.md` says what may be sold. The start screen has Credits.
+- Holding L now blocks. Keys pressed while the map is open no longer act after it closes. Ladders and stepping into the sampan no longer offer Sprint. The app's icons and manifest are saved for offline play.
+- Seen while testing, not fixed: Cik Melor in Upeh has dark patches on one sleeve.
+
 ## Menus, hints and saving · 30 December 2026
 
 - Start screen, pause (Esc, the Menu button, or the pause button), settings and a controls list. Everything works with keys, mouse, touch or a controller. `menu.js`.

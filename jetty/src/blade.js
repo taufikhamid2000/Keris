@@ -131,22 +131,30 @@ function sheath() {
     const [rx, rz] = curve(BODY, k), n = 1 + 0.07 * sin(v * PI);
     return [0.002 * sin(k * 3), -0.016 - k * 0.352 - v * 0.008, 0, rx * n, rz * n];
   }, { tint: () => [0.7, 0.47, 0.16] }));
-  return join([boat, body, foot, ...bands]);
+  return [join([boat, body]), join([foot, ...bands])];
 }
 
 let made;
+const twin = (m) => Object.assign(m.clone(), { onBeforeCompile: m.onBeforeCompile, customProgramCacheKey: m.customProgramCacheKey });
+const WOOD = { hilt: [0.1, 0.039, 0.016], sheath: [1, 1, 1] };
+function finish(part, ware) {
+  const m = made[part][1], c = ware?.tint ?? WOOD[part];
+  m.color.setRGB(...c.map((v, i) => v / WOOD[part][i]));
+  m.metalness = ware?.metal ? 0.9 : 0;
+}
 export function keris() {
   if (!made) {
     const side = THREE.DoubleSide, steel = patch(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 1, roughness: 0.4, side }), "pamor", { shade: 1, vertPars: "varying vec2 vPam;", vert: "vPam=uv;", fragPars: "varying vec2 vPam;" });
     const wood = patch(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.34, side }), "plain", { shade: 1 }), brass = patch(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.9, roughness: 0.32, side }), "plain", { shade: 1 });
-    made = { metal: [metal(), steel], hilt: [join([hilt()]), wood], cup: [join(cup()), brass], sheath: [sheath(), wood] };
+    const [cover, trim] = sheath();
+    made = { metal: [metal(), steel], hilt: [join([hilt()]), twin(wood)], cup: [join(cup()), brass], sheath: [cover, twin(wood)], trim: [trim, wood] };
   }
   const mesh = (k) => {
     const o = new THREE.Mesh(...made[k]);
     o.receiveShadow = true;
     return o;
   };
-  const drawn = new THREE.Group().add(mesh("metal"), mesh("hilt"), mesh("cup")), cover = new THREE.Group().add(mesh("sheath"));
+  const drawn = new THREE.Group().add(mesh("metal"), mesh("hilt"), mesh("cup")), cover = new THREE.Group().add(mesh("sheath"), mesh("trim"));
   return { blade: drawn, sheath: cover, group: new THREE.Group().add(drawn, cover) };
 }
 
@@ -163,7 +171,7 @@ export function wear(man) {
   if (old) old.visible = false;
   const metal = k.blade.children[0];
   metal.visible = false;
-  return { hip, palm, get drawn() {
+  return { hip, palm, finish, get drawn() {
     return metal.visible;
   }, draw(on) {
     metal.visible = on;

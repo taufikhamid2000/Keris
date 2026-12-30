@@ -45,6 +45,7 @@ const PIC = {
   coin: COIN,
   join: "M4.4 6a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0M2 20V16.5C2 13.5 4 12 7 12S12 13.5 12 16.5V20M18 9V17M14 13H22",
   point: "M3 11H13V8.5a1.5 1.5 0 0 1 1.5-1.5H16L21 10V16L17 19H11a1.5 1.5 0 0 1 0-3H9.5M3 11V14H9.5",
+  shirt: "M8.5 4L3 7L5 11.5L7.5 10.5V20H16.5V10.5L19 11.5L21 7L15.5 4C14.5 6.5 9.5 6.5 8.5 4Z",
   map: "M3 6L9 3.5L15 6L21 3.5V18L15 20.5L9 18L3 20.5ZM9 3.5V18M15 6V20.5",
   close: "M5 5L19 19M19 5L5 19", more: "M12 4V20M4 12H20", less: "M4 12H20",
   here: "M6 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0M12 2V6M12 18V22M2 12H6M18 12H22"
@@ -55,7 +56,7 @@ const PLAIN = {
   "Kick": "kick", "Look": "look", "Read": "read", "Open": "door", "Close": "door", "Skip": "skip", "Next": "next", "Draw the keris": "keris", "Sheathe the keris": "keris", "Hold to draw": "keris", "Hold to chop": "axe", "Hold to grill": "flame", "Hold to plant": "sprout", "Hold to pound": "pound", "Hold to turn them": "turn",
   "Until dawn": "dawn", "Until sunset": "sunset", "Watch the sun go down": "sunset", "Map": "map", "Close the map": "close", "Whistle for the horse": "horse", "Zoom in": "more", "Zoom out": "less", "Find me": "here"
 };
-const WORDED = { "Pay 5 pitis": "coin", "Buy": "coin", "Sell": "coin", "Steal": "hand", "Share": "eat", "Accuse": "point", "Tackle": "run", "Spar": "strike", "Join": "join", "Hand over the keris": "keris", "Until evening": "sleep", "Until night": "sleep", "Unwrap": "hand" };
+const WORDED = { "Pay 5 pitis": "coin", "Buy": "coin", "Sell": "coin", "Steal": "hand", "Share": "eat", "Accuse": "point", "Tackle": "run", "Spar": "strike", "Join": "join", "Hand over the keris": "keris", "Until evening": "sleep", "Until night": "sleep", "Unwrap": "hand", "Cloth": "shirt" };
 
 const draw = (name) => PIC[name][0] === "!" ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PIC[name].slice(1)}" fill="currentColor" stroke="none"/></svg>` : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PIC[name]}"/></svg>`;
 const known = new Map();

@@ -1,0 +1,102 @@
+import { CanvasTexture, SRGBColorSpace } from "three";
+import { ss } from "./sums.js";
+const { abs, ceil, floor, hypot, max, min, sin, PI } = Math;
+
+export function pieces(meshes) {
+  const out = { shirt: [], sarong: [], head: [] };
+  for (const m of meshes) {
+    const kind = /^clothes/.test(m.name) ? "clothes" : /^gear/.test(m.name) ? "gear" : null;
+    if (!kind) continue;
+    const { position: P, uv: U } = m.geometry.attributes, I = m.geometry.index, up = Array.from({ length: P.count }, (_, i) => i), seen = new Map();
+    const top = (i) => {
+      while (up[i] !== i) i = up[i] = up[up[i]];
+      return i;
+    };
+    for (let i = 0; i < P.count; i++) {
+      const k = `${P.getX(i).toFixed(4)},${P.getY(i).toFixed(4)},${P.getZ(i).toFixed(4)}`;
+      seen.has(k) ? up[top(i)] = top(seen.get(k)) : seen.set(k, i);
+    }
+    for (let i = 0; i < I.count; i += 3) up[top(I.getX(i))] = top(I.getX(i + 1)), up[top(I.getX(i + 1))] = top(I.getX(i + 2));
+    const all = new Map();
+    for (let i = 0; i < P.count; i++) {
+      const k = top(i), b = all.get(k) ?? all.set(k, { x0: 9, x1: -9, y0: 9, y1: -9, u0: 9, u1: -9, v0: 9, v1: -9 }).get(k), x = P.getX(i), y = P.getY(i), u = U.getX(i), v = U.getY(i);
+      Object.assign(b, { x0: min(b.x0, x), x1: max(b.x1, x), y0: min(b.y0, y), y1: max(b.y1, y), u0: min(b.u0, u), u1: max(b.u1, u), v0: min(b.v0, v), v1: max(b.v1, v) });
+    }
+    for (const b of all.values()) {
+      const wide = b.x1 - b.x0;
+      if (kind === "clothes" && b.y1 > 1.2 && wide > 0.5) out.shirt.push(b);
+      else if (kind === "clothes" && b.y1 > 0.85 && wide > 0.3) out.sarong.push(b);
+      else if (kind === "gear" && b.y0 > 1.4) out.head.push(b);
+    }
+  }
+  return out;
+}
+
+const petal = (u, v, step) => {
+  const a = u / step, b = v / step, i = floor(a), j = floor(b);
+  if (i + j & 1) return 0;
+  const x = a - i - 0.5, y = b - j - 0.5, r = hypot(x, y), t = Math.atan2(y, x);
+  return ss(0.05, 0, r - 0.2 - 0.09 * Math.cos(t * 8)) * (r > 0.06 ? 1 : 0.2);
+};
+export const MOTIFS = {
+  songket: (u, v) => max(petal(u, v, 0.014), petal(u + 0.007, v + 0.014, 0.028) * 0.8),
+  check: (u, v) => max(abs(sin(u * PI / 0.026)) > 0.985 ? 0.8 : 0, abs(sin(v * PI / 0.026)) > 0.985 ? 0.8 : 0),
+  batik: (u, v) => {
+    const a = u / 0.03, b = v / 0.03, x = a - floor(a) - 0.5, y = b - floor(b) - 0.5, d = min(hypot(x, y - 0.24), hypot(x, y + 0.24), hypot(x - 0.24, y), hypot(x + 0.24, y));
+    return ss(0.03, 0, abs(d - 0.18)) * 0.55;
+  }
+};
+
+export function tint(px, w, h, dye, motif, thread, at = [0, 0], full = [w, h]) {
+  const tally = new Map();
+  let best = 0, base = 0;
+  for (let i = 0; i < px.length; i += 16) {
+    const s = px[i] + px[i + 1] + px[i + 2];
+    if (px[i + 3] < 128 || s < 45) continue;
+    const k = (px[i] * 20 / s | 0) * 400 + (px[i + 1] * 20 / s | 0) * 20, t = tally.get(k) ?? tally.set(k, [0, 0, 0, 0]).get(k);
+    t[0]++;
+    for (let c = 0; c < 3; c++) t[c + 1] += px[i + c];
+    if (t[0] > best) best = t[0], base = t;
+  }
+  if (!base) return;
+  const mid = base.slice(1).map((v) => v / base[0]), sum = mid[0] + mid[1] + mid[2], hue = mid.map((v) => v / sum);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4, r = px[i], g = px[i + 1], b = px[i + 2], s = r + g + b;
+    if (s < 24) continue;
+    const off = hypot(r / s - hue[0], g / s - hue[1], b / s - hue[2]), keep = motif ? 0 : ss(0.05, 0.11, off) * ss(40, 110, s), dim = keep || off < 0.06 || !motif ? s / sum : min(1, s / sum);
+    const k = motif ? (MOTIFS[motif]?.((x + at[0]) / full[0], (y + at[1]) / full[1]) ?? 0) : 0;
+    for (let c = 0; c < 3; c++) {
+      const cloth = dye[c] * (1 - k) + (thread?.[c] ?? 200) * k;
+      px[i + c] = min(255, cloth * dim * (1 - keep) + px[i + c] * keep);
+    }
+  }
+}
+
+export function tailor(man) {
+  const cloth = man.mats.cloth, was = cloth.map, parts = pieces(man.meshes);
+  let canvas = null, g = null, map = null, now = "";
+  return {
+    parts,
+    dress(look) {
+      const key = JSON.stringify(look);
+      if (key === now || !was.image) return;
+      now = key;
+      if (!Object.keys(look).length) return void (cloth.map = was);
+      if (!canvas) {
+        canvas = Object.assign(document.createElement("canvas"), { width: was.image.width, height: was.image.height });
+        g = canvas.getContext("2d", { willReadFrequently: true });
+        map = new CanvasTexture(canvas);
+        Object.assign(map, { flipY: was.flipY, wrapS: was.wrapS, wrapT: was.wrapT, anisotropy: was.anisotropy, colorSpace: SRGBColorSpace });
+      }
+      const { width: W, height: H } = canvas;
+      g.drawImage(was.image, 0, 0);
+      for (const [part, { dye, motif, thread }] of Object.entries(look)) for (const b of parts[part] ?? []) {
+        const x = max(0, floor(b.u0 * W) - 3), y = max(0, floor(b.v0 * H) - 3), w = min(W - x, ceil((b.u1 - b.u0) * W) + 6), h = min(H - y, ceil((b.v1 - b.v0) * H) + 6), d = g.getImageData(x, y, w, h);
+        tint(d.data, w, h, dye, motif, thread, [x, y], [W, H]);
+        g.putImageData(d, x, y);
+      }
+      map.needsUpdate = true;
+      cloth.map = map;
+    }
+  };
+}

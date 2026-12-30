@@ -28,7 +28,7 @@ function cracks(n = 256, cells = 22) {
   return t;
 }
 
-const PARS = `varying vec3 vR, vRN; varying vec4 vFx; varying vec2 vQ; uniform sampler2D uCrack; uniform float uBig;
+const PARS = `varying vec3 vR, vRN; varying vec4 vFx; varying vec2 vQ; uniform sampler2D uCrack; uniform float uBig; uniform vec4 uDye;
 vec4 tri(sampler2D t, vec3 p, vec3 w){ return texture2D(t,p.zy)*w.x+texture2D(t,p.xz)*w.y+texture2D(t,p.xy)*w.z; }
 float hide(vec3 p, vec3 w){
   float n=tri(uNoise,p*.9,w).r, m=tri(uNoise,p*2.7+.4,w).g, big=tri(uCrack,p*vec3(.42,.7,.42)+n*.05,w).r, fine=tri(uCrack,p*1.7+m*.05,w).r;
@@ -49,7 +49,7 @@ const LOOK = `cav=1.;
   if(K<.5){ vec4 h=tri(uNoise,vR*vec3(9.,2.2,5.),w); float s=h.r*.6+h.g*.4; diffuseColor.rgb*=mix(.72,1.28,s)*mix(.8,1.18,n1.g); roughnessFactor=mix(.40,.62,s); }
   else if(K<1.5){ vec3 dx=dFdx(vR), dy=dFdy(vR); float h=hide(vR,w), hx=hide(vR+dx,w)-h, hy=hide(vR+dy,w)-h; vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition), r1=cross(sy,normal), r2=cross(normal,sx); float det=dot(sx,r1)*faceDirection; float near=1.-smoothstep(7.,20.,length(vViewPosition));
     normal=normalize(abs(det)*normal-sign(det)*(hx*r1+hy*r2)*near*1.7); float cr=tri(uCrack,vR*1.7,w).r; diffuseColor.rgb*=mix(.62,1.12,smoothstep(.0,.7,cr))*mix(.72,1.25,n1.r)*mix(.9,1.1,n2.g); roughnessFactor=mix(.62,.86,n1.b); }
-  else if(K<2.5){ float gold; songket(vec2(vQ.x,vR.z),vQ.y,gold); vec2 q=vec2(vQ.x,vR.z)*620.; float far=smoothstep(1.2,.3,max(fwidth(q.x),fwidth(q.y))); float weave=mix(1.,.72+.4*sin(q.x)*sin(q.y),far);
+  else if(K<2.5){ diffuseColor.rgb=mix(diffuseColor.rgb,uDye.rgb,uDye.w); float gold; songket(vec2(vQ.x,vR.z),vQ.y,gold); vec2 q=vec2(vQ.x,vR.z)*620.; float far=smoothstep(1.2,.3,max(fwidth(q.x),fwidth(q.y))); float weave=mix(1.,.72+.4*sin(q.x)*sin(q.y),far);
     diffuseColor.rgb=mix(diffuseColor.rgb*mix(.7,1.2,n1.g),vec3(.62,.36,.10),gold)*weave; metalnessFactor=gold*.75; roughnessFactor=mix(.86,.42,gold); }
   else if(K<3.5){ diffuseColor.rgb*=mix(.75,1.2,n2.r); roughnessFactor=clamp(roughnessFactor*mix(.8,1.25,n1.g),.04,1.); }
   else if(K<4.5){ diffuseColor.rgb*=.7+.6*fract(vQ.x*3.+n2.r*2.); }
@@ -64,9 +64,10 @@ export const mist = { value: 1 };
 export function hideMaterial(big) {
   crack ??= cracks();
   const m = patch(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 1 }), "plain", { shade: 0.32, extra: EXTRA }), base = m.onBeforeCompile;
+  m.dye = { value: new THREE.Vector4(0, 0, 0, 0) };
   m.onBeforeCompile = (s, r) => {
     base(s, r);
-    Object.assign(s.uniforms, { uFogK: mist, uCrack: { value: crack }, uBig: { value: big } });
+    Object.assign(s.uniforms, { uFogK: mist, uCrack: { value: crack }, uBig: { value: big }, uDye: m.dye });
     s.vertexShader = s.vertexShader.replace("void main() {", "attribute vec4 fx; varying vec3 vR, vRN; varying vec4 vFx; varying vec2 vQ;\nvoid main() {").replace("#include <begin_vertex>", "#include <begin_vertex>\nvR=position; vRN=normal; vFx=fx; vQ=uv;");
     s.fragmentShader = s.fragmentShader.replace("void main() {", PARS + "void main() {").replace("cav=1.;\n", LOOK);
   };
@@ -117,5 +118,5 @@ export function makeSteed(b, big) {
   group.add(bone.root, mesh);
   group.updateMatrixWorld(true);
   mesh.bind(new THREE.Skeleton(Object.values(bone)), new THREE.Matrix4());
-  return { group, mesh, bone, marks: h.marks, legs: h.legs };
+  return { dye: (c) => mesh.material.dye.value.set(...c ?? [0, 0, 0], +!!c), group, mesh, bone, marks: h.marks, legs: h.legs };
 }

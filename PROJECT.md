@@ -19,7 +19,8 @@ Keris is an original game about a 26-year-old man in 2026 who inherits a family 
   4. **Enough to do.** Decide on a goal, a story and an ending or a loop worth paying for.
   5. **Windows app.** Wrap the same code as an `.exe`, for example with Electron, and keep the website. Steam installs a folder, so no installer is needed. Try a test build on the PC and the Deck first.
   6. **Asset rights.** Check every asset in both games before selling: models, surfaces, skies, people, clothes, movements, sounds, fonts, icons and code libraries. For each, record the source, the licence, whether a paid game may use it and any credit needed. Start from `jetty/ASSETS.md`, `jetty/MOVES-LICENSE.txt` and `THREE-LICENSE.txt`, and compare them with the files in `jetty/assets`. Replace anything unclear.
-  7. **Public code.** Decide whether to make the GitHub repository private before release.
+  7. **Steam Deck.** Aim for Valve's Verified label and check its current rules first. Make all text readable on the 7-inch screen, carry on properly after sleep and wake, and measure the frame rate in the kampung by day. The owner's Deck runs Windows, so also test on SteamOS, through Proton first and with a Linux build if Proton gives trouble.
+  8. **Public code.** Decide whether to make the GitHub repository private before release.
 
 - **Set the modern story in Kuala Lumpur in 2026.** Place Tok’s house in Kampung Baru, with the KL skyline visible beyond the traditional homes. Keep the first-person view. Phases 1 and 2 are done. The other two are on hold.
   1. Open the study door and let Aiman explore the rest of Tok’s house. Done on 29 December 2026.

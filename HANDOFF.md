@@ -4,6 +4,8 @@
 
 All three pieces are on main: the ship, trade and crew, and sea fights. See the top of PROGRESS.md. **Next:** the owner sails, trades and fights, and says what feels wrong. The first things to tune are in `float.js` (`PACE`), `trade.js` (prices), `raiders.js` (`RAIDERS`) and `battle.js` (`PACKS` and the wait between fights, `next`).
 
+Anything added to the scene after loading that is see-through, or that a shader moves, must be pushed to `S.thin.base`. Otherwise the depth pass leaves black holes in it.
+
 ## Where KIV stands · 30 December 2026
 
 Done and on main: saving, start and pause menus, hints, controller menus, asset rights, the cloth shop, a first Windows build, fitness and body, Jawi to read, and the sail with cargo runs. The owner said on 30 December 2026 to leave anything that depends on the story for later, so the goal, the KL streets and how the keris travels wait. **Next without a story:** new clothing shapes, training in 2026, and splitting the giant functions. The owner should play first and say what feels wrong.

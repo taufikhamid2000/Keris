@@ -1,5 +1,9 @@
 # Keris Lab handoff
 
+## Fun list · 30 December 2026
+
+The three briefs are in INBOX.md for Claude. Codex is starting the two ghost races. The check is an ordered circuit, a saved best, a visible ghost and splits on each route. Next, integrate with the horse and lancaran modes, then fix market reset and test discovery and review the ship.
+
 ## Bigger ships, crews and sea fights · done on 30 December 2026
 
 All three pieces are on main: the ship, trade and crew, and sea fights. See the top of PROGRESS.md. **Next:** the owner sails, trades and fights, and says what feels wrong. The first things to tune are in `float.js` (`PACE`), `trade.js` (prices), `raiders.js` (`RAIDERS`) and `battle.js` (`PACKS` and the wait between fights, `next`).

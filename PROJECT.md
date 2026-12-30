@@ -44,6 +44,16 @@ On hold. All numbers below are starting points for playtesting.
 - **Visible physique.** Track muscle mass and body fat independently on 0–100 scales. Let exercise, diet and inactivity gradually change appearance. Explore Three.js morph targets once clothing and animations can adapt without clipping. Give Aiman and each ancestor separate physiques while sharing learned skills and Focus across eras.
 - **Strength and movement.** Strength helps melee attacks, grappling, carrying and climbing. Base acceleration, jumping and agility on power relative to body weight and training. Greater weight could increase stamina costs and landing impact. A muscular player who trains for parkour should still be fast.
 
+### Appearance shop
+
+On hold. Build saving first, so nothing he buys is lost.
+
+- **Where and how.** A cloth trader or tailor in Upeh, paid in pitis only. No real money.
+- **First pass.** Colours for his shirt, sarong and headcloth, keris hilts and sheaths, and colours and patterns for the horse's saddle cloth and reins. Consider the elephant too.
+- **Later.** Songket and batik patterns for his clothes, new saddle shapes, and new clothing shapes such as a tengkolok or baju. New clothes must follow every animation without clipping. Hair, face and body belong with the physique work.
+- **Clothes that matter.** Try fine cloth that makes palace guards less suspicious and plain cloth that blends into a crowd.
+- **Open question for the owner.** Does each ancestor have their own clothes, or do they share a wardrobe? The suggestion is their own.
+
 ### Writing across eras
 
 On hold. Use Jawi for Malay letters, scrolls and royal documents in 1511 Melaka. Check period spelling and evidence for local signs against historical sources. Match other scripts to the writer and context. In 2026, use modern Rumi for Malay signs, phone messages and documents. Keep the interface in English or Rumi Malay and show a readable version in the chosen language when players inspect historical writing.

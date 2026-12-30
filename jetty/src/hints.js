@@ -11,6 +11,7 @@ const HINTS = [
   { id: "sprint", at: (h) => out(h) && !h.mode && h.tried.go > 4, done: (h) => h.tried.sprint > 0.6, line: "to run faster", with: { keys: () => key("Shift"), pad: () => key("R2"), touch: () => face("Sprint") } },
   { id: "up", at: (h) => out(h) && !h.mode && h.tried.go > 9, done: (h) => h.tried.up > 0, line: "to jump, or to climb a wall in front of you", with: { keys: () => key("Space"), pad: () => key("A"), touch: () => face("Jump") } },
   { id: "strike", at: (h) => on(h, "fight"), done: (h) => h.tried.hits > 2, line: "to strike. Dodge or block when he swings.", with: { keys: () => key("J"), pad: () => key("Y"), touch: () => face("Strike") } },
+  { id: "calm", at: (h) => on(h, "fight") && h.tried.hits > 5, done: (h) => h.slow < 1, line: "to focus and slow the fight down", with: { keys: () => key("V"), pad: () => key("L2"), touch: () => face("Focus") } },
   { id: "dive", at: (h) => on(h, "swim"), done: (h) => on(h, "swim") && h.tried.down > h.tried.dry, line: "to dive under", with: { keys: () => key("C"), pad: () => key("B"), touch: () => face("Dive") } },
   { id: "tired", at: (h) => h.spent, done: (h) => h.fed, line: "You are out of breath. Slow down, or eat and drink.", with: {} },
   { id: "map", at: (h) => out(h) && !h.mode && h.tried.go > 22, done: (h) => h.tried.map > 0, line: "to open the map", with: { keys: () => key("Tab"), pad: () => key("View"), touch: () => face("Map") } },

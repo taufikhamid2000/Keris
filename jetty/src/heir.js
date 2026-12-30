@@ -172,6 +172,8 @@ export async function loadHeirs({ renderer, S, world, folk }) {
   };
   return { groups: [group], update, heirs: { get holder() {
     return due?.who ?? holder;
+  }, get bodyOf() {
+    return holder;
   }, be(who, post) {
     if (WHO[who] && who !== holder) due = { who, post };
   }, bodies, person } };

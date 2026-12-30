@@ -32,7 +32,7 @@ Keris is an original game about a 26-year-old man in 2026 who inherits a family 
 
 ### Character progression and physique
 
-On hold. All numbers below are starting points for playtesting.
+First pass done on 30 December 2026 (`fit.js`, `physique.js`): Strength, Stamina, Focus, muscle and fat, trained by ordinary play, shown on his body and in the pause menu. Losing fitness is a setting, off by default. Not started: gym and cycling in 2026, reading and prayer for Focus, and jumping or speed that depends on weight. All numbers are guesses until someone plays.
 
 - **Attributes and HUD.** Build on Health and Stamina, add Focus and track Strength. Try levels 1–100. Show three small meters for Health, Stamina and Focus that fade when full and idle. Focus could briefly slow combat, highlight threats and objects, improve throwing accuracy or reveal ancestral memories.
 - **Training and recovery.** Let ordinary play count. Try gym sessions and cycling in 2026, silat, rowing and physical work in 1511, and running and swimming in either era. Reading, meditation and prayer could train Focus. Sleep and meals restore depleted meters. Protein supports muscle growth alongside training. Use diminishing returns for repeated activities.

@@ -97,7 +97,7 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
       freeze = 0.05;
       return hear("block");
     }
-    const lethal = armed() && !f.friendly, hit = m.hurt + (f.st === "dizzy" ? 1 : 0) + (world.holder === "damar" ? 1 : 0);
+    const lethal = armed() && !f.friendly, hit = m.hurt + (h.force ?? 0) + (f.st === "dizzy" ? 1 : 0) + (world.holder === "damar" ? 1 : 0);
     f.hp -= hit;
     const firm = f.st === "wind" && f.t > 0.14 && !m.push && !m.trip && f.hp > 0;
     if (!firm) f.st = "hurt", f.t = 0;
@@ -207,6 +207,7 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
         freeze = 0.12;
         shake = 0.02;
         h.energy = min(1, h.energy + 0.15);
+        h.train?.("lock", "focus", 0.4);
         hear("lock");
         return;
       }
@@ -218,7 +219,7 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
       h.spent = true;
     }
     const cost = m.name === "thrust" ? 0.2 : 0.13;
-    h.health = max(f.friendly ? 0.12 : 0, h.health - cost * (f.soft ?? 1) * (world.holder === "damar" ? 0.55 : 1));
+    h.health = max(f.friendly ? 0.12 : 0, h.health - cost * (h.guarded ?? 1) * (f.soft ?? 1) * (world.holder === "damar" ? 0.55 : 1));
     hurt = { t: 0 };
     act = next = null;
     guarding = false;

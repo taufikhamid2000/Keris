@@ -140,6 +140,7 @@ function tick(dt, quiet) {
     return quiet || now.draw(clock);
   }
   if (hero) {
+    dt *= hero.slow ?? 1;
     hero.step(dt);
     hero.pose(dt);
     view(cam, dt);

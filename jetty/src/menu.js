@@ -9,9 +9,9 @@ import { lang, say } from "./words.js";
 const { max, min } = Math, $ = (id) => document.getElementById(id);
 
 export const CONTROLS = {
-  keys: [["W A S D", "Walk"], ["Mouse", "Look around"], ["Shift", "Run faster"], ["Space", "Jump, climb or dodge"], ["E", "Do what it offers"], ["C", "Crouch, let go or dive"], ["Caps Lock", "Walk slowly"], ["F", "Throw"], ["Q", "Eat or drink"], ["G", "Put down"], ["R", "Steal"], ["Z", "Draw or sheathe the keris"], ["J", "Strike"], ["L", "Block"], ["Tab", "Map"], ["T", "Whistle for the horse"], ["K", "Wake in 2026"], ["M", "Sound on or off"], ["U", "Hide the buttons"], ["P", "Frames per second"], ["Esc", "Pause"]],
-  pad: [["Left stick", "Walk"], ["Right stick", "Look around"], ["R2", "Run faster"], ["A", "Jump, climb or dodge"], ["X", "Do what it offers"], ["B", "Crouch, let go or dive"], ["Y  RB  LB  ▲", "The other choices on the screen"], ["RB", "Block"], ["View", "Map"], ["▼", "Whistle for the horse"], ["◀", "Wake in 2026"], ["Menu", "Pause"]],
-  touch: [["Drag on the left", "Walk"], ["Drag on the right", "Look around"], ["*Sprint", "Run faster"], ["*Jump", "Jump, or climb what is in front"], ["*Strike", "Strike"], ["*Dodge", "Dodge"], ["*Block", "Block"], ["*Dive", "Dive"], ["*Let go", "Let go"], ["*Draw the keris", "Draw or sheathe the keris"], ["*Map", "Map"], ["*Whistle for the horse", "Whistle for the horse, on the map"], ["2026", "Wake in 2026"]]
+  keys: [["W A S D", "Walk"], ["Mouse", "Look around"], ["Shift", "Run faster"], ["Space", "Jump, climb or dodge"], ["E", "Do what it offers"], ["C", "Crouch, let go or dive"], ["Caps Lock", "Walk slowly"], ["F", "Throw"], ["Q", "Eat or drink"], ["G", "Put down"], ["R", "Steal"], ["Z", "Draw or sheathe the keris"], ["J", "Strike"], ["L", "Block"], ["V", "Focus: slow everything down"], ["Tab", "Map"], ["T", "Whistle for the horse"], ["K", "Wake in 2026"], ["M", "Sound on or off"], ["U", "Hide the buttons"], ["P", "Frames per second"], ["Esc", "Pause"]],
+  pad: [["Left stick", "Walk"], ["Right stick", "Look around"], ["R2", "Run faster"], ["A", "Jump, climb or dodge"], ["X", "Do what it offers"], ["B", "Crouch, let go or dive"], ["Y  RB  LB  ▲", "The other choices on the screen"], ["RB", "Block"], ["L2", "Focus: slow everything down"], ["View", "Map"], ["▼", "Whistle for the horse"], ["◀", "Wake in 2026"], ["Menu", "Pause"]],
+  touch: [["Drag on the left", "Walk"], ["Drag on the right", "Look around"], ["*Sprint", "Run faster"], ["*Jump", "Jump, or climb what is in front"], ["*Strike", "Strike"], ["*Dodge", "Dodge"], ["*Block", "Block"], ["*Focus", "Focus: slow everything down"], ["*Dive", "Dive"], ["*Let go", "Let go"], ["*Draw the keris", "Draw or sheathe the keris"], ["*Map", "Map"], ["*Whistle for the horse", "Whistle for the horse, on the map"], ["2026", "Wake in 2026"]]
 };
 export const CREDITS = [["Poly Haven", "Models, surfaces and skies"], ["MakeHuman", "Faces and bodies"], ["Microsoft Rocketbox", "Standing, walking and running. © 2020 Microsoft, MIT licence"], ["three.js", "3D drawing. © three.js authors, MIT licence"]];
 const turn = (list, v, way) => list[max(0, min(list.length - 1, list.indexOf(v) + way))];
@@ -45,6 +45,10 @@ export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null 
     prefer(key, round && to === was ? all.at(w > 0 ? 0 : -1) : to);
     draw();
   }, then = (f) => (...a) => (f(...a), draw());
+  const fit = () => hero.parts.find((p) => p.fit)?.fit, shape = () => {
+    const b = fit().me(), n = (k, v) => `${say(k)} ${Math.floor(v)}`;
+    return [[n("Strength", b.strength), "Hits harder and takes blows better. Fight, climb, row or do heavy work."], [n("Stamina", b.stamina), "Runs further before tiring. Run, swim or play sepak raga."], [n("Focus", fit().mind.focus), "Slows a fight down for longer. Sit quietly, fish, or block at the last moment."], [n("Muscle", b.muscle), "Grows with strength, faster on a day he eats fish."], [n("Fat", b.fat), "Grows if he eats when full. Falls with exercise."]];
+  };
   const yes = (v) => say(v ? "On" : "Off");
   const screened = () => !!document.fullscreenElement;
   const PAGES = {
@@ -53,6 +57,7 @@ export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null 
       title && saved() && { label: "New game", go: go("sure") },
       { label: "Settings", go: go("settings") },
       { label: "Controls", go: go("controls") },
+      !title && fit() && { label: "Body", go: go("body") },
       !title && !hero.away && { label: "Wake in 2026", go: () => (close(), hero.home?.()) },
       !title && saved() && { label: "New game", go: go("sure") },
       !$("get").hidden && { label: "Install the game", go: () => $("get").click() },
@@ -68,6 +73,7 @@ export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null 
         { label: "Look speed", value: taste.swift + "%", turn: dial("swift", SWIFT) },
         { label: "Invert look", value: yes(taste.flip), turn: then(() => prefer("flip", 1 - taste.flip)) },
         { label: "Hints", value: yes(taste.hints), turn: then(() => (prefer("hints", 1 - taste.hints), taste.hints && hints?.again())) },
+        { label: "Lose fitness after days without exercise", value: yes(taste.fades), turn: then(() => prefer("fades", 1 - taste.fades)) },
         c && { label: "A full day", value: c.minutes ? say("%1 minutes").replace("%1", c.minutes) : say("Time stands still"), turn: then((w) => c.faster(w)) },
         { label: "Graphics", value: say(g.name) + (g.auto ? ` (${say("Auto")})` : ""), turn: then((w) => choose(w)) },
         pic && { label: "Picture", value: say(pic.name), turn: then((w) => pic.next(w)) },
@@ -82,14 +88,15 @@ export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null 
       ];
     },
     controls: () => [{ label: "Back", go: back }],
+    body: () => [{ label: "Back", go: back }],
     credits: () => [{ label: "Back", go: back }]
   };
-  const HEADS = { settings: "Settings", controls: "Controls", credits: "Credits", sure: "Start again?" };
+  const HEADS = { settings: "Settings", controls: "Controls", credits: "Credits", body: "Body", sure: "Start again?" };
   const draw = (at) => {
     const c = cycle();
     head.textContent = page === "root" ? title ? "KERIS" : say("Paused") : say(HEADS[page]);
     box.className = [title && "title", page].filter(Boolean).join(" ");
-    const lines = page === "controls" ? CONTROLS[device(hero)] : page === "credits" ? CREDITS : null;
+    const lines = page === "controls" ? CONTROLS[device(hero)] : page === "credits" ? CREDITS : page === "body" ? shape() : null;
     table.hidden = !lines;
     if (lines) table.replaceChildren(...lines.flatMap(([k, v]) => {
       const a = document.createElement("dt"), b = document.createElement("dd"), pic = k[0] === "*" && icon(k.slice(1));

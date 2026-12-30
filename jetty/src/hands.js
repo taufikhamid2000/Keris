@@ -448,6 +448,7 @@ export async function loadHands({ S, world, folk }) {
       if (name === "eat" && held) held.bite = 1 - 0.28 * [0.55, 1.18, 1.8].filter((n) => next > n).length;
       if (name === "eat" && past(1.95)) {
         const k = KINDS[held.kind], d = held.done ?? 0, good = d > 0.72 && d < 1.35, big = min(1.6, 0.8 + (held.kati ?? 1) * 0.15);
+        hero.ate?.(k.eat ?? 0.2, held.kind);
         feed(hero, good ? k.grill * big : d >= 1.35 ? 0.04 : k.eat);
         if (good) hero.fed = 150;
         hero.eaten?.(held, good);

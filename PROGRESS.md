@@ -1,5 +1,12 @@
 # Progress
 
+## Strength, Stamina, Focus and his body · 30 December 2026
+
+- Ordinary play trains him: running, swimming and sepak raga for Stamina, fighting, climbing, rowing and work for Strength, sitting, fishing and late blocks for Focus. Repeating one thing all day gives less and less. Fish helps strength grow.
+- Focus (V, L2 or its button) slows a fight down until it runs out.
+- His muscle and belly change with it, under his clothes too. `physique.js` moves the model's points, so animations and dyed cloth still fit. Each ancestor has their own body and shares Focus.
+- Pause, then Body, shows the numbers and what raises them.
+
 ## Windows app, first test build · 30 December 2026
 
 `desktop/` wraps the built game with Electron. It has its own `package.json`, so the website build does not download Electron. The start screen shows Quit there. The builds are not in Git.

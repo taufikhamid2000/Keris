@@ -51,7 +51,7 @@ const PIC = {
   here: "M6 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0M12 2V6M12 18V22M2 12H6M18 12H22"
 };
 const PLAIN = {
-  "Sprint": "run", "Jump": "jump", "Dodge": "dodge", "Strike": "strike", "Block": "block", "Throw": "throw", "Eat": "eat", "Drink": "drink", "Put down": "put", "Put it down": "put", "Pick up": "hand", "Let go": "let", "Drop down": "let", "Get down": "let",
+  "Sprint": "run", "Jump": "jump", "Dodge": "dodge", "Strike": "strike", "Block": "block", "Focus": "look", "Throw": "throw", "Eat": "eat", "Drink": "drink", "Put down": "put", "Put it down": "put", "Pick up": "hand", "Let go": "let", "Drop down": "let", "Get down": "let",
   "Dive": "dive", "Surface": "surface", "Crouch": "crouch", "Stand up": "stand", "Get up": "stand", "Climb": "climb", "Ride": "horse", "Row": "row", "Get out": "out", "Sit": "sit", "Sleep": "sleep", "Rest": "sleep", "Fish": "fish", "Cast": "cast", "Pull": "fish", "Hold to pull": "fish",
   "Kick": "kick", "Look": "look", "Read": "read", "Open": "door", "Close": "door", "Skip": "skip", "Next": "next", "Draw the keris": "keris", "Sheathe the keris": "keris", "Hold to draw": "keris", "Hold to chop": "axe", "Hold to grill": "flame", "Hold to plant": "sprout", "Hold to pound": "pound", "Hold to turn them": "turn",
   "Until dawn": "dawn", "Until sunset": "sunset", "Watch the sun go down": "sunset", "Map": "map", "Close the map": "close", "Whistle for the horse": "horse", "Zoom in": "more", "Zoom out": "less", "Find me": "here"

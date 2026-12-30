@@ -92,6 +92,7 @@ export async function loadKerja({ S, world, folk }) {
     }
     if (job.act === "chop") S.dust?.puff(job.look[0], h.feet + 0.5, job.look[1], 5, { size: 0.06, up: 1.7 });
     h.energy = max(0.12, h.energy - 0.018);
+    h.train?.("work", "strength", 0.09);
     if (n < job.turns) return;
     const p = boss(job.boss), line = say(job.done[(tired.get(job)?.[1] ?? 0) % job.done.length]);
     tired.set(job, [90, (tired.get(job)?.[1] ?? 0) + 1]);

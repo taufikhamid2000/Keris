@@ -15,20 +15,25 @@ export const PAINTS = {
     { id: "red", name: "Red bands", price: 12, dye: [150, 40, 28], sail: MAT, mark: { at: [1, 4, 7], color: [0.62, 0.12, 0.07] } },
     { id: "blue", name: "Blue bands", price: 12, dye: [44, 62, 120], sail: MAT, mark: { at: [1, 4, 7], color: [0.1, 0.16, 0.42] } },
     { id: "black", name: "Black", price: 16, dye: [44, 40, 38], sail: [0.17, 0.15, 0.14] },
-    { id: "white", name: "White cotton", price: 24, dye: [228, 222, 206], sail: WHITE }
+    { id: "white", name: "White cotton", price: 24, dye: [228, 222, 206], sail: WHITE },
+    { id: "indigo", name: "Indigo and gold", rare: true, dye: [52, 62, 128], sail: [0.11, 0.14, 0.4], mark: { at: [0, 4, 8], color: [1.15, 0.72, 0.2] } },
+    { id: "sunset", name: "Sunset", rare: true, dye: [224, 104, 40], sail: [1.2, 0.46, 0.13], mark: { at: [0, 1, 2], color: [0.72, 0.11, 0.07] } },
+    { id: "night", name: "Black and silver", rare: true, dye: [66, 68, 76], sail: [0.1, 0.1, 0.12], mark: { at: [2, 6], color: [1.2, 1.24, 1.3] } }
   ] },
   trim: { name: "Hull", list: [
     { id: "", name: "Red and gold", price: 0, dye: [134, 30, 22] },
     { id: "blue", name: "Blue and gold", price: 14, dye: [36, 52, 116] },
     { id: "green", name: "Green and gold", price: 14, dye: [28, 88, 56] },
-    { id: "black", name: "Black and gold", price: 14, dye: [40, 36, 35] }
+    { id: "black", name: "Black and gold", price: 14, dye: [40, 36, 35] },
+    { id: "white", name: "White and gold", rare: true, dye: [226, 214, 186] }
   ] },
   flag: { name: "Flag", list: [
     { id: "red", name: "Red", price: 0, dye: [158, 28, 20], flag: [0.62, 0.05, 0.03] },
     { id: "white", name: "White", price: 5, dye: [226, 222, 210], flag: [0.9, 0.87, 0.78] },
     { id: "black", name: "Black", price: 5, dye: [40, 38, 38], flag: [0.045, 0.04, 0.04] },
     { id: "blue", name: "Blue", price: 5, dye: [40, 60, 130], flag: [0.04, 0.09, 0.36] },
-    { id: "green", name: "Green", price: 5, dye: [30, 96, 58], flag: [0.03, 0.24, 0.1] }
+    { id: "green", name: "Green", price: 5, dye: [30, 96, 58], flag: [0.03, 0.24, 0.1] },
+    { id: "purple", name: "Purple", rare: true, dye: [96, 40, 128], flag: [0.24, 0.05, 0.34] }
   ] }
 };
 const css = (c) => `rgb(${c.map((v) => round(v <= 1.6 ? min(1, v) * 230 : v)).join(",")})`, fill = (line, ...a) => a.reduce((s, v, i) => s.replace(`%${i + 1}`, v), say(line));
@@ -159,7 +164,7 @@ export async function loadDock({ S, world, folk }) {
       } })),
       ...Object.entries(PAINTS).map(([k, o]) => ({ label: o.name, value: say(look(k, paint[k]).name), line: "Change how she looks.", go: () => go(k) })), { label: "Back", go: () => back() }]
   };
-  for (const k of Object.keys(PAINTS)) PAGES[k] = () => [...PAINTS[k].list.map((o) => {
+  for (const k of Object.keys(PAINTS)) PAGES[k] = () => [...PAINTS[k].list.filter((o) => !o.rare || own.has(`${k}:${o.id}`)).map((o) => {
     const mine = !o.price || !owe || own.has(`${k}:${o.id}`);
     return { paint: o.id, label: o.name, dot: css(o.dye), value: paint[k] === o.id ? "✓" : mine ? say("Yours") : `${o.price} pitis`, go: () => pay(mine ? 0 : o.price, () => {
       own.add(`${k}:${o.id}`);
@@ -256,7 +261,12 @@ export async function loadDock({ S, world, folk }) {
   };
   return {
     groups: [group],
-    dock: { open, close, hold, works, hands, paint, fit, get page() {
+    dock: { open, close, hold, works, hands, paint, own, fit, give(part, id) {
+      own.add(`${part}:${id}`);
+      paint[part] = id;
+      dress();
+      return look(part, id).name;
+    }, get page() {
       return page;
     }, get day() {
       return day;

@@ -1,5 +1,12 @@
 # Progress
 
+## A growing reward and rare finds at sea · 30 December 2026
+
+- The harbour master pays for robber boats beaten: 8 pitis for the first on a voyage, then 11, 15, 20 and more. The black lancaran counts as three. The sum waits under the dial. Tying up at a jetty pays it out. Losing the ship loses it.
+- After a win, the next robbers come in 75 to 150 seconds, and in greater numbers the longer he stays out.
+- A floating chest takes a moment to open. About 1 in 20 holds something rare, more often on the lancaran, and never more than 14 in a row hold nothing special. There are seven: three sails, a flag, a hull paint, a keris hilt and a sheath. They cannot be bought. After all seven, the rare chest holds 100 pitis.
+- Checked with `tests/fast/battle.test.mjs` and on a phone-sized screen in software Chromium. The amounts are guesses until someone plays.
+
 ## Try again after a lost fight · 30 December 2026
 
 - The first lost fight still wakes him in 2026. After that, Try again puts him back at the start of the same fight at once, with every enemy at full strength. Give up wakes him in 2026. It works with guards, thugs, Pak Damar and the robbers' deck.

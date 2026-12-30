@@ -14,8 +14,10 @@ import { JONG, packs, shape } from "./vessel.js";
 import { wake } from "./wake.js";
 import { say } from "./words.js";
 const { abs, atan2, cos, floor, hypot, max, min, PI, random, round, sign, sin } = Math, V3 = THREE.Vector3;
-const PACKS = [["perahu"], ["perahu", "perahu"], ["perahu", "perahu"], ["aru"], ["perahu", "perahu", "perahu"], ["aru", "perahu"]], SAFE = 105, NAMES = ["the western island", "the middle island", "the eastern island"];
+const PACKS = [["perahu"], ["perahu", "perahu"], ["perahu", "perahu"], ["aru"], ["perahu", "perahu", "perahu"], ["aru", "perahu"], ["aru", "perahu", "perahu"]], SAFE = 105, NAMES = ["the western island", "the middle island", "the eastern island"];
 const DARK = [[0.24, 0.2, 0.18], [0.34, 0.12, 0.1], [0.2, 0.22, 0.24], [0.38, 0.32, 0.24]], TONE = [[0.8, 0.72, 0.65], [0.7, 0.62, 0.55], [0.86, 0.78, 0.71]], LOOT = ["pepper", "cloth", "nutmeg", "china", "clove"];
+const RARE = [["sail", "indigo"], ["sail", "sunset"], ["sail", "night"], ["flag", "purple"], ["trim", "white"], ["hilt", "jade"], ["sheath", "flame"]], CHANCE = 0.05, DRY = 15;
+export const worth = (i) => 8 + 3 * i + i * (i - 1) / 2;
 export const bounty = (day) => ({ day, isle: day % 3, pack: day < 3 ? ["perahu", "perahu"] : day % 2 ? ["aru"] : ["perahu", "perahu", "perahu"], pay: day < 3 ? 40 : 70 });
 
 export async function loadBattle({ renderer, S, world, folk }) {
@@ -23,7 +25,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
   group.userData.own = true;
   bars.id = "hulls";
   document.body.append(bars);
-  let h = null, kapal = null, guns = null, board = null, dock = null, pack = [], mood = "calm", next = 100, wins = 0, clock = 0, over = 0, hunt = null, told = -99, sight = null, focus = null, held = [], spare = [], phase = 0, floats = [], crates = null, lastShot = -99, sore = {}, asked = 0, stock = 6;
+  let h = null, kapal = null, guns = null, board = null, dock = null, pack = [], mood = "calm", next = 100, wins = 0, clock = 0, over = 0, hunt = null, told = -99, sight = null, focus = null, held = [], spare = [], phase = 0, floats = [], crates = null, lastShot = -99, sore = {}, asked = 0, stock = 6, pot = { n: 0, sum: 0, boats: 0 }, taught = false, dry = 0, chest = null, lesson = 0;
   const wait = { "-1": 0, 0: 0, 1: 0 }, me = { b: null, f: null, own: true, rich: false, out: false }, v = new V3(), jong = shape(JONG);
   const hear = (n) => h.heard?.push(n), part = (n) => h.parts.find((p) => p[n])?.[n], call = (id, line, s) => kapal.call(id, line, s), alive = () => pack.filter((o) => !o.out && !o.gone);
 
@@ -69,7 +71,10 @@ export async function loadBattle({ renderer, S, world, folk }) {
   const sink = (o) => {
     const n = o.kind === "aru" ? 4 : 1 + floor(random() * 2);
     for (let i = 0; i < n; i++) floating(LOOT[floor(random() ** 1.4 * LOOT.length)], o.b.x + (random() - 0.5) * 7, o.b.z + (random() - 0.5) * 7);
-    floating("coins", o.b.x, o.b.z, (o.kind === "aru" ? 30 : 7) + floor(random() * 8));
+    floating("coins", o.b.x, o.b.z, (o.kind === "aru" ? 30 : 7) + floor(random() * 8), o.kind === "aru");
+    for (let i = 0; i < (o.kind === "aru" ? 3 : 1); i++) pot.sum += worth(pot.n++);
+    pot.boats++;
+    if (!taught) taught = true, lesson = 3.4;
     call("batu", "She’s going down! They’re swimming for it!", 3);
   };
   const spawn = (kinds, x, z, least = 175, from = null) => {
@@ -137,6 +142,34 @@ export async function loadBattle({ renderer, S, world, folk }) {
     me.b.rolling += (random() - 0.5) * 0.35;
     harm(RAIDERS[o.kind]?.hurt ?? 0.05);
   };
+  const bank = () => {
+    world.pitis = (world.pitis ?? 0) + pot.sum;
+    hear("coins");
+    h.tell?.(say(pot.boats > 1 ? "The harbour master pays %1 pitis for %2 robber boats." : "The harbour master pays %1 pitis for a robber boat.").replace("%1", pot.sum).replace("%2", pot.boats), 4.5, true);
+    pot = { n: 0, sum: 0, boats: 0 };
+    next = max(next, 130);
+  };
+  const lucky = (big) => {
+    if (++dry < DRY && random() > (big ? CHANCE * 4 : CHANCE)) return null;
+    dry = 0;
+    const left = RARE.filter(([k, id]) => !(k === "hilt" || k === "sheath" ? part("shop") : dock)?.own.has(`${k}:${id}`));
+    return left.length ? left[floor(random() * left.length)] : ["coins", 100];
+  };
+  const reveal = () => {
+    const { n, rare } = chest;
+    chest = null;
+    if (!rare || rare[0] === "coins") {
+      const coins = rare ? rare[1] : n;
+      world.pitis = (world.pitis ?? 0) + coins;
+      hear("coins");
+      return h.tell?.(say("You found %1 pitis.").replace("%1", coins), 2.6, true);
+    }
+    const [k, id] = rare, name = say((k === "hilt" || k === "sheath" ? part("shop") : dock).give(k, id)).toLowerCase();
+    hear("gong");
+    kapal.cheering = 3;
+    h.tell?.(say({ sail: "Something rare! Sails: %1.", flag: "Something rare! A flag: %1.", trim: "Something rare! Hull paint: %1.", hilt: "Something rare! A keris hilt: %1.", sheath: "Something rare! A keris sheath: %1." }[k]).replace("%1", name), 5, true);
+    call("layar", "Look at that! Nobody else has one like it!", 3.4);
+  };
   const beaten = () => {
     const { hold } = dock, gone = lose(hold, 0.6), n = Object.values(gone).reduce((a, q) => a + q, 0), coins = min(40, round((world.pitis ?? 0) * 0.35));
     world.pitis = (world.pitis ?? 0) - coins;
@@ -147,8 +180,10 @@ export async function loadBattle({ renderer, S, world, folk }) {
     mood = "leaving";
     over = clock;
     if (hunt) hunt.on = false;
+    const missed = pot.sum;
+    pot = { n: 0, sum: 0, boats: 0 };
     h.tell?.(say(n || coins ? "They took %1 loads and %2 pitis, and left us afloat." : "They found nothing worth taking, and left us afloat.").replace("%1", n).replace("%2", coins), 5, true);
-    call("mudi", "Still floating. Find a jetty and we’ll mend her.", 4);
+    call("mudi", missed ? say("There goes our reward, all %1 pitis. Find a jetty and we’ll mend her.").replace("%1", missed) : "Still floating. Find a jetty and we’ll mend her.", 4);
   };
   const steal = (o) => {
     const { hold } = dock, all = Object.keys(hold.goods);
@@ -164,8 +199,8 @@ export async function loadBattle({ renderer, S, world, folk }) {
     call("layar", say("Thieves! They took %1 of the %2!").replace("%1", n).replace("%2", say(GOODS[good].name).toLowerCase()), 3.4);
   };
 
-  const floating = (kind, x, z, n = 1) => {
-    if (floats.length < 12) floats.push({ kind, n, b: newShip({ x, z, hd: random() * 6 }), t: 0 });
+  const floating = (kind, x, z, n = 1, big = false) => {
+    if (floats.length < 12) floats.push({ kind, n, big, b: newShip({ x, z, hd: random() * 6 }), t: 0 });
   };
   const bales = () => {
     const { crate, bale } = packs(), M = kapal.yard.M;
@@ -188,9 +223,10 @@ export async function loadBattle({ renderer, S, world, folk }) {
       else if (kapal.sailing && o.t > 1 && abs(w) < me.f.H + 1.5 && abs(u) < me.f.half(max(-9, min(9, w))) + 3.2) {
         const { hold } = dock;
         if (o.kind === "coins") {
-          world.pitis = (world.pitis ?? 0) + o.n;
-          hear("coins");
-          h.tell?.(say("You found %1 pitis.").replace("%1", o.n), 2.6, true);
+          if (chest) continue;
+          chest = { n: o.n, rare: lucky(o.big), t: 1.3 };
+          hear("lock");
+          h.tell?.("A chest! Let’s see what’s in it.", 1.3, true);
         } else if (used(hold) >= hold.room) {
           if (clock - asked > 6) asked = clock, h.tell?.("The hold is full.", 2, true);
           continue;
@@ -213,7 +249,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
   const won = () => {
     mood = "calm";
     wins++;
-    next = 150 + random() * 120;
+    next = 75 + random() * 75;
     kapal.cheering = 4;
     call("mudi", ["That’s the last of them! Well done, all of you!", "Ha! Tell them the Helang Laut did it!"][wins % 2], 3.6);
     h.train?.("battle", "focus", 1);
@@ -276,7 +312,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
       if (b.speed > 2) next -= dt;
       if (next > 0 || (dock.fleet?.list ?? []).some((o) => hypot(o.x - b.x, o.z - b.z) < 85)) return;
       next = 40;
-      spawn(PACKS[wins < 3 ? wins : 1 + floor(random() * (PACKS.length - 1))], b.x, b.z);
+      spawn(PACKS[wins < 3 ? wins : min(PACKS.length - 1, 1 + floor(random() * 3) + floor(pot.n / 2))], b.x, b.z);
       return;
     }
     if (mood === "hunted") {
@@ -309,7 +345,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
   return {
     groups: [group],
     see: [],
-    battle: { fire, spawn, floating, wait, get pack() {
+    battle: { fire, spawn, floating, wait, me, get pack() {
       return pack;
     }, get mood() {
       return mood;
@@ -329,13 +365,18 @@ export async function loadBattle({ renderer, S, world, folk }) {
       return guns;
     }, get floats() {
       return floats;
-    }, isle: (o) => NAMES[o.isle] },
-    keep: () => ({ battle: { wins, hunt, next: round(next) } }),
+    }, get pot() {
+      return pot;
+    }, lucky, isle: (o) => NAMES[o.isle] },
+    keep: () => ({ battle: { wins, hunt, next: round(next), pot, taught, dry } }),
     recall({ battle: s }) {
       if (!s) return;
       wins = s.wins ?? 0;
       hunt = s.hunt ?? null;
       next = max(60, s.next ?? 100);
+      Object.assign(pot, s.pot);
+      taught = !!s.taught;
+      dry = s.dry ?? 0;
     },
     update(hero, cam, dt) {
       if (!h) h = hero;
@@ -345,7 +386,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
         if (!kapal || !dock) return;
         Object.assign(me, { b: kapal.b, f: kapal.f });
         guns = gunnery({ S, group, hear });
-        Object.assign(kapal, { fire, marks, others: () => alive().map(boxes), hurt: (n) => mood === "calm" ? kapal.health = max(0.3, kapal.health - n / (kapal.tough ?? 1)) : harm(n, false), guns: () => kapal.hull?.mounts.filter((g) => g.on).map((g) => ({ s: g.s, i: g.s ? kapal.k.guns.indexOf(g.z) : 0, ready: wait[g.s] <= 0 })) });
+        Object.assign(kapal, { fire, marks, reward: () => pot.sum, others: () => alive().map(boxes), hurt: (n) => mood === "calm" ? kapal.health = max(0.3, kapal.health - n / (kapal.tough ?? 1)) : harm(n, false), guns: () => kapal.hull?.mounts.filter((g) => g.on).map((g) => ({ s: g.s, i: g.s ? kapal.k.guns.indexOf(g.z) : 0, ready: wait[g.s] <= 0 })) });
         const crowd = kapal.crowd;
         kapal.crowd = (pool) => {
           crowd?.(pool);
@@ -421,6 +462,9 @@ export async function loadBattle({ renderer, S, world, folk }) {
       Object.assign(guns.me, { x: b.x, z: b.z });
       guns.step(dt, [me, ...pack.filter((o) => !o.gone && o.st !== "sink"), ...traders()], innerHeight / 700);
       flotsam(dt);
+      if (chest && (chest.t -= dt) < 0) reveal();
+      if (lesson > 0 && (lesson -= dt) <= 0) h.tell?.("The harbour master pays for every robber boat, and more for each one after it. Tie up at a jetty to collect. Lose the ship and it’s gone.", 7);
+      if (b.port && pot.sum) bank();
       const foes = alive();
       kapal.aiming = h.hunted = mood === "hunted" && foes.length > 0;
       if (kapal.armed) {

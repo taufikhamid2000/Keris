@@ -29,12 +29,14 @@ export const WARES = {
   hilt: { name: "Keris hilt", list: [
     { id: "horn", name: "Black horn", price: 12, dye: [30, 27, 26], tint: [0.022, 0.019, 0.017] },
     { id: "ivory", name: "Ivory", price: 24, dye: [222, 208, 176], tint: [0.66, 0.56, 0.4] },
-    { id: "gold", name: "Gold", price: 60, dye: [212, 160, 68], tint: [0.8, 0.47, 0.12], metal: true }
+    { id: "gold", name: "Gold", price: 60, dye: [212, 160, 68], tint: [0.8, 0.47, 0.12], metal: true },
+    { id: "jade", name: "Green jade", rare: true, price: 90, dye: [70, 150, 104], tint: [0.06, 0.34, 0.17] }
   ] },
   sheath: { name: "Keris sheath", list: [
     { id: "pale", name: "Pale kemuning wood", price: 12, dye: [204, 160, 96], tint: [2.6, 2.9, 3.2] },
     { id: "black", name: "Black", price: 12, dye: [38, 32, 30], tint: [0.24, 0.42, 0.9] },
-    { id: "red", name: "Red lacquer", price: 18, dye: [150, 34, 24], tint: [1.3, 0.28, 0.5] }
+    { id: "red", name: "Red lacquer", price: 18, dye: [150, 34, 24], tint: [1.3, 0.28, 0.5] },
+    { id: "flame", name: "Flame-grained wood", rare: true, price: 70, dye: [206, 104, 40], tint: [2.9, 1.5, 0.9] }
   ] },
   horse: { name: "Horse’s saddle cloth", steed: "horse", list: [
     { id: "blue", name: "Indigo", price: 14, dye: [40, 58, 120], tint: [0.02, 0.04, 0.17] },
@@ -98,7 +100,7 @@ export async function loadShop({ S, world, folk }) {
       return { label: WARES[k].name, value: say(w?.name ?? "As it was"), go: () => (page = k, from = list.at, draw(0)) };
     }), { label: "Leave", go: close }], at);
     const now = wearing[slot(page)];
-    list.fill([{ label: "As it was", id: null, value: now ? "" : "✓", go: () => choose(null) }, ...WARES[page].list.map((w) => ({ label: w.name, id: w.id, dot: css(w.dye), value: now === w.id ? "✓" : own.has(mark(page, w.id)) ? say("Yours") : `${w.price} pitis`, go: () => choose(w) })), { label: "Back", go: back }], at);
+    list.fill([{ label: "As it was", id: null, value: now ? "" : "✓", go: () => choose(null) }, ...WARES[page].list.filter((w) => !w.rare || own.has(mark(page, w.id))).map((w) => ({ label: w.name, id: w.id, dot: css(w.dye), value: now === w.id ? "✓" : own.has(mark(page, w.id)) ? say("Yours") : `${w.price} pitis`, go: () => choose(w) })), { label: "Back", go: back }], at);
   };
   const devi = () => folk.list.find((p) => p.who === KEEPER);
   const choose = (w) => {
@@ -179,7 +181,12 @@ export async function loadShop({ S, world, folk }) {
   };
   return {
     groups: [],
-    shop: { open, close, wearing, own, paint, choose, get page() {
+    shop: { open, close, wearing, own, paint, choose, give(part, id) {
+      own.add(mark(part, id));
+      wearing[slot(part)] = id;
+      paint();
+      return find(part, id).name;
+    }, get page() {
       return page;
     }, set page(v) {
       page = v;

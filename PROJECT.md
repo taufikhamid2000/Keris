@@ -56,8 +56,7 @@ Added on 30 December 2026 from [Gogna's 20 game design tricks](https://x.com/gog
 **Best fit, try these first**
 
 - **Instant retry (14) and so close (13).** Done on 30 December 2026 in `fight.js`.
-- **The surprise reward (15).** Robbers already drop random cargo and coins, but never anything special. Let about 1 chest in 20 hold something rare, such as a sail pattern or a keris hilt. Never for real money.
-- **Press your luck, with risk and reward (2, 1).** The reward grows with every robber boat beaten on one voyage. Mooring banks it. Losing the ship loses it. Going home early must stay a good choice.
+- **The surprise reward (15) and press your luck, with risk and reward (2, 1).** Done on 30 December 2026 in `battle.js`.
 - **The power spike (10).** Rarely, the ancestor takes over for ten seconds and enemies back away. Warn before it ends. Focus is the small version of this today.
 
 **Good fit, bigger jobs**

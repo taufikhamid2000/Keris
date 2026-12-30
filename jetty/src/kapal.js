@@ -358,7 +358,7 @@ export async function loadKapal({ renderer, S, world, folk }) {
       if (dt > 0) shades(dt), sea(dt), warn();
       const off = wrap(wind.to - heading(b.hd)), pull = catches(off) * wind.force;
       h.sailing = b.sail > 0.3 && !stopping ? pull : 0;
-      dial({ off, pull, trim: hull.sails[0].trim, sail: b.sail, hull: api.health, guns: api.guns?.(), marks: api.marks?.() });
+      dial({ off, pull, trim: hull.sails[0].trim, sail: b.sail, hull: api.health, guns: api.guns?.(), marks: api.marks?.(), pot: api.reward?.() ?? 0 });
       return offers();
     }
     if (on !== was && (was = on) && clock - greeted > 200) greeted = clock, h.arrive?.("Helang Laut", 3), call("batu", "Captain aboard!", 2.4);
@@ -374,7 +374,7 @@ export async function loadKapal({ renderer, S, world, folk }) {
     const near = close(b), slow = abs(b.speed) < 5.5, port = near && fair(b, near) ? near : null;
     if (near && !port && slow && clock - wrong > 25) wrong = clock, call("mudi", "Other side of the jetty, Captain. That’s where we tie up.", 3.4);
     if (b.port) h.offer = { text: say("Let go of the helm"), label: "Leave the helm", first: true, go: free };
-    else if (port && slow) h.offer = { text: say("Moor at %1").replace("%1", say(port.name)), label: "Moor", first: true, go: () => berth(port) };
+    else if (port && slow) h.offer = { text: say(api.reward?.() ? "Moor at %1 and collect %2 pitis" : "Moor at %1").replace("%1", say(port.name)).replace("%2", api.reward?.()), label: "Moor", first: true, go: () => berth(port) };
     else if (!api.offer?.()) h.offer = { text: say("Drop the anchor"), label: "Anchor", go: anchor };
     h.acts.push({ label: b.up ? "Lower the sails" : "Raise the sails", key: "F", go() {
       b.up = !b.up;

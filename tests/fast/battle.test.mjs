@@ -9,6 +9,7 @@ const {loadFight} = await import('../../jetty/src/fight.js')
 const {bearing} = await import('../../jetty/src/float.js')
 const {hour} = await import('../../jetty/src/hours.js')
 const {hit, raider} = await import('../../jetty/src/raiders.js')
+const {worth} = await import('../../jetty/src/battle.js')
 
 const mat = () => new THREE.MeshStandardMaterial()
 async function sea(n = 1) {
@@ -33,6 +34,7 @@ async function sea(n = 1) {
   await new Promise(f => setTimeout(f, 0))
   return {...g, kapal, battle, dock, fight, b:kapal.b}
 }
+const kapalAt = g => g.kapal.b
 const chase = ({p, b, battle}) => () => {
   const o = battle.pack.filter(q => !q.out && !q.gone).sort((a, c) => a.d - c.d)[0]
   if (!o) return
@@ -123,10 +125,12 @@ test('losing costs cargo and coins, never his life, and the robbers go', async (
   world.pitis = 100
   battle.spawn(['perahu', 'perahu', 'perahu'], -60, 250)
   tick(0.2)
+  Object.assign(battle.pot, {n:3, sum:34, boats:3})
   kapal.health = 0.01
   kapal.hurt(0.5)
   assert.ok(kapal.health > 0.1)
   assert.equal(world.pitis, 65)
+  assert.equal(battle.pot.sum, 0)
   assert.equal(dock.hold.goods.clove, 3)
   assert.equal(p.mode.name, 'helm')
   assert.ok(battle.pack.every(o => o.st === 'flee'))
@@ -175,4 +179,62 @@ test('a robber hunt taken from the clerk leads to an island and is paid at a jet
   assert.equal(world.pitis, before + hunt.pay)
   assert.equal(battle.hunt, null)
   dock.close()
+})
+
+test('the reward grows with every boat on one voyage, waits at sea and is paid at a jetty', async () => {
+  const g = await sea(7), {battle, kapal, tick, world, b, part} = g
+  for (let i = 1; i < 12; i++) assert.ok(worth(i) > worth(i - 1))
+  const before = world.pitis
+  let sum = 0
+  for (let i = 0; i < 3; i++) {
+    battle.spawn(['perahu'], b.x, b.z)
+    while (!battle.pack[0].out) battle.pack[0].hp = 1, battle.pack[0].struck({own:battle.me})
+    sum += worth(i)
+    assert.equal(battle.pot.sum, sum)
+    battle.floats.length = 0
+    tick(2.6)
+  }
+  assert.equal(world.pitis, before, 'nothing is paid at sea')
+  part.recall(JSON.parse(JSON.stringify(part.keep())))
+  assert.equal(battle.pot.sum, sum)
+  Object.assign(b, {x:-286.2, z:4, speed:0, port:'upeh'})
+  tick(0.1)
+  assert.equal(world.pitis, before + sum)
+  assert.equal(battle.pot.sum, 0)
+})
+
+test('rare finds come at least every fifteen chests, each only once, and stay his', async () => {
+  const g = await sea(8), {battle, dock, tick, part, p} = g
+  const own = new Set(), shop = {own:new Set(), give(k, id) { this.own.add(k + ':' + id); return 'x' }}
+  p.parts.push({shop})
+  let since = 0, all = 0, got = []
+  while (got.length < 7 && all++ < 400) {
+    since++
+    const r = battle.lucky(false)
+    if (!r) { assert.ok(since < 15); continue }
+    since = 0
+    got.push(r.join(':'))
+    r[0] === 'hilt' || r[0] === 'sheath' ? shop.give(...r) : dock.give(...r)
+  }
+  assert.equal(new Set(got).size, 7, got.join(' '))
+  assert.ok(all / 7 > 5, 'rare stays rare: one in ' + all / 7)
+  let last = null
+  for (let i = 0; i < 20 && !last; i++) last = battle.lucky(false)
+  assert.equal(last[0], 'coins')
+  p.mode = null
+  Object.assign(kapalAt(g), {x:-286.2, z:4, speed:0, port:'upeh'})
+  dock.open('upeh', 'yard')
+  const box = [...document.querySelectorAll('#dock')].at(-1), row = label => [...box.querySelectorAll('nav button')].find(o => o.querySelector('span').textContent === label)
+  row('Sails').click()
+  assert.ok(row('Indigo and gold') && row('Sunset') && row('Red bands'))
+  dock.close()
+})
+
+test('a chest pays coins after a short wait', async () => {
+  const g = await sea(9), {battle, tick, world, b} = g, before = world.pitis
+  battle.floating('coins', b.x, b.z, 9)
+  assert.ok(tick(4, () => battle.floats.length === 0))
+  assert.equal(world.pitis, before)
+  tick(1.5)
+  assert.equal(world.pitis, before + 9)
 })

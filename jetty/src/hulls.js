@@ -50,7 +50,7 @@ export async function warm(renderer, scene, o) {
 }
 
 const FAR = 150, GONE = 900, HELD = 36;
-export const TRIMS = { blue: { strake: [0.07, 0.13, 0.36], band: [24, 38, 92] }, green: { strake: [0.07, 0.25, 0.13], band: [20, 70, 42] }, black: { strake: [0.085, 0.075, 0.07], band: [30, 26, 25] } };
+export const TRIMS = { blue: { strake: [0.07, 0.13, 0.36], band: [24, 38, 92] }, green: { strake: [0.07, 0.25, 0.13], band: [20, 70, 42] }, black: { strake: [0.085, 0.075, 0.07], band: [30, 26, 25] }, white: { strake: [0.78, 0.72, 0.6], band: [198, 188, 164] } };
 const twin = (m, over) => Object.assign(m.clone(), { onBeforeCompile: m.onBeforeCompile, customProgramCacheKey: m.customProgramCacheKey }, over);
 export function shipyard(S) {
   const M = timber(S), stock = new Map(), at = new V3(), to = new V3(), side = new V3(), up = new V3(), m4 = new THREE.Matrix4(), one = new V3(1, 1, 1), ball = new THREE.Sphere(), seen = new THREE.Frustum(), view = new THREE.Matrix4(), WHITE = new THREE.Color(1, 1, 1);

@@ -49,6 +49,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;outline:0}
 #focus i{display:block;height:100%;background:#8fd0ff;transform-origin:left}
 #dial{position:fixed;left:calc(16px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));width:112px;height:112px;opacity:0;transition:opacity .4s;pointer-events:none}
 #dial.on{opacity:1}
+#dial b{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);padding:2px 11px;border-radius:10px;background:#080c0eb3;color:#ffd79a;font:600 14px/1.5 system-ui;white-space:nowrap}
 body.now #dial,body.halt #dial,body.clean #dial,body.now #hulls,body.halt #hulls,body.clean #hulls{display:none}
 #hulls div{position:fixed;left:0;top:0;width:64px;height:6px;border-radius:3px;background:#0009;border:1px solid #0008;overflow:hidden;pointer-events:none}
 #hulls div.on{border-color:#ffd79a}

@@ -1,5 +1,5 @@
 import { tailor } from "./dye.js";
-import { panel } from "./panel.js";
+import { aside as sheet, panel } from "./panel.js";
 import { say } from "./words.js";
 const { cos, hypot, sin } = Math, GOLD = [214, 170, 92], KEEPER = "devi";
 
@@ -57,13 +57,8 @@ const find = (part, id) => WARES[part].list.find((w) => w.id === id);
 const POOR = ["That is good cloth. Come back with good money.", "Look all you like. Looking is free."], SOLD = ["Wear it well. Tell them Devi sold it.", "Good eye. The red never runs, and neither do I."];
 
 export async function loadShop({ S, world, folk }) {
-  const box = document.createElement("div"), cutters = new Map(), own = new Set(), wearing = {};
-  box.id = "shop";
-  box.hidden = true;
-  box.innerHTML = "<div><h1></h1><nav></nav><p></p></div>";
-  document.body.append(box);
-  const [head, nav, foot] = box.firstElementChild.children;
-  let h = null, page = null, trying = null, stale = true, turn = 0, from = null, lines = 0, aside = 0, kept = null, clock = 0;
+  const { head, nav, foot, show } = sheet("shop"), cutters = new Map(), own = new Set(), wearing = {};
+  let h = null, page = null, trying = null, stale = true, turn = 0, from = null, lines = 0, aside = 0, kept = null, clock = 0, on = false;
   const heir = () => h.parts.find((p) => p.heirs)?.heirs.holder ?? "damak", slot = (part) => WARES[part].mine ? `${heir()}:${part}` : part, mark = (part, id) => `${slot(part)}:${id}`;
   const worn = (part) => trying && trying.part === part ? trying.id : wearing[slot(part)];
   const paint = () => {
@@ -133,7 +128,7 @@ export async function loadShop({ S, world, folk }) {
     return h?.padded;
   }, set padded(v) {
     h.padded = v;
-  } }, on: () => !!world.live, back, start: () => close(), chosen: (o) => {
+  } }, on: () => on, back, start: () => close(), chosen: (o) => {
     if (!page) return;
     const to = o && "id" in o ? { part: page, id: o.id } : null;
     if (to?.id === trying?.id && to?.part === trying?.part) return;
@@ -142,7 +137,7 @@ export async function loadShop({ S, world, folk }) {
   } });
   const open = () => {
     if (world.halt || world.paper || h.mode || h.action) return;
-    world.halt = world.live = true;
+    on = world.halt = world.live = true;
     page = trying = null;
     turn = 0;
     const p = devi();
@@ -152,23 +147,19 @@ export async function loadShop({ S, world, folk }) {
     h.mode = mode;
     h.offer = null;
     h.acts = [];
-    document.exitPointerLock?.();
     paint();
-    box.hidden = false;
-    document.body.classList.add("halt");
+    show(true);
     draw(0);
     list.wake();
   };
   const close = () => {
-    if (!world.live) return;
-    world.halt = world.live = false;
+    if (!on) return;
+    on = world.halt = world.live = false;
     trying = null;
     if (h.mode === mode) h.mode = null;
-    box.hidden = true;
-    document.body.classList.remove("halt");
+    show(false);
     h.drop();
     paint();
-    document.activeElement?.blur?.();
   };
   const clear = (a) => {
     for (let d = 0.6; d <= 3.2; d += 0.4) {
@@ -204,8 +195,8 @@ export async function loadShop({ S, world, folk }) {
       h ??= hero;
       clock += dt;
       const man = h.hero.as ?? h.hero, herd = h.parts.find((p) => p.herd)?.herd ?? [];
-      if (!world.live && Object.keys(wearing).length && (stale || !kept || [man, ...herd.map((s) => s.steed)].some((v, i) => v !== kept[i]))) stale = false, paint();
-      if (world.live) return film(cam, dt);
+      if (!on && Object.keys(wearing).length && (stale || !kept || [man, ...herd.map((s) => s.steed)].some((v, i) => v !== kept[i]))) stale = false, paint();
+      if (on) return film(cam, dt);
       const p = devi();
       if (!p || h.mode || h.action || h.offer?.first || Math.abs(p.y - h.feet) > 1) return;
       const dx = p.x - h.x, dz = p.z - h.z, d = hypot(dx, dz);

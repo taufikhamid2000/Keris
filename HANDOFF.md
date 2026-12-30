@@ -5,8 +5,8 @@
 The owner said "proceed ship". Three pieces, each pushed when it works:
 
 1. **The ship herself.** On main. See the top of PROGRESS.md.
-2. **Trade and crew.** Next. Buy and sell cargo at the two jetties and the anchored ships, hire crew, repair and improve her, pay Deraman the boatbuilder. Use the shared list in `panel.js`.
-3. **Sea fights.** Guns, sea robbers in small boats, boarding, wreckage. No Portuguese, since that is story. No death.
+2. **Trade and crew.** On main. More guns, the master gunner and the pilot stay hidden until `kapal.fire` exists.
+3. **Sea fights.** Next. Guns, sea robbers in small boats, boarding, wreckage. No Portuguese, since that is story. No death.
 
 Done when each piece has a fast test, a look at real renders and Malay text.
 

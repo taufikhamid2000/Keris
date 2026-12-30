@@ -1,4 +1,5 @@
 import { Vector3 } from "three";
+import { shown } from "./dial.js";
 const { min, max, abs, tan, PI } = Math, SHORT = 62;
 
 const split = (text) => {
@@ -40,7 +41,7 @@ export function bubble() {
     at.set(who.x, who.y + (who.tall ?? 1.5) + 0.32, who.z).applyMatrix4(cam.matrixWorldInverse);
     const deep = max(0.1, -at.z), sx = at.x / (deep * t * cam.aspect), behind = at.z > -0.1, away = behind || abs(sx) > 1.05;
     const W = innerWidth, H = innerHeight, side = behind ? (at.x < 0 ? -9 : 9) : sx;
-    const x = min(W - w - 10, max(w + 10, (side + 1) / 2 * W)), y = away ? H * 0.3 : min(H * 0.36, max(h + 74, (1 - at.y / (deep * t)) / 2 * H - 8));
+    const x = min(W - w - 10, max(w + (shown() ? 140 : 10), (side + 1) / 2 * W)), y = away ? H * 0.3 : min(H * 0.36, max(h + 74, (1 - at.y / (deep * t)) / 2 * H - 8));
     box.classList.toggle("away", away);
     box.style.opacity = +!(away && now.rank === 0);
     box.style.transform = `translate(${Math.round(x - w)}px,${Math.round(y - h)}px)`;

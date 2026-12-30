@@ -34,7 +34,9 @@ export const TOWN = [
   { id: "bahar", who: "rempah", tone: [0.78, 0.7, 0.64], cloth: [0.5, 0.45, 0.4], name: "Bahar, porter", at: { walk: "quay", from: 12, to: 40, carry: "wood" }, lines: [
     "Make way! This is heavier than it looks.", "Ship to store, store to ship. The pepper sees more of the world than I do."] },
   { id: "deraman", who: "jusuh", tone: [0.84, 0.77, 0.7], cloth: [0.55, 0.6, 0.45], name: "Deraman, boatbuilder", at: { xz: [-255.5, -18.5], face: -1.2 }, act: "chop", lines: [
-    "A good boat is a tree that learned to swim.", "No nails. Pegs and patience. Nails rust, and so do men in a hurry."] },
+    "A good boat is a tree that learned to swim.", "No nails. Pegs and patience. Nails rust, and so do men in a hurry.", "The Helang Laut, at the jetty there? I built her. Take her out. Pay me when the sea pays you."] },
+  { id: "latif", who: "awang", tone: [0.94, 0.87, 0.8], cloth: [0.62, 0.78, 0.7], name: "Encik Latif, harbour master’s clerk", at: { xz: [-290.62, 8.6], y: 0, face: 1.2 }, act: "idle", lines: [
+    "Every ship is written down. Where from, what cargo, and how much the captain lies.", "Ships from the west pay six in the hundred. Ships from the east bring gifts. Guess who grumbles.", "No ship here? I’ll send for yours. It’s what I’m paid for."] },
   { id: "esah", who: "dara", woman: true, tone: [0.96, 0.9, 0.86], cloth: [0.48, 0.55, 0.8], name: "Mak Esah, weaver", at: { house: ["rumah", 4], spot: 0 }, act: "wind", lines: [
     "Red, then gold, then red. If I lose count I start talking to the thread.", "Come up, come up. Mind the third step."] },
   { id: "selat", who: "beras", tone: [0.88, 0.81, 0.75], cloth: [0.66, 0.6, 0.5], name: "Tok Selat, old sailor", at: { house: ["gudang", 2], put: [2.4, 0, 4.6, 0] }, act: "rest", lines: [
@@ -91,6 +93,8 @@ export const TOWN = [
 
   { id: "teh", who: "beras", tone: [0.76, 0.69, 0.62], cloth: [0.45, 0.6, 0.7], name: "Pak Teh, net mender", at: { xz: [343, -36], face: 0.2 }, act: "wind", lines: [
     "A net is a lot of holes tied together.", "The sea gives, the sea takes, and I sew.", "Hilir smells of fish. We say it smells of money."] },
+  { id: "samad", who: "steward", tone: [0.84, 0.76, 0.69], cloth: [0.5, 0.6, 0.78], name: "Encik Samad, harbour master’s clerk", at: { xz: [409.38, -11.9], y: 0, face: 1.2 }, act: "idle", lines: [
+    "Fish out, rice in. That’s Hilir in four words.", "Sell your rice here, Captain. The sea grows none.", "I count the boats at dusk. Some nights one is missing."] },
   { id: "limah", who: "dara", woman: true, tone: [0.84, 0.77, 0.7], cloth: [0.9, 0.7, 0.42], name: "Mak Teh", at: { xz: [329, -38.6], face: 1.6 }, act: "lay", lines: [
     "Turn them twice a day, or the flies get a feast.", "He mends, I dry, and between us we have never once been bored."] },
   { id: "daud", who: "jusuh", tone: [0.8, 0.72, 0.66], cloth: [0.4, 0.5, 0.6], name: "Seman, fisherman", at: { walk: "shore", from: 26, to: 52, carry: "basket" }, lines: [

@@ -6,19 +6,26 @@ const {loadKapal, HOME} = await import('../../jetty/src/kapal.js')
 const {PORTS} = await import('../../jetty/src/berths.js')
 
 const mat = () => new THREE.MeshStandardMaterial()
-export const harbour = async (more = {}) => {
+export const harbour = async (more = {}, next) => {
   const pier = PORTS[0]
-  const load = o => {
+  const load = async o => {
     Object.assign(o.S, {deckMesh:{children:[{material:mat()}]}, sun:{shadow:{matrix:new THREE.Matrix4()}}, noPre:[]})
     Object.assign(o.S.kit.mats, {wall:mat(), thatch:mat()})
     o.world.floors.push({x0:pier.x - 1.05, x1:pier.x + 1.05, z0:-20, z1:pier.z1, y:0})
-    return loadKapal(o)
+    const a = await loadKapal(o), b = await next?.(o)
+    return b ? {...a, dock:b.dock, update(...x) { a.update(...x); b.update(...x) }} : a
   }
   const g = await field(load, {x:HOME.x, z:-3.8, y:-6, ...more})
   Object.assign(g.p, {feet:g.p.floor(HOME.x, -3.8, 1), hail:null})
   g.tick()
   await g.part.kapal.bring()
   return {...g, k:g.part.kapal, b:g.part.kapal.b}
+}
+const quay = async () => {
+  const {loadDock} = await import('../../jetty/src/dock.js')
+  let dock
+  const g = await harbour({}, async o => { dock = await loadDock(o); return dock })
+  return {...g, dock:dock.dock, keep:dock.keep, recall:dock.recall}
 }
 const press = (p, key, on = true) => on ? p.press(key) : p.release(key)
 const keep = {}
@@ -78,4 +85,82 @@ test('the ship is where he left her after loading, and he can moor her again', a
   b.x = PORTS[0].x - 8
   g.part.recall({kapal:{x:5000, z:NaN, hd:1}})
   assert.equal(b.port, 'upeh', 'a broken save changes nothing')
+})
+
+test('at the jetty he buys, sells, carries cargo, hires and improves the ship', async () => {
+  const g = await quay(), {p, dock, world, k} = g, {hold} = dock
+  const box = document.getElementById('dock'), row = label => [...box.querySelectorAll('nav button')].find(b => b.querySelector('span').textContent === label)
+  const arrow = (label, way) => row(label).querySelectorAll('i')[way > 0 ? 1 : 0].click()
+  world.pitis = 60
+  k.fire = () => {}
+  g.tick()
+  dock.open('upeh')
+  assert.ok(world.live && !box.hidden)
+  row('Buy and sell').click()
+  arrow('Pepper', 1)
+  arrow('Pepper', 1)
+  assert.equal(hold.goods.pepper, 2)
+  assert.ok(world.pitis < 60 && world.pitis > 35)
+  arrow('Cloves', 1)
+  assert.match(box.querySelector('p').textContent, /They have none to sell/)
+  arrow('Pepper', -1)
+  assert.equal(hold.goods.pepper, 1)
+  row('Back').click()
+  row('Carry cargo for pay').click()
+  box.querySelector('nav button').click()
+  assert.equal(hold.freight.length, 1)
+  row('Back').click()
+  const [f] = hold.freight, before = world.pitis
+  dock.close()
+  assert.ok(!world.halt && p.mode === null)
+  g.tick(0.1)
+  dock.open(f.to)
+  box.querySelector('nav button').click()
+  assert.equal(world.pitis, before + f.pay)
+  assert.equal(hold.freight.length, 0)
+  dock.close()
+  world.pitis = 500
+  dock.open('upeh', 'yard')
+  row('Pay for the ship').click()
+  assert.equal(dock.owe, 0)
+  row('A deeper hold').click()
+  assert.equal(hold.room, 20)
+  row('More guns').click()
+  assert.ok(k.hull.mounts.every(m => m.on))
+  row('Sails').click()
+  row('Red bands').click()
+  assert.equal(dock.paint.sail, 'red')
+  row('Back').click()
+  row('Back').click()
+  row('Hire crew').click()
+  row('A pilot').click()
+  assert.ok(dock.hands.pilot && k.sight)
+  dock.close()
+  Object.assign(keep, {dock:g.keep().dock, pitis:world.pitis})
+})
+
+test('cargo, crew and paint come back with the saved game', async () => {
+  const g = await quay(), {dock, k} = g
+  g.recall(JSON.parse(JSON.stringify(keep)))
+  g.tick(0.2)
+  assert.equal(dock.hold.room, 20)
+  assert.equal(dock.hold.goods.pepper, 1)
+  assert.equal(dock.owe, 0)
+  assert.equal(dock.paint.sail, 'red')
+  assert.ok(k.hull.mounts.every(m => m.on) && k.sight)
+})
+
+test('the crew brings the ship when he is at a jetty without her', async () => {
+  const g = await quay(), {b, dock, tick} = g
+  Object.assign(g.p, {x:PORTS[0].x, z:0, feet:0})
+  tick(0.2)
+  g.part.recall({kapal:{x:0, z:200, hd:1, port:null}})
+  tick(0.1)
+  dock.open('hilir')
+  const first = [...document.querySelectorAll('#dock')].at(-1).querySelector('nav button')
+  assert.equal(first.querySelector('span').textContent, 'Send for the ship')
+  first.click()
+  tick(18)
+  assert.equal(b.port, 'hilir')
+  assert.ok(Math.hypot(b.x - PORTS[1].berth.x, b.z - PORTS[1].berth.z) < 0.01)
 })

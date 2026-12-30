@@ -11,7 +11,7 @@ export const LANCARAN = {
   name: "lancaran", L: 22, B: 4.4, deck: 1.1, draft: 0.95, bow: 1.25, stern: 1.1, rail: 0.56, strakes: 9, full: 2.7, seed: 11,
   masts: [{ z: 1.35, h: 10.6, w: 6.8, s: 6.4, low: 2.2, legs: true }, { z: 6.5, h: 8.3, w: 5.1, s: 4.9, low: 2.1 }],
   cabin: { z0: -6.95, z1: -3.75, w: 1.12, h: 1.2 }, poop: { z0: -9.6, z1: -7.15, up: 0.4 }, hatch: { z0: -2.3, z1: -0.3, w: 0.78, up: 0.28 },
-  lamps: [[0, 1.72, -7.3], [0, 2, 0.98], [0, 1.9, 6.14]], gap: [1.5, 2.7], oars: [-3, -1.95, -0.9, 3.3, 4.3, 5.3, 6.3], guns: [-2.48, 3.8, 5.8], chaser: 9, curl: 1, wood: WOOD
+  lamps: [[0, 1.72, -7.3], [0, 2, 0.98], [0, 1.9, 6.14]], gap: [1.5, 2.7], oars: [-3, -1.95, -0.9, 3.3, 4.3, 5.3, 6.3], guns: [-2.48, 3.8, 5.8], chaser: 9, curl: 1, stow: [3.2, -0.3], wood: WOOD
 };
 export const PERAHU = {
   name: "perahu", L: 11, B: 2.3, deck: 0.5, draft: 0.42, bow: 0.95, stern: 0.85, rail: 0.34, strakes: 6, full: 2.4, seed: 5,
@@ -20,7 +20,7 @@ export const PERAHU = {
 };
 export const JONG = {
   name: "jong", L: 27, B: 8, deck: 2.9, draft: 1.7, bow: 1.5, stern: 2.3, rail: 0.85, strakes: 11, full: 3.4, seed: 7,
-  masts: [{ z: 1.4, h: 15.5, w: 9, s: 8.6, low: 3, legs: true }, { z: 8.4, h: 12, w: 6.6, s: 6.4, low: 2.8 }, { z: -8.6, h: 9.6, w: 5, s: 4.6, low: 3.6 }],
+  lamps: [[0, 2.3, 0.9], [0, 2.1, -1.9], [0, 2, -8.1]], masts: [{ z: 1.4, h: 15.5, w: 9, s: 8.6, low: 3, legs: true }, { z: 8.4, h: 12, w: 6.6, s: 6.4, low: 2.8 }, { z: -8.6, h: 9.6, w: 5, s: 4.6, low: 3.6 }],
   cabin: { z0: -7.4, z1: -2.2, w: 2.3, h: 1.9 }, poop: { z0: -12, z1: -7.6, up: 1.3 }, hatch: { z0: 3.2, z1: 6.4, w: 1.4, up: 0.4 },
   oars: [], guns: [], curl: 0, wood: { ...WOOD, hull: [0.5, 0.36, 0.26], red: [0.4, 0.22, 0.12] }
 };
@@ -337,6 +337,22 @@ export function lantern() {
   return [wood.build(), glass.build()];
 }
 
+export function packs() {
+  const [sack, basket, bale, crate, bar] = Array.from({ length: 5 }, () => new GB()), cream = [1, 1, 1], tie = [0.55, 0.44, 0.3];
+  const bag = new THREE.SphereGeometry(1, 10, 7), P = bag.attributes.position;
+  for (let i = 0; i < P.count; i++) P.setXYZ(i, Math.sign(P.getX(i)) * abs(P.getX(i)) ** 0.7 * 0.25, 0.15 + Math.sign(P.getY(i)) * abs(P.getY(i)) ** 0.8 * 0.16, Math.sign(P.getZ(i)) * abs(P.getZ(i)) ** 0.7 * 0.27);
+  bag.computeVertexNormals();
+  sack.add(bag, new THREE.Matrix4(), { tint: cream });
+  basket.add(new THREE.CylinderGeometry(0.24, 0.17, 0.32, 10, 1), mat4([0, 0.16, 0]), { tint: cream });
+  pipe(basket, Array.from({ length: 13 }, (_, i) => [0.24 * cos(i * PI / 6), 0.31, 0.24 * sin(i * PI / 6)]), 0.022, 5, tie);
+  box(bale, 0, 0.16, 0, 0.46, 0.3, 0.5, cream);
+  for (const z of [-0.13, 0.13]) box(bale, 0, 0.16, z, 0.475, 0.315, 0.028, tie);
+  box(crate, 0, 0.16, 0, 0.44, 0.3, 0.48, cream);
+  for (const y of [0.03, 0.29]) for (const x of [-1, 1]) box(crate, x * 0.21, y, 0, 0.05, 0.05, 0.51, tie);
+  for (let i = 0; i < 6; i++) bar.add(new THREE.CylinderGeometry(0.045, 0.085, 0.1, 4, 1), mat4([(i % 3 - 1) * 0.15, 0.05, i < 3 ? -0.11 : 0.11], PI / 4, [1, 1, 1.4]), { tint: cream });
+  return { sack, basket, bale, crate, bar };
+}
+
 export function banner(n = 14) {
   const g = new THREE.PlaneGeometry(1, 1, n, 2), P = g.attributes.position;
   for (let i = 0; i < P.count; i++) {
@@ -352,13 +368,10 @@ const BANDS = 9;
 export class Sail {
   constructor(m, material, spars, paint = {}) {
     Object.assign(this, { m, amount: 0, trim: 0, cant: 0, flap: 0, tatter: 0 });
-    const NX = this.nx = 18, NY = this.ny = 12, g = this.geo = new THREE.PlaneGeometry(1, 1, NX, NY), U = g.attributes.uv, C = new Float32Array(U.count * 3), main = paint.sail ?? [1.12, 0.92, 0.64], mark = paint.mark;
-    for (let i = 0; i < U.count; i++) {
-      const u = U.getX(i), v = U.getY(i), b = min(BANDS - 1, floor(u * BANDS)), tone = 0.88 + 0.2 * ((b * 7) % 5) / 5 - 0.08 * (1 - v), c = mark && mark.at.includes(b) ? mark.color : main;
-      C.set([c[0] * tone, c[1] * tone, c[2] * tone], i * 3);
-      U.setXY(i, u * m.w / 2.4, v * m.s / 2.4);
-    }
-    g.setAttribute("color", new THREE.BufferAttribute(C, 3));
+    const NX = this.nx = 18, NY = this.ny = 12, g = this.geo = new THREE.PlaneGeometry(1, 1, NX, NY), U = g.attributes.uv;
+    this.at = Array.from({ length: U.count }, (_, i) => [U.getX(i), U.getY(i)]);
+    this.at.forEach(([u, v], i) => U.setXY(i, u * m.w / 2.4, v * m.s / 2.4));
+    g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(U.count * 3), 3));
     g.attributes.position.setUsage(THREE.DynamicDrawUsage);
     g.attributes.normal.setUsage(THREE.DynamicDrawUsage);
     this.cloth = new THREE.Mesh(g, material);
@@ -371,7 +384,7 @@ export class Sail {
     this.boom = new THREE.Mesh(gb.build(), spars);
     this.yard = new THREE.Mesh(top.build(), spars);
     const roll = new THREE.CylinderGeometry(1, 1, m.w, 10, 1).rotateZ(PI / 2);
-    roll.setAttribute("color", new THREE.Float32BufferAttribute(Array.from({ length: roll.attributes.position.count }, () => main.map((c) => c * 0.82)).flat(), 3));
+    roll.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(roll.attributes.position.count * 3), 3));
     for (let i = 0, u = roll.attributes.uv; i < u.count; i++) u.setXY(i, u.getY(i) * m.w / 2.4, u.getX(i));
     this.roll = new THREE.Mesh(roll, material);
     this.tilt = new THREE.Group();
@@ -379,6 +392,16 @@ export class Sail {
     this.tilt.add(this.cloth, this.boom, this.yard, this.roll);
     this.turn.add(this.tilt);
     for (const o of [this.boom, this.yard, this.roll]) o.castShadow = o.receiveShadow = true, o.frustumCulled = false;
+    this.dye(paint);
+  }
+  dye({ sail: main = [1.12, 0.92, 0.64], mark = null } = {}) {
+    const C = this.geo.attributes.color, R = this.roll.geometry.attributes.color;
+    this.at.forEach(([u, v], i) => {
+      const b = min(BANDS - 1, floor(u * BANDS)), tone = 0.88 + 0.2 * ((b * 7) % 5) / 5 - 0.08 * (1 - v), c = mark?.at.includes(b) ? mark.color : main;
+      C.setXYZ(i, c[0] * tone, c[1] * tone, c[2] * tone);
+    });
+    for (let i = 0; i < R.count; i++) R.setXYZ(i, ...main.map((c) => c * 0.82));
+    C.needsUpdate = R.needsUpdate = true;
   }
   set(amount, belly, luff, clock) {
     const { m, geo, nx, ny } = this, P = geo.attributes.position, N = geo.attributes.normal, tall = m.s * amount, deep = belly * 0.17 * m.w * (0.35 + 0.65 * amount), hang = 0.07 * m.s * (1 - amount), torn = this.tatter;
@@ -427,8 +450,8 @@ export function build(k) {
   return { f, wood, mats, band, roof, lines, masts };
 }
 
-export function pattern(w = 256, h = 64) {
-  const d = new Uint8Array(w * h * 4), gold = [206, 158, 62], red = [118, 20, 14], black = [26, 18, 15], put = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+export function pattern(red = [118, 20, 14], w = 256, h = 64) {
+  const d = new Uint8Array(w * h * 4), gold = [206, 158, 62], black = [26, 18, 15], put = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const v = (y + 0.5) / h, u = (x + 0.5) / w * 4 % 1, edge = min(v, 1 - v), s = u - 0.5;
     let c = red;

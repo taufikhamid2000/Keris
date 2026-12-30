@@ -1,0 +1,306 @@
+import * as THREE from "three";
+import { PORTS } from "./berths.js";
+import { PACE } from "./float.js";
+import { aside, panel } from "./panel.js";
+import { best, buy, freight, GOODS, HANDS, MARKETS, mend, newHold, price, ROOM, sell, settle, used, WORKS } from "./trade.js";
+import { traders } from "./traders.js";
+import { say } from "./words.js";
+const { abs, cos, hypot, max, min, round, sin } = Math, OWED = 120, CLERK = { upeh: "latif", hilir: "samad" };
+
+const MAT = [1.12, 0.92, 0.64], WHITE = [1.55, 1.5, 1.4];
+export const PAINTS = {
+  sail: { name: "Sails", list: [
+    { id: "plain", name: "Plain mat", price: 0, dye: [214, 176, 122], sail: MAT },
+    { id: "red", name: "Red bands", price: 12, dye: [150, 40, 28], sail: MAT, mark: { at: [1, 4, 7], color: [0.62, 0.12, 0.07] } },
+    { id: "blue", name: "Blue bands", price: 12, dye: [44, 62, 120], sail: MAT, mark: { at: [1, 4, 7], color: [0.1, 0.16, 0.42] } },
+    { id: "black", name: "Black", price: 16, dye: [44, 40, 38], sail: [0.17, 0.15, 0.14] },
+    { id: "white", name: "White cotton", price: 24, dye: [228, 222, 206], sail: WHITE }
+  ] },
+  trim: { name: "Hull", list: [
+    { id: "", name: "Red and gold", price: 0, dye: [134, 30, 22] },
+    { id: "blue", name: "Blue and gold", price: 14, dye: [36, 52, 116] },
+    { id: "green", name: "Green and gold", price: 14, dye: [28, 88, 56] },
+    { id: "black", name: "Black and gold", price: 14, dye: [40, 36, 35] }
+  ] },
+  flag: { name: "Flag", list: [
+    { id: "red", name: "Red", price: 0, dye: [158, 28, 20], flag: [0.62, 0.05, 0.03] },
+    { id: "white", name: "White", price: 5, dye: [226, 222, 210], flag: [0.9, 0.87, 0.78] },
+    { id: "black", name: "Black", price: 5, dye: [40, 38, 38], flag: [0.045, 0.04, 0.04] },
+    { id: "blue", name: "Blue", price: 5, dye: [40, 60, 130], flag: [0.04, 0.09, 0.36] },
+    { id: "green", name: "Green", price: 5, dye: [30, 96, 58], flag: [0.03, 0.24, 0.1] }
+  ] }
+};
+const css = (c) => `rgb(${c.map((v) => round(v <= 1.6 ? min(1, v) * 230 : v)).join(",")})`, fill = (line, ...a) => a.reduce((s, v, i) => s.replace(`%${i + 1}`, v), say(line));
+
+export async function loadDock({ S, world, folk }) {
+  const { head, sum, nav, foot, show } = aside("dock"), group = new THREE.Group(), hold = newHold(), works = { hold: 0, sails: 0, planks: 0, guns: 0 }, hands = {}, paint = { sail: "plain", trim: "", flag: "red" }, own = new Set(), taken = new Set();
+  group.userData.own = true;
+  let h = null, kapal = null, fleet = null, on = false, page = "", place = "", note = "", day = 1, hour = null, owe = OWED, clock = 0, from = 0, trying = null, stowed = "", tick = 0, turn = 0, seen = null, health = 1;
+  const part = (n) => h.parts.find((p) => p[n]), here = () => kapal.b.port === place, isPort = () => PORTS.some((p) => p.id === place), purse = () => world.pitis ?? 0;
+  const earn = (n) => {
+    world.pitis = purse() + n;
+    h.heard?.push("coins");
+  };
+  const speak = (id, line, seconds = 3.4) => {
+    const p = folk.list.find((q) => q.who === id);
+    if (p) folk.hail(p.name, say(line), seconds, p);
+  };
+  const look = (part, id) => PAINTS[part].list.find((o) => o.id === id) ?? PAINTS[part].list[0];
+  const dress = () => {
+    const at = (p) => look(p, trying?.part === p ? trying.id : paint[p]), s = at("sail");
+    kapal.hull?.dress({ sail: { sail: s.sail, mark: s.mark }, trim: at("trim").id, flag: at("flag").flag });
+  };
+  const fit = () => {
+    hold.room = ROOM[works.hold];
+    Object.assign(kapal.quick, { sail: PACE.sail * (1 + 0.09 * works.sails), oars: PACE.oars * (hands.rowers ? 1.3 : 1), nimble: hands.rowers ? 1.15 : 1 });
+    Object.assign(kapal, { tough: 1 + 0.45 * works.planks, load: hands.gunner ? 0.7 : 1, sight: hands.pilot ? 1 : 0 });
+    if (!kapal.hull) return;
+    for (const s of kapal.hull.sails) s.turn.scale.setScalar(1 + 0.05 * works.sails);
+    for (const g of kapal.hull.mounts) g.on = !g.s || g.z !== kapal.k.guns.at(-1) || works.guns > 0;
+  };
+  const stow = () => {
+    const key = JSON.stringify([hold.goods, hold.freight.map((f) => [f.what, f.n]), !!kapal.hull]);
+    if (key === stowed) return;
+    stowed = key;
+    const list = [];
+    for (const [g, n] of [...hold.freight.map((f) => [f.what, f.n]), ...Object.entries(hold.goods)]) for (let i = 0; i < n; i++) list.push(GOODS[g]);
+    kapal.stow(list);
+  };
+
+  const deal = (good, way) => {
+    const r = way > 0 ? buy(hold, place, good, day, purse()) : sell(hold, place, good, day);
+    note = r.no ?? "";
+    if (r.pay) earn(r.pay);
+    draw();
+  };
+  const pay = (price, done) => {
+    if (purse() < price) note = "That costs more than you have.";
+    else earn(-price), note = "", done();
+    draw();
+  };
+  const go = (to) => {
+    if (!page) from = list.at;
+    page = to;
+    note = "";
+    draw(0);
+  };
+  const names = (all) => all.map((m) => say(MARKETS[m].name)).join(", ");
+  const about = (o) => {
+    if (note) return say(note);
+    if (o?.good) {
+      const { from, to } = best(o.good), paid = hold.paid[o.good];
+      return (paid ? fill("You paid about %1 each.", round(paid)) + "\n" : "") + fill("Cheap: %1. Wanted: %2.", names(from), names(to));
+    }
+    return o?.line ? say(o.line) : page === "goods" || !isPort() ? say("‹ sells one, › buys one.") : "";
+  };
+  const goods = () => Object.keys(GOODS).filter((g) => price(hold, place, g, day)).map((g) => {
+    const q = price(hold, place, g, day);
+    return { good: g, label: GOODS[g].name, dot: css(GOODS[g].dye), less: q.sell, value: String(hold.goods[g] ?? 0), more: q.buy ?? "–", turn: (way) => deal(g, way) };
+  });
+  const due = () => hold.freight.filter((f) => f.to === place).map((f) => ({ label: fill("Hand over the %1", say(GOODS[f.what].name).toLowerCase()), value: `+${f.pay} pitis`, line: "The cargo they paid you to carry.", go() {
+    hold.freight.splice(hold.freight.indexOf(f), 1);
+    earn(f.pay);
+    h.train?.("haul", "strength", 0.6);
+    draw();
+  } }));
+  const armed = ([k]) => !!kapal.fire || !/^(guns|gunner|pilot)$/.test(k);
+  const PAGES = {
+    "": () => !here() && isPort() ? [{ label: "Send for the ship", line: "The crew rows her here from wherever she is.", go() {
+      close();
+      kapal.fetch(PORTS.find((p) => p.id === place));
+      speak(CLERK[place], "I’ll send a boat out. Watch the water, she won’t be long.");
+    } }, { label: "Leave", go: () => close() }] : [
+      ...due(), ...isPort() ? [
+        { label: "Buy and sell", go: () => go("goods") },
+        { label: "Carry cargo for pay", go: () => go("freight") },
+        { label: "Hire crew", go: () => go("crew") },
+        place === "upeh" && { label: "The boatbuilder", go: () => go("yard") },
+        kapal.health < 0.995 && repair()
+      ] : goods(), { label: "Leave", go: () => close() }],
+    goods: () => [...goods(), { label: "Back", go: () => back() }],
+    freight: () => [...freight(place, day).filter((f) => !taken.has(f.key)).map((f) => ({ label: fill("%1 loads of %2", f.n, say(GOODS[f.what].name).toLowerCase()), value: `${f.pay} pitis`, line: fill("Take it to: %1. Paid when you hand it over.", say(MARKETS[f.to].name)), go() {
+      if (used(hold) + f.n > hold.room) note = "There is no room for it in the hold.";
+      else hold.freight.push(f), taken.add(f.key), h.heard?.push("knock"), note = "";
+      draw();
+    } })), ...hold.freight.map((f) => ({ label: fill("%1 loads of %2", f.n, say(GOODS[f.what].name).toLowerCase()), value: say("Aboard"), line: fill("Take it to: %1. Paid when you hand it over.", say(MARKETS[f.to].name)) })), { label: "Back", line: "New work comes every morning.", go: () => back() }],
+    crew: () => [...Object.entries(HANDS).filter(armed).map(([k, o]) => ({ label: o.name, value: hands[k] ? say("Aboard") : `${o.price} pitis`, line: o.line, go() {
+      if (!hands[k]) pay(o.price, () => (hands[k] = true, fit()));
+    } })), { label: "Back", go: () => back() }],
+    yard: () => [
+      owe > 0 && { label: "Pay for the ship", value: `${owe} pitis`, line: "Deraman built her and trusts you for the money. Pay what you can.", go() {
+        const n = min(owe, purse());
+        if (n < 1) return note = "You have nothing to pay with.", draw();
+        owe -= n;
+        earn(-n);
+        note = "";
+        if (!owe) speak("deraman", "Paid in full! She’s yours, down to the last peg. Any paint you like, no charge.", 5);
+        draw();
+      } },
+      kapal.health < 0.995 && repair(),
+      ...Object.entries(WORKS).filter(armed).map(([k, o]) => ({ label: o.name, value: works[k] >= o.price.length ? say("Done") : `${o.price[works[k]]} pitis`, line: o.line, go() {
+        if (works[k] < o.price.length) pay(o.price[works[k]], () => (works[k]++, fit(), h.heard?.push("chop")));
+      } })),
+      ...Object.entries(PAINTS).map(([k, o]) => ({ label: o.name, value: say(look(k, paint[k]).name), line: "Change how she looks.", go: () => go(k) })), { label: "Back", go: () => back() }]
+  };
+  for (const k of Object.keys(PAINTS)) PAGES[k] = () => [...PAINTS[k].list.map((o) => {
+    const mine = !o.price || !owe || own.has(`${k}:${o.id}`);
+    return { paint: o.id, label: o.name, dot: css(o.dye), value: paint[k] === o.id ? "✓" : mine ? say("Yours") : `${o.price} pitis`, go: () => pay(mine ? 0 : o.price, () => {
+      own.add(`${k}:${o.id}`);
+      paint[k] = o.id;
+    }) };
+  }), { label: "Back", go: () => back() }];
+  const repair = () => ({ label: "Mend the hull", value: `${mend(kapal.health)} pitis`, line: "If you are short of money, they mend what you can pay for.", go() {
+    const cost = mend(kapal.health), n = min(cost, purse());
+    if (!n) return note = "You have nothing to pay with.", draw();
+    earn(-n);
+    h.heard?.push("chop");
+    kapal.health = n === cost ? 1 : min(1, kapal.health + n / 40);
+    note = "";
+    draw();
+  } });
+  const title = () => page in PAINTS ? PAINTS[page].name : { goods: MARKETS[place].name, freight: "Carry cargo for pay", crew: "Hire crew", yard: "Deraman’s yard" }[page] ?? MARKETS[place].name;
+  const tell = (o = seen) => {
+    seen = o;
+    sum.textContent = `${purse()} pitis · ${fill("Cargo: %1 of %2", used(hold), hold.room)}`;
+    foot.textContent = about(o);
+  };
+  const draw = (at) => {
+    const t = say(title());
+    head.textContent = t[0].toUpperCase() + t.slice(1);
+    list.fill(PAGES[page](), at);
+    tell(seen);
+  };
+  const back = () => {
+    if (!page) return close();
+    trying = null;
+    dress();
+    page = page in PAINTS ? "yard" : "";
+    note = "";
+    draw(page ? 0 : from);
+  };
+  const list = panel({ nav, hero: { set pads(v) {
+    h.pads = v;
+  }, get padded() {
+    return h?.padded;
+  }, set padded(v) {
+    h.padded = v;
+  } }, on: () => on, back, start: () => close(), chosen(o) {
+    if (o !== seen && !(o?.good && o.good === seen?.good)) note = "";
+    if (page in PAINTS) {
+      const to = o && "paint" in o ? { part: page, id: o.paint } : null;
+      if (to?.id !== trying?.id) trying = to, dress();
+    }
+    tell(o);
+  } });
+  const mode = {
+    name: "trade",
+    step: () => 0,
+    pose(_, dt) {
+      h.hero.move(0, dt);
+    }
+  };
+  const open = (id, at = "") => {
+    if (world.halt || world.paper || h.action || h.mode && h.mode.name !== "helm") return;
+    on = world.halt = world.live = true;
+    place = id;
+    page = at;
+    note = "";
+    seen = null;
+    h.drop();
+    if (h.mode) kapal.trading = isPort() ? {} : fleet.beside(kapal.b, 60) ?? {};
+    else h.mode = mode;
+    h.offer = null;
+    h.acts = [];
+    show(true);
+    draw(0);
+    list.wake();
+  };
+  const close = () => {
+    if (!on) return;
+    on = world.halt = world.live = kapal.trading = false;
+    trying = null;
+    if (h.mode === mode) h.mode = null;
+    show(false);
+    h.drop();
+    dress();
+  };
+  const film = (cam, dt) => {
+    turn += dt * 0.12;
+    const { b } = kapal, a = 0.95 + 0.35 * sin(turn), d = cam.aspect > 1 ? 21 : 30, off = cam.aspect > 1 ? d * 0.26 : 0;
+    cam.position.set(b.x + sin(a) * d, 3.4, b.z + cos(a) * d);
+    cam.lookAt(b.x + cos(a) * off, 2.6, b.z - sin(a) * off);
+    cam.updateMatrixWorld();
+  };
+  const near = (id, reach = 2.7) => {
+    const p = folk.list.find((q) => q.who === id && !q.gone);
+    if (!p || abs(p.y - h.feet) > 1) return null;
+    const dx = p.x - h.x, dz = p.z - h.z, d = hypot(dx, dz);
+    return d < reach && (sin(h.heading) * dx + cos(h.heading) * dz) / d > 0.3 ? p : null;
+  };
+  return {
+    groups: [group],
+    dock: { open, close, hold, works, hands, paint, fit, get page() {
+      return page;
+    }, get day() {
+      return day;
+    }, get owe() {
+      return owe;
+    }, get fleet() {
+      return fleet;
+    } },
+    keep: () => ({ dock: { goods: hold.goods, paid: hold.paid, freight: hold.freight, works, hands, paint, own: [...own], taken: [...taken].slice(-12), owe, day, health: kapal?.health ?? health } }),
+    recall({ dock: s }) {
+      if (!s) return;
+      for (const k of ["goods", "paid"]) Object.assign(hold[k], s[k]);
+      hold.freight.push(...s.freight ?? []);
+      Object.assign(works, s.works);
+      Object.assign(hands, s.hands);
+      Object.assign(paint, s.paint);
+      for (const k of s.own ?? []) own.add(k);
+      for (const k of s.taken ?? []) taken.add(k);
+      owe = s.owe ?? OWED;
+      day = s.day ?? 1;
+      health = s.health ?? 1;
+      if (kapal) kapal.health = health, kapal.fitted();
+    },
+    update(hero, cam, dt) {
+      if (!h) h = hero;
+      if (!kapal) {
+        kapal = part("kapal")?.kapal;
+        if (!kapal) return;
+        kapal.fitted = () => (fit(), dress(), stowed = "");
+        fleet = traders({ S, kapal, group, folk, towns: () => part("towns")?.towns });
+        kapal.crowd = fleet.crowd;
+        kapal.offer = () => {
+          const o = fleet.beside(kapal.b), slow = abs(kapal.b.speed) < 3.2;
+          if (!o || !slow) return false;
+          h.offer = { text: fill("Trade with %1", say(MARKETS[o.kind].name)), label: "Trade", first: true, go: () => open(o.kind) };
+          return true;
+        };
+        kapal.acts = (acts) => kapal.b.port && acts.push({ label: "Trade", key: "B", go: () => open(kapal.b.port) });
+        kapal.health = health;
+        kapal.fitted();
+      }
+      clock += dt;
+      const now = part("cycle")?.cycle.time;
+      if (hour !== null && now < hour - 12) day++;
+      hour = now ?? hour;
+      settle(hold, dt);
+      stow();
+      if (hands.carpenter && dt > 0 && kapal.health < 0.75 && !kapal.armed) kapal.health = min(0.75, kapal.health + dt / 260);
+      fleet.update(cam, kapal.wind, clock, dt);
+      const { b } = kapal;
+      if (b.port && dt > 0) b.sail += max(-dt / 1.5, min(dt / 1.5, (on && page === "sail" ? 1 : 0) - b.sail));
+      if (kapal.sailing && (tick -= dt) < 0) {
+        tick = 0.5;
+        const o = fleet.beside(b, 46);
+        if (o) fleet.hail(o, clock);
+      }
+      if (on) return (page === "yard" || page in PAINTS) && here() && film(cam, dt);
+      if (h.mode || h.action || h.offer?.first) return;
+      const id = Object.keys(CLERK).find((k) => near(CLERK[k]));
+      if (id) h.offer = { text: say("Talk to the harbour master’s clerk"), label: "Trade", go: () => open(id) };
+      else if (near("deraman")) h.offer = { text: say("Talk to Deraman about the ship"), label: "Ship", go: () => open("upeh", b.port === "upeh" ? "yard" : "") };
+    }
+  };
+}

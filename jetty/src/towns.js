@@ -6,7 +6,7 @@ import { coarse } from "./lean.js";
 import { pause } from "./load.js";
 import { chance, height, mix, ss, WATER } from "./map.js";
 import { rng } from "./noise.js";
-import { jetties } from "./berths.js";
+import { FLEET, jetties } from "./berths.js";
 import { BEDS } from "./rest.js";
 import { BRIDGE, FOOTBRIDGE, HOUSES } from "./plan.js";
 import { Frame, frame, kinds, settle, speck, spin, STUFF } from "./rumah.js";
@@ -110,7 +110,7 @@ export async function loadTowns({ S, world }) {
     const t = TINT[h.seed % 6], g = 0.88 + 0.26 * chance(h.seed, 5);
     return { ...h, s: 1, c: t.map((v) => v * g), dye: h.kind === "lapak" ? DYE[h.seed % DYE.length] : null };
   }), crops = {}, stuff = {}, tiers = (name, parts, cells) => [null, ...cells].map((c, i) => new Crop(group, c ? parts.map((p) => ({ ...p, geo: coarse(p.geo, c) })) : parts, [40, 60, 110][i], { name }));
-  let called = false, ready = false, at = null, gleam = null;
+  let called = false, ready = false, at = null, gleam = null, fleet = null;
 
   const bridge = () => {
     const { x0, x1, z, y, w } = BRIDGE, k = new Frame(31), L = x1 - x0, low = x0 + 6.5, poles = new GB(), trim = new GB(), ropes = new GB(), add = (kind, o) => land.solid.add(kind, o), deck = (u) => u < low ? mix(0.5, y, ss(x0 - 1, low, u)) : y;
@@ -279,14 +279,13 @@ export async function loadTowns({ S, world }) {
       o.computeBoundingSphere();
       group.add(o);
     }
-    const fleet = [[-330, 175, 0.5], [-210, 262, 2.2], [40, 330, 1.1], [330, 240, 2.8], [470, 330, 0.2], [-470, 330, 1.7], [190, 420, 0.8]], o = new THREE.InstancedMesh(ship(5), gleam.clone(), fleet.length);
+    const o = fleet = new THREE.InstancedMesh(ship(5), gleam.clone(), FLEET.length);
     o.material.uniforms = { ...gleam.uniforms, uCut: { value: 0 } };
-    fleet.forEach(([x, z, a], i) => {
-      o.setMatrixAt(i, mat4([x, WATER, z], a, 0.9 + 0.3 * chance(i, 2), 0, 0.02));
+    for (const { i, x, z, a, s } of FLEET) {
+      o.setMatrixAt(i, mat4([x, WATER, z], a, s, 0, 0.02));
       o.setColorAt(i, WHITE);
-      const s = 0.9 + 0.3 * chance(i, 2);
-      land.solid.add("boxes", { x, z, hx: 3.4 * s, hz: 12.4 * s, a, y0: WATER - 2, y1: WATER + 3.4 * s });
-    });
+      land.solid.add("boxes", { x, z, hx: 3.6 * s, hz: 12.6 * s, a, y0: WATER - 2, y1: WATER + 3.4 * s });
+    }
     o.frustumCulled = false;
     o.name = "ships";
     group.add(o);
@@ -326,7 +325,7 @@ export async function loadTowns({ S, world }) {
       o.geometry = d < 14 ? full : d < 55 ? low : d < 100 ? least : dot;
       o.visible = d < (air.clear ? 900 : 130);
     }
-    burn = burn.filter((l) => l.p.distanceTo(p) < 60);
+    burn = burn.filter((l) => l.p.distanceTo(p) < (l.own ? 170 : 60));
     const hung = [[], []];
     for (const l of burn) if (!l.own) hung[+(l.p.distanceTo(p) > 9)].push({ x: l.p.x, y: l.p.y - 0.2, z: l.p.z, s: 1.15, yaw: l.ry });
     stuff.lamp.forEach((c, i) => c.show(hung[i]));
@@ -338,6 +337,12 @@ export async function loadTowns({ S, world }) {
     S.sun.due = true;
   };
   const glow = [];
+  const swap = (i, near) => {
+    if (!fleet) return;
+    const { x, z, a, s } = FLEET[i];
+    fleet.setMatrixAt(i, mat4([x, WATER - (near ? 40 : 0), z], a, near ? 0.001 : s, 0, 0.02));
+    fleet.instanceMatrix.needsUpdate = true;
+  };
   let home = null, wait = 0;
   const release = () => {
     for (const l of LAMPS) if (l.town) l.light = null;
@@ -370,7 +375,7 @@ export async function loadTowns({ S, world }) {
   return {
     groups: [group, works],
     see: [group],
-    towns: { houses, crops, BOATS, hang: (...l) => glow.push(...l), get ready() {
+    towns: { houses, crops, BOATS, swap, hang: (...l) => glow.push(...l), get ready() {
       return ready;
     }, async rush() {
       if (!called) await build();

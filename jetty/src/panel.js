@@ -1,6 +1,19 @@
 import { say } from "./words.js";
 const { abs, max, min, sign } = Math;
 
+export function aside(id) {
+  const box = Object.assign(document.createElement("div"), { id, className: "shop", hidden: true });
+  box.innerHTML = "<div><h1></h1><h2></h2><nav></nav><p></p></div>";
+  document.body.append(box);
+  const [head, sum, nav, foot] = box.firstElementChild.children;
+  return { box, head, sum, nav, foot, show(on) {
+    box.hidden = !on;
+    document.body.classList.toggle("halt", on);
+    if (on) document.exitPointerLock?.();
+    else document.activeElement?.blur?.();
+  } };
+}
+
 export function panel({ nav, hero, on, back, start, seen, scrolls, chosen }) {
   let at = 0, rows = [], held = [], push = 0;
   const mark = () => {
@@ -27,7 +40,8 @@ export function panel({ nav, hero, on, back, start, seen, scrolls, chosen }) {
       if (o.dot) b.append(Object.assign(document.createElement("u"), { style: `background:${o.dot}` }));
       b.append(Object.assign(document.createElement("span"), { textContent: say(o.label) }));
       const value = o.value && Object.assign(document.createElement("em"), { textContent: o.value });
-      if (o.turn) b.insertAdjacentHTML("beforeend", "<i>‹</i>"), b.append(value), b.insertAdjacentHTML("beforeend", "<i>›</i>");
+      const note = (text) => text !== undefined && b.append(Object.assign(document.createElement("small"), { textContent: text }));
+      if (o.turn) note(o.less), b.insertAdjacentHTML("beforeend", "<i>‹</i>"), b.append(value), b.insertAdjacentHTML("beforeend", "<i>›</i>"), note(o.more);
       else if (value) b.append(value);
       b.onclick = (e) => {
         at = i;

@@ -1,5 +1,13 @@
 # Progress
 
+## Trade, crew and a better ship · 30 December 2026
+
+- Harbour clerks stand on the jetties in Upeh and Hilir. Talk to one, or use Trade at the helm, to buy and sell, carry cargo for pay, hire crew and mend the hull. If the ship is somewhere else, he sends for her.
+- The seven anchored ships are real ships up close and trade too. Come alongside slowly. Java sells rice, nutmeg and cloves, Cambay sells cloth, China sells porcelain. Each wants other things, and the list says where each cargo is cheap and wanted. Selling a lot in one place lowers the price for a while.
+- Deraman the boatbuilder lends him the ship. He owes 120 pitis and can pay a little at a time. Deraman sells a deeper hold, bigger sails and thicker planks, and paints sails, hull and flag. Paint is free once she is paid for.
+- Files: `trade.js` (prices and cargo, no drawing), `dock.js` (the lists), `traders.js` (the anchored ships). Cargo shows on deck. Everything is saved.
+- Checked with `tests/fast/trade.test.mjs` and `kapal.test.mjs`, and on a phone-sized screen in software Chromium. Prices have only been balanced by calculation.
+
 ## His own ship, the Helang Laut · 30 December 2026
 
 - A 22 m lancaran with two sails, two rudders, 14 rowers, bronze guns and lanterns lies at a new jetty in Upeh. Hilir has a jetty too. Walk aboard over the plank, stand at the back and take the helm.

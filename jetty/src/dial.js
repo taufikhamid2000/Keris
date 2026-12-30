@@ -18,6 +18,7 @@ const set = (id, name, value) => {
   box.querySelector("#" + id).setAttribute(name, value);
 };
 
+export const shown = () => !!last.on;
 export function dial(s) {
   if (!s) {
     if (last.on) box.classList.remove("on"), last.on = false;

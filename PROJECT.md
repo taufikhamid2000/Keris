@@ -17,7 +17,7 @@ Keris is an original game about a 26-year-old man in 2026 who inherits a family 
   2. **Menus.** Done on 30 December 2026 (`menu.js`, `hints.js`): start screen, pause, settings, controls list for keys, controller or touch, and one hint at a time.
   3. **Controller.** Menus, map and play all work from the pad in tests. Still to try on a real controller and the Deck.
   4. **Enough to do.** Decide on a goal, a story and an ending or a loop worth paying for.
-  5. **Windows app.** Wrap the same code as an `.exe`, for example with Electron, and keep the website. Steam installs a folder, so no installer is needed. Try a test build on the PC and the Deck first.
+  5. **Windows app.** A test build works from `desktop/` (Electron): after `npm run build`, run `npm install` and `npm run pack` in `desktop`. It makes a folder with `Keris.exe`. The Linux build of the same code was run here: it loaded without errors and quit from its menu. The `.exe` itself has not been run on Windows yet, and it is not signed.
   6. **Asset rights.** Checked on 30 December 2026: `jetty/RIGHTS.md`. Every shipped file may be sold. The owner still has to decide about the Twin Towers.
   7. **Steam Deck.** Aim for Valve's Verified label and check its current rules first. Make all text readable on the 7-inch screen, carry on properly after sleep and wake, and measure the frame rate in the kampung by day. The owner's Deck runs Windows, so also test on SteamOS, through Proton first and with a Linux build if Proton gives trouble.
   8. **Public code.** Decide whether to make the GitHub repository private before release.

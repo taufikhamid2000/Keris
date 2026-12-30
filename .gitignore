@@ -3,3 +3,5 @@ node_modules/
 qa/
 graphify-out/
 *.actual.png
+desktop/out/
+desktop/node_modules/

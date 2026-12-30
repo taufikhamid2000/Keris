@@ -1,5 +1,9 @@
 # Keris Lab handoff
 
+## Where KIV stands · 30 December 2026
+
+Done and on main: saving, start and pause menus, hints, controller menus, asset rights, the cloth shop and a first Windows build. **Next in KIV:** a small goal in 1511 that starts, builds and ends (the owner must choose it), then Health, Strength and training, KL streets, Jawi writing, bigger ships, and splitting the giant functions. The owner should play first and say what feels wrong.
+
 ## Repository audit
 
 See [audit01.md](audit01.md) for the review of 184a074. Its first lines say what is fixed and what is still open.

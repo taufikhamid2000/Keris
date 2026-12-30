@@ -1,5 +1,9 @@
 # Progress
 
+## Windows app, first test build · 30 December 2026
+
+`desktop/` wraps the built game with Electron. It has its own `package.json`, so the website build does not download Electron. The start screen shows Quit there. The builds are not in Git.
+
 ## Cloth shop, asset rights and control fixes · 30 December 2026
 
 - Devi in Upeh sells clothes, keris fittings and cloth for the animals, for pitis. Moving through the list shows each one on him. `shop.js` holds the wares, `dye.js` repaints the cloth and keeps its folds, `panel.js` is the list that the shop and the menus share.

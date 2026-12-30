@@ -2,7 +2,7 @@
 
 ## Fun list · 30 December 2026
 
-The three briefs are in INBOX.md for Claude. Codex is starting the two ghost races. The check is an ordered circuit, a saved best, a visible ghost and splits on each route. Next, integrate with the horse and lancaran modes, then fix market reset and test discovery and review the ship.
+The three briefs are in INBOX.md for Claude. The Bunga Raya and island ghost races are implemented in `jetty/src/race.js`. Checks cover both course entries, ordered gates, replay and best-time saving. Next, verify the market reset across reloads and finish the ship review in INBOX.md.
 
 ## Bigger ships, crews and sea fights · done on 30 December 2026
 

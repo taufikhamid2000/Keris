@@ -308,7 +308,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
         spawn(hunt.pack, x, z, r + 34, a + PI * 0.62);
         return;
       }
-      if (hunt?.on && !hunt.done) return;
+      if (h.seaRace || hunt?.on && !hunt.done) return;
       if (b.speed > 2) next -= dt;
       if (next > 0 || (dock.fleet?.list ?? []).some((o) => hypot(o.x - b.x, o.z - b.z) < 85)) return;
       next = 40;

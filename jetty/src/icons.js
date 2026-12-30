@@ -21,6 +21,7 @@ const PIC = {
   stand: HEAD(12, 3.8) + "M7.5 12L12 8.5L16.5 12M12 8.5V14.5L9 21.5M12 14.5L15 21.5",
   climb: "M8 3V21M16 3V21M8 7H16M8 12H16M8 17H16",
   horse: HORSE,
+  race: "M5 21V3M5 4H10L13 6H20L17 10L20 14H13L10 12H5M10 4V12M14 6V14",
   row: "M2 14H22C20.5 18.5 17 19.5 12 19.5S3.5 18.5 2 14ZM17 3L9.5 17",
   out: "M10 4H4V20H10M9 12H21M16.5 7.5L21 12L16.5 16.5",
   sit: HEAD(11, 4) + "M11 8V14H16.5V21M5.5 9V21M5.5 17H11.5",
@@ -56,6 +57,7 @@ const PIC = {
   here: "M6 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0M12 2V6M12 18V22M2 12H6M18 12H22"
 };
 const PLAIN = {
+  "Start race": "race", "Cancel race": "close",
   "Sprint": "run", "Jump": "jump", "Dodge": "dodge", "Strike": "strike", "Block": "block", "Focus": "look", "Raise the sail": "sail", "Lower the sail": "let", "Raise the sails": "sail", "Lower the sails": "let", "Take the helm": "helm", "Leave the helm": "out", "Anchor": "anchor", "Moor": "moor", "Fire": "gun", "Throw": "throw", "Eat": "eat", "Drink": "drink", "Put down": "put", "Put it down": "put", "Pick up": "hand", "Let go": "let", "Drop down": "let", "Get down": "let",
   "Dive": "dive", "Surface": "surface", "Crouch": "crouch", "Stand up": "stand", "Get up": "stand", "Climb": "climb", "Ride": "horse", "Row": "row", "Get out": "out", "Sit": "sit", "Sleep": "sleep", "Rest": "sleep", "Fish": "fish", "Cast": "cast", "Pull": "fish", "Hold to pull": "fish",
   "Kick": "kick", "Look": "look", "Read": "read", "Open": "door", "Close": "door", "Skip": "skip", "Next": "next", "Draw the keris": "keris", "Sheathe the keris": "keris", "Hold to draw": "keris", "Hold to chop": "axe", "Hold to grill": "flame", "Hold to plant": "sprout", "Hold to pound": "pound", "Hold to turn them": "turn",

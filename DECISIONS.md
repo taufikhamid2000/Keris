@@ -1,5 +1,9 @@
 # Decisions
 
+## Race your own best time · 30 December 2026
+
+The horse loops through Bunga Raya and the lancaran loops around two islands. Racing uses the existing steering and local save. The time gap compares positions along the saved run between the same gates. Boarding, regular trade and hired hunts keep their usual controls, and routine robber spawns wait while the ship race is running.
+
 ## An unknown graphics chip gets the Deck profile · 29 December 2026
 
 The Deck profile is the picture the owner already approved, so a wrong guess changes nothing. PC is used only for chips known to be strong. A profile is chosen at the start because shadow and picture buffers are made then.

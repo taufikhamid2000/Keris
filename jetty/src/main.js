@@ -176,7 +176,10 @@ if (hero) {
   primed = true;
   [S.deckMirror.onCull, S.waterMirror.onCull] = keep;
   tick(0);
-  if (hero) save = keeper({ hero, world: WORLD, off: test && !Q.has("save") });
+  if (hero) {
+    save = keeper({ hero, world: WORLD, off: test && !Q.has("save") });
+    hero.saveRace = save.save;
+  }
   if (last1511) try {
     const { x, z } = last1511, part = (k) => parts.find((p) => p[k])?.[k];
     if (part("country") && (x < -46 || x > 34 || z < -146 || last1511.time > 8 && last1511.time < 19)) {

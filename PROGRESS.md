@@ -1,5 +1,11 @@
 # Progress
 
+## Ghost races · 30 December 2026
+
+- Ride the horse near the palace road junction for the Bunga Raya circuit, or take the Helang Laut out from Upeh for the island circuit. Start the race and follow the arrow and numbered gates. It is timed from the first circle to the return.
+- Each course saves the quickest run. The blue ghost follows that route on the next attempt, with a signed time gap in seconds. Cancelling, dismounting or leaving the helm preserves the last best.
+- Checked ordered gates, faster-only saves, the live gap and route depth in the fast suite. Software Chromium checked the helm action and replay in the main game and rendered both ghost models in an isolated scene. Both courses await a full hand-played run.
+
 ## A growing reward and rare finds at sea · 30 December 2026
 
 - The harbour master pays for robber boats beaten: 8 pitis for the first on a voyage, then 11, 15, 20 and more. The black lancaran counts as three. The sum waits under the dial. Tying up at a jetty pays it out. Losing the ship loses it.

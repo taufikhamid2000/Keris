@@ -23,7 +23,9 @@ await cp('jetty/share.jpg','dist/share.jpg')
 await cp('jetty/_headers','dist/_headers')
 await cp('jetty/app/manifest.webmanifest','dist/manifest.webmanifest')
 await cp('jetty/app/icons','dist',{recursive:true})
+const icons=(await readdir('jetty/app/icons')).map(f=>['jetty/app/icons/'+f,f])
 const saved=[['',jetty],['market/',market],['share.jpg',mark(await readFile('jetty/share.jpg'))],...JSON.parse(listed.FILES).map(([f,,m])=>['assets/v1/'+f,m])]
+for(const [f,to] of [['jetty/app/manifest.webmanifest','manifest.webmanifest'],...icons])saved.push([to,mark(await readFile(f))])
 for(const d of (await readdir('jetty/assets',{recursive:true,withFileTypes:true})).filter(d=>d.isFile())){
  const f=(d.parentPath+'/'+d.name).replaceAll('\\','/').replace('jetty/','')
  if(!f.startsWith('assets/v1/'))saved.push([f,mark(await readFile('jetty/'+f))])

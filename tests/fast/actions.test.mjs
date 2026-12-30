@@ -25,3 +25,7 @@ test('other modes keep their own actions without inheriting Jump and Sprint', ()
     assert.equal(dash, null, name)
   }
 })
+
+test('a ladder and stepping into the sampan offer no Sprint', () => {
+  for (const name of ['ship', 'row']) assert.deepEqual(primaryActions({name, steady:true}), {up:null, dash:null})
+})

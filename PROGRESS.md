@@ -8,6 +8,9 @@
 - Hints appear one at a time, for the controls in use, and stop once he has done it. `hints.js`.
 - The game saves itself: place, time, money, health, who holds the keris, what is in his hand, the horse, the elephant and the sampan. `save.js`. A new part can add `keep()` and `recall(saved)` to save its own things.
 - Checked in software Chromium: save and load in Upeh, as Mak Som, and in the sampan. Not tried on a real phone, controller or Deck.
+## Repository audit 01
+
+Reviewed 184a074 in [audit01.md](audit01.md). Build, 36 fast checks, touch and market views passed. All top-level Node tests together gave 128 passes and five parkour failures. Additional probes reproduced keyboard blocking, map input and market reset defects. Documentation only.
 
 ## Shared sums, and tests for fighting and riding · 29 December 2026
 

@@ -72,13 +72,13 @@ test('a hit hurts, a held block saves him and a late block locks the arm', async
   assert.ok(p.health < 1, 'an open guard gets hit')
   tick(1)
   p.health = 1
-  p.press('KeyL')
+  window.dispatchEvent(new window.KeyboardEvent('keydown', {code:'KeyL'}))
   tick(0.6, () => { him.st = 'near'; him.cd = 9 })
   const before = p.energy
   hit()
   assert.equal(p.health, 1)
   assert.ok(p.energy < before, 'blocking costs stamina')
-  p.release('KeyL')
+  window.dispatchEvent(new window.KeyboardEvent('keyup', {code:'KeyL'}))
   tick(0.6, () => { him.st = 'near'; him.cd = 9 })
   swing(him, p)
   tick(0.35)

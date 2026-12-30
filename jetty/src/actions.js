@@ -5,6 +5,7 @@ const none = { up: null, dash: null };
 
 export function primaryActions(mode) {
   if (!mode || mode.name === "ride") return move;
+  if (mode.steady) return none;
   if (mode.name === "fight") return fight;
   if (mode.name === "swim" || mode.name === "row" || mode.name === "ship") return speed;
   return none;

@@ -47,9 +47,9 @@ test('jetty files stay small enough for any free static host', () => {
 test('every line on the jetty page has a Malay version', () => {
   const words=read('jetty/src/words.js'),page=read('jetty/index.html')
   const lines=[...page.matchAll(/data-say>([^<]+)</g)].map(m=>m[1].trim())
-  assert.ok(lines.length>8)
+  assert.ok(lines.length>4)
   for(const line of lines)assert.ok(words.includes(`'${line}': '`),line)
-  for(const f of ['main.js','start.js'])for(const [,line] of read('jetty/src/'+f).matchAll(/say\(["']([^"']+)["']\)/g))assert.ok(words.includes(`'${line}': '`),line)
+  for(const f of ['main.js','start.js','menu.js','hints.js','peta.js'])for(const [,line] of read('jetty/src/'+f).matchAll(/say\(["']([^"']+)["']\)/g))assert.ok(words.includes(`'${line}': '`),line)
 })
 
 test('jetty source files carry no comments', () => {

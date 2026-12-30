@@ -279,6 +279,7 @@ export async function loadBoat({ S, world }) {
     hero.input = null;
     hero.mode = {
       name: "row",
+      steady: true,
       step(h, input, dt) {
         t += dt;
         const p = h.p = min(1, t / m.seconds), o = path(m, p);

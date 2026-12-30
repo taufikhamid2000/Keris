@@ -60,7 +60,7 @@ class Player extends Motion {
     this.late.clear();
   }
   listen(c) {
-    const code = (e) => ["Space", "KeyC", "KeyE", "KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "ShiftRight", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code);
+    const code = (e) => ["Space", "KeyC", "KeyE", "KeyL", "KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "ShiftRight", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code);
     addEventListener("keydown", (e) => {
       if (e.code === "CapsLock" && !e.repeat) this.stroll = !this.stroll;
       this.padded = false;

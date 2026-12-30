@@ -91,6 +91,7 @@ function climb(hero, way, up) {
   off.set(hero.x, hero.feet, hero.z).sub(along(t));
   return {
     name: "ship",
+    steady: way.ladder,
     step(p, input, dt) {
       const go = input.dx * fx + input.dz * fz, pace = hypot(input.dx, input.dz);
       const d = pace && abs(go) > pace * 0.3 ? sign(go) * (way.ladder ? min(pace, 1.5 * dt) : pace) : 0;

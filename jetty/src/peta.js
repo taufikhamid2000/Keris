@@ -369,6 +369,7 @@ body.now #chart{display:none!important}`;
   const close = () => {
     if (!on) return;
     on = world.paper = false;
+    h.drop();
     fingers.clear();
     vx = vy = 0;
     box.classList.remove("on");
@@ -377,15 +378,18 @@ body.now #chart{display:none!important}`;
   press("Tab", "Close the map", close);
   press("T", "Whistle for the horse", whistle);
   if (button) face(button, "Map"), button.onclick = () => (button.blur(), toggle());
+  const keys = { Tab: () => close(), Escape: () => close(), KeyC: () => find(), KeyT: () => whistle(), Equal: () => zoom(z * 1.6), NumpadAdd: () => zoom(z * 1.6), Minus: () => zoom(z / 1.6), NumpadSubtract: () => zoom(z / 1.6) };
   addEventListener("keydown", (e) => {
-    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.code === "Tab") e.preventDefault(), toggle();
-    else if (e.code === "Escape" && on) e.preventDefault(), close();
-    else if (e.code === "KeyC" && on) find();
-    else if (on && /^[+=]$/.test(e.key)) zoom(z * 1.6);
-    else if (on && e.key === "-") zoom(z / 1.6);
+    if (e.ctrlKey || e.metaKey || e.altKey || /^F\d/.test(e.code)) return;
+    if (e.code === "Tab") e.preventDefault();
+    if (on) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      if (!e.repeat) keys[e.code]?.();
+    } else if (e.repeat || world.halt) return;
+    else if (e.code === "Tab") open();
     else if (e.code === "KeyT" && h && !document.body.classList.contains("now")) whistle();
-  });
+  }, true);
   return {
     groups: [],
     peta: { open, close, whistle, draw: () => page ??= draw(world), get on() {

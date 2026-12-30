@@ -102,3 +102,23 @@ test('every control has a Malay line and every touch picture exists', () => {
     if (k[0] === '*') assert.ok(icon(k.slice(1)), k)
   }
 })
+
+test('keys pressed while the map is open do nothing once it closes', async () => {
+  const {field} = await import('./field.mjs')
+  const {loadPeta} = await import('../../jetty/src/peta.js')
+  const {p, part, world, tick} = await field(loadPeta)
+  let sat = 0
+  tick()
+  key('Tab')
+  assert.equal(world.paper, true)
+  for (const k of ['KeyE', 'Space', 'KeyW', 'KeyC']) key(k)
+  key('Tab')
+  assert.equal(part.peta.on, false)
+  p.offer = {go:() => sat++}
+  p.step(1 / 60)
+  assert.deepEqual([sat, !!p.action, p.keys.size], [0, false, 0])
+  key('KeyE')
+  p.offer = {go:() => sat++}
+  p.step(1 / 60)
+  assert.equal(sat, 1)
+})

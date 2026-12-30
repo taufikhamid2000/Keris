@@ -1,5 +1,11 @@
 # Progress
 
+## A sail on the sampan · 30 December 2026
+
+- In the sampan, F, Y or its button raises the sail. Wind from behind or the side is fast, about three times rowing. Straight into it goes nowhere, so he has to zigzag. The flag on the mast shows where the wind blows.
+- Nakhoda Rahim in Upeh and Pak Teh in Hilir each pay 16 pitis to carry cargo across. The sampan must be within 130 m when he delivers. If it is far away when he takes a cargo, it is brought to the nearest water.
+- Checked in software Chromium at sea by day. The cargo is covered by `tests/fast/sail.test.mjs`. Nobody has sailed a full run by hand.
+
 ## Jawi to read · 30 December 2026
 
 Stand by the money changer or Nakhoda Rahim in Upeh, the palace scribe or Imam Yusuf, and Read. The coin's words come from real pitis. The sea-law ranks come from Undang-Undang Laut Melaka, shortened. The cargo list is made up, and the page says so. The spelling has not been checked by a Jawi reader.

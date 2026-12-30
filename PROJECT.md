@@ -55,7 +55,7 @@ First pass done on 30 December 2026 (`surat.js`): a real pitis inscription, the 
 
 ### Maritime exploration in 1511
 
-On hold. Build on the existing sampan controls.
+First pass done on 30 December 2026 (`sail.js`): the sampan has a sail and a wind that slowly turns, and two paid cargo runs between Upeh and Hilir. Currents, more ports, larger ships, crews, sea fights and Jolt are not started.
 
 - **Navigation and trade.** Sail traditional Malay vessels using wind and currents, dock at ports, explore islands, fish and trade goods.
 - **Naval combat and crews.** Explore cannon battles, boarding enemy ships, recruiting and managing crews, upgrading vessels and owning a fleet.

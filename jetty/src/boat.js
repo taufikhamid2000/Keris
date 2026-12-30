@@ -7,6 +7,7 @@ import { PADDLE, rower, stroke } from "./rower.js";
 import { lift } from "./lift.js";
 import { HEAVE } from "./swell.js";
 import { wake } from "./wake.js";
+import { glide } from "./sail.js";
 import { say } from "./words.js";
 import { ss, wrap as wrapped } from "./sums.js";
 const { sin, cos, abs, min, max, hypot, sign, atan2, PI } = Math, V3 = THREE.Vector3;
@@ -351,11 +352,14 @@ export async function loadBoat({ S, world }) {
   };
   const rowing = {
     name: "row",
+    get steady() {
+      return b.sail > 0.3;
+    },
     step(hero, input, dt) {
       const turn = max(-1, min(1, input.x)), go = abs(input.z) > 0.12 ? max(-1, min(1, input.z)) : 0, was = { x: b.x, z: b.z, hd: b.hd };
       if (go || abs(turn) > 0.2) moved = true;
       const pull = max(abs(go), abs(turn) * 0.75), beat = max(0, sin(phase * 2 * PI));
-      const [mx, mz] = row(b, turn, go * (0.78 + 0.44 * beat), input.run, dt);
+      const [mx, mz] = b.sail > 0.3 ? glide(b, turn, go, dt, b.wind) : row(b, turn, go * (0.78 + 0.44 * beat), input.run, dt);
       const hd = b.hd, tries = [[1, 1], [1, 0], [0, 1]];
       const fits = tries.some(([go, spin]) => {
         Object.assign(b, { x: was.x + mx * go, z: was.z + mz * go, hd: spin ? hd : was.hd });
@@ -437,5 +441,5 @@ export async function loadBoat({ S, world }) {
     foam.step(b.x, b.z, b.hd, hero.mode === rowing ? b.speed : 0, dt);
     offer(hero);
   };
-  return { groups: [body, paddle, tied, water.mesh], see: [water.mesh], update, boat: b, aboard };
+  return { groups: [body, paddle, tied, water.mesh], see: [water.mesh], update, boat: b, body, aboard };
 }

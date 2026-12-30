@@ -1,7 +1,8 @@
 import { air, dawn, hour } from "./hours.js";
+import { keep, kept } from "./taste.js";
 
 export const PERIODS = [[5, "morning", 1.5], [8, "day", 0], [16.5, "sunset", 1.5], [19, "evening", 0], [21, "night", 1]];
-export const SPEEDS = [48, 24, 12, 0], KEY = "keris-day";
+export const SPEEDS = [48, 24, 12, 0];
 const HOLD = new Set(["sleep", "caught", "fight", "hand"]);
 
 export function phase(time) {
@@ -10,15 +11,6 @@ export function phase(time) {
   const [at, name, long] = PERIODS[i], since = (time - at + 24) % 24;
   return { i, name, from: since < long ? PERIODS.at(i - 1)[1] : null, part: since < long ? since / long : 1 };
 }
-const saved = () => {
-  try {
-    const v = localStorage.getItem(KEY);
-    return v !== null && SPEEDS.includes(+v) ? +v : SPEEDS[0];
-  } catch {
-    return SPEEDS[0];
-  }
-};
-
 export function clockwork(minutes = SPEEDS[0]) {
   let time = 19, mine = air.turn, due = null, ready = false, asked = false;
   const apply = ({ name, from, part }) => {
@@ -37,6 +29,11 @@ export function clockwork(minutes = SPEEDS[0]) {
     minutes,
     get time() {
       return time;
+    },
+    set(to) {
+      time = to;
+      due = null;
+      apply(phase(to));
     },
     get due() {
       return due;
@@ -62,16 +59,10 @@ export function clockwork(minutes = SPEEDS[0]) {
 }
 
 export async function loadCycle({ S, renderer }) {
-  const cycle = clockwork(saved()), old = document.createElement("canvas"), g = old.getContext("2d");
+  const cycle = clockwork(kept("day", SPEEDS, SPEEDS[0])), old = document.createElement("canvas"), g = old.getContext("2d");
   old.style.cssText = "position:fixed;inset:0;pointer-events:none;opacity:0";
   renderer.domElement.after(old);
-  cycle.faster = () => {
-    cycle.minutes = SPEEDS[(SPEEDS.indexOf(cycle.minutes) + 1) % SPEEDS.length];
-    try {
-      localStorage.setItem(KEY, cycle.minutes);
-    } catch {
-    }
-  };
+  cycle.faster = (way = 1) => keep("day", cycle.minutes = SPEEDS[(SPEEDS.indexOf(cycle.minutes) + way + SPEEDS.length) % SPEEDS.length]);
   S.drawnOver = () => {
     if (!cycle.due) return;
     const c = renderer.domElement;

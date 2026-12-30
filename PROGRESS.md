@@ -1,5 +1,14 @@
 # Progress
 
+## Menus, hints and saving · 30 December 2026
+
+- Start screen, pause (Esc, the Menu button, or the pause button), settings and a controls list. Everything works with keys, mouse, touch or a controller. `menu.js`.
+- On a controller, View now opens the map, Menu pauses and ◀ wakes him in 2026.
+- Sound has a volume. Look speed, inverted look and hints are new settings. They live in `taste.js`. The map is only a map again.
+- Hints appear one at a time, for the controls in use, and stop once he has done it. `hints.js`.
+- The game saves itself: place, time, money, health, who holds the keris, what is in his hand, the horse, the elephant and the sampan. `save.js`. A new part can add `keep()` and `recall(saved)` to save its own things.
+- Checked in software Chromium: save and load in Upeh, as Mak Som, and in the sampan. Not tried on a real phone, controller or Deck.
+
 ## Shared sums, and tests for fighting and riding · 29 December 2026
 
 - `wrap`, `ss`, `mix` and `ease` were copied across 31 files in `jetty/src`. They now live in `sums.js`. A recorded fight and ride came out identical before and after, to the last digit.

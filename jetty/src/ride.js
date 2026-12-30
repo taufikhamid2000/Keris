@@ -8,6 +8,7 @@ import { COMMON, G, patch } from "./shading.js";
 import { loadSteed, mist } from "./steeds.js";
 import { approach } from "./siul.js";
 import { say } from "./words.js";
+import { loud } from "./taste.js";
 const { sin, cos, abs, min, max, hypot, sign, atan2, PI } = Math, V3 = THREE.Vector3, WATER = -1.45, NEAR = 46, FETCH = 62;
 
 export const HOMES = { horse: [-8.6, -32.2, 0.75], elephant: [-21, -104.5, 0.6] };
@@ -216,14 +217,9 @@ function hooves() {
     if (ctx?.state === "suspended" && !document.hidden) ctx.resume();
   };
   return (force, big, far) => {
-    let mute = false;
-    try {
-      mute = localStorage.getItem("keris-mute") === "1";
-    } catch {
-    }
     wake();
-    if (mute || ctx?.state !== "running") return;
-    const t = ctx.currentTime, gain = 0.34 * force / (1 + far * far * 0.05), o = ctx.createOscillator(), g = ctx.createGain(), n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), k = ctx.createGain();
+    if (!loud() || ctx?.state !== "running") return;
+    const t = ctx.currentTime, gain = 0.34 * loud() * force / (1 + far * far * 0.05), o = ctx.createOscillator(), g = ctx.createGain(), n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), k = ctx.createGain();
     o.frequency.setValueAtTime(big ? 62 : 118, t);
     o.frequency.exponentialRampToValueAtTime(big ? 34 : 56, t + 0.12);
     g.gain.setValueAtTime(gain * (big ? 1.5 : 1), t);

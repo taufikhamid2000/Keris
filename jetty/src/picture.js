@@ -1,7 +1,6 @@
 import { P } from "./profile.js";
-import { widen } from "./wide.js";
-import { say } from "./words.js";
-const { min, max, sqrt } = Math, KEY = "keris-picture", ORDER = ["auto", "sharp", "smooth"];
+import { keep, read } from "./taste.js";
+const { min, max, sqrt } = Math, ORDER = ["auto", "sharp", "smooth"];
 const MODES = {
   auto: { name: "Auto", frame: 19, gpu: 15.2, low: 0.62, high: 2 },
   sharp: { name: "Sharp", frame: 34, gpu: 28, low: 1.3, high: 2.5 },
@@ -10,10 +9,7 @@ const MODES = {
 
 export function picture(gl, apply) {
   let mode = "auto", scale = 1, cap = Infinity, rest = 0, skip = 10, drop = null, stuck = 0, wait = 40, probe = null, n = 0;
-  try {
-    mode = MODES[localStorage.getItem(KEY)] ? localStorage.getItem(KEY) : "auto";
-  } catch {
-  }
+  if (MODES[read("picture")]) mode = read("picture");
   const timer = gl.getExtension("EXT_disjoint_timer_query_webgl2"), gpu = [], frames = [];
   const middle = (a) => a.sort((x, y) => x - y)[a.length >> 1];
   const top = () => max(1, min(MODES[mode].high, devicePixelRatio || 1, sqrt(P.pixels / (innerWidth * innerHeight)))), high = () => mode === "smooth" ? 1 : top();
@@ -74,43 +70,21 @@ export function picture(gl, apply) {
   };
   const end = () => gl.endQuery(timer.TIME_ELAPSED_EXT);
 
-  const box = document.getElementById("tools"), full = document.getElementById("full"), pick = document.getElementById("pick"), whole = matchMedia("(display-mode: fullscreen)");
-  const label = () => {
-    pick.textContent = say(MODES[mode].name);
-    pick.title = `${say("Picture")}: ${say(MODES[mode].name)}`;
-    pick.setAttribute("aria-label", pick.title);
-  };
-  const seen = () => {
-    const on = !!document.fullscreenElement;
-    full.hidden = !document.fullscreenEnabled || !on && whole.matches;
-    full.title = say(on ? "Leave full screen" : "Full screen");
-    full.setAttribute("aria-label", full.title);
-    full.classList.toggle("on", on);
-  };
-  pick.onclick = () => {
-    pick.blur();
-    mode = ORDER[(ORDER.indexOf(mode) + 1) % ORDER.length];
-    try {
-      localStorage.setItem(KEY, mode);
-    } catch {
-    }
-    cap = Infinity;
-    rest = stuck = 0;
-    wait = 40;
-    drop = null;
-    label();
-    set(mode === "sharp" ? high() : min(scale, high()));
-  };
-  full.onclick = () => {
-    full.blur();
-    document.fullscreenElement ? document.exitFullscreen().catch(() => {
-    }) : widen();
-  };
-  document.addEventListener("fullscreenchange", seen);
-  whole.addEventListener?.("change", seen);
-  label();
-  seen();
-  box.hidden = false;
   if (mode === "sharp") set(high());
-  return { start, end };
+  return {
+    start,
+    end,
+    get name() {
+      return MODES[mode].name;
+    },
+    next(way = 1) {
+      mode = ORDER[(ORDER.indexOf(mode) + way + ORDER.length) % ORDER.length];
+      keep("picture", mode);
+      cap = Infinity;
+      rest = stuck = 0;
+      wait = 40;
+      drop = null;
+      set(mode === "sharp" ? high() : min(scale, high()));
+    }
+  };
 }

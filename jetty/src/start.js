@@ -30,6 +30,7 @@ if (phone) {
     history.replaceState(null, '', '?try')
     query.set('try', '')
     $('phone').hidden = true
+    document.body.dataset.tapped = 1
     $('load').hidden = false
     play()
   }

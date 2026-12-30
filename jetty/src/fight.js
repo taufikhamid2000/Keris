@@ -163,6 +163,7 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
   const strike = () => {
     if (!h || clock - struck < 0.06) return;
     struck = clock;
+    h.tried.hits++;
     if (down || hurt && hurt.t < 0.2 || !enter()) return;
     if (dodge) return;
     if (act) {

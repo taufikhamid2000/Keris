@@ -1,6 +1,5 @@
 import { BRIDGE, FOOTBRIDGE, HOUSES } from "./plan.js";
 import { bank, chance, FIELDS, HILLS, ISLES, jungle, noise, PLACES, plotAt, RIVER, ROADS, SHORE, shoreline } from "./map.js";
-import { choose, chosen } from "./profile.js";
 import { face, icon } from "./icons.js";
 import { say } from "./words.js";
 const { abs, cos, hypot, max, min, PI, round, sin } = Math, X0 = -1000, Z0 = -1010, W = 2000, H = 1350;
@@ -220,7 +219,7 @@ export async function loadPeta({ world }) {
 #map .near button{width:46px;height:46px;padding:0;border-radius:50%;border:1px solid #f4e6c8a0;background:#0c1114e8;color:#fff4de;cursor:pointer;touch-action:manipulation}
 #map .near button:active{background:#ffd79a;color:#181a1b}
 #map .do b{color:#ffd79a;margin-right:6px}
-body.now #chart{display:none}`;
+body.now #chart{display:none!important}`;
   document.head.append(style);
   box.id = "map";
   const sheet = document.createElement("div"), tools = document.createElement("div"), place = (o, x, z) => {
@@ -328,6 +327,7 @@ body.now #chart{display:none}`;
   };
   const whistle = () => {
     close();
+    if (h) h.tried.whistle++;
     h?.parts.find((p) => p.herd)?.whistle(h, cam);
   };
   const show = () => {
@@ -342,25 +342,20 @@ body.now #chart{display:none}`;
   const pads = () => {
     if (!on) return;
     const now = navigator.getGamepads?.()?.find?.((g) => g?.mapping === "standard")?.buttons.map((b) => b.pressed) ?? [], hit = (i) => now[i] && !held[i];
-    if (hit(3)) faster();
-    if (hit(2)) richer();
     if (hit(11)) find();
     if (hit(13)) whistle();
-    else if (hit(9) || hit(1)) close();
+    else if (hit(8) || hit(9) || hit(1)) close();
     h.pads = held = now;
     requestAnimationFrame(pads);
   };
   const open = () => {
-    if (on || !h || document.body.classList.contains("now") || h.mode?.name === "caught") return;
+    if (on || world.halt || !h || document.body.classList.contains("now") || h.mode?.name === "caught") return;
     on = world.paper = true;
-    h.keys.clear();
-    h.stickX = h.stickZ = 0;
-    h.dash = h.latched = h.grip = false;
+    h.tried.map++;
+    h.drop();
     document.exitPointerLock?.();
     h.heard?.push("paper");
     show();
-    tell();
-    rate();
     box.classList.add("on");
     held = Array(20).fill(true);
     requestAnimationFrame(() => {
@@ -378,29 +373,14 @@ body.now #chart{display:none}`;
     vx = vy = 0;
     box.classList.remove("on");
   };
-  const clockwork = () => h?.parts.find((p) => p.cycle)?.cycle;
-  const tell = () => {
-    const c = clockwork(), at = c?.time ?? 0;
-    pace.lastChild.textContent = `${String(Math.floor(at)).padStart(2, "0")}:${String(Math.floor(at % 1 * 60)).padStart(2, "0")} · ${c?.minutes ? say("A day in %1 minutes").replace("%1", c.minutes) : say("Time stands still")}`;
-  };
-  const rate = () => {
-    const c = chosen();
-    look.lastChild.textContent = `${say("Graphics")}: ${say(c.name)}${c.auto ? ` (${say("Auto")})` : ""}${c.later ? " · " + say("from the next start") : ""}`;
-  };
-  const richer = () => (choose(), rate());
-  const faster = () => (clockwork()?.faster(), tell());
   const toggle = () => on ? close() : open();
   press("Tab", "Close the map", close);
   press("T", "Whistle for the horse", whistle);
-  const pace = press("Y", "Time stands still", faster);
-  const look = press("G", "Graphics", richer);
   if (button) face(button, "Map"), button.onclick = () => (button.blur(), toggle());
   addEventListener("keydown", (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === "Tab") e.preventDefault(), toggle();
-    else if (e.code === "Escape") close();
-    else if (e.code === "KeyY" && on) faster();
-    else if (e.code === "KeyG" && on) richer();
+    else if (e.code === "Escape" && on) e.preventDefault(), close();
     else if (e.code === "KeyC" && on) find();
     else if (on && /^[+=]$/.test(e.key)) zoom(z * 1.6);
     else if (on && e.key === "-") zoom(z / 1.6);

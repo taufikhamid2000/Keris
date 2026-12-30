@@ -315,6 +315,15 @@ export async function loadBoat({ S, world }) {
       h.mode = rowing;
     });
   };
+  const aboard = (hero) => {
+    pose ??= rower(hero.hero);
+    pose.watch();
+    tied.visible = moved = false;
+    spot = null;
+    wait = power = 0;
+    hero.feet = EYE;
+    hero.mode = rowing;
+  };
   const leave = (hero) => {
     if (!spot || hero.mode !== rowing) return;
     const a = inHull(0, FLOOR, SEAT), { x, y, z: sz } = spot, d = hypot(x - a.x, sz - a.z), ux = (x - a.x) / d, uz = (sz - a.z) / d, facing = atan2(ux, uz), rise = y - a.y;
@@ -427,5 +436,5 @@ export async function loadBoat({ S, world }) {
     foam.step(b.x, b.z, b.hd, hero.mode === rowing ? b.speed : 0, dt);
     offer(hero);
   };
-  return { groups: [body, paddle, tied, water.mesh], see: [water.mesh], update, boat: b };
+  return { groups: [body, paddle, tied, water.mesh], see: [water.mesh], update, boat: b, aboard };
 }

@@ -12,6 +12,9 @@ import { loadParts } from "./parts.js";
 import { upright } from "./wide.js";
 import { picture } from "./picture.js";
 import { P, settle } from "./profile.js";
+import { hints } from "./hints.js";
+import { loadMenu } from "./menu.js";
+import { keeper, saved } from "./save.js";
 import { pictures, progress } from "./load.js";
 import { say } from "./words.js";
 import { air } from "./hours.js";
@@ -63,7 +66,7 @@ const thin = still ? null : lean(crowd, post, S.ropes, S.wood, S.far = outlook([
 S.thin = thin;
 if (hero) hero.parts = parts;
 const sitter = (who, look, drop) => ({ m: folk?.list.find((p) => p.m.dir === who)?.m, look, drop }), house = () => loadNow({ r, S, man, post, hero, folk, faces: portraits(r, S, [{ list: [sitter("awang", 0.3), sitter("budin", -0.25)], tone: [1.05, 0.86, 0.66], wide: true }, { list: [sitter("rempah", -0.3)], tone: [1, 0.9, 0.74] }]) });
-const first = hero && (Q.has("now") || !test && fresh());
+const last1511 = hero && !Q.has("now") && (!test || Q.has("save")) ? saved() : null, first = hero && (Q.has("now") || !test && fresh() && !last1511);
 let now = first ? await house() : null;
 let scale = num("scale", 1);
 const auto = !Q.has("scale") && !still;
@@ -98,7 +101,7 @@ function lamps(t) {
     if (l.light) l.light.intensity = l.power * f * air.lamp;
   });
 }
-let primed = false, turn = 0;
+let primed = false, turn = 0, save = null;
 const off = new Set((Q.get("off") || "").split(","));
 window.__off = off;
 function frame(t) {
@@ -148,6 +151,7 @@ function tick(dt, quiet) {
     hear(dt);
     now?.wakeUp(cam, dt);
     now?.tick(dt);
+    save?.step(dt);
   }
   if (!quiet) {
     frame(clock);
@@ -171,6 +175,19 @@ if (hero) {
   primed = true;
   [S.deckMirror.onCull, S.waterMirror.onCull] = keep;
   tick(0);
+  if (hero) save = keeper({ hero, world: WORLD, off: test && !Q.has("save") });
+  if (last1511) try {
+    const { x, z } = last1511, part = (k) => parts.find((p) => p[k])?.[k];
+    if (part("country") && (x < -46 || x > 34 || z < -146 || last1511.time > 8 && last1511.time < 19)) {
+      part("country").fill(x, z);
+      await part("towns")?.rush();
+    }
+    save.restore(last1511);
+    for (let i = 0; i < 3; i++) tick(0);
+  } catch (e) {
+    console.error(e);
+  }
+  if (first) now.enter(true), tick(0);
   gl.finish();
 }
 if (test) window.__info = JSON.stringify({ gpu, profile: P.name, calls: r.info.render.calls, tris: r.info.render.triangles, tex: r.info.memory.textures });
@@ -207,6 +224,7 @@ if (test) Object.assign(window, {
   __cam: cam,
   __view: view,
   __hear: hear,
+  __save: save,
   __pose2: () => frame(clock),
   __pose: (x, z, yaw = 0, pitch = -0.035) => {
     Object.assign(hero, { x, z, yaw, pitch, turned: yaw + Math.PI, heading: yaw + Math.PI, feet: hero.floor(x, z), stride: 0 });
@@ -237,18 +255,22 @@ if (test) Object.assign(window, {
     requestAnimationFrame(f);
   })
 });
-let last = 0, acc = 0, cnt = 0, shown = 0;
+let last = 0, acc = 0, cnt = 0;
 const pic = auto ? picture(gl, (to) => {
   scale = to;
   size();
 }) : null;
+const tapped = document.body.dataset.tapped || sessionStorage.getItem("keris-play");
+sessionStorage.removeItem("keris-play");
+const tips = hero && !test ? hints(hero) : null, menu = hero ? loadMenu({ hero, world: WORLD, pic, keeper: save, hints: tips, redraw: () => tick(0) }) : null;
 function loop(now) {
   if (window.__stop) return;
-  if (WORLD.paper || upright()) return last = 0, requestAnimationFrame(loop);
+  if (WORLD.paper || WORLD.halt || upright()) return last = 0, requestAnimationFrame(loop);
   const ms = last ? now - last : 16;
   last = now;
   const ask = pic?.start(ms);
   tick(Math.min(0.075, ms / 1e3));
+  tips?.step(Math.min(0.075, ms / 1e3));
   if (ask) pic.end();
   if (ms < 400) {
     acc += ms;
@@ -259,28 +281,17 @@ function loop(now) {
     if ($("fps")) $("fps").textContent = Math.round(1e3 / avg) + " fps  " + r.domElement.width + "×" + r.domElement.height;
     acc = cnt = 0;
   }
-  if (hero?.moved && !shown) {
-    shown = 1;
-    setTimeout(() => $("help")?.classList.add("gone"), 6e3);
-  }
   requestAnimationFrame(loop);
 }
 addEventListener("keydown", (e) => {
   if (e.code === "KeyU") document.body.classList.toggle("clean");
   if (e.code === "KeyP") $("fps").classList.toggle("on");
 });
-const pads = () => {
-  $("pad").hidden = ![...navigator.getGamepads?.() ?? []].some((g) => g?.mapping === "standard");
-};
-pads();
-addEventListener("gamepadconnected", pads);
-addEventListener("gamepaddisconnected", pads);
-now?.enter(true);
 if (!still) {
   $("load")?.remove();
-  $("help").hidden = false;
-  $("old").hidden = false;
-  if (/Intel/.test(gpu)) $("slow").hidden = false;
+  $("tools").hidden = !auto;
+  document.body.classList.add("play");
+  if (!test && !tapped) menu.open(true);
   requestAnimationFrame(loop);
   if (hero && !now) setTimeout(() => house().then((n) => window.__now = now = n), 2500);
 } else {

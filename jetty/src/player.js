@@ -1,6 +1,7 @@
 import { G } from "./shading.js";
 import { primaryActions } from "./actions.js";
 import { Motion } from "./parkour.js";
+import { taste } from "./taste.js";
 import { touch } from "./touch.js";
 const { sin, cos, min, max, abs, PI } = Math, WALK = 2.32, RUN = 4.3, SPRINT = 6.5, LASTS = 6, BACK = 9;
 class Player extends Motion {
@@ -16,6 +17,7 @@ class Player extends Motion {
     this.late = new Set();
     this.pads = [];
     this.padded = false;
+    this.tried = { look: 0, go: 0, sprint: 0, up: 0, act: 0, map: 0, whistle: 0, down: 0 };
     this.offer = null;
     this.acts = [];
     this.energy = 1;
@@ -27,6 +29,7 @@ class Player extends Motion {
     this.speed = 0;
     this.mode = null;
     this.parts = [];
+    this.canvas = canvas;
     this.hero = hero;
     this.me = { body: hero.group };
     this.ui = touch(this, canvas);
@@ -34,6 +37,9 @@ class Player extends Motion {
   }
   look(dx, dy) {
     if (dx || dy) this.looked = 0;
+    dx *= taste.swift / 100;
+    dy *= taste.swift / 100 * (taste.flip ? -1 : 1);
+    this.tried.look += abs(dx) + abs(dy);
     this.yaw -= dx;
     this.pitch = max(-1.1, min(0.62, this.pitch - dy));
   }
@@ -44,6 +50,14 @@ class Player extends Motion {
   release(code, now) {
     if (!now && this.fresh.has(code)) this.late.add(code);
     else this.keys.delete(code);
+  }
+  drop() {
+    this.input = null;
+    this.stickX = this.stickZ = 0;
+    this.dash = this.latched = this.grip = false;
+    this.keys.clear();
+    this.fresh.clear();
+    this.late.clear();
   }
   listen(c) {
     const code = (e) => ["Space", "KeyC", "KeyE", "KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "ShiftRight", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code);
@@ -56,13 +70,7 @@ class Player extends Motion {
       }
     });
     addEventListener("keyup", (e) => this.release(e.code));
-    addEventListener("blur", () => {
-      this.input = null;
-      this.dash = this.latched = false;
-      this.keys.clear();
-      this.fresh.clear();
-      this.late.clear();
-    });
+    addEventListener("blur", () => this.drop());
     let drag = null;
     c.style.touchAction = "none";
     c.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -119,11 +127,15 @@ class Player extends Motion {
     z += this.stickZ;
     const push = min(1, Math.hypot(x, z)), going = push > 0.02, up = this.fresh.has("Space") || hit(0), down = this.fresh.has("KeyC") || hit(1);
     if (!going) this.latched = false;
-    if (this.fresh.has("KeyE") || hit(2)) this.offer?.go();
+    if (going) this.tried.go += dt;
+    if (up) this.tried.up++;
+    if (down) this.tried.down++;
+    if ((this.fresh.has("KeyE") || hit(2)) && this.offer) this.tried.act++, this.offer.go();
     this.gripped = this.keys.has("KeyE") || !!held[2] || !!this.grip;
     [3, 5, 4, 12].forEach((b, i) => hit(b) && this.acts?.[i]?.go());
-    if (hit(8)) this.home?.();
-    if (hit(9)) this.chart?.();
+    if (hit(8)) this.chart?.();
+    if (hit(9)) this.pause?.();
+    if (hit(14)) this.home?.();
     if (hit(13)) this.whistle?.();
     this.pads = held;
     this.t += dt;
@@ -134,6 +146,7 @@ class Player extends Motion {
     this.fast = going && (typed ? !this.stroll : push > (this.fast ? 0.7 : 0.8));
     this.sprinting = sprint && this.mode?.name !== "ride";
     if (this.sprinting) {
+      this.tried.sprint += dt;
       this.energy = max(0, this.energy - dt / LASTS * (this.tire ?? 1));
       this.winded = 0.6;
       if (!this.energy) this.spent = true, this.latched = false;

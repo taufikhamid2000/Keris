@@ -12,14 +12,10 @@ Keris is an original game about a 26-year-old man in 2026 who inherits a family 
 
 - **Consider a PC-first Steam release.** Keep one codebase with three performance profiles. Allow richer graphics and simulation on PC, balance quality and frame rate on Steam Deck with controller support, and keep mobile lightweight with touch controls. Retain the browser build for rapid testing. Benchmark demanding features such as ship physics on each platform before choosing defaults. The three profiles are done (29 December 2026, `jetty/src/profile.js`) but not measured on real devices. The Steam release itself is on hold.
 
-- **Get the game ready to sell on Steam.** All on hold.
-  1. **Saving.** Keep his place, money, items, the time of day and progress. Today only settings, silat skill, best scores and the finished opening are kept.
-  2. **Menus.** Add a main menu, pause, settings and quit. Do this one first, since it helps the current game too.
-     - Open pause with Esc, a controller button or a small gear on phones. The gear replaces some of the corner buttons.
-     - Put the full list of controls under Settings, for the keys, touch buttons or controller in use. Phones have no list today.
-     - Gather sound, graphics, sharpness, day speed and language there. The map goes back to being only a map.
-     - Replace the controls box at the start with one hint at a time, shown when it is needed and gone once he has done it.
-  3. **Controller.** Make the whole game playable without a mouse, menus included, and test it on a real controller and the Deck.
+- **Get the game ready to sell on Steam.** The owner said to start KIV on 30 December 2026.
+  1. **Saving.** Done on 30 December 2026 (`save.js`). It saves by itself every ten seconds when he is safe, on pause and on leaving.
+  2. **Menus.** Done on 30 December 2026 (`menu.js`, `hints.js`): start screen, pause, settings, controls list for keys, controller or touch, and one hint at a time.
+  3. **Controller.** Menus, map and play all work from the pad in tests. Still to try on a real controller and the Deck.
   4. **Enough to do.** Decide on a goal, a story and an ending or a loop worth paying for.
   5. **Windows app.** Wrap the same code as an `.exe`, for example with Electron, and keep the website. Steam installs a folder, so no installer is needed. Try a test build on the PC and the Deck first.
   6. **Asset rights.** Check every asset in both games before selling: models, surfaces, skies, people, clothes, movements, sounds, fonts, icons and code libraries. For each, record the source, the licence, whether a paid game may use it and any credit needed. Start from `jetty/ASSETS.md`, `jetty/MOVES-LICENSE.txt` and `THREE-LICENSE.txt`, and compare them with the files in `jetty/assets`. Replace anything unclear.

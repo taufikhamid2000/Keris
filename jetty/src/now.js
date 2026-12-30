@@ -8,6 +8,7 @@ import { mind } from "./mind.js";
 import { G, NL } from "./shading.js";
 import { LAMP } from "./tok.js";
 import { say } from "./words.js";
+import { loud } from "./taste.js";
 import { LAMPS } from "./yard.js";
 import { ss } from "./sums.js";
 const { sin, cos, min, max, abs, hypot, floor, round, random, PI } = Math, V3 = THREE.Vector3, Y = 40, EYE = 1.56, KEY = "keris-2026";
@@ -40,7 +41,7 @@ const LOOK = [
 ];
 
 function voices() {
-  let ctx, out, hiss, rain, blow, town, muted = false;
+  let ctx, out, hiss, rain, blow, town;
   const filter = (f, q, type = "bandpass") => {
     const b = ctx.createBiquadFilter();
     b.type = type;
@@ -58,10 +59,6 @@ function voices() {
     return g;
   };
   const wake = () => {
-    try {
-      muted = localStorage.getItem("keris-mute") === "1";
-    } catch {
-    }
     if (!window.AudioContext) return false;
     if (!ctx) {
       ctx = new AudioContext();
@@ -75,7 +72,7 @@ function voices() {
       town = loop(140, 0.5, 0, "lowpass");
     }
     if (ctx.state === "suspended" && !document.hidden) ctx.resume();
-    return ctx.state === "running" && !muted;
+    return ctx.state === "running" && loud() > 0;
   };
   const env = (g, t, attack, len, gain) => {
     g.gain.setValueAtTime(0, t);
@@ -118,7 +115,7 @@ function voices() {
     mix: (on, wet, turn, open = 0) => {
       if (!wake() && !ctx) return;
       const t = ctx.currentTime;
-      out.gain.setTargetAtTime(on && !muted ? 0.85 : 0, t, on ? 0.4 : 0.15);
+      out.gain.setTargetAtTime(on ? 0.85 * loud() : 0, t, on ? 0.4 : 0.15);
       if (!on) return;
       rain.forEach((g, i) => g.gain.setTargetAtTime([0.05, 0.05, 0.07][i] * wet * (1 - 0.35 * open), t, 0.12));
       town.gain.setTargetAtTime(0.16 * open, t, 0.4);
@@ -190,7 +187,7 @@ export async function loadNow({ r, S, man, post, hero, folk, faces = [] }) {
 #chat.on{opacity:1;transform:none}
 #chat b{display:block;margin-bottom:8px;font-size:13px;color:#9fd8b8}
 #chat p{margin:0 0 7px;padding:8px 12px;width:fit-content;border-radius:4px 14px 14px 14px;background:#25323a}
-body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old,body.now #up,body.now #dash,body.now #low,body.now #help,body.now #back{display:none!important}
+body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,body.now #dash,body.now #low,body.now #back{display:none!important}
 @media (pointer:coarse){#thought{bottom:34vh}#chat{bottom:26vh}}`;
   document.head.append(style);
   for (const [o, id] of [[years, "years"], [thought, "thought"], [card, "place"], [flash, "flash"], [chat, "chat"]]) {
@@ -317,6 +314,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #old
   const home = () => {
     if (api.on || leaving || hero.mode || hero.action) return;
     leaving = true;
+    hero.tried.home++;
     V.play("home");
     glare(1, 380);
     setTimeout(() => {

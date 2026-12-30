@@ -1,0 +1,61 @@
+import { icon } from "./icons.js";
+import { keep, read, taste } from "./taste.js";
+import { say } from "./words.js";
+const key = (k) => `<b>${say(k)}</b>`, face = (name) => icon(name)?.svg ?? "";
+const on = (h, name) => h.mode?.name === name, out = (h) => !h.away;
+
+const HINTS = [
+  { id: "look", at: (h) => !h.mode || h.away, done: (h) => h.tried.look > 0.7, line: "to look around", with: { keys: () => key("Mouse"), pad: () => key("Right stick"), touch: () => key("Drag on the right") } },
+  { id: "go", at: (h) => !h.mode || h.away, done: (h) => h.tried.go > 1.2, line: "to walk", with: { keys: () => key("W A S D"), pad: () => key("Left stick"), touch: () => key("Drag on the left") } },
+  { id: "act", at: (h) => !!h.offer, done: (h) => h.tried.act > 0, line: "to do what it says", with: { keys: () => key("E"), pad: () => key("X"), touch: () => key("Tap the gold button") } },
+  { id: "sprint", at: (h) => out(h) && !h.mode && h.tried.go > 4, done: (h) => h.tried.sprint > 0.6, line: "to run faster", with: { keys: () => key("Shift"), pad: () => key("R2"), touch: () => face("Sprint") } },
+  { id: "up", at: (h) => out(h) && !h.mode && h.tried.go > 9, done: (h) => h.tried.up > 0, line: "to jump, or to climb a wall in front of you", with: { keys: () => key("Space"), pad: () => key("A"), touch: () => face("Jump") } },
+  { id: "strike", at: (h) => on(h, "fight"), done: (h) => h.tried.hits > 2, line: "to strike. Dodge or block when he swings.", with: { keys: () => key("J"), pad: () => key("Y"), touch: () => face("Strike") } },
+  { id: "dive", at: (h) => on(h, "swim"), done: (h) => on(h, "swim") && h.tried.down > h.tried.dry, line: "to dive under", with: { keys: () => key("C"), pad: () => key("B"), touch: () => face("Dive") } },
+  { id: "tired", at: (h) => h.spent, done: (h) => h.fed, line: "You are out of breath. Slow down, or eat and drink.", with: {} },
+  { id: "map", at: (h) => out(h) && !h.mode && h.tried.go > 22, done: (h) => h.tried.map > 0, line: "to open the map", with: { keys: () => key("Tab"), pad: () => key("View"), touch: () => face("Map") } },
+  { id: "whistle", at: (h) => out(h) && !h.mode && h.tried.rode > 3 && h.tried.go > 30, done: (h) => h.tried.whistle > 0, line: "to call the horse to you", with: { keys: () => key("T"), pad: () => key("▼"), touch: () => face("Map") }, also: { touch: "then the horse button, to call the horse to you" } },
+  { id: "home", at: (h) => out(h) && !h.mode && h.tried.go > 60, done: (h) => h.tried.home > 0, line: "to let go of the keris and wake in 2026", with: { keys: () => key("K"), pad: () => key("◀"), touch: () => key("2026") } }
+];
+export const device = (h) => h.padded ? "pad" : matchMedia("(pointer:coarse)").matches ? "touch" : "keys";
+const SHOW = 11, REST = 5, TIMES = 2;
+
+export function hints(h, all = HINTS) {
+  const box = document.createElement("div"), done = new Set((read("hinted") ?? "").split(",").filter(Boolean)), seen = {};
+  box.id = "hint";
+  document.body.append(box);
+  let now = null, t = 0, rest = 2, was = "";
+  Object.assign(h.tried, { hits: 0, dry: 0, rode: 0, home: 0 });
+  const finish = (o) => {
+    done.add(o.id);
+    keep("hinted", [...done].join(","));
+  };
+  return {
+    get now() {
+      return now?.id ?? null;
+    },
+    again() {
+      done.clear();
+      for (const k in seen) delete seen[k];
+      keep("hinted", null);
+    },
+    step(dt) {
+      if (h.mode?.name === "ride") h.tried.rode += dt;
+      if (h.mode?.name !== "swim") h.tried.dry = h.tried.down;
+      for (const o of all) if (!done.has(o.id) && o.done(h)) finish(o);
+      if (now) {
+        t += dt;
+        const over = t > SHOW;
+        if (over && (seen[now.id] = (seen[now.id] ?? 0) + 1) >= TIMES) finish(now);
+        if (over || done.has(now.id) && t > 0.6 || !taste.hints || now.id !== "go" && !now.at(h) && t > 1) now = null, rest = over ? REST * 3 : REST;
+      } else if ((rest -= dt) < 0 && taste.hints) {
+        now = all.find((o) => !done.has(o.id) && o.at(h)) ?? null;
+        t = 0;
+        rest = 0.4;
+      }
+      const by = device(h), html = now ? `${now.with[by]?.() ?? ""}<span>${say(now.also?.[by] ?? now.line)}</span>` : "";
+      if (html && html !== was) box.innerHTML = was = html;
+      box.classList.toggle("on", !!html);
+    }
+  };
+}

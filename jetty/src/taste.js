@@ -1,0 +1,37 @@
+const read = (key) => {
+  try {
+    return localStorage.getItem("keris-" + key);
+  } catch {
+    return null;
+  }
+};
+export const kept = (key, list, usual) => {
+  const v = read(key);
+  return v !== null && list.includes(+v) ? +v : usual;
+};
+export const keep = (key, value) => {
+  try {
+    if (value === null) localStorage.removeItem("keris-" + key);
+    else localStorage.setItem("keris-" + key, value);
+  } catch {
+  }
+};
+export { read };
+export const LOUD = [0, 25, 50, 75, 100], SWIFT = [50, 75, 100, 125, 150, 200], heard = new Set();
+export const taste = {
+  loud: kept("loud", LOUD, read("mute") === "1" ? 0 : 100),
+  swift: kept("swift", SWIFT, 100),
+  flip: kept("flip", [0, 1], 0),
+  hints: kept("hints", [0, 1], 1)
+};
+export function prefer(key, value) {
+  keep(key, taste[key] = value);
+  if (key === "loud") for (const f of heard) f();
+}
+export const loud = () => taste.loud / 100;
+let before = 100;
+export function hush() {
+  const now = taste.loud;
+  prefer("loud", now ? 0 : before);
+  if (now) before = now;
+}

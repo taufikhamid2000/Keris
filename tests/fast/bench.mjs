@@ -8,7 +8,7 @@ import {translate} from '../../jetty/src/words.js'
 export async function atBench(time = 'evening') {
   translate(document.body)
   document.querySelector('#load').remove()
-  document.querySelector('#help').hidden = false
+  document.body.classList.add('play')
   const pose = JSON.parse(new TextDecoder().decode(await file('hero/pose.json')))
   const bones = Object.keys(pose.bones)
   air.name = time

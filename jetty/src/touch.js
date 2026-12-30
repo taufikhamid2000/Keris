@@ -125,7 +125,7 @@ export function touch(p, canvas) {
           hold = list[i]?.hold;
           if (typeof hold === "string") p.press(hold);
           else p.grip = !!hold;
-          list[i]?.go();
+          if (list[i]) p.tried.act++, list[i].go();
         }, () => {
           p.grip = false;
           if (typeof hold === "string") p.release(hold);

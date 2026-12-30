@@ -20,7 +20,7 @@ const OFFER = { ...GUARD, hip: [0.85, 0.01, 0], turn: -8, twist: 0, lean: 6, ben
 export async function loadHeirs({ renderer, S, world, folk }) {
   const read = async (n) => JSON.parse(new TextDecoder().decode(await file(n + "pose.json"))), mine = await read("hero/"), group = new THREE.Group(), bodies = new Map(), lost = { x: 0, z: 0, r: 0.24, y0: -1000, y1: -1000, person: true };
   world.circles.push(lost);
-  let h = null, self = null, fight = null, holder = "damak", t = 0, to = null, w = 0, done = false, clock = 0, turns = 0, away = null;
+  let h = null, self = null, fight = null, holder = "damak", t = 0, to = null, w = 0, done = false, clock = 0, turns = 0, away = null, due = null;
   const load = (k) => {
     if (bodies.has(k)) return bodies.get(k);
     const o = { ready: false }, { dir, more, cloth, skin } = WHO[k];
@@ -67,8 +67,8 @@ export async function loadHeirs({ renderer, S, world, folk }) {
     p.m.group.visible = true;
     return p;
   };
-  const swap = () => {
-    const p = spot(to), was = holder, old = { x: h.x, y: h.feet, z: h.z }, at = { x: p.x, y: p.y, z: p.z }, look = atan2(old.x - at.x, old.z - at.z);
+  const swap = (post) => {
+    const p = spot(to), was = holder, old = post ?? { x: h.x, y: h.feet, z: h.z }, at = { x: p.x, y: p.y, z: p.z }, look = atan2(old.x - at.x, old.z - at.z);
     vanish(to);
     const left = leave(was, old.x, old.y, old.z, wrap(look + PI));
     holder = to;
@@ -78,6 +78,7 @@ export async function loadHeirs({ renderer, S, world, folk }) {
     for (const [k, o] of bodies) if (o.ready && k !== "damak") o.m.group.visible = k === to;
     h.hero.as = to === "damak" ? null : bodies.get(to).m;
     h.hero.belt.sink(to === "damak" ? 1 : bodies.get(to).k);
+    if (post) return;
     Object.assign(h, { x: at.x, z: at.z, feet: at.y, heading: look, turned: look, yaw: wrap(look - PI + 0.28), pitch: -0.06 });
     away = was === "damak" ? null : { k: was };
     const say1 = WHO[was].lost;
@@ -132,6 +133,11 @@ export async function loadHeirs({ renderer, S, world, folk }) {
       fight = h.parts.find((p) => p.fight)?.fight;
     }
     clock += dt;
+    if (due && load(due.who).ready && load("damak").ready && spot(due.who) && !h.mode && !h.action) {
+      to = due.who;
+      swap(due.post);
+      due = null;
+    }
     follow();
     if (away) {
       const p = person(away.k), b = p.b ?? p;
@@ -165,6 +171,8 @@ export async function loadHeirs({ renderer, S, world, folk }) {
     }
   };
   return { groups: [group], update, heirs: { get holder() {
-    return holder;
+    return due?.who ?? holder;
+  }, be(who, post) {
+    if (WHO[who] && who !== holder) due = { who, post };
   }, bodies, person } };
 }

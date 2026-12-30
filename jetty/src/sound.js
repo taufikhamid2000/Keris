@@ -1,19 +1,13 @@
 import { Vector3 } from "three";
 import { bank, shoreline, WATER } from "./map.js";
 import { G } from "./shading.js";
-const { min, max, abs, exp, hypot, random } = Math, VOLUME = 0.8, KEY = "keris-mute";
+import { heard as louder, hush, loud } from "./taste.js";
+const { min, max, abs, exp, hypot, random } = Math, VOLUME = 0.8;
 const between = (a, b) => a + random() * (b - a);
-const saved = () => {
-  try {
-    return localStorage.getItem(KEY) === "1";
-  } catch {
-    return false;
-  }
-};
 
 export function sound(p) {
   p.heard = [];
-  let ctx, out, veil, tide, surf = 2, damp = 1, asked = 0, coast = -9, deep = false, hiss, muted = saved(), last, before = 0, top = 0, lap = 1, groan = 5;
+  let ctx, out, veil, tide, surf = 2, damp = 1, asked = 0, coast = -9, deep = false, hiss, last, before = 0, top = 0, lap = 1, groan = 5;
   const foot = new Vector3(), feet = ["l", "r"].map((s) => ({ bone: p.hero.bone["foot_" + s], pan: s === "l" ? -0.12 : 0.12, up: false }));
   const swell = (g, t, attack, len, gain) => {
     g.gain.setValueAtTime(0, t);
@@ -204,7 +198,7 @@ export function sound(p) {
     if (!ctx) {
       ctx = new AudioContext();
       out = ctx.createGain();
-      out.gain.value = muted ? 0 : VOLUME;
+      out.gain.value = VOLUME * loud();
       veil = band(20000, 0.5, "lowpass");
       out.connect(veil).connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
       tide = ctx.createGain();
@@ -223,18 +217,14 @@ export function sound(p) {
   document.addEventListener("visibilitychange", () => ctx?.[document.hidden ? "suspend" : "resume"]());
   addEventListener("keydown", (e) => {
     if (e.code !== "KeyM" || e.repeat) return;
-    muted = !muted;
-    out?.gain.setTargetAtTime(muted ? 0 : VOLUME, ctx.currentTime, 0.04);
-    try {
-      localStorage.setItem(KEY, muted ? "1" : "0");
-    } catch {
-    }
+    hush();
   });
+  louder.add(() => out?.gain.setTargetAtTime(p.away ? 0 : VOLUME * loud(), ctx.currentTime, 0.04));
   let gone = false;
   return (dt) => {
     const news = p.heard.splice(0);
-    if (ctx?.state !== "running" || muted) return;
-    if (gone !== !!p.away) out.gain.setTargetAtTime((gone = !!p.away) ? 0 : VOLUME, ctx.currentTime, gone ? 0.12 : 0.7);
+    if (ctx?.state !== "running" || !loud()) return;
+    if (gone !== !!p.away) out.gain.setTargetAtTime((gone = !!p.away) ? 0 : VOLUME * loud(), ctx.currentTime, gone ? 0.12 : 0.7);
     if (gone) return;
     if (deep !== !!p.sunk) {
       deep = !!p.sunk;

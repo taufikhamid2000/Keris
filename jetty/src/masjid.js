@@ -12,6 +12,7 @@ import { loadHero } from "./hero.js";
 import { devout, drumming, LENGTH, prayer, still, sweeping, walking } from "./devout.js";
 import { fronds, hoop } from "./shapes.js";
 import { say } from "./words.js";
+import { loud } from "./taste.js";
 import { mix, ss } from "./sums.js";
 const { min, max, abs, sin, cos, hypot, atan2, PI } = Math, V3 = THREE.Vector3;
 const CX = -51, CZ = -47, LV = 0.72, F = 0.9, H = 7.2, WALL = 4.1, SX = 8.5, BACK = -8.5, FRONT = 11.9, RUN = 1.5, STEP = 1.75, YARD = 13.5, GATE = 18, END = -14.2;
@@ -47,15 +48,8 @@ const PEOPLE = [
 
 function drum() {
   let ctx, hiss, wet;
-  const quiet = () => {
-    try {
-      return localStorage.getItem("keris-mute") === "1";
-    } catch {
-      return false;
-    }
-  };
   return (near, pan) => {
-    if (!window.AudioContext || quiet() || document.hidden || near < 0.02 || navigator.userActivation?.hasBeenActive === false) return;
+    if (!window.AudioContext || !loud() || document.hidden || near < 0.02 || navigator.userActivation?.hasBeenActive === false) return;
     if (!ctx) {
       ctx = new AudioContext();
       wet = ctx.createDynamicsCompressor();

@@ -25,6 +25,7 @@ export const facing = (hero, x, z) => {
   return { d, on, score: d * (1.5 - on * 0.5) };
 };
 export const feed = (hero, k) => {
+  hero.fed = true;
   hero.energy = min(1, (hero.energy ?? 1) + k);
   hero.health = min(1, (hero.health ?? 1) + k * 0.75);
 };

@@ -43,11 +43,12 @@ export function mind(think, folk) {
     step(hero, dt) {
       clock += dt;
       hero.did ??= new Set();
+      hero.mused = done;
       if (woke >= 0 && first.length && (woke += dt) > first[0][0]) first.shift()[1]();
       if (clock < hush || hero.mode?.name === "caught" || hero.parts.find((p) => p.guards)?.level > 1) return;
-      const t = THOUGHTS.find((o) => !done.has(o) && o.at(hero));
+      const t = THOUGHTS.find((o, i) => !done.has(i) && o.at(hero));
       if (!t) return;
-      done.add(t);
+      done.add(THOUGHTS.indexOf(t));
       hush = clock + 16;
       think(t.line);
     }

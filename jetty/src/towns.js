@@ -6,6 +6,7 @@ import { coarse } from "./lean.js";
 import { pause } from "./load.js";
 import { chance, height, mix, ss, WATER } from "./map.js";
 import { rng } from "./noise.js";
+import { jetties } from "./berths.js";
 import { BEDS } from "./rest.js";
 import { BRIDGE, FOOTBRIDGE, HOUSES } from "./plan.js";
 import { Frame, frame, kinds, settle, speck, spin, STUFF } from "./rumah.js";
@@ -189,6 +190,11 @@ export async function loadTowns({ S, world }) {
     await pause();
     footbridge();
     await pause();
+    jetties({ pier, M, stand, add: (kind, o) => land.solid.add(kind, o), lamp: (p) => lights.push(p), keep: () => {
+      const n = world.circles.length;
+      return () => world.circles.splice(n);
+    } });
+    await pause();
     places({ add: (kind, o) => land.solid.add(kind, o), stand: (gb, m) => stand(gb.build(), m), M, cooler: JARS });
     await pause();
     for (const o of [...works.children]) {
@@ -307,7 +313,8 @@ export async function loadTowns({ S, world }) {
       c.near.show(near);
       c.mid.show(mid);
     }
-    if (abs(p.x - BRIDGE.x0) < 80 && abs(p.z - BRIDGE.z) < 60) things.push(...stock), burn.push(...glow);
+    if (abs(p.x - BRIDGE.x0) < 80 && abs(p.z - BRIDGE.z) < 60) things.push(...stock);
+    burn.push(...glow);
     const tier = [{}, {}, {}];
     for (const t of things) {
       const d = hypot(t.x - p.x, t.z - p.z);
@@ -321,7 +328,7 @@ export async function loadTowns({ S, world }) {
     }
     burn = burn.filter((l) => l.p.distanceTo(p) < 60);
     const hung = [[], []];
-    for (const l of burn) hung[+(l.p.distanceTo(p) > 9)].push({ x: l.p.x, y: l.p.y - 0.2, z: l.p.z, s: 1.15, yaw: l.ry });
+    for (const l of burn) if (!l.own) hung[+(l.p.distanceTo(p) > 9)].push({ x: l.p.x, y: l.p.y - 0.2, z: l.p.z, s: 1.15, yaw: l.ry });
     stuff.lamp.forEach((c, i) => c.show(hung[i]));
     if (air.lamp > 0) {
       const keep = LAMPS.filter((l) => !l.town);
@@ -363,7 +370,7 @@ export async function loadTowns({ S, world }) {
   return {
     groups: [group, works],
     see: [group],
-    towns: { houses, crops, BOATS, get ready() {
+    towns: { houses, crops, BOATS, hang: (...l) => glow.push(...l), get ready() {
       return ready;
     }, async rush() {
       if (!called) await build();

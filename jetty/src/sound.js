@@ -163,7 +163,15 @@ export function sound(p) {
     dive: () => (slosh(0.2, 0.5), bubbles(9, 0.1, 0.9)),
     surface: () => (slosh(0.22, 0.5), drops(6, 0.06, 0.15, 0.5), brush(1100, 1500, 1.6, 0.4, 0.09, 0.2, 0, 0.2)),
     gasp: () => (slosh(0.24, 0.5), drops(6, 0.06, 0.15, 0.5), brush(900, 1700, 2.2, 0.5, 0.28, 0.12, 0, 0.3), brush(1500, 800, 2, 0.45, 0.14, 0.75, 0, 0.1), brush(900, 1600, 2.2, 0.4, 0.2, 1.25, 0, 0.25)),
-    out: () => (slosh(0.32, 0.6), drops(14, 0.07, 0.2, 1.5))
+    out: () => (slosh(0.32, 0.6), drops(14, 0.07, 0.2, 1.5)),
+    haul: () => (creak(0.08), creak(0.06, 0.45), straw(14, 0.1, 0.1, 0.7), brush(480, 900, 0.8, 0.8, 0.12, 0, 0, 0.4)),
+    luff: () => { for (let i = 0; i < 3; i++) brush(between(520, 680), 260, 0.7, 0.09, 0.13, i * 0.11 + random() * 0.04, between(-0.3, 0.3), 0.02); },
+    timber: () => creak(between(0.05, 0.1), 0, between(-0.6, 0.6)),
+    knock: () => (wood(0.8), wood(0.5, 0.18), creak(0.08, 0.1)),
+    scrape: () => (creak(0.12), brush(260, 150, 0.7, 0.9, 0.5, 0, 0, 0.15), wood(0.7), wood(0.5, 0.2)),
+    crack: () => (wood(1), tone(82, 34, 0.3, 0.7), brush(1500, 320, 0.7, 0.24, 0.5), creak(0.12, 0.06)),
+    anchor: () => (brush(760, 420, 1.1, 0.7, 0.16, 0, 0, 0.1), creak(0.07), tone(120, 40, 0.34, 0.55, 0.62), brush(1000, 360, 0.5, 0.7, 0.5, 0.62), drops(14, 0.06, 0.8, 1.4)),
+    oars: () => (tone(104, 60, 0.22, 0.3), brush(380, 200, 1, 0.05, 0.12), slosh(0.17, 0.5, 0.05, -0.35), slosh(0.17, 0.5, 0.08, 0.35), drops(4, 0.03, 0.3, 0.4))
   };
   const sea = (f, q, gain, rate, pan) => {
     const s = ctx.createBufferSource(), b = band(f, q), g = ctx.createGain(), o = ctx.createOscillator(), depth = ctx.createGain();
@@ -178,21 +186,24 @@ export function sound(p) {
     s.start(0, random() * 3);
     o.start();
   };
-  let gale = null;
-  const blow = (k) => {
-    if (!gale) {
-      if (k < 0.02) return;
-      const s = ctx.createBufferSource(), b = band(520, 0.55);
-      gale = { g: ctx.createGain(), b };
-      s.buffer = hiss;
-      s.loop = true;
-      gale.g.gain.value = 0;
-      s.connect(b).connect(gale.g).connect(out);
-      s.start(0, 1);
-    }
-    gale.g.gain.setTargetAtTime(k * 0.3 * (0.8 + 0.2 * Math.sin(ctx.currentTime * 2.3)), ctx.currentTime, 0.15);
-    gale.b.frequency.setTargetAtTime(380 + 620 * k, ctx.currentTime, 0.2);
+  const looped = (from, rise, gain) => {
+    let n = null;
+    return (k = 0) => {
+      if (!n) {
+        if (k < 0.02) return;
+        const s = ctx.createBufferSource(), b = band(from, 0.55);
+        n = { g: ctx.createGain(), b };
+        s.buffer = hiss;
+        s.loop = true;
+        n.g.gain.value = 0;
+        s.connect(b).connect(n.g).connect(out);
+        s.start(0, random() * 3);
+      }
+      n.g.gain.setTargetAtTime(k * gain * (0.8 + 0.2 * Math.sin(ctx.currentTime * 2.3)), ctx.currentTime, 0.15);
+      n.b.frequency.setTargetAtTime(from + rise * k, ctx.currentTime, 0.2);
+    };
   };
+  const blow = looped(380, 620, 0.3), wash = looped(230, 420, 0.4);
   const wake = () => {
     if (!window.AudioContext) return;
     if (!ctx) {
@@ -231,7 +242,8 @@ export function sound(p) {
       veil.frequency.setTargetAtTime(deep ? 620 : 20000, ctx.currentTime, 0.05);
     }
     for (const n of news) heard[n]?.();
-    blow(p.rush || 0);
+    blow(p.rush);
+    wash(p.wash);
     const swims = p.mode?.name === "swim";
     const name = p.action?.name;
     if (name && (name !== last || p.p < before)) cues[name]?.();

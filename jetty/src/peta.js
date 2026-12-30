@@ -1,9 +1,10 @@
+import { PORTS } from "./berths.js";
 import { BRIDGE, FOOTBRIDGE, HOUSES } from "./plan.js";
 import { bank, chance, FIELDS, HILLS, ISLES, jungle, noise, PLACES, plotAt, RIVER, ROADS, SHORE, shoreline } from "./map.js";
 import { face, icon } from "./icons.js";
 import { say } from "./words.js";
 const { abs, cos, hypot, max, min, PI, round, sin } = Math, X0 = -1000, Z0 = -1010, W = 2000, H = 1350;
-const ICON = { horse: "M6 23L6 19C7 15 11 14 10 11L6 14L2 11L8 4L10 0L12 4C19 5 21 13 20 23Z", boat: "M1 14L23 14L18 21L6 21ZM11 1L11 12L4 12ZM13 4L20 12L13 12Z" }, INK = "#4a3422", PAPER = "#e6d4aa", SEA = "#b3c2b1", NASKH = '"Noto Naskh Arabic","Amiri","Scheherazade New","Traditional Arabic","Geeza Pro",serif', ROOF = "#8d4a2c";
+const ICON = { ship: "M1 14H23L19 21H5ZM4 4C7 5 10 5 12 4V12H4ZM13.5 6C15.5 6.6 17.5 6.6 19 6V12H13.5Z", horse: "M6 23L6 19C7 15 11 14 10 11L6 14L2 11L8 4L10 0L12 4C19 5 21 13 20 23Z", boat: "M1 14L23 14L18 21L6 21ZM11 1L11 12L4 12ZM13 4L20 12L13 12Z" }, INK = "#4a3422", PAPER = "#e6d4aa", SEA = "#b3c2b1", NASKH = '"Noto Naskh Arabic","Amiri","Scheherazade New","Traditional Arabic","Geeza Pro",serif', ROOF = "#8d4a2c";
 const TAGS = [["The jetty", 32, 36, 0], ["The kampung", 40, -46, 0], ["The mosque", -58, 24, 1], ["The palace", -10, -196, 0.5], ["Melaka River", 6, -452, 0.5], ["Upeh", -330, -196, 0.5], ["Bunga Raya", -68, -300, 0], ["The rice fields", 163, -626, 0.5], ["Bukit Cina", 446, -742, 0.5], ["Hilir", 392, -112, 0.5], ["The jungle", -62, -962, 0.5]];
 
 function draw(world) {
@@ -121,7 +122,7 @@ function draw(world) {
   };
   for (const h of HOUSES) roof(h.x, h.z, h.w * 1.12, h.d * 1.12, h.yaw, h.kind === "lapak" ? "#b98b52" : ROOF);
   for (const r of world.roofs) if (r.x1 > -58 && r.x0 < 20 && r.z0 > -190 && r.x1 - r.x0 > 2.4 && r.z1 - r.z0 > 2.4) roof((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, r.x1 - r.x0, r.z1 - r.z0, 0);
-  for (const [a, b, w] of [[[BRIDGE.x0 - 3, BRIDGE.z], [BRIDGE.x1 + 2, BRIDGE.z], 6], [FOOTBRIDGE.a, FOOTBRIDGE.b, 4], [[0, -26], [0, 14], 5]]) line([a, b]), stroke(INK, w + 3), stroke("#a2744a", w);
+  for (const [a, b, w] of [[[BRIDGE.x0 - 3, BRIDGE.z], [BRIDGE.x1 + 2, BRIDGE.z], 6], [FOOTBRIDGE.a, FOOTBRIDGE.b, 4], [[0, -26], [0, 14], 5], ...PORTS.map((p) => [[p.x, p.z0], [p.x, p.z1], 4])]) line([a, b]), stroke(INK, w + 3), stroke("#a2744a", w);
   const ship = (x, z, s, way = 1) => {
     g.save();
     g.translate(x, z);
@@ -236,7 +237,7 @@ body.now #chart{display:none!important}`;
   };
   sheet.className = "sheet";
   tools.className = "do";
-  const horse = at("horse", "Horse"), boat = at("boat", "Sampan"), me = at("me");
+  const horse = at("horse", "Horse"), boat = at("boat", "Sampan"), ship = at("ship", "Your ship"), me = at("me");
   for (const [name, x, z, k] of TAGS) {
     const o = document.createElement("div");
     o.className = "tag";
@@ -245,7 +246,7 @@ body.now #chart{display:none!important}`;
     place(o, x, z);
     sheet.append(o);
   }
-  sheet.append(boat, horse, me);
+  sheet.append(boat, ship, horse, me);
   const press = (key, name, go) => {
     const b = document.createElement("button");
     const i = icon(name);
@@ -334,13 +335,15 @@ body.now #chart{display:none!important}`;
     h?.parts.find((p) => p.herd)?.whistle(h, cam);
   };
   const show = () => {
-    const { herd } = h.parts.find((p) => p.herd) ?? {}, s = herd?.[0].steed ?? herd?.[0], b = h.parts.find((p) => p.boat)?.boat, far = (o) => o && hypot(o.x - h.x, o.z - h.z) > 30;
+    const { herd } = h.parts.find((p) => p.herd) ?? {}, s = herd?.[0].steed ?? herd?.[0], b = h.parts.find((p) => p.boat)?.boat, k = h.parts.find((p) => p.kapal)?.kapal.b, far = (o) => o && hypot(o.x - h.x, o.z - h.z) > 30;
     place(me, max(X0 + 20, min(X0 + W - 20, h.x)), max(Z0 + 20, min(Z0 + H - 20, h.z)));
     me.lastChild.style.transform = `rotate(${PI - h.heading}rad)`;
     horse.hidden = !far(s);
     boat.hidden = !far(b);
     if (s) place(horse, s.x, s.z);
     if (b) place(boat, b.x, b.z);
+    ship.hidden = !far(k);
+    if (k) place(ship, k.x, k.z);
   };
   const pads = () => {
     if (!on) return;

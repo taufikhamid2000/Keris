@@ -1,5 +1,13 @@
 # Progress
 
+## His own ship, the Helang Laut · 30 December 2026
+
+- A 22 m lancaran with two sails, two rudders, 14 rowers, bronze guns and lanterns lies at a new jetty in Upeh. Hilir has a jetty too. Walk aboard over the plank, stand at the back and take the helm.
+- W and S or the stick call for the oars, A and D steer, F or its button raises the sails. The dial shows the wind and the angle where the sails do nothing. Within 30 m of a jetty he can moor. Elsewhere he drops anchor, walks the deck, dives off and climbs back up.
+- Files: `vessel.js` (shapes), `hulls.js` (drawing), `float.js` (sailing, waves, running aground), `rowers.js` (the crew at the oars), `kapal.js` (the ship in the game), `berths.js` (jetties), `dial.js`. The ship is saved.
+- Fixed on the way: since 29 December, climbing onto a wall or out of the water stopped with an error. `tests/fast/climb.test.mjs` covers it.
+- Checked with `tests/fast/ship.test.mjs` and `kapal.test.mjs`, and in software Chromium by day, dusk and night, with phone buttons. Not tried on a real phone, controller or Deck.
+
 ## A sail on the sampan · 30 December 2026
 
 - In the sampan, F, Y or its button raises the sail. Wind from behind or the side is fast, about three times rowing. Straight into it goes nowhere, so he has to zigzag. The flag on the mast shows where the wind blows.

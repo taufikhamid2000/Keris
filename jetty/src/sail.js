@@ -3,6 +3,7 @@ import { GB, rope } from "./kit.js";
 import { air } from "./hours.js";
 import { bank, shoreline } from "./map.js";
 import { say } from "./words.js";
+import { dial } from "./dial.js";
 import { ss, wrap } from "./sums.js";
 const { abs, cos, hypot, max, min, PI, sin } = Math, V3 = THREE.Vector3;
 export const TOP = 7.6, TURN = 0.95;
@@ -124,6 +125,7 @@ export async function loadSail({ S, world, folk }) {
       vane.rotation.y = off - PI / 2 + 0.12 * sin(clock * 7);
       if (dt > 0 && k > 0.1) boat.rolling += sin(off) * k * wind.force * 0.55 * dt * 6;
       h.sailing = on && k > 0.3 ? pull : 0;
+      if (h.mode?.name !== "helm") dial(on && k > 0.05 ? { off, pull, trim, sail: k } : null);
       if (on) {
         h.acts.push({ label: up ? "Lower the sail" : "Raise the sail", key: "F", go: raise });
         if (up && pull < 0.12 && (hint -= dt) < 0) hint = 45, h.tell?.("I’m pointing into the wind. I need it at my side or my back.", 4);

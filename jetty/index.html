@@ -47,6 +47,9 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;outline:0}
 #energy.tired i{background:#ff7a5a}
 #focus{position:fixed;left:0;right:0;bottom:calc(32px + env(safe-area-inset-bottom));margin:auto;width:96px;height:4px;border-radius:2px;background:#0009;overflow:hidden;opacity:0;transition:opacity .4s;pointer-events:none}
 #focus i{display:block;height:100%;background:#8fd0ff;transform-origin:left}
+#dial{position:fixed;left:calc(16px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));width:112px;height:112px;opacity:0;transition:opacity .4s;pointer-events:none}
+#dial.on{opacity:1}
+body.now #dial,body.halt #dial,body.clean #dial{display:none}
 #calm{position:fixed;inset:0;background:radial-gradient(ellipse at center,#0a1c3000 50%,#0a1c30b0);opacity:0;transition:opacity .25s;pointer-events:none}
 #calm.on{opacity:1}
 #gain{position:fixed;left:0;right:0;bottom:calc(48px + env(safe-area-inset-bottom));text-align:center;font-weight:600;color:#ffd79a;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .4s;pointer-events:none}
@@ -105,7 +108,7 @@ body.halt #gain,body.halt #keys,body.halt #hint,body.halt #tools,body.halt #touc
 @media (orientation:portrait){#shop{background:linear-gradient(0deg,#070b0df0,#070b0dc0 45%,#070b0d00 62%)}#shop>div{width:auto;max-height:52%;margin:auto 16px 0}}
 @media (max-width:640px){#menu dl{grid-template-columns:auto 1fr}#menu em{min-width:6.5em}}
 @media (max-height:480px){:is(#menu,#shop) nav{gap:1px}:is(#menu,#shop) nav button{min-height:40px;font-size:16px}#menu>div{padding-top:12px;padding-bottom:12px}#menu h1{margin-bottom:8px}#menu p{margin-top:6px}}
-@media (pointer:coarse) and (max-height:480px){#tools{display:grid;grid-template-columns:auto auto}}
+@media (pointer:coarse) and (max-height:480px){#tools{display:grid;grid-template-columns:auto auto}#dial{width:92px;height:92px}}
 #touch{display:none}
 @media (pointer:coarse){
   .talkKey{display:none!important}

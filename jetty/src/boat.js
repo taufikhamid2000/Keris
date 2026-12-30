@@ -21,7 +21,7 @@ const HULL = [[-10, 2.3], [-8, 3.2], [-6, 3.7], [-3, 4.1], [0, 4.25], [3, 4.25],
 const block = (x, z, hx, hz, a = 0) => ({ x, z, hx, hz, a });
 const SCENERY = [block(0, -4.4, 1.25, 24.7), block(-6.4, -19, 2.1, 2), block(6.6, 14.5, 2.1, 2), block(-6.8, 19.5, 2.4, 2), block(2.55, 3.6, 1.35, 2.1), ...[[-7.5, -15], [-6.9, -23], [-10.4, -20], [8.5, 19], [-8.7, 14]].map(([x, z]) => ({ x, z, r: 0.25 }))];
 
-function wood(like) {
+export function wood(like) {
   const m = like.clone();
   Object.assign(m, { map: G.uDetD.value, normalMap: G.uDetN.value, roughnessMap: null, metalnessMap: null, aoMap: null, roughness: 0.62, metalness: 0, vertexColors: true, side: THREE.DoubleSide });
   m.normalScale = new THREE.Vector2(1.3, 1.3);

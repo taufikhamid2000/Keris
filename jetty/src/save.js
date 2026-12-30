@@ -19,7 +19,7 @@ export function keeper({ hero, world, off = false }) {
   let clock = 0, on = !off;
   const calm = () => {
     const m = hero.mode?.name;
-    return !hero.away && !hero.action && (!m || m === "row" || m === "ride" || m === "sit") && !(part("nav")?.level > 0) && !(hero.health < 0.3) && hero.feet > -1.4;
+    return !hero.away && !hero.action && (!m || m === "row" || m === "helm" || m === "ride" || m === "sit") && !(part("nav")?.level > 0) && !(hero.health < 0.3) && hero.feet > -1.4;
   };
   const pack = () => {
     const horse = part("herd")?.herd.map((h) => {

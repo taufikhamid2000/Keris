@@ -17,7 +17,7 @@ class Player extends Motion {
     this.late = new Set();
     this.pads = [];
     this.padded = false;
-    this.tried = { look: 0, go: 0, sprint: 0, up: 0, act: 0, map: 0, whistle: 0, down: 0 };
+    this.tried = { look: 0, go: 0, sprint: 0, up: 0, act: 0, map: 0, whistle: 0, down: 0, sail: 0, steer: 0, wind: 0 };
     this.offer = null;
     this.acts = [];
     this.energy = 1;

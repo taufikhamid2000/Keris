@@ -1,5 +1,15 @@
 # Keris Lab handoff
 
+## Active: bigger ships, crews and sea fights · 30 December 2026
+
+The owner said "proceed ship". Three pieces, each pushed when it works:
+
+1. **The ship herself.** On main. See the top of PROGRESS.md.
+2. **Trade and crew.** Next. Buy and sell cargo at the two jetties and the anchored ships, hire crew, repair and improve her, pay Deraman the boatbuilder. Use the shared list in `panel.js`.
+3. **Sea fights.** Guns, sea robbers in small boats, boarding, wreckage. No Portuguese, since that is story. No death.
+
+Done when each piece has a fast test, a look at real renders and Malay text.
+
 ## Where KIV stands · 30 December 2026
 
 Done and on main: saving, start and pause menus, hints, controller menus, asset rights, the cloth shop, a first Windows build, fitness and body, Jawi to read, and the sail with cargo runs. The owner said on 30 December 2026 to leave anything that depends on the story for later, so the goal, the KL streets and how the keris travels wait. **Next without a story:** new clothing shapes, larger ships, training in 2026, and splitting the giant functions. The owner should play first and say what feels wrong.

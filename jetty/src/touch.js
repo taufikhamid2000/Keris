@@ -68,6 +68,7 @@ export function touch(p, canvas) {
   button(dash, () => {
     const action = primaryActions(p.mode).dash;
     if (action === "Strike") return p.strike?.();
+    if (action === "Fire") return p.mode.fire();
     if (!action) return;
     was = p.latched;
     since = performance.now();

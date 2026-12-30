@@ -1,14 +1,22 @@
 # Keris Lab
 
-Explore a stylised interpretation of the trading port of Melaka in 1511. Walk the quay, slip between the shops to the back street, take the boardwalk inland to the palace hill, the mosque, the river villages, the paddies and the fishing beach, ride a horse, talk to the townsfolk, take on their jobs, or fly out to the ships. The market starts at golden hour, and time passes: an hour every two minutes, with night, lamps and the odd rain shower.
+Keris connects a home in Kampung Baru, Kuala Lumpur, in 2026 to the port of Melaka in 1511. Both versions of the port run in a WebGL 2 browser.
 
-## The jetty is the main page
+## Main game
 
-Since 25 December 2026 [keris.taufikhamid.com](https://keris.taufikhamid.com/) opens a small foggy jetty in the new, realistic look. You can walk, run and look around. Source is in `jetty/`, asset credits in `jetty/ASSETS.md`. Everything below is about the full market game, which moved unchanged to [keris.taufikhamid.com/market](https://keris.taufikhamid.com/market/).
+[Play Keris](https://keris.taufikhamid.com/). Explore Tok’s study and house in first person, then draw the keris to enter 1511. From the jetty you can reach the kampung, palace, rice fields and Bukit Cina, ride a horse, or sail the Helang Laut to trade and fight at sea.
 
-## Play
+- **Keyboard and mouse.** WASD to walk or steer, mouse to look, Shift to run or gallop, Space to jump or dodge, and E to use the current action. Z draws or sheathes the keris, J strikes or fires, and L blocks. Tab opens the map, T whistles for the horse and K wakes you in 2026. At the helm, W and S row or reverse, A and D steer and F raises or lowers the sails.
+- **Touch and controller.** Drag on the left or use the left stick to move, then drag on the right or use the right stick to look. Use the action buttons shown on screen. The pause menu has the full controls for your input device and a Bahasa Melayu option.
+- **Ghost races.** Ride to the palace road junction leading toward Bunga Raya, or cast off from Upeh and head out to sea. Choose **Start race** when it appears, or press R. Follow the arrow and pass the marked circles in order. On later runs the blue ghost replays your best, with a positive gap when you are behind. Each course has its own saved best.
+- **Saving.** Progress is stored in this browser. The 1511 game saves when you are safely exploring, sitting, riding, rowing or at the helm. Fights and other temporary states wait for a safe moment. Continue restores the last save. **Start over** clears progress and keeps your settings.
+- **Graphics.** Open Settings or the map’s Graphics panel to choose a profile for Phone, Steam Deck or PC. A profile change takes effect the next time the game opens. The default is selected from your device.
 
-[Play in a browser](https://keris.taufikhamid.com/market/) or open the built HTML file in Chrome or Edge with WebGL 2 enabled. The file works offline.
+The main game starts in `jetty/src/main.js`, the world parts are registered in `jetty/src/parts.js`, and the 2026 house is in `jetty/src/now.js`. Asset sources and licences are in [jetty/ASSETS.md](jetty/ASSETS.md).
+
+## Market game
+
+[Play the market](https://keris.taufikhamid.com/market/) or open the built market HTML locally. This version starts the market at golden hour with day, night and weather. The standalone market file works offline and has its own save.
 
 Choose **Play The Third Shot** to try the optional opening. A cannon hits the pier. You have 21 seconds to cut a sampan loose, take the firing orders or attempt both. Approach either marker and press E or tap the action. Four outcomes are possible, and the ending card counts the ones you have found in this browser. Story sounds are captioned, so the opening also works with sound off. Flight and the view shortcuts are available in the peaceful market.
 
@@ -63,13 +71,13 @@ After `npm ci`, use the smallest check that covers the change.
 | Command | What it checks |
 | --- | --- |
 | `node --test tests/fast/actions.test.mjs` | Only the primary button rules and their Malay labels. |
-| `npm run test:fast` | Jetty actions, stamina, bench transitions and touch controls in Node.js. No build, browser, server or WebGL. |
+| `npm run test:fast` | Jetty gameplay and controls in Node.js. No build, browser, server or WebGL. |
 | `npm run test:touch` | Bundles only the bench fixture. Mobile Chromium taps Sit and Get up on the real jetty page layout without loading the 3D world. |
-| `npm test` | Runs the fast checks first, rebuilds, then runs the existing Node tests, market smoke test and reference views. |
+| `npm test` | Runs the fast checks first, rebuilds, then discovers every top-level Node test, runs the jetty touch and market smoke checks, and compares the market reference views. |
 
 For a new jetty feature, put a `*.test.mjs` file in `tests/fast/`. Check which controls appear, what pressing them does and which controls return when the player leaves that state. See [the bench test](tests/fast/controls.test.mjs) for an example. The fixture uses the real player, bench and touch modules with a flat floor, a local pose file and a jsdom page. The generated input sequences use a fixed seed for repeatable failures.
 
-Both browser commands need Python 3 as `python` with the Playwright package and either Chromium on PATH or Playwright's Chromium. To install the latter on a development machine use `python -m pip install playwright` and `python -m playwright install chromium`. For just the timing tests use `node --test tests/performance.test.mjs`. The last step, `tests/views.py`, compares the opening and pier views with `tests/golden/`. After a deliberate change to either, run `python tests/views.py --update` and commit the images.
+The browser checks need Python 3 as `python` with the Playwright package and either Chromium on PATH or Playwright's Chromium. To install the latter on a development machine use `python -m pip install playwright` and `python -m playwright install chromium`. For just the timing tests use `node --test tests/performance.test.mjs`. The last step, `tests/views.py`, compares the opening and pier views with `tests/golden/`. After a deliberate change to either, run `python tests/views.py --update` and commit the images.
 
 ## Continue development
 

@@ -1,6 +1,6 @@
 # Keris repository audit 01
 
-**Fixed on 30 December 2026:** defects 1 and 2, both control gaps, the offline manifest and icons, and the missing saving and menus. Still open: the market reset (3), the five parkour tests, the end-to-end check, load size and the README.
+**Fixed on 30 December 2026:** defects 1 and 2, both control gaps, the offline manifest and icons, and the missing saving and menus. The market reset (3), parkour test discovery and the README were fixed in the fun-list follow-up. The main-game end-to-end check and load-size review remain open.
 
 Reviewed [main at 184a074](https://github.com/taufikhamid2000/Keris/tree/184a074) after fetching and pulling. Paths and line numbers refer to that revision. This is a report only. No game, test or dependency changes were made.
 

@@ -20,12 +20,11 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={'width':960,'height':600})
     page.set_content(html.replace('<body>','<body><script>window.still=true</script>'),timeout=90000)
     page.wait_for_function('window.ready',timeout=90000)
-    page.evaluate("document.body.classList.add('clean')")
-    page.wait_for_timeout(1500)
+    page.add_style_tag(content='#hud, .wash { display: none !important }')
     failures=[]
     for name,view in VIEWS.items():
         page.evaluate('v=>window.view(...v)',view)
-        shot=page.locator('canvas').first.screenshot()
+        shot=page.screenshot(timeout=90000)
         path=golden/f'{name}.png'
         if update or not path.exists():
             path.write_bytes(shot)

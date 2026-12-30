@@ -51,7 +51,7 @@ let lastPlace=views[0],timer,footstep=0,stepSide=.18,pace=0
 let feet=0,vy=0,climb=null,swim=null,hulls=[],flock=[],rigs=[]
 const lantern=new PointLight(0xffb066,0,18,1.1)
 scene.add(lantern)
-let stones=STONE.carry,stoneT=0,pebble=null,mapBase=null,saved=0
+let stones=STONE.carry,stoneT=0,pebble=null,mapBase=null,saved=0,resetting=false
 const rock3=new Mesh(new SphereGeometry(.06,6,5),new MeshBasicMaterial({color:0x8a8070}));rock3.visible=false;scene.add(rock3)
 let tool='batu',lamp=true,mine=null,called=null,torches=[],wind=newWind(),puffT=0,settings=prefs()
 const flame=new Mesh(new SphereGeometry(.11,8,6),new MeshBasicMaterial({color:0xffa040}));flame.visible=false;scene.add(flame)
@@ -703,10 +703,13 @@ function snapshot(){
  const free=!mission.state&&!mission.done&&!fly&&!riding&&!rowing&&!swim&&!climb
  return {v:1,log,hour,stones,tool,lamp,horse:mine?herd.indexOf(mine):-1,pos:free?[eyes.x,eyes.z,aim.y]:null}
 }
+function persist(){
+ if(!window.still&&!resetting)save(snapshot())
+}
 function keep2(step){
- if(window.still)return
+ if(window.still||resetting)return
  saved+=step
- if(saved>10){saved=0;save(snapshot())}
+ if(saved>10){saved=0;persist()}
 }
 function restore(){
  const s=load()
@@ -1624,8 +1627,8 @@ function build(){
  configure();sky();go()
  if(!window.still){restore();sky();hud()}
  seabed.shut(log.wrecks??[])
- addEventListener('pagehide',()=>{if(!window.still)save(snapshot())})
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.still)save(snapshot())})
+ addEventListener('pagehide',persist)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)persist()})
  $('chart').onclick=e=>{
   const r=e.currentTarget.getBoundingClientRect()
   const pin=mapLocation((e.clientX-r.x)/r.width,(e.clientY-r.y)/r.height)
@@ -1638,7 +1641,7 @@ function build(){
  $('mapBtn').onclick=()=>atlas()
  $('bagBtn').onclick=openBag
  $('shopClose').onclick=closeShop
- $('restart').onclick=()=>{wipe();location.reload()};rock(0);motion(0);draw()
+ $('restart').onclick=()=>{resetting=true;wipe();location.reload()};rock(0);motion(0);draw()
  window.ready=true
  if(window.still){
   $('loading').remove()

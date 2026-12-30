@@ -2,7 +2,7 @@
 
 ## Fun list · 30 December 2026
 
-The three briefs are in INBOX.md for Claude. The Bunga Raya and island ghost races are implemented in `jetty/src/race.js`. Checks cover both course entries, ordered gates, replay and best-time saving. Next, verify the market reset across reloads and finish the ship review in INBOX.md.
+The Open section of INBOX.md has the three design briefs for Claude and the ship review with reproductions. The ghost races start near the palace road junction and off Upeh. The market reset is in `src/main.js`. The parkour tests use the current ledge and airborne movement, and `npm test` discovers them by default. Next, Claude can start the power spike. A hand-played race and trade voyage would help judge feel.
 
 ## Bigger ships, crews and sea fights · done on 30 December 2026
 

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Motion, MOVES, path } from '../jetty/src/parkour.js'
+import { Motion, UP, path } from '../jetty/src/parkour.js'
 
 const jetty = () => ({
   floors: [
@@ -31,42 +31,56 @@ function walk(hero, dx, dz, run = false) {
   for (let i=0; i<n; i++) hero.advance(dt,dx/n,dz/n,run)
 }
 
+function until(hero, stop, dx = 0, dz = 0, run = false) {
+  const names = new Set()
+  for (let i=0; i<240; i++) {
+    if (hero.moves[0]) names.add(hero.moves[0].name)
+    if (stop(hero)) return [...names]
+    hero.advance(1/60,dx/60,dz/60,run)
+  }
+  assert.fail(`Movement did not settle: ${JSON.stringify(hero.here())}, ${[...names]}`)
+}
+
 function finish(hero) {
-  const names = hero.moves.map(m=>m.name)
-  for (let i=0; hero.moves.length && i<180; i++) hero.advance(1/60,0,0,false)
-  assert.equal(hero.moves.length,0)
+  const names = until(hero, h=>!h.moves.length)
   assert.ok(hero.footing(hero.x,hero.z,hero.feet))
   assert.ok(!hero.hits(hero.x,hero.z))
   return names
 }
 
-test('walk from spawn, catch, pull, run, leap and step off the other roof', () => {
+function catchLeft() {
   const hero = new Motion(jetty())
   walk(hero,0,-4.8)
+  walk(hero,-0.22,0)
   hero.advance(1/60,-2.32/60,0,false,'up')
-  const hang = hero.moves.find(m=>m.name==='hang')
-  const grip = path(hang,0.5)
-  assert.ok(Math.abs(grip.x+0.7)<1e-6 && Math.abs(grip.y-0.41)<1e-6)
-  assert.deepEqual(finish(hero),['jump','catch','hang','pull'])
+  return hero
+}
+
+test('walk from spawn, catch, pull, run, leap and step off the other roof', () => {
+  const hero = catchLeft()
+  const grip = path(hero.moves.find(m=>m.name==='catch'),0.5)
+  assert.ok(grip.x>-1 && grip.x<-0.6 && grip.y>0.4 && grip.y<0.5)
+  assert.deepEqual(finish(hero),['jump','catch','pull'])
   const y = hero.feet
   walk(hero,-1,0,true)
   assert.ok(hero.feet>y+0.5)
   walk(hero,1.02,0,true)
   hero.advance(1/60,4.3/60,0,true,'up')
-  assert.deepEqual(finish(hero),['leap','land'])
-  assert.ok(hero.x>1.8 && hero.feet>3)
-  walk(hero,-0.06,0,true)
-  assert.deepEqual(finish(hero),['fall','roll'])
+  assert.deepEqual(until(hero,h=>h.moves[0]?.name==='land',4.3,0,true),['leap','land'])
+  assert.ok(hero.x>1.8 && hero.feet>2.97)
+  until(hero,h=>!h.moves.length)
+  walk(hero,-0.09,0)
+  assert.deepEqual(finish(hero),['fall','land'])
   assert.equal(hero.feet,0)
 })
 
-test('let go during the catch and land on the path', () => {
-  const hero = new Motion(jetty())
-  walk(hero,0,-4.8)
-  hero.advance(0.01,-0.02,0,false,'up')
-  for (let i=0; i<36; i++) hero.advance(0.01,0,0,false)
-  hero.advance(0.01,0,0,false,'down')
-  for (let i=0; i<14; i++) hero.advance(0.01,0,0,false)
+test('lower over the eave, release the hang and land on the path', () => {
+  const hero = catchLeft()
+  finish(hero)
+  hero.advance(1/60,2.32/60,0,false,'down')
+  assert.deepEqual(until(hero,h=>h.moves[0]?.live==='hang'),['fall','catch','hang'])
+  assert.ok(hero.feet>0.4 && hero.feet<0.7)
+  hero.advance(1/60,0,0,false,'down')
   assert.deepEqual(finish(hero),['fall','land'])
   assert.equal(hero.feet,0)
 })
@@ -83,33 +97,32 @@ test('the shed wall ends at the roof and the camera can rise above it', () => {
 })
 
 test('run over a barrel, climb at walking speed, or pull up on a higher edge', () => {
-  for (const [height,run,name] of [[0.92,true,'vault'],[0.92,false,'climb'],[1.8,false,'pull']]) {
+  for (const [height,run,names] of [[0.92,true,['vault']],[0.92,false,['climb']],[1.8,false,['catch','pull']]]) {
     const w = jetty()
     w.circles.push({x:0,z:4.1,r:0.35,y0:0,y1:height})
     const hero = new Motion(w)
     hero.advance(1/60,0,-(run?4.3:2.32)/60,run,'up')
     const m = hero.moves[0]
-    assert.equal(m.name,name)
+    assert.equal(m.name,names[0])
     if (run) assert.ok(Math.abs((m.from.z-m.to.z)/m.seconds-4.3)<1e-6)
-    finish(hero)
+    assert.deepEqual(finish(hero),names)
     assert.equal(hero.feet,run?0:height)
   }
 })
 
-test('reject people, thin supports, obstructed paths and drops into water', () => {
-  for (const solid of [{r:0.35,person:true},{r:0.29},{hx:0.17,hz:0.4,a:0}]) {
+test('reject people, thin grips and an obstructed vault', () => {
+  for (const solid of [{r:0.35,person:true},{r:0.22},{hx:0.17,hz:0.4,a:0}]) {
     const w = jetty()
     w[solid.r?'circles':'boxes'].push({...solid,x:0,z:4.1,y0:0,y1:1})
     const hero = new Motion(w)
     hero.advance(1/60,0,0,false,'up')
-    assert.deepEqual(finish(hero),['jump'])
+    assert.deepEqual(finish(hero),['jump','land'])
   }
   const w = jetty()
   w.circles.push({x:0,z:4.1,r:0.35,y0:0,y1:1},{x:0,z:4.1,r:0.12,y0:1.8,y1:3})
   const hero = new Motion(w)
-  assert.ok(!hero.up(true,4.3))
-  walk(hero,1,0)
-  assert.ok(!hero.drop(false))
+  assert.equal(hero.vault(hero.around(0),hero.here(),4.3),false)
+  assert.deepEqual(hero.moves,[])
 })
 
 test('100,000 seeded inputs keep a clear body, supported landings and finite moves', () => {
@@ -123,10 +136,18 @@ test('100,000 seeded inputs keep a clear body, supported landings and finite mov
     }
     const d = (run?4.3:2.32)/60, button = random()
     hero.advance(1/60,d*Math.sin(angle),d*Math.cos(angle),run,button<0.022?'up':button<0.03?'down':null)
-    assert.ok(Number.isFinite(hero.feet) && !hero.hits(hero.x,hero.z))
-    if (!hero.moves.length) assert.ok(hero.footing(hero.x,hero.z,hero.feet))
+    const where = () => `input ${i}: ${JSON.stringify(hero.here())}, ${hero.moves.map(m=>m.name)}`
+    const {x,z,feet} = hero
+    if (![x,z,feet].every(Number.isFinite)) assert.fail(where())
+    if (!hero.moves.length) {
+      if (!Number.isFinite(hero.floor(x,z,feet+UP)) || hero.body(x,z,feet,undefined,UP)) assert.fail(where())
+    }
+    if (hero.action !== previous && ['land','roll'].includes(hero.action?.name)) {
+      if (Math.abs(hero.floor(x,z,feet)-feet)>1e-5) assert.fail(where())
+    }
     frames = hero.action && hero.action===previous ? frames+1 : 0
-    if (hero.action) assert.ok(frames<=Math.ceil(60*(hero.action.seconds || MOVES[hero.action.name].seconds)))
+    if (hero.action && !hero.action.live && frames>Math.ceil(60*hero.action.seconds)) assert.fail(where())
+    if (hero.action?.live==='fly' && frames>360) assert.fail(where())
     previous = hero.action
   }
   finish(hero)

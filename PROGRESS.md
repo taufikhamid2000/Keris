@@ -1,5 +1,11 @@
 # Progress
 
+## Market reset and verification · 30 December 2026
+
+- Market Start over stops autosaving before clearing the saved game. In Chromium, an ordinary reload kept a saved job and 789 pitis. Start over then cleared both across two loads and preserved sensitivity and invert.
+- The default test command now discovers all Node tests and runs the jetty touch, market smoke and reference-view checks. All 229 Node tests passed, including the 100,000-input parkour check. Mobile touch and market smoke passed, and the opening and pier matched their reference images.
+- The README covers both game routes. The separate ship review in INBOX.md reproduces a stuck hired hunt, cargo overflow and the carpenter’s repair restriction.
+
 ## Ghost races · 30 December 2026
 
 - Ride the horse near the palace road junction for the Bunga Raya circuit, or take the Helang Laut out from Upeh for the island circuit. Start the race and follow the arrow and numbered gates. It is timed from the first circle to the return.

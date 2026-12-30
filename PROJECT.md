@@ -49,6 +49,38 @@ First pass done on 30 December 2026: Devi's stall in Upeh (`shop.js`, `dye.js`).
 - **Later.** Songket and batik patterns for his clothes, new saddle shapes, and new clothing shapes such as a tengkolok or baju. New clothes must follow every animation without clipping. Hair, face and body belong with the physique work.
 - **Clothes that matter.** Try fine cloth that makes palace guards less suspicious and plain cloth that blends into a crowd.
 
+### Making it more fun
+
+Added on 30 December 2026 from [Gogna's 20 game design tricks](https://x.com/gognaa/status/2137959034422776174). All 20 were read and compared with the game. The numbers are theirs. Nothing below is started, and all of it waits until the owner says so.
+
+**Best fit, try these first**
+
+- **Instant retry (14).** Now, losing a fight wakes him in 2026. He has to take the keris again and comes back far from where he fell. Keep that for the first time. After that, offer Try again on the spot.
+- **So close (13).** When he loses, show how much the enemy had left and his best try. Only true numbers.
+- **The surprise reward (15).** Robbers already drop random cargo and coins, but never anything special. Let about 1 chest in 20 hold something rare, such as a sail pattern or a keris hilt. Never for real money.
+- **Press your luck, with risk and reward (2, 1).** The reward grows with every robber boat beaten on one voyage. Mooring banks it. Losing the ship loses it. Going home early must stay a good choice.
+- **The power spike (10).** Rarely, the ancestor takes over for ten seconds and enemies back away. Warn before it ends. Focus is the small version of this today.
+
+**Good fit, bigger jobs**
+
+- **Tools that open the world (19).** Show places he cannot reach yet, such as a deep wreck or a far island. Later give him a rope, longer breath or a pilot.
+- **Race your ghost (16).** A sail around the islands or a gallop against his own best run.
+- **Hard counters (7).** Spear, fists and parang should each need a different answer. The same goes for small boats and big ships.
+- **Pick one of three (5).** Pak Damar teaches his moves in a fixed order. Let the player choose one of three.
+- **Systems that collide (20).** Fire burns sails, wind spreads it, water puts it out.
+- **The hidden shortcut (17).** The palace has a loft to creep through. Add more like it, each with a small clue.
+- **Synergy (6).** Crew, clothes and cargo that help each other, once there are more of each.
+
+**Already in the game**
+
+- **Perfect timing (4).** Blocking at the last moment locks the enemy's arm.
+- **The combo meter (3).** Sepak raga counts kicks, speeds up and remembers the best. Fights have no combo yet.
+- **One resource, two uses (8).** Stamina pays for strikes, dodges and blocks.
+- **Telegraphed danger (9).** Enemies wind up for about half a second before they hit.
+- **Tension and release (18).** At sea, a fight is followed by a few quiet minutes.
+
+**Leave out.** The closing space (12) and the comeback (11) are for matches between several players.
+
 ### Writing across eras
 
 First pass done on 30 December 2026 (`surat.js`): a real pitis inscription, the sea laws, a captain's cargo list, the first line of a prayer book, and Melaka's name on the map. Each shows Jawi, a Rumi reading and the meaning. **Ask someone who reads Jawi to check the spelling before release.** Next could be letters, signs and royal documents. Use Jawi for Malay letters, scrolls and royal documents in 1511 Melaka. Check period spelling and evidence for local signs against historical sources. Match other scripts to the writer and context. In 2026, use modern Rumi for Malay signs, phone messages and documents. Keep the interface in English or Rumi Malay and show a readable version in the chosen language when players inspect historical writing.

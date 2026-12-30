@@ -8,7 +8,7 @@ Anything added to the scene after loading that is see-through, or that a shader 
 
 ## Where KIV stands · 30 December 2026
 
-Done and on main: saving, start and pause menus, hints, controller menus, asset rights, the cloth shop, a first Windows build, fitness and body, Jawi to read, and the sail with cargo runs. The owner said on 30 December 2026 to leave anything that depends on the story for later, so the goal, the KL streets and how the keris travels wait. **Next without a story:** new clothing shapes, training in 2026, and splitting the giant functions. The owner should play first and say what feels wrong.
+Done and on main: saving, start and pause menus, hints, controller menus, asset rights, the cloth shop, a first Windows build, fitness and body, Jawi to read, and the sail with cargo runs. The owner said on 30 December 2026 to leave anything that depends on the story for later, so the goal, the KL streets and how the keris travels wait. **Next without a story:** new clothing shapes, training in 2026, and splitting the giant functions. PROJECT.md also has a new list, Making it more fun. The owner should play first and say what feels wrong.
 
 ## Repository audit
 

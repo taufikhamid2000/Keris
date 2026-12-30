@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { PORTS } from "./berths.js";
 import { PACE } from "./float.js";
+import { bounty } from "./battle.js";
 import { aside, panel } from "./panel.js";
 import { best, buy, freight, GOODS, HANDS, MARKETS, mend, newHold, price, ROOM, sell, settle, used, WORKS } from "./trade.js";
 import { traders } from "./traders.js";
@@ -104,6 +105,21 @@ export async function loadDock({ S, world, folk }) {
     draw();
   } }));
   const armed = ([k]) => !!kapal.fire || !/^(guns|gunner|pilot)$/.test(k);
+  const sea = () => part("battle")?.battle, hunting = () => {
+    const b = sea(), { hunt } = b;
+    if (hunt?.done) return { label: "Collect the reward", value: `+${hunt.pay} pitis`, line: "For beating the sea robbers.", go() {
+      earn(hunt.pay);
+      b.hunt = null;
+      draw();
+    } };
+    if (hunt) return { label: "Hunt sea robbers", value: say("Under way"), line: fill("They hide behind %1. The gold mark on the dial points there.", say(b.isle(hunt))) };
+    const o = bounty(day);
+    return !taken.has(`hunt${day}`) && { label: "Hunt sea robbers", value: `${o.pay} pitis`, line: fill("They hide behind %1. Beat them and come back for the money.", say(b.isle(o))), go() {
+      b.hunt = { ...o, on: true };
+      taken.add(`hunt${day}`);
+      draw();
+    } };
+  };
   const PAGES = {
     "": () => !here() && isPort() ? [{ label: "Send for the ship", line: "The crew rows her here from wherever she is.", go() {
       close();
@@ -113,6 +129,7 @@ export async function loadDock({ S, world, folk }) {
       ...due(), ...isPort() ? [
         { label: "Buy and sell", go: () => go("goods") },
         { label: "Carry cargo for pay", go: () => go("freight") },
+        sea() && hunting(),
         { label: "Hire crew", go: () => go("crew") },
         place === "upeh" && { label: "The boatbuilder", go: () => go("yard") },
         kapal.health < 0.995 && repair()

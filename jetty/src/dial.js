@@ -8,7 +8,7 @@ function draw() {
   box.innerHTML = `<svg viewBox="-60 -60 120 120" aria-hidden="true"><circle r="45" fill="#080c0e94"/>
 <circle r="51" fill="none" stroke="#080c0e94" stroke-width="7"/><circle id="hurt" r="51" fill="none" stroke-width="5" stroke-linecap="round" pathLength="100" transform="rotate(-90)"/>
 <g id="gust"><path d="M0 0L${at(45, -0.6)}A45 45 0 0 1 ${at(45, 0.6)}Z" fill="#ff6e5038"/><path d="M0-24L-9-44L0-39L9-44Z"/></g>
-<path d="M0-21C8-11 8 8 4.5 18H-4.5C-8 8-8-11 0-21Z" fill="#d8b98a"/><path id="yard" d="M-15-1Q0-9 15-1" fill="none" stroke="#fff6e2" stroke-width="4" stroke-linecap="round"/><g id="guns"></g></svg>`;
+<path d="M0-21C8-11 8 8 4.5 18H-4.5C-8 8-8-11 0-21Z" fill="#d8b98a"/><path id="yard" d="M-15-1Q0-9 15-1" fill="none" stroke="#fff6e2" stroke-width="4" stroke-linecap="round"/><g id="guns"></g><g id="marks"></g></svg>`;
   document.body.append(box);
 }
 const set = (id, name, value) => {
@@ -32,6 +32,8 @@ export function dial(s) {
   const k = s.hull ?? 1;
   set("hurt", "stroke-dasharray", `${round(k * 100)} 100`);
   set("hurt", "stroke", s.hull === undefined ? "none" : k > 0.5 ? "#ffd79a" : k > 0.25 ? "#ff9d5a" : "#ff5a42");
-  const guns = (s.guns ?? []).map(({ s, i, ready }) => `<circle cx="${s * 31}" cy="${s ? i * 11 - 9 : -32}" r="3.6" fill="${ready ? "#ffd79a" : "#ffffff30"}"/>`).join("");
+  const guns = (s.guns ?? []).map(({ s, i, ready }) => `<circle cx="${s * -31}" cy="${s ? i * 11 - 9 : -32}" r="3.6" fill="${ready ? "#ffd79a" : "#ffffff30"}"/>`).join("");
   if (guns !== last.guns) box.querySelector("#guns").innerHTML = last.guns = guns;
+  const marks = (s.marks ?? []).map(({ a, foe, goal }) => `<path d="M0-59L6-47L0-50L-6-47Z" transform="rotate(${deg(a)})" fill="${foe ? "#ff4a36" : goal ? "#ffe08a" : "#cfe3ea"}" stroke="#080c0e" stroke-width="1.5"/>`).join("");
+  if (marks !== last.marks) box.querySelector("#marks").innerHTML = last.marks = marks;
 }

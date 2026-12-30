@@ -107,5 +107,7 @@ export function fend(b, keel, solids, depth = deep) {
   return { hit, ground, edge };
 }
 
+export const SHOT = 60, FALL = 9.8;
+export const tilt = (range) => 0.5 * Math.asin(min(0.98, FALL * range / (SHOT * SHOT)));
 export const bearing = (b, x, z) => wrap(Math.atan2(x - b.x, z - b.z) - heading(b.hd));
 export const facing = (b) => wrap(b.hd + PI);

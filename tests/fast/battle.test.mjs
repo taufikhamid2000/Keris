@@ -1,0 +1,152 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as THREE from 'three'
+import {field, seed} from './field.mjs'
+const {loadKapal} = await import('../../jetty/src/kapal.js')
+const {loadDock} = await import('../../jetty/src/dock.js')
+const {loadBattle} = await import('../../jetty/src/battle.js')
+const {loadFight} = await import('../../jetty/src/fight.js')
+const {bearing} = await import('../../jetty/src/float.js')
+const {hour} = await import('../../jetty/src/hours.js')
+const {hit, raider} = await import('../../jetty/src/raiders.js')
+
+const mat = () => new THREE.MeshStandardMaterial()
+async function sea(n = 1) {
+  seed(n)
+  hour('day')
+  localStorage.clear()
+  const parts = []
+  const g = await field(async o => {
+    Object.assign(o.S, {deckMesh:{children:[{material:mat()}]}, sun:{shadow:{matrix:new THREE.Matrix4()}}, noPre:[]})
+    Object.assign(o.S.kit.mats, {wall:mat(), thatch:mat()})
+    for (const load of [loadFight, loadKapal, loadDock, loadBattle]) parts.push(await load(o))
+    return Object.assign({}, ...parts, {update:(...a) => { for (const p of parts) p.update(...a) }})
+  }, {y:-6})
+  const {kapal, battle, dock, fight} = g.part
+  g.world.pitis = 10
+  g.tick()
+  await kapal.bring()
+  kapal.moor(null)
+  Object.assign(kapal.b, {x:-60, z:250, hd:1.6, speed:4})
+  kapal.take(g.p)
+  g.tick()
+  await new Promise(f => setTimeout(f, 0))
+  return {...g, kapal, battle, dock, fight, b:kapal.b}
+}
+const chase = ({p, b, battle}) => () => {
+  const o = battle.pack.filter(q => !q.out && !q.gone).sort((a, c) => a.d - c.d)[0]
+  if (!o) return
+  const a = bearing(b, o.b.x, o.b.z), s = Math.sign(a) || 1, turn = a - s * (Math.PI / 2 - (o.d > 80 ? 0.7 : 0))
+  p.stickX = Math.max(-1, Math.min(1, -turn * 2))
+  p.looked = 9
+  b.up = true
+  battle.fire()
+}
+
+test('two robber boats are found, fought off with the guns and leave cargo behind', async () => {
+  const g = await sea(3), {battle, kapal, dock, tick, folk, p} = g
+  dock.hold.goods.rice = 2
+  assert.ok(battle.spawn(['perahu', 'perahu'], -60, 250))
+  assert.match(folk.said.at(-1), /Robbers! 2 boats/)
+  tick(0.2)
+  assert.equal(battle.mood, 'hunted')
+  const go = chase(g)
+  assert.ok(tick(200, () => (go(), battle.wins > 0)), 'won, hull ' + kapal.health + ' ' + battle.pack.map(o => o.st + o.hp))
+  assert.ok(kapal.health > 0.2)
+  assert.ok(battle.floats.length > 0)
+  assert.ok(p.tried.fired > 1)
+})
+
+test('a robber lancaran gives up, is boarded, and her crew is beaten on her own deck', async () => {
+  const g = await sea(2), {battle, kapal, fight, tick, p, world} = g
+  battle.spawn(['aru'], -60, 250, 60)
+  const o = battle.pack[0]
+  tick(0.5)
+  while (o.st !== 'beaten') hit(o)
+  Object.assign(o.b, {x:kapal.b.x + 12, z:kapal.b.z + 14, speed:0})
+  tick(0.1)
+  battle.board.start(o)
+  assert.ok(tick(9, () => battle.board.on === 'fight') || (await new Promise(f => setTimeout(f, 900)), tick(1, () => battle.board.on === 'fight')))
+  assert.ok(kapal.aboard())
+  assert.equal(fight.foes.length, 3)
+  const [her] = [o.b]
+  Object.assign(p, {x:her.x, z:her.z})
+  p.feet = p.floor(p.x, p.z, 2)
+  const money = world.pitis
+  assert.ok(tick(90, () => {
+    p.health = p.energy = 1
+    p.spent = false
+    fight.strike()
+    return battle.board.on === 'won'
+  }), 'her crew is beaten: ' + JSON.stringify(fight.state))
+  let offer = null
+  const at = g.part.update
+  g.part.update = (...a) => { at(...a); offer = p.offer }
+  assert.ok(tick(12, () => offer?.label === 'Take her cargo'))
+  offer.go()
+  tick(1)
+  assert.equal(p.mode.name, 'helm')
+  assert.ok(world.pitis > money + 40)
+  assert.equal(fight.foes.length, 0)
+  assert.equal(o.st, 'sink')
+})
+
+test('losing costs cargo and coins, never his life, and the robbers go', async () => {
+  const g = await sea(5), {battle, kapal, dock, world, tick, p} = g
+  dock.hold.goods.clove = 8
+  world.pitis = 100
+  battle.spawn(['perahu', 'perahu', 'perahu'], -60, 250)
+  tick(0.2)
+  kapal.health = 0.01
+  kapal.hurt(0.5)
+  assert.ok(kapal.health > 0.1)
+  assert.equal(world.pitis, 65)
+  assert.equal(dock.hold.goods.clove, 3)
+  assert.equal(p.mode.name, 'helm')
+  assert.ok(battle.pack.every(o => o.st === 'flee'))
+  assert.ok(tick(60, () => battle.mood === 'calm'))
+})
+
+test('a boat beside a slow ship steals cargo, and sinking it gives the cargo back', async () => {
+  const g = await sea(4), {battle, kapal, dock, tick, b} = g
+  dock.hold.goods.china = 4
+  battle.spawn(['perahu'], -60, 250)
+  const o = battle.pack[0]
+  tick(0.1)
+  Object.assign(b, {speed:0, up:false, sail:0})
+  Object.assign(o, {loot:5.1})
+  tick(0.05)
+  assert.deepEqual(o.took, ['china', 3])
+  assert.equal(dock.hold.goods.china, 1)
+  while (!o.out) hit(o)
+  tick(0.1)
+  assert.ok(battle.floats.some(f => f.kind === 'china' && f.n === 3))
+})
+
+test('a robber hunt taken from the clerk leads to an island and is paid at a jetty', async () => {
+  const g = await sea(6), {battle, kapal, dock, tick, world, b, p} = g
+  const box = [...document.querySelectorAll('#dock')].at(-1), row = label => [...box.querySelectorAll('nav button')].find(o => o.querySelector('span').textContent === label)
+  p.mode = null
+  Object.assign(b, {x:-286.2, z:4, speed:0, port:'upeh'})
+  dock.open('upeh')
+  row('Hunt sea robbers').click()
+  dock.close()
+  assert.ok(battle.hunt.on)
+  const {hunt} = battle, before = world.pitis
+  b.port = null
+  Object.assign(b, {x:[-560, 150, 610][hunt.isle], z:[262, 214, 200][hunt.isle] + 160})
+  kapal.take(p)
+  tick(0.2)
+  assert.equal(battle.mood, 'hunted')
+  assert.equal(battle.pack.length, hunt.pack.length)
+  for (const o of battle.pack) while (!o.out) hit(o)
+  assert.ok(tick(3, () => battle.hunt.done))
+  g.part.recall(JSON.parse(JSON.stringify(g.part.keep())))
+  p.mode = null
+  Object.assign(b, {x:413.8, z:-16.5, speed:0, port:'hilir'})
+  dock.open('hilir')
+  row('Collect the reward').click()
+  assert.equal(world.pitis, before + hunt.pay)
+  assert.equal(battle.hunt, null)
+  dock.close()
+})

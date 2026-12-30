@@ -15,7 +15,7 @@ export const LANCARAN = {
 };
 export const PERAHU = {
   name: "perahu", L: 11, B: 2.3, deck: 0.5, draft: 0.42, bow: 0.95, stern: 0.85, rail: 0.34, strakes: 6, full: 2.4, seed: 5,
-  masts: [{ z: 0.9, h: 5.6, w: 3.7, s: 3.4, low: 1.5 }], oars: [-2.6, -1.7, -0.8, 1.9, 2.8], oarLong: 3.5, guns: [], chaser: 4.05, curl: 0.55,
+  masts: [{ z: 0.9, h: 5.6, w: 3.7, s: 3.4, low: 1.5 }], oars: [-2.6, -1.7, -0.8, 1.9, 2.8], oarLong: 3.5, guns: [], lamps: [[0, 1.75, 0.6]], chaser: 4.05, curl: 0.55,
   wood: { ...WOOD, hull: [0.36, 0.3, 0.25], rail: [0.6, 0.5, 0.4], red: [0.12, 0.1, 0.09], gold: [0.55, 0.5, 0.42] }
 };
 export const JONG = {
@@ -247,7 +247,7 @@ function curl(k, f, s) {
 }
 export function lampsOf(k, f) {
   const all = (k.lamps ?? []).map(([x, y, z]) => [x, f.deck(z) + y, z]);
-  if (!k.curl || !all.length) return all;
+  if (k.name !== "lancaran") return all;
   const { way, size } = curl(k, f, -1), [x, y, z] = way.slice(12).reduce((a, b) => b[2] > a[2] ? b : a);
   return [...all, [x, y - 0.36 - size * 0.03, z]];
 }
@@ -407,7 +407,7 @@ export class Sail {
     const { m, geo, nx, ny } = this, P = geo.attributes.position, N = geo.attributes.normal, tall = m.s * amount, deep = belly * 0.17 * m.w * (0.35 + 0.65 * amount), hang = 0.07 * m.s * (1 - amount), torn = this.tatter;
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
       const k = j * (nx + 1) + i, u = i / nx, v = 1 - j / ny, a = sin(u * PI), b = sin(PI * v ** 0.8), wave = luff * 0.11 * sin(u * 9 - clock * 13 + v * 4) * a;
-      const rag = torn * max(0, sin(u * 31) * sin(u * 13 + 2)) * (1 - v) * m.s * 0.5;
+      const rag = torn * max(0, sin(u * 31) * sin(u * 13 + 2)) * (1 - v) * m.s * 0.34;
       P.setXYZ(k, (u - 0.5) * m.w, v * tall + rag * amount - hang * a * (1 - v) * v * 4, (deep * a ** 0.8 * b + wave * m.w * 0.6) + 0.06);
     }
     const w = nx + 1, p = P.array, n = N.array;

@@ -1,5 +1,16 @@
 # Progress
 
+## Sea fights · 30 December 2026
+
+- After a while at sea, robbers come: one to three small boats, or a black lancaran. The lookout calls where they are, red marks show on the dial, and each has a bar above it.
+- Look left or right to aim the guns on that side, or ahead for the bow gun. Orange dots show where the shots will land. Fire with J, Space, a click, R2 or the gun button. When he is not looking around himself, the view stays on the nearest robber.
+- Small boats sink and leave cargo and coins floating. Sail over them to pick them up. If he stops with cargo aboard, a boat comes alongside and steals some. Sinking it gives the cargo back.
+- The black lancaran gives up when badly hit. Pull alongside, cross the plank and beat three men on her deck, one with a parang. Then take her cargo.
+- If the hull fails, they take part of the cargo and a third of his money, up to 40 pitis, and leave. Nobody dies. Near a jetty they turn back.
+- The harbour clerk pays for one robber hunt a day. A gold mark on the dial points to the island. More guns, a master gunner and a pilot can now be bought.
+- Files: `guns.js` (balls, aiming), `raiders.js` (how they sail and fight), `battle.js` (when they come, winning, losing), `boarding.js` and `decks.js` (the deck fight). `dust.js` now has smoke, flashes and splinters.
+- Checked with `tests/fast/battle.test.mjs`, by a bot that played one full voyage in software Chromium, and in pictures by day and dusk. The balance comes from simulated fights. Nobody has played it by hand, and the sounds have not been heard.
+
 ## Trade, crew and a better ship · 30 December 2026
 
 - Harbour clerks stand on the jetties in Upeh and Hilir. Talk to one, or use Trade at the helm, to buy and sell, carry cargo for pay, hire crew and mend the hull. If the ship is somewhere else, he sends for her.

@@ -15,7 +15,7 @@ const { sin, cos, min, max, abs, hypot, atan2, random, floor, PI } = Math, V3 = 
 const any = (l) => l[floor(random() * l.length)];
 const PARRY = 0.26, SEE = 4.6, PACE = 2.1, RING = { x: -24.3, z: -54.6, r: 2.7 };
 const CHAIN = ["punch", "elbow", "kick"], EDGE = ["slash", "stab", "slash"];
-const SWINGS = { spear: "thrust", fist: "cross" };
+const SWINGS = { spear: "thrust", fist: "cross", parang: "chop" }, HARM = { thrust: 0.2, chop: 0.16, cross: 0.13 };
 const TAUNTS = ["Lay down your hands!", "You dare raise your hand to the Sultan’s men?", "Hold him! Don’t let him dance!"], BEATEN = ["Enough! Enough!", "He fights like the wind."];
 const TOLL = ["You there. Five pitis, and you walk on.", "This path belongs to us tonight. Five pitis."], GREED = ["Wrong answer.", "Then we take it ourselves."], ROUTED = ["Run! He knows silat!", "Not worth five pitis!"], THUGS = [{ who: "rempah", cloth: [0.42, 0.3, 0.24], skin: [0.84, 0.76, 0.7], name: "Dock thug" }, { who: "beras", cloth: [0.3, 0.34, 0.36], skin: [0.74, 0.66, 0.6], name: "Dock thug" }];
 const LESSONS = [
@@ -218,7 +218,7 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
       if (h.energy > 0) return;
       h.spent = true;
     }
-    const cost = m.name === "thrust" ? 0.2 : 0.13;
+    const cost = HARM[m.name];
     h.health = max(f.friendly ? 0.12 : 0, h.health - cost * (h.guarded ?? 1) * (f.soft ?? 1) * (world.holder === "damar" ? 0.55 : 1));
     hurt = { t: 0 };
     act = next = null;
@@ -437,7 +437,7 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
     if (random() < dt * 0.25) f.side *= -1;
   };
   const body = (f, dt) => {
-    const rest = f.weapon === "spear" ? SPEAR : GUARD, m = MOVES[SWINGS[f.weapon]];
+    const rest = f.weapon === "spear" ? SPEAR : f.weapon === "parang" ? DRAWN : GUARD, m = MOVES[SWINGS[f.weapon]];
     let k = sway(rest, f.sway, f.pace ? 0.8 : 0);
     if (f.st === "wind") k = play(m.keys, f.t);
     if (f.st === "hurt") k = play(HURT, f.t);
@@ -532,6 +532,24 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
   group.add(court);
   S.hideInDeck.push(group);
   S.hideInWater.push(group);
+
+  const guests = [];
+  const join = (n, o) => {
+    n.f = foe({ kind: "lanun", b: n.b, puppet: n.puppet, on: true, ...o });
+    foes.push(n.f);
+    guests.push(n);
+    n.m.group.visible = true;
+    return n.f;
+  };
+  const dismiss = () => {
+    for (const n of guests.splice(0)) {
+      drop1(n.f);
+      n.puppet.release();
+      n.f = null;
+      n.circle.y0 = n.circle.y1 = -1000;
+      n.m.group.visible = false;
+    }
+  };
 
   let bout = 0, gangT = 200 + random() * 120, pay = 0, mood = "away", told = 0;
   const place = (n, dt) => {
@@ -760,6 +778,7 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
     }
     if (ready && teacher.m.group.visible) place(teacher, dt);
     if (mood !== "away") gang.forEach((n) => place(n, dt));
+    for (const n of guests) place(n, dt);
     if (lively) {
       target = act ? target : nearest(SEE) ?? (target?.down ? null : target);
       const acts = [{ label: say("Strike"), key: "J", go: strike }, { label: say("Block"), key: "L", hold: "Block", go() {} }, { label: say(armed() ? "Sheathe the keris" : "Draw the keris"), key: "Z", go: swap }];
@@ -787,7 +806,7 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
     }
     show(cam);
   };
-  return { groups: [group], see, update, fight: { foes, strike, swap, spar, teacher, get ready() {
+  return { groups: [group], see, update, fight: { foes, strike, swap, spar, teacher, join, dismiss, engage: enter, read, get ready() {
     return ready;
   }, get skill() {
     return skill;

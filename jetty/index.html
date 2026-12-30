@@ -49,7 +49,10 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;outline:0}
 #focus i{display:block;height:100%;background:#8fd0ff;transform-origin:left}
 #dial{position:fixed;left:calc(16px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));width:112px;height:112px;opacity:0;transition:opacity .4s;pointer-events:none}
 #dial.on{opacity:1}
-body.now #dial,body.halt #dial,body.clean #dial{display:none}
+body.now #dial,body.halt #dial,body.clean #dial,body.now #hulls,body.halt #hulls,body.clean #hulls{display:none}
+#hulls div{position:fixed;left:0;top:0;width:64px;height:6px;border-radius:3px;background:#0009;border:1px solid #0008;overflow:hidden;pointer-events:none}
+#hulls div.on{border-color:#ffd79a}
+#hulls i{display:block;height:100%;background:#e0563c;transform-origin:left;transition:transform .25s}
 #calm{position:fixed;inset:0;background:radial-gradient(ellipse at center,#0a1c3000 50%,#0a1c30b0);opacity:0;transition:opacity .25s;pointer-events:none}
 #calm.on{opacity:1}
 #gain{position:fixed;left:0;right:0;bottom:calc(48px + env(safe-area-inset-bottom));text-align:center;font-weight:600;color:#ffd79a;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .4s;pointer-events:none}

@@ -11,6 +11,7 @@ const BACKLIT = `
 #if NUM_DIR_LIGHTS > 0
  { float back=saturate(-dot(geometryNormal,directionalLights[0].direction)); reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*vec3(1.,.80,.52)*back*.30; }
 #endif
+ reflectedLight.indirectSpecular*=.2; reflectedLight.directSpecular*=.3;
 `;
 
 function plain(from, over, { shade = 0.45, look = "", key, extra } = {}) {
@@ -37,6 +38,15 @@ export function timber(S) {
     flag: plain(bare, { roughness: 0.9 }, { key: "flag", extra: BACKLIT }),
     glow: plain(bare, { roughness: 0.6, emissive: new THREE.Color(1, 0.42, 0.12) }, { key: "glow" })
   };
+}
+
+export async function warm(renderer, scene, o) {
+  const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), was = renderer.getRenderTarget();
+  renderer.setRenderTarget(target);
+  const done = renderer.compileAsync(o, new THREE.PerspectiveCamera(), scene);
+  renderer.setRenderTarget(was);
+  await done;
+  target.dispose();
 }
 
 const FAR = 150, GONE = 900, HELD = 36;

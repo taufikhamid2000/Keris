@@ -111,7 +111,7 @@ export function touch(p, canvas) {
       low.hidden = !word;
       lift();
     }
-    const extra = actions.dash === "Strike" ? acts.filter((a) => a.go !== p.strike) : acts;
+    const extra = actions.dash === "Strike" ? acts.filter((a) => a.go !== p.strike) : actions.dash === "Fire" ? acts.filter((a) => a.label !== "Fire") : acts;
     list = offer ? [offer, ...extra] : extra;
     const names = (offer ? "!" : "") + list.map((a) => a.label).join("|");
     if (names !== shown && !(p.grip && offer?.hold)) {

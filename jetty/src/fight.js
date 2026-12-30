@@ -101,8 +101,8 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
     f.hp -= hit;
     const firm = f.st === "wind" && f.t > 0.14 && !m.push && !m.trip && f.hp > 0;
     if (!firm) f.st = "hurt", f.t = 0;
-    f.taken = clock - (f.last ?? -9) < 1.4 ? (f.taken ?? 0) + 1 : 1;
-    f.last = clock;
+    f.taken = clock - (f.hitAt ?? -9) < 1.4 ? (f.taken ?? 0) + 1 : 1;
+    f.hitAt = clock;
     shove(f, dx, dz, firm ? 0.1 : m.push ?? 0.45);
     freeze = lethal ? 0.09 : m.hurt > 1 ? 0.08 : 0.055;
     shake = max(shake, 0.012 + 0.01 * m.hurt);
@@ -446,9 +446,9 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
     if (f.st === "thrown") k = play([[0, DIZZY[0][1]], [0.3, { ...DIZZY[1][1], lean: 40, bend: 30, hip: [0.7, 0.1, 0] }], [0.5, FALL[1][1], "in"]], f.t);
     if (f.st === "fall") k = play(FALL, f.t);
     if (f.st === "rise") k = play(RISE, f.t);
-    f.last = f.last ? mix(f.last, k, min(1, (freeze > 0 ? 0 : dt) * (f.st === "near" ? 11 : 45))) : k;
+    f.pose = f.pose ? mix(f.pose, k, min(1, (freeze > 0 ? 0 : dt) * (f.st === "near" ? 11 : 45))) : k;
     f.w = min(1, f.w + dt * 5);
-    f.puppet.lay(f.last, f.w);
+    f.puppet.lay(f.pose, f.w);
   };
   const tip = new V3(), butt = new V3(), dir = new V3(), UP = new V3(0, 1, 0);
   const shaft = (f) => {
@@ -756,7 +756,7 @@ body.now #health,body.now #pips,body.clean #health{display:none}`;
         const n = takeOn(g);
         n.provoked = hunted;
         if (random() < 0.5) speak(g, any(TAUNTS));
-      } else if (f && !f.down && (d > SEE + 3 || f.provoked && !hunted && !act && clock - (f.last ?? 0) > 3 || !lively && clock - (f.idle ??= clock) > 0.6)) drop1(f);
+      } else if (f && !f.down && (d > SEE + 3 || f.provoked && !hunted && !act && clock - (f.hitAt ?? 0) > 3 || !lively && clock - (f.idle ??= clock) > 0.6)) drop1(f);
       else if (f && lively) f.idle = undefined;
     }
     if (dt > 0) {

@@ -42,6 +42,17 @@ test('punches, elbows and kicks chain, land and cost stamina', async () => {
   assert.ok(p.energy < 1)
 })
 
+test('after he is hit an enemy still shows his guard and the blow that is coming', async () => {
+  const {fight, him, tick} = await spar()
+  Object.assign(him, {wary:0, cd:99})
+  assert.ok(tick(3, () => { fight.strike(); return him.hp < him.full }))
+  tick(1.5)
+  const guard = [...him.pose.R]
+  Object.assign(him, {st:'wind', t:0, done:true, cd:99})
+  tick(0.36)
+  assert.ok(Math.hypot(...him.pose.R.map((v, i) => v - guard[i])) > 0.15, 'his fist goes back before the punch')
+})
+
 test('beating Pak Damar ends the bout and teaches the first skill', async () => {
   for (const n of [1, 2, 3]) {
     const {fight, him, tick, p} = await spar(n)

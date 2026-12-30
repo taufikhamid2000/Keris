@@ -3,7 +3,7 @@ import { bank, chance, FIELDS, HILLS, ISLES, jungle, noise, PLACES, plotAt, RIVE
 import { face, icon } from "./icons.js";
 import { say } from "./words.js";
 const { abs, cos, hypot, max, min, PI, round, sin } = Math, X0 = -1000, Z0 = -1010, W = 2000, H = 1350;
-const ICON = { horse: "M6 23L6 19C7 15 11 14 10 11L6 14L2 11L8 4L10 0L12 4C19 5 21 13 20 23Z", boat: "M1 14L23 14L18 21L6 21ZM11 1L11 12L4 12ZM13 4L20 12L13 12Z" }, INK = "#4a3422", PAPER = "#e6d4aa", SEA = "#b3c2b1", ROOF = "#8d4a2c";
+const ICON = { horse: "M6 23L6 19C7 15 11 14 10 11L6 14L2 11L8 4L10 0L12 4C19 5 21 13 20 23Z", boat: "M1 14L23 14L18 21L6 21ZM11 1L11 12L4 12ZM13 4L20 12L13 12Z" }, INK = "#4a3422", PAPER = "#e6d4aa", SEA = "#b3c2b1", NASKH = '"Noto Naskh Arabic","Amiri","Scheherazade New","Traditional Arabic","Geeza Pro",serif', ROOF = "#8d4a2c";
 const TAGS = [["The jetty", 32, 36, 0], ["The kampung", 40, -46, 0], ["The mosque", -58, 24, 1], ["The palace", -10, -196, 0.5], ["Melaka River", 6, -452, 0.5], ["Upeh", -330, -196, 0.5], ["Bunga Raya", -68, -300, 0], ["The rice fields", 163, -626, 0.5], ["Bukit Cina", 446, -742, 0.5], ["Hilir", 392, -112, 0.5], ["The jungle", -62, -962, 0.5]];
 
 function draw(world) {
@@ -185,6 +185,8 @@ function draw(world) {
   g.globalAlpha = 1;
   g.font = "400 66px Georgia,serif";
   g.fillText("MELAKA", -808, 236);
+  g.font = `400 54px ${NASKH}`;
+  g.fillText("ملاک", -808, 166);
   g.font = "400 42px Georgia,serif";
   g.fillText("1511", -808, 290);
   g.setTransform(1, 0, 0, 1, 0, 0);

@@ -51,7 +51,7 @@ First pass done on 30 December 2026: Devi's stall in Upeh (`shop.js`, `dye.js`).
 
 ### Writing across eras
 
-On hold. Use Jawi for Malay letters, scrolls and royal documents in 1511 Melaka. Check period spelling and evidence for local signs against historical sources. Match other scripts to the writer and context. In 2026, use modern Rumi for Malay signs, phone messages and documents. Keep the interface in English or Rumi Malay and show a readable version in the chosen language when players inspect historical writing.
+First pass done on 30 December 2026 (`surat.js`): a real pitis inscription, the sea laws, a captain's cargo list, the first line of a prayer book, and Melaka's name on the map. Each shows Jawi, a Rumi reading and the meaning. **Ask someone who reads Jawi to check the spelling before release.** Next could be letters, signs and royal documents. Use Jawi for Malay letters, scrolls and royal documents in 1511 Melaka. Check period spelling and evidence for local signs against historical sources. Match other scripts to the writer and context. In 2026, use modern Rumi for Malay signs, phone messages and documents. Keep the interface in English or Rumi Malay and show a readable version in the chosen language when players inspect historical writing.
 
 ### Maritime exploration in 1511
 

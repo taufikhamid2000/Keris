@@ -1,5 +1,9 @@
 # Progress
 
+## Jawi to read · 30 December 2026
+
+Stand by the money changer or Nakhoda Rahim in Upeh, the palace scribe or Imam Yusuf, and Read. The coin's words come from real pitis. The sea-law ranks come from Undang-Undang Laut Melaka, shortened. The cargo list is made up, and the page says so. The spelling has not been checked by a Jawi reader.
+
 ## Strength, Stamina, Focus and his body · 30 December 2026
 
 - Ordinary play trains him: running, swimming and sepak raga for Stamina, fighting, climbing, rowing and work for Strength, sitting, fishing and late blocks for Focus. Repeating one thing all day gives less and less. Fish helps strength grow.

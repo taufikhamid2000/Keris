@@ -108,7 +108,7 @@ export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null 
     list.fill(PAGES[page](), at);
     foot.textContent = page === "settings" ? chosen().later ? say("The new graphics start the next time you open the game.") : "" : page === "sure" ? say("Your saved game will be deleted. Your settings stay.") : page === "root" && !title ? `${hero.away ? say("Kuala Lumpur, 2026") : `${say("Melaka, 1511")} · ${clock(c?.time ?? 19)} · ${world.pitis ?? 0} pitis`}` : "";
   };
-  const list = panel({ nav, hero, on: () => world.halt && !world.live, back, start: () => title || close(), seen: () => draw(), scrolls: () => !table.hidden && box.firstElementChild });
+  const list = panel({ nav, hero, on: () => !box.hidden, back, start: () => title || close(), seen: () => draw(), scrolls: () => !table.hidden && box.firstElementChild });
   const open = (first = false) => {
     if (world.halt || world.paper) return;
     title = first === true;
@@ -125,7 +125,7 @@ export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null 
     list.wake();
   };
   const close = () => {
-    if (!world.halt || world.live) return;
+    if (box.hidden) return;
     title = world.halt = false;
     box.hidden = true;
     document.body.classList.remove("halt");
@@ -143,7 +143,7 @@ export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null 
     if (had && !has && !world.paper) open();
     had = has;
   });
-  for (const e of ["fullscreenchange", "resize"]) (e === "resize" ? window : document).addEventListener(e, () => world.halt && !world.live && (draw(), redraw()));
+  for (const e of ["fullscreenchange", "resize"]) (e === "resize" ? window : document).addEventListener(e, () => world.halt && !world.live && (box.hidden || draw(), redraw()));
   return { open, close, get on() {
     return !!world.halt;
   } };

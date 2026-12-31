@@ -14,7 +14,7 @@ import { say } from "./words.js";
 import { wrap } from "./sums.js";
 const { sin, cos, min, max, abs, hypot, atan2, random, floor, PI } = Math, V3 = THREE.Vector3;
 const any = (l) => l[floor(random() * l.length)];
-const PARRY = 0.26, ENOUGH = 0.08, BARELY = 0.04, ROLL = 0.36, SEE = 4.6, PACE = 2.1, RING = { x: -24.3, z: -54.6, r: 2.7 };
+const PARRY = 0.26, ENOUGH = 0.08, BARELY = 0.04, ROLL = 0.36, BLOCKS = 3, CALLED = 10, ENDING = 2, SEE = 4.6, PACE = 2.1, RING = { x: -24.3, z: -54.6, r: 2.7 };
 const CHAIN = ["punch", "elbow", "kick"], EDGE = ["slash", "stab", "slash"];
 const SWINGS = { spear: "thrust", fist: "cross", parang: "chop" }, HARM = { thrust: 0.2, chop: 0.16, cross: 0.13 };
 const TAUNTS = ["Lay down your hands!", "You dare raise your hand to the Sultan’s men?", "Hold him! Don’t let him dance!"], BEATEN = ["Enough! Enough!", "He fights like the wind."];
@@ -29,7 +29,9 @@ const LESSONS = [
 export async function loadFight({ renderer, S, world, folk }) {
   const read = async (n) => JSON.parse(new TextDecoder().decode(await file(n + "/pose.json")));
   const [mine, guardly] = await Promise.all([read("hero"), read("people/awang")]);
-  const group = new THREE.Group(), see = [], style = document.createElement("style"), box = document.createElement("div"), red = document.createElement("div"), pips = document.createElement("div"), card = document.createElement("div"), threat = document.createElement("div");
+  const group = new THREE.Group(), see = [], style = document.createElement("style"), box = document.createElement("div"), red = document.createElement("div"), pips = document.createElement("div"), card = document.createElement("div"), threat = document.createElement("div"), spirit = document.createElement("div"), glow = halo();
+  group.add(glow);
+  see.push(glow);
   style.textContent = `#health{position:fixed;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));margin:auto;width:120px;height:6px;border-radius:3px;background:#0009;overflow:hidden;opacity:0;transition:opacity .4s;pointer-events:none}
 #health i{position:absolute;inset:0;background:#d9553f;transform-origin:left}
 #health i:first-child{background:#f4e6c8}
@@ -47,17 +49,25 @@ export async function loadFight({ renderer, S, world, folk }) {
 #threat i:first-child{left:calc(20px + env(safe-area-inset-left));transform:rotate(-45deg)}
 #threat i:last-child{right:calc(20px + env(safe-area-inset-right));transform:rotate(135deg)}
 #threat i.on{opacity:1}
-body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}`;
+#spirit{position:fixed;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom));margin:auto;width:170px;color:#ffd79a;text-align:center;font-size:15px;font-weight:600;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .2s;pointer-events:none}
+#spirit.on{opacity:1}
+#spirit div{height:8px;margin-top:3px;border-radius:4px;background:#0009;overflow:hidden}
+#spirit i{display:block;height:100%;background:#ffc84a;transform-origin:left}
+#spirit.ending{color:#ff8a6a;animation:ending .4s infinite alternate}
+#spirit.ending i{background:#ff5a3c}
+@keyframes ending{to{opacity:.45}}
+body.now #spirit,body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}`;
   document.head.append(style);
-  for (const [o, id] of [[box, "health"], [red, "pain"], [pips, "pips"], [card, "close"], [threat, "threat"]]) {
+  for (const [o, id] of [[box, "health"], [red, "pain"], [pips, "pips"], [card, "close"], [threat, "threat"], [spirit, "spirit"]]) {
     o.id = id;
     document.body.append(o);
   }
   box.innerHTML = "<i></i><i></i>";
   threat.innerHTML = "<i></i><i></i>";
+  spirit.innerHTML = "<span></span><div><i></i></div>";
   card.innerHTML = "<div><i></i><u></u></div><span></span>";
 
-  let h = null, self = null, belt = null, nav = null, law = null, clock = 0, act = null, next = null, chain = 0, chained = 0, w = 0, target = null, dodge = null, hurt = null, down = null, since = -9, guarding = false, freeze = 0, shake = 0, quiet = 0, idle = 0, looked = 0, yawed = 0, drawnAt = -9, breath = 0, wide = 0, skill = 0, step = 0, opening = null, lost = null, woken = false, best = {}, saved = false, safe = 0;
+  let h = null, self = null, belt = null, nav = null, law = null, clock = 0, act = null, next = null, chain = 0, chained = 0, w = 0, target = null, dodge = null, hurt = null, down = null, since = -9, guarding = false, freeze = 0, shake = 0, quiet = 0, idle = 0, looked = 0, yawed = 0, drawnAt = -9, breath = 0, wide = 0, skill = 0, step = 0, opening = null, lost = null, woken = false, best = {}, saved = false, safe = 0, clean = 0, power = 0;
   const foes = [];
   try {
     skill = +localStorage.getItem("keris-silat") || 0;
@@ -148,6 +158,21 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
     }
     return best;
   };
+  const real = (f) => f.on && !f.down && !f.friendly && f.kind !== "lanun";
+  const summon = () => {
+    if (h.mode !== mode || down || power || clean < BLOCKS || !foes.some(real)) return;
+    clean = 0;
+    power = CALLED;
+    for (const f of foes) if (real(f) && /^(wind|ward)$/.test(f.st)) f.st = "near", f.t = 0;
+    hear("gong");
+  };
+  const wane = (dt) => {
+    if (!power) return;
+    const was = power;
+    power = max(0, power - dt);
+    if (was > ENDING && power <= ENDING) hear("sheathed");
+    if (!power) for (const f of foes) f.cd = max(f.cd, 0.5);
+  };
   const enter = () => {
     if (h.mode === mode) return true;
     if (!free()) return false;
@@ -171,7 +196,7 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
     h.glare?.(1, 0, true);
     down = act = next = dodge = hurt = push = last = null;
     guarding = saved = false;
-    chain = idle = 0;
+    chain = idle = power = 0;
     freeze = safe = 0;
     Object.assign(h, { x, z, feet, heading, turned: heading, yaw, health, energy: 1, spent: false, winded: 0, stale: 0 });
     if (m) m.slow && m.still(), m.calm = max(calm, 0.5);
@@ -188,6 +213,7 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
     if (h.mode === mode) h.mode = null;
     act = next = dodge = hurt = opening = null;
     guarding = false;
+    power = 0;
     if (armed()) belt.draw(false);
   };
   const begin = (name) => {
@@ -248,6 +274,7 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
         h.energy = min(1, h.energy + 0.15);
         h.train?.("lock", "focus", 0.4);
         hear("lock");
+        if (real(f) && !power && clean < BLOCKS && ++clean === BLOCKS) h.tell?.("The keris is warm. The ancestor will come if you call.", 4, true);
         return;
       }
       h.energy = max(0, h.energy - 0.12);
@@ -281,6 +308,7 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
     const n = left(), was = best[f.kind];
     down = { t: 0, f };
     act = next = dodge = hurt = null;
+    clean = power = 0;
     hear("fall");
     lost = { n, was, who: opening?.foes.size > 1 ? null : f.b.name };
     best[f.kind] = min(was ?? 1, n);
@@ -368,7 +396,7 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
       const y = h.floor(h.x, h.z);
       if (h.feet - y > 0.4 || !Number.isFinite(y)) leave();
       else h.feet += (y - h.feet) * min(1, dt * 14);
-      idle = foes.some((o) => o.on && !o.down && hypot(o.b.x - h.x, o.b.z - h.z) < 7) || guarding ? 0 : idle + dt;
+      idle = foes.some((o) => o.on && !o.down && hypot(o.b.x - h.x, o.b.z - h.z) < 7) || guarding || power ? 0 : idle + dt;
       if (idle > (armed() ? 5 : 2.2)) leave();
       return gone;
     },
@@ -459,7 +487,7 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
     }
     if (f.st !== "wind" || f.t < 0.3) b.yaw += wrap(a - b.yaw) * min(1, dt * 7);
     if (f.st === "ward") {
-      if (f.t > 0.2) d < MOVES[SWINGS[f.weapon]].reach + 0.35 && !down ? wind(f, 0.16) : f.st = "near";
+      if (f.t > 0.2) !power && d < MOVES[SWINGS[f.weapon]].reach + 0.35 && !down ? wind(f, 0.16) : f.st = "near";
       return;
     }
     if (f.st === "hurt") {
@@ -482,12 +510,12 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
       if (f.t > m.seconds) f.st = "near", f.cd = (f.rush ?? 0.9) * (0.6 + random());
       return;
     }
-    const busy = foes.some((o) => o !== f && o.on && o.st === "wind"), mine = f.cd < 0 && !busy && !down && h.mode === mode, reach = m.reach - 0.25, ring = mine ? reach : f.weapon === "spear" ? 2.5 : 2.15;
+    const busy = foes.some((o) => o !== f && o.on && o.st === "wind"), away = power > 0 && !f.friendly, mine = f.cd < 0 && !busy && !down && !away && h.mode === mode, reach = m.reach - 0.25, ring = away ? 4.2 : mine ? reach : f.weapon === "spear" ? 2.5 : 2.15;
     if (mine && d < reach + 0.15) {
       wind(f);
       return;
     }
-    const go = d > ring + (mine ? 0 : 0.25) ? 1 : d < ring - 0.35 ? -0.8 : 0, v = (mine ? 2.6 : 1.5) * dt, s = f.side * 0.55 * (go > 0 ? 0.4 : 1);
+    const go = d > ring + (mine ? 0 : 0.25) ? 1 : d < ring - 0.35 ? -0.8 : 0, v = (mine || away ? 2.6 : 1.5) * dt, s = f.side * 0.55 * (go > 0 ? 0.4 : 1);
     const mx = dx / d * go + dz / d * s, mz = dz / d * go - dx / d * s;
     if (!walk(f, mx * v, mz * v)) f.side *= -1;
     else f.pace = 1;
@@ -767,8 +795,26 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
     }
     from.forEach((on, i) => threat.children[i].classList.toggle("on", on));
   };
+  const haunt = (cam) => {
+    const lit = h.mode === mode && !down, late = power > 0 && power <= ENDING;
+    spirit.classList.toggle("on", power > 0);
+    spirit.classList.toggle("ending", late);
+    if (power) {
+      const left = `${say("Ancestor")} · ${Math.ceil(power)}`, [name, bar] = spirit.children;
+      if (name.textContent !== left) name.textContent = left;
+      bar.firstElementChild.style.transform = `scaleX(${power / CALLED})`;
+    }
+    const at = armed() ? belt.palm : belt.hip;
+    glow.visible = lit && !!at && (power > 0 || clean >= BLOCKS);
+    if (!glow.visible) return;
+    at.getWorldPosition(glow.position);
+    glow.position.addScaledVector(v.subVectors(cam.position, glow.position).normalize(), 0.3);
+    glow.quaternion.copy(cam.quaternion);
+    glow.material.uniforms.uHot.value = late ? 0.3 + 0.7 * +(power * 5 % 2 > 1) : power ? 1 : 0.6 + 0.2 * sin(clock * 5);
+  };
   const show = (cam) => {
     warn(cam);
+    haunt(cam);
     const [strip, bar] = box.children;
     box.classList.toggle("last", safe > 0);
     strip.style.transform = `scaleX(${pale})`;
@@ -833,6 +879,7 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
     clock += dt;
     freeze = max(0, freeze - dt);
     safe = max(0, safe - dt);
+    wane(dt);
     if (h.mode !== mode) {
       if (w) self.release();
       w = 0;
@@ -876,6 +923,7 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
     else if (lively) {
       target = act ? target : nearest(SEE) ?? (target?.down ? null : target);
       const acts = [{ label: say("Strike"), key: "J", go: strike }, { label: say("Block"), key: "L", hold: "Block", go() {} }, { label: say(armed() ? "Sheathe the keris" : "Draw the keris"), key: "Z", go: swap }];
+      if (clean >= BLOCKS && !power && foes.some(real)) acts.push({ label: "Call the ancestor", key: "G", go: summon });
       h.acts = acts;
       if (dt > 0) {
         if (abs(h.yaw - yawed) > 1e-4) looked = clock;
@@ -910,7 +958,7 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
   }, set skill(n) {
     skill = n;
   }, get state() {
-    return { mode: h?.mode?.name, act: act?.name, t: act?.t, down: !!down, health: h?.health, mood, guarding, armed: armed(), foes: foes.map((f) => `${f.kind}:${f.st}:${f.hp}`) };
+    return { mode: h?.mode?.name, act: act?.name, t: act?.t, down: !!down, health: h?.health, clean, power, mood, guarding, armed: armed(), foes: foes.map((f) => `${f.kind}:${f.st}:${f.hp}`) };
   }, reset() {
     if (bout) finish(false);
     down = null;
@@ -923,6 +971,15 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
   return { groups: [group], see, update, fight: api, keep: () => ({ fight: { woken, best } }), recall({ fight: s }) {
     if (s) woken = !!s.woken, best = { ...s.best };
   } };
+}
+
+function halo() {
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uHot: { value: 0 } },
+    vertexShader: "varying vec2 vAt; void main(){ vAt = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+    fragmentShader: "uniform float uHot; varying vec2 vAt; void main(){ float d = max(0., 1. - length(vAt)); gl_FragColor = vec4(vec3(1.5, .8, .2) * uHot * (d * d * .7 + pow(d, 8.) * 2.), 1.); }" }));
+  o.visible = false;
+  o.renderOrder = 9;
+  return o;
 }
 
 function ring(S) {

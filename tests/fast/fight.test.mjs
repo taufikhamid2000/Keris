@@ -320,3 +320,59 @@ test('with camera shake off a hard blow leaves the picture still', async () => {
   assert.ok(moves(1) > still + 0.005)
   delete taste.shake
 })
+
+const parry = (him, p, tick) => {
+  Object.assign(him, {st:'near', t:0, cd:99, wary:0, hp:him.full})
+  tick(0.6)
+  swing(him, p)
+  tick(0.35)
+  p.press('KeyL')
+  tick(0.3, () => him.st === 'dizzy')
+  p.release('KeyL')
+  tick(0.1)
+}
+
+test('three clean blocks let him call the ancestor for ten seconds of room', async () => {
+  const {fight, tick, p, seen, lose, part, cam} = await mugged(), [one, two] = fight.foes
+  const call = () => seen().acts.find(a => a.label === 'Call the ancestor')
+  Object.assign(two, {on:false, cd:1e9})
+  for (const n of [1, 2, 3]) {
+    assert.equal(call(), undefined)
+    parry(one, p, tick)
+    assert.equal(fight.state.clean, n)
+  }
+  Object.assign(one, {st:'wind', t:0.1, done:false})
+  p.health = 0.9
+  call().go()
+  assert.equal(fight.state.clean, 0)
+  tick(4)
+  assert.ok(Math.hypot(one.b.x - p.x, one.b.z - p.z) > 3.4, 'they back off')
+  assert.equal(p.mode.name, 'fight')
+  const box = [...document.querySelectorAll('#spirit')].at(-1), left = fight.state.power
+  assert.match(box.textContent, /Ancestor · 6/)
+  for (let i = 0; i < 60; i++) part.update(p, cam, 0)
+  assert.equal(fight.state.power, left, 'a pause holds it')
+  assert.ok(!box.classList.contains('ending'))
+  tick(4.2)
+  assert.ok(box.classList.contains('ending'))
+  assert.equal(p.health, 0.9)
+  one.cd = 0
+  tick(2)
+  assert.equal(fight.state.power, 0)
+  assert.ok(tick(6, () => one.st === 'wind'), 'then they come back')
+  for (let i = 0; i < 3; i++) parry(one, p, tick)
+  call().go()
+  p.health = 0.01
+  tick(10.2)
+  swing(one, p)
+  lose()
+  tick(0.1)
+  assert.deepEqual([fight.state.clean, fight.state.power], [0, 0])
+})
+
+test('blocks in a lesson or on a boarded ship do not wake the ancestor', async () => {
+  const {fight, him, tick, p} = await spar()
+  for (let i = 0; i < 3; i++) parry(him, p, tick)
+  assert.equal(him.st, 'dizzy')
+  assert.equal(fight.state.clean, 0)
+})

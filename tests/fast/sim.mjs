@@ -59,13 +59,14 @@ export async function arena() {
     p.acts = []
     part.update(p, cam, STEP)
   }
-  return (foes, player, n) => {
+  return (foes, player, n, each) => {
     seed(n * 7919 + 1)
     fight.reset()
     fight.dismiss()
     fight.foes.length = 0
     fight.teacher.f = null
     p.drop()
+    p.heard = []
     Object.assign(p, {x:-24.3, z:-54, feet:0, mode:null, action:null, heading:Math.PI, yaw:0, health:1, energy:1, spent:false, winded:0})
     for (let i = 0; i < 30; i++) tick()
     p.health = 1
@@ -80,6 +81,7 @@ export async function arena() {
       if (p.mode?.name !== 'fight') fight.engage()
       PLAYERS[player]({p, fight, me})
       tick()
+      each?.(f, list)
     }
     return {won:false, t:LIMIT, health:p.health}
   }

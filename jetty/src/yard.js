@@ -15,10 +15,11 @@ export const LAMPS = [
   { at: [-4.5, 1.5, 22.9], c: [1, 0.7, 0.4], power: 8 }
 ];
 const vec = (a) => `vec3(${a.map((v) => v.toFixed(3)).join()})`, P = ROOMS.porch;
-const LIGHT = `uniform float uPud;
+export const PORCH = { value: 1 };
+const LIGHT = `uniform float uPud,uPorch;
 bool yardLamp(int n, out vec3 at, out vec3 c){ ${LAMPS.map((l, i) => `if(n==${i + 3}){ at=${vec([l.at[0], l.at[1] + UP, l.at[2]])}; c=${vec(l.c.map((v) => v * l.power))}; return true; }`).join(" ")} return false; }
 float decked(vec3 at){ if(at.y<${UP}.||vWPos.y>${UP}.-.04) return 1.; vec3 q=mix(at,vWPos,(at.y-${UP}.)/(at.y-vWPos.y)); vec2 e=max(vec2(${P[0].toFixed(2)},6.8)-q.xz,q.xz-vec2(${P[2].toFixed(2)},${P[3].toFixed(2)})); return smoothstep(-.06,.06,max(e.x,e.y)); }`;
-const DRAW = THREE.ShaderChunk.lights_fragment_begin.replace("getPointLightInfo( pointLight, geometryPosition, directLight );", `if(i>2){ vec3 lat,lc; if(yardLamp(i,lat,lc)){ pointLight.position=(viewMatrix*vec4(lat,1.)).xyz; pointLight.color=i==3?lc*decked(lat):lc; pointLight.distance=34.; pointLight.decay=2.; } else pointLight.color=vec3(0.); }
+const DRAW = THREE.ShaderChunk.lights_fragment_begin.replace("getPointLightInfo( pointLight, geometryPosition, directLight );", `if(i>2){ vec3 lat,lc; if(yardLamp(i,lat,lc)){ pointLight.position=(viewMatrix*vec4(lat,1.)).xyz; pointLight.color=i==3?lc*decked(lat)*uPorch:lc; pointLight.distance=34.; pointLight.decay=2.; } else pointLight.color=vec3(0.); }
  $&`);
 const WET = `{ vec3 wn=inverseTransformDirection(normal,viewMatrix); float roof=smoothstep(.2,-.2,max(max(${(SHELL[0] - 0.7).toFixed(2)}-vWPos.x,vWPos.x-${(SHELL[2] + 0.7).toFixed(2)}),vWPos.z-7.6)); roof=max(roof,smoothstep(.15,-.15,max(max(-1.6-vWPos.x,vWPos.x-3.3),vWPos.z-9.6)));
  float up=step(0.,uPud)*smoothstep(.55,.95,wn.y)*(1.-roof*step(vWPos.y,${UP + 2}.)), pool=max(uPud,0.)*up*smoothstep(.5,.6,texture2D(uNoise,vWPos.xz*.11).r);
@@ -33,6 +34,7 @@ export function buildYard({ planks, paint, layer, windows, glow, chair }) {
     m.onBeforeCompile = (s) => {
       base(s);
       s.uniforms.uPud = { value: wet };
+      s.uniforms.uPorch = PORCH;
       s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_begin>", DRAW).replace("#include <lights_physical_fragment>", WET);
     };
     return m;
@@ -267,7 +269,8 @@ export function buildYard({ planks, paint, layer, windows, glow, chair }) {
   const lampAt = LAMPS[0].at;
   pipe([lampAt[0], (lampAt[1] + crest) / 2 + 0.06, lampAt[2]], 0.008, 0.008, crest - lampAt[1] - 0.12, DARK);
   lathe([lampAt[0], lampAt[1] + 0.02, lampAt[2]], [[0.17, 0], [0.06, 0.08], [0.025, 0.13], [0, 0.13]], [0.2, 0.3, 0.24]);
-  lit.add(new THREE.SphereGeometry(0.05, 12, 10), mat4([lampAt[0], lampAt[1] - 0.02, lampAt[2]]), { tint: [6, 4.2, 2.2] });
+  const bulb = new GB();
+  bulb.add(new THREE.SphereGeometry(0.05, 12, 10), mat4([lampAt[0], lampAt[1] - 0.02, lampAt[2]]), { tint: [6, 4.2, 2.2] });
 
   const pot = (x, y, z, s, tint) => lathe([x, y, z], [[0, 0], [0.11 * s, 0], [0.16 * s, 0.24 * s], [0.18 * s, 0.24 * s], [0.18 * s, 0.29 * s], [0.15 * s, 0.29 * s], [0.14 * s, 0.25 * s], [0, 0.25 * s]], tint, 16);
   const green = (g, x, y, z, ry = 0, s = 1) => {
@@ -455,7 +458,8 @@ export function buildYard({ planks, paint, layer, windows, glow, chair }) {
   root.add(rain);
 
   for (const { gb, mat } of Object.values(bins)) show(gb.build(), mat);
-  root.add(new THREE.Mesh(lit.build(), shine));
+  const porch = new THREE.Mesh(bulb.build(), shine);
+  root.add(new THREE.Mesh(lit.build(), shine), porch);
 
   const own = [], far = (...a) => own.push(layer(...a));
   far(-67, 421, 26, 11.5, 1950, paint(1024, 64, (g, w, h) => {
@@ -478,5 +482,5 @@ export function buildYard({ planks, paint, layer, windows, glow, chair }) {
       }
     }
   }), 1.15, { x: 182 });
-  return { gym: equipment(root, skin), root, doors, rain: time, own };
+  return { gym: equipment(root, skin), porch, root, doors, rain: time, own };
 }

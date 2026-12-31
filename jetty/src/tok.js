@@ -65,6 +65,7 @@ export function buildRooms({ skin, show, item, cube, planks, paint, fade, faces,
   bin("batik", { map: batik, roughness: 0.95 });
   bin("quilt", { map: quilt, roughness: 0.95 });
   bin("weave", { map: weave, roughness: 0.9 });
+  bin("leaf", { roughness: 0.6 });
   bin("tile", { map: tile, roughness: 0.3 });
   const box = (b, p, q, tint, k = 1, flip) => cube(bins[b].gb, p, q, k, tint, flip);
   const soft = (b, [a, c, d], [e, h, i], tint, round = 0.05, turn = 0) => {
@@ -369,8 +370,21 @@ export function buildRooms({ skin, show, item, cube, planks, paint, fade, faces,
   box("quilt", [4.13, 0.751, 1.23], [5.17, 0.756, 2.17], [0.85, 0.85, 0.8], 0.5);
   for (const [a, b, c, d] of [[4.13, 1.23, 4.135, 2.17], [5.165, 1.23, 5.17, 2.17], [4.13, 1.23, 5.17, 1.235], [4.13, 2.165, 5.17, 2.17]]) box("quilt", [a, 0.6, b], [c, 0.756, d], [0.85, 0.85, 0.8], 0.5);
   for (const x of [4.2, 5.05]) for (const z of [1.3, 2.05]) box("wood", [x, 0, z], [x + 0.05, 0.72, z + 0.05], TEAK);
-  bins.weave.gb.add(new THREE.ConeGeometry(0.27, 0.2, 32, 1, true), mat4([4.62, 0.857, 1.68]), { tint: [0.95, 0.42, 0.28] });
-  bins.weave.gb.add(new THREE.TorusGeometry(0.268, 0.009, 6, 32), mat4([4.62, 0.764, 1.68], 0, 1, PI / 2), { tint: [0.5, 0.12, 0.1] });
+  for (const [x, z, turn] of [[4.53, 1.64, 0.5], [4.71, 1.72, -0.4]]) {
+    bins.leaf.gb.add(new THREE.ConeGeometry(0.105, 0.1, 4, 1), mat4([x, 0.822, z], turn + PI / 4, [1, 1, 0.78]), { tint: [0.2, 0.36, 0.1] });
+    bins.leaf.gb.add(new THREE.TorusGeometry(0.052, 0.004, 5, 16), mat4([x, 0.826, z], 0, [1, 1, 1], PI / 2), { tint: [0.75, 0.16, 0.1] });
+  }
+  lathe("shiny", [4.62, 0.757, 1.68], [[0, 0.004], [0.14, 0.004], [0.2, 0.02], [0.205, 0.016], [0.14, 0], [0, 0]], [0.78, 0.8, 0.76], 36);
+  root.saji = new THREE.Group();
+  root.saji.position.set(4.62, 0.757, 1.68);
+  {
+    const gb = new GB();
+    gb.add(new THREE.ConeGeometry(0.27, 0.2, 32, 1, true), mat4([0, 0.1, 0]), { tint: [0.95, 0.42, 0.28] });
+    gb.add(new THREE.TorusGeometry(0.268, 0.009, 6, 32), mat4([0, 0.007, 0], 0, 1, PI / 2), { tint: [0.5, 0.12, 0.1] });
+    gb.add(new THREE.TorusGeometry(0.022, 0.006, 6, 16), mat4([0, 0.215, 0]), { tint: [0.5, 0.12, 0.1] });
+    show(gb.build(), skin(bins.weave.over, f), f, true, root.saji);
+  }
+  root.add(root.saji);
   item("plastic_thermos", [4.98, 0.757, 1.42], 1.1, 0.86, 1931, { to: root, f });
   lathe("shiny", [4.3, 0.757, 1.95], [[0.028, 0], [0.036, 0.004], [0.04, 0.085], [0.036, 0.085], [0.03, 0.012], [0, 0.012]], [0.5, 0.62, 0.6]);
   item("plastic_monobloc_chair_01", [4.65, 0, 1.02], 0, 0.94, 1931, { to: root, f });

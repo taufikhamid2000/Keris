@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { haunt } from "./spirit.js";
 import { say } from "./words.js";
 const { min, max, abs } = Math, v = new THREE.Vector3();
-const CSS = `#health{position:fixed;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));margin:auto;width:120px;height:6px;border-radius:3px;background:#0009;overflow:hidden;opacity:0;transition:opacity .4s;pointer-events:none}
+const CSS = `#health{order:-1;opacity:0;transition:opacity .4s;pointer-events:none}
 #health i{position:absolute;inset:0;background:#d9553f;transform-origin:left}
 #health i:first-child{background:#f4e6c8}
 #health.last{box-shadow:0 0 0 2px #ffd79a,0 0 12px 3px #ffd79a}
@@ -36,7 +36,8 @@ export function gauges() {
   const style = document.createElement("style"), [box, red, pips, card, threat, spirit] = ["health", "pain", "pips", "close", "threat", "spirit"].map((id) => Object.assign(document.createElement("div"), { id }));
   style.textContent = CSS;
   document.head.append(style);
-  document.body.append(box, red, pips, card, threat, spirit);
+  document.getElementById("vitals").append(box);
+  document.body.append(red, pips, card, threat, spirit);
   box.innerHTML = "<i></i><i></i>";
   threat.innerHTML = "<i></i><i></i>";
   spirit.innerHTML = "<span></span><div><i></i></div>";

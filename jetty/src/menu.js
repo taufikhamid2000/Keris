@@ -16,7 +16,7 @@ export const CONTROLS = {
   touch: [["Drag on the left", "Walk"], ["Drag on the right", "Look around"], ["*Sprint", "Run faster"], ["*Jump", "Jump, or climb what is in front"], ["*Strike", "Strike"], ["*Dodge", "Dodge"], ["*Block", "Block"], ["*Focus", "Focus: slow everything down"], ["*Dive", "Dive"], ["*Let go", "Let go"], ["*Draw the keris", "Draw or sheathe the keris"], ["*Raise the sails", "Raise the sails"], ["*Fire", "Fire the ship’s guns"], ["*Map", "Map"], ["*Whistle for the horse", "Whistle for the horse, on the map"], ["2026", "Wake in 2026"]]
 };
 const WALK = [["KeyW", "Walk forward"], ["KeyS", "Walk back"], ["KeyA", "Walk left"], ["KeyD", "Walk right"]], OWN = [...WALK, ...CONTROLS.keys.filter(([k]) => !/ |Mouse|Escape/.test(k))];
-export const CREDITS = [["Poly Haven", "Models, surfaces and skies"], ["MakeHuman", "Faces and bodies"], ["Microsoft Rocketbox", "Standing, walking and running. © 2020 Microsoft, MIT licence"], ["three.js", "3D drawing. © three.js authors, MIT licence"]];
+export const CREDITS = [["Poly Haven", "Models, surfaces and skies"], ["MakeHuman", "Faces and bodies"], ["Microsoft Rocketbox", "Standing, walking and running. © 2020 Microsoft, MIT licence"], ["three.js", "3D drawing. © three.js authors, MIT licence"], ["Old writings", "The coin, the sea laws, the harbour law and the poem quote real texts. The raja’s letter borrows a real opening. The rest were written for this game."]];
 const turn = (list, v, way) => list[max(0, min(list.length - 1, list.indexOf(v) + way))];
 
 export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null }) {
@@ -42,6 +42,12 @@ export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null 
     forget();
     sessionStorage.setItem("keris-play", "1");
     location.reload();
+  };
+  const quit = () => {
+    keeper.save();
+    if (window.keris?.quit) return window.keris.quit();
+    window.close();
+    setTimeout(() => location.reload(), 200);
   };
   const cycle = () => hero.parts.find((p) => p.cycle)?.cycle;
   const clock = (h) => `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.floor(h % 1 * 60)).padStart(2, "0")}`;
@@ -78,7 +84,7 @@ export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null 
       !$("get").hidden && { label: "Install the game", go: () => $("get").click() },
       title && { label: "Credits", go: go("credits") },
       title && !window.keris && { label: "Older game: the market", go: () => location.href = "market/" },
-      window.keris?.quit && { label: "Quit", go: () => (keeper.save(), window.keris.quit()) }
+      (!title || window.keris?.quit) && { label: "Quit", go: quit }
     ],
     sure: () => [{ label: "Keep my game", go: back }, { label: "Delete it and start again", go: restart }],
     settings: () => {

@@ -325,6 +325,61 @@ const KINDS = {
     k.lamps.push([-0.6, f + 1.6, Z - 0.1]);
     k.spots.push([-1.3, 0, Z + 1.4, 0.2]);
   },
+  dapur(k) {
+    const A = -4, B = 1.4, Z = 2.4, f = 1.1, h = 2.15, C = 4.3, g = 0.55, t = 1.75;
+    k.top({ x0: A, x1: B, z0: -Z, z1: Z, y: f + h, rise: 2.15, over: 0.8, side: 0.5, sway: 0.36 });
+    k.deck(A, B, -Z, Z, f);
+    k.grid([A, -1.3, B], [-Z, Z], -0.8, f + h);
+    k.screen("wall", A, Z, B, Z, f, h, [[0.7, 1.8, 0.75, 1.6], [3.2, 4.3, 0, 1.9]]);
+    k.screen("wall", A, -Z, B, -Z, f, h, [[2, 3.2, 0.8, 1.6]]);
+    k.screen("wood", A, -Z, A, Z, f, h, [[1.8, 3, 0.8, 1.6]]);
+    k.screen("wood", B, -Z, B, Z, f, h);
+    k.steps(-0.25, Z + 0.05, f, 1.25);
+    k.top({ x0: B + 0.15, x1: C, z0: -Z, z1: 0.6, y: g + t, rise: 1.05, over: 0.5, side: 0.25, sway: 0.12, gable: "wood" });
+    k.deck(B, C, -Z, 0.6, g);
+    k.grid([C], [-Z, 0.6], -0.8, g + t, 0.13);
+    k.screen("wood", B, -Z, C, -Z, g, t, [[1, 1.9, 0.7, 1.35]]);
+    k.screen("wood", C, -Z, C, 0.6, g, t, [[1, 2, 0.7, 1.35]]);
+    k.steps(2.2, 0.65, g, 0.95);
+    k.rail(2.8, 0.6, C, 0.6, g);
+    k.mat(-2.4, f, -0.5, 2, 1.5);
+    for (const [q, x, y, z, s] of [["jar", 3.9, g, -2, 1.6], ["pot", 3.4, g, -2.05, 1.3], ["basket", 2.1, g, -2, 1.5], ["bucket", 3.5, 0, 1.5, 1], ["jar", -3.4, 0, Z + 0.8, 2.2], ["basket", -2.6, 0, Z + 0.8, 1.7]]) k.goods(q, x, y, z, s);
+    k.lamps.push([0.6, f + 1.7, Z + 0.3]);
+    k.spots.push([-2.2, 0, Z + 1.7, 0], [3, g, -0.6, 0.2]);
+  },
+  tinggi(k) {
+    const X = 2.9, Z = 2.7, f = 2, h = 2.1, m = 1.1;
+    k.top({ x0: -X, x1: X, z0: -Z, z1: Z, y: f + h, rise: 2.7, over: 0.7, side: 0.65, sway: 0.5, gable: "wood" });
+    k.deck(-X, X, -Z, Z, f, false);
+    k.grid([-X, 0, X], [-Z, m], -1, f + h, 0.17);
+    k.grid([-X, 0.2, X], [Z], -1, f + h, 0.15);
+    k.screen("wood", -X, m, X, m, f, h, [[1, 2.1, 0, 1.9], [3.7, 4.8, 0.75, 1.65]]);
+    k.screen("wood", -X, -Z, X, -Z, f, h, [[2.3, 3.5, 0.8, 1.6]]);
+    for (const s of [-1, 1]) k.screen("wood", s * X, -Z, s * X, m, f, h, s > 0 ? [[1.3, 2.4, 0.8, 1.6]] : []), k.rail(s * X, m, s * X, Z, f);
+    k.rail(-0.6, Z, X, Z, f);
+    k.steps(-1.6, Z + 0.05, f, 1.15);
+    k.mat(1.3, f, 1.9, 1.7, 1, [0.5, 0.42, 0.24]);
+    if (!k.low) for (const s of [-1, 1]) k.bar(k.wood, [s * X, -0.2, -Z], [s * X, f - 0.2, m], 0.06, DARK);
+    for (const [q, x, y, z, s] of [["crate", 1.8, 0, -1.4, 1.2], ["basket", 0.9, 0, -1.7, 2], ["jar", 2.4, f, 2.2, 1.6], ["bucket", -0.5, 0, Z + 0.7, 1]]) k.goods(q, x, y, z, s);
+    k.lamps.push([-0.2, f + 1.65, Z - 0.1]);
+    k.spots.push([1.4, 0, Z + 1.4, 0], [1.3, f, 1.9, 0]);
+  },
+  serambi(k) {
+    const X = 4, Z = 2.4, f = 0.5, h = 2.15, m = -0.1;
+    k.top({ x0: -X, x1: X, z0: -Z, z1: Z, y: f + h, rise: 1.7, over: 0.9, side: 0.55, sway: 0.24 });
+    k.deck(-X, X, -Z, Z, f);
+    k.grid([-X, 0, X], [-Z, m], -0.7, f + h);
+    k.grid([-X, -1.4, 1.4, X], [Z], -0.7, f + h, 0.14);
+    k.screen("wood", -X, m, X, m, f, h, [[1.1, 2.3, 0.75, 1.6], [3.4, 4.6, 0, 1.9], [5.7, 6.9, 0.75, 1.6]]);
+    k.screen("wall", -X, -Z, X, -Z, f, h, [[1.6, 2.8, 0.8, 1.6], [5.2, 6.4, 0.8, 1.6]]);
+    for (const s of [-1, 1]) k.screen("wall", s * X, -Z, s * X, m, f, h), k.rail(s * X, m, s * X, Z, f);
+    k.steps(0, Z + 0.05, f, 2.2);
+    k.mat(-2.6, f, 1.1, 2, 1.6);
+    k.mat(2.6, f, 1.1, 2, 1.6, [0.5, 0.42, 0.24]);
+    for (const [q, x, y, z, s] of [["vase", -3.6, f, 0.3, 1.4], ["jar", 3.6, f, 0.3, 1.8], ["basket", 3.4, f, 2, 1.5], ["jar", -2.8, 0, Z + 0.7, 2.2]]) k.goods(q, x, y, z, s);
+    k.lamps.push([1.4, f + 1.75, Z - 0.1]);
+    k.spots.push([-2.6, f, 1.1, 0.2], [2.6, f, 1.1, -0.2], [2.4, 0, Z + 1.5, 0]);
+  },
   lapak(k) {
     const X = 1.3, Z = 0.95, h = 2.15, y = 0.8;
     for (const x of [-X, X]) for (const [z, t] of [[-Z, h - 0.3], [Z, h]]) k.post(x, z, -0.4, t, 0.09);
@@ -350,7 +405,7 @@ export function frame(kind, seed, low) {
 }
 export const kinds = Object.keys(KINDS);
 
-const LOOK = { kedai: [2.8, 3.2, 0.42, 2.45, 1.95, 1.05, 0.6], rumah: [3.7, 3, 1.3, 2.3, 2.45, 0.95, 0.75], kecil: [2.7, 2.4, 0.9, 2.1, 1.95, 0.8, 0.6], pondok: [1.8, 1.7, 0.75, 1.85, 1.25, 0.7, 0.45], gudang: [4.7, 3.5, 0, 2.9, 2.35, 0.8, 0.7], balai: [5.7, 3.1, 0.24, 2.95, 2.5, 1.1, 0.8], besar: [5.5, 4.2, 1.5, 2.55, 3.9, 1.1, 0.95], nelayan: [2.6, 2.5, 1.65, 1.95, 1.6, 0.75, 0.5], lapak: [1.3, 0.95, 0, 1.9, 0.3, 0.5, 0.35] };
+const LOOK = { kedai: [2.8, 3.2, 0.42, 2.45, 1.95, 1.05, 0.6], rumah: [3.7, 3, 1.3, 2.3, 2.45, 0.95, 0.75], dapur: [4.1, 2.4, 1, 2.1, 2.1, 0.8, 0.5], tinggi: [2.9, 2.7, 2, 2.1, 2.7, 0.7, 0.65], serambi: [4, 2.4, 0.5, 2.15, 1.7, 0.9, 0.55], kecil: [2.7, 2.4, 0.9, 2.1, 1.95, 0.8, 0.6], pondok: [1.8, 1.7, 0.75, 1.85, 1.25, 0.7, 0.45], gudang: [4.7, 3.5, 0, 2.9, 2.35, 0.8, 0.7], balai: [5.7, 3.1, 0.24, 2.95, 2.5, 1.1, 0.8], besar: [5.5, 4.2, 1.5, 2.55, 3.9, 1.1, 0.95], nelayan: [2.6, 2.5, 1.65, 1.95, 1.6, 0.75, 0.5], lapak: [1.3, 0.95, 0, 1.9, 0.3, 0.5, 0.35] };
 export function speck(kind) {
   const [X, Z, f, h, rise, over, side] = LOOK[kind], gb = new GB(), wall = kind === "gudang" ? [0.13, 0.085, 0.06] : kind === "lapak" ? [0.1, 0.1, 0.1] : [0.115, 0.085, 0.052], thatch = kind === "lapak" ? [0.6, 0.6, 0.6] : [0.088, 0.072, 0.056], y = f + h, a = X + side, b = Z + over, low = y - over * rise / Z * 0.55, top = y + rise + 0.25, uv = [[0, 0], [0, 0], [0, 0], [0, 0]];
   const quad = (p, c) => face(gb, p, uv, c), base = kind === "gudang" ? -0.4 : f * 0.55;

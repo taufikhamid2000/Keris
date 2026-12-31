@@ -213,7 +213,7 @@ export async function loadTowns({ S, world }) {
       (world.hearths ??= []).push(new V3(x, h.y + 0.1, z));
       land.solid.add("circles", { x, z, r: 0.4, y0: h.y - 0.1, y1: h.y + 0.45 });
     }
-    for (const [kind, n, u, v] of [["pondok", 27, 0.3, -0.6], ["kecil", 4, -1.2, -0.6], ["pondok", 14, 0.3, -0.6], ["pondok", 37, 0.3, -0.6], ["pondok", 35, 0.3, -0.6]]) {
+    for (const [kind, n, u, v] of [["pondok", 18, 0.3, -0.6], ["kecil", 4, -1.2, -0.6], ["pondok", 36, 0.3, -0.6], ["pondok", 28, 0.3, -0.6], ["pondok", 26, 0.3, -0.6]]) {
       const h = houses.filter((o) => o.kind === kind)[n], [x, z] = spin(h, u, v);
       BEDS.push({ x, z, a: h.yaw + PI / 2, h: h.y + 3 });
     }

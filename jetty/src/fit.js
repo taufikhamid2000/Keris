@@ -60,7 +60,8 @@ export async function loadFit({ world }) {
   bar.innerHTML = "<i></i>";
   note.id = "gain";
   edge.id = "calm";
-  document.body.append(edge, bar, note);
+  document.getElementById("vitals").append(bar);
+  document.body.append(edge, note);
   let h = null, calm = 1, on = false, last = {}, was = {}, hour = null, shown = 0, clock = 0, shaped = 0;
   const who = () => h?.parts.find((p) => p.heirs)?.heirs.bodyOf ?? "damak", me = () => h?.mode?.name === "now" ? bodies.aiman : bodies[who()] ?? bodies.damak;
   const tell = (k, v) => {

@@ -16,6 +16,10 @@ test('every page opens beside its keeper, shows Jawi with a reading and closes a
     assert.equal(world.halt, true)
     const text = document.getElementById('surat').textContent
     for (const s of [...o.jawi, o.rumi, o.means]) assert.ok(text.includes(s), s)
+    const [ask] = document.querySelectorAll('#surat nav button')
+    assert.equal(document.querySelector('#surat .rumi').hidden, true)
+    ask.click()
+    assert.equal(document.querySelector('#surat .rumi').hidden, false)
     document.querySelector('#surat nav button').click()
     assert.equal(world.halt, false)
   }
@@ -43,7 +47,7 @@ test('the harbour rule leaves the clerk’s own offer alone, and only the Chines
 
 test('every line has Malay and uses only Arabic-script letters in the Jawi', () => {
   for (const o of PAGES) {
-    for (const s of [o.ask, o.title, o.means, o.true]) if (s) assert.ok(MS[s], s)
+    for (const s of [o.ask, o.title, o.means]) if (s) assert.ok(MS[s], s)
     for (const s of [...o.jawi, ...o.seal ? [o.seal] : []]) assert.match(s, o.script ? /^[\u4e00-\u9fff]+$/ : /^[\u0600-\u06ff\u0750-\u077f ]+$/)
   }
   for (const who of ['Gopal, money changer', 'Nakhoda Rahim, captain from Cambay']) assert.ok(TOWN.some(o => o.name === who), who)

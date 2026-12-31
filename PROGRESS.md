@@ -1,5 +1,17 @@
 # Progress
 
+## The owner's list after playing · 31 December 2026
+
+- **Crash fixed:** a stone that hit a guard stopped the game, because the guard had no name for his speech bubble. One such error can no longer stop the frame loop.
+- **Hilir:** three new house shapes (`dapur`, `tinggi`, `serambi`), a back road (`hilir` in `map.js`), three side lanes, stalls, a hall and 18 more villagers. Muar has four more houses and four more people. People use `house: ["hilir", n]`, where n counts `HOUSES` with `at: "hilir"`, so changing the streets there can move them.
+- **2026:** light switches in four rooms and on the porch, a food cover that lifts, and hands on the bar when he lifts or cycles. Moving gets him off.
+- **Screen:** health, stamina and Focus are at the top left (`#vitals`), clear of the prompts. The dial, wanted marks and pitis moved below them.
+- **Jawi pages** show only the writing. "What does it say?" gives the reading and meaning. What is real and what is invented is in Credits.
+- **Quit** is in the pause menu. In a browser it saves and closes the window, or returns to the title if the browser refuses.
+- **Jetty:** the barrels and crates at the sea end are gone.
+- Each was checked in pictures from software Chromium. Real devices are untested.
+- **Lesson:** look at every place and screen before merging. Passing tests missed an empty village and a crash.
+
 ## Choice of moves · 31 December 2026
 
 - "Spar" now lets him pick one of up to three moves he has not learned. Winning the lesson keeps it, and the rest stay on offer, so all five can be learned. Old saves keep their throw and sweep.

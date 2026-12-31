@@ -4,7 +4,7 @@ const { abs, cos, floor, hypot, max, min, PI, sin } = Math;
 
 export const SIZE = {
   kedai: { w: 5.6, d: 6.4, front: 1.1 }, rumah: { w: 7.4, d: 6, front: 2.4 }, kecil: { w: 5.4, d: 4.8, front: 1.8 }, pondok: { w: 3.6, d: 3.4, front: 1.5 },
-  gudang: { w: 9.4, d: 7, front: 0.8 }, balai: { w: 11.4, d: 6.2, front: 0.6 }, besar: { w: 11, d: 8.4, front: 2.7 }, nelayan: { w: 5.2, d: 5, front: 2.8 }, lapak: { w: 2.7, d: 2, front: 0.9 }
+  gudang: { w: 9.4, d: 7, front: 0.8 }, balai: { w: 11.4, d: 6.2, front: 0.6 }, besar: { w: 11, d: 8.4, front: 2.7 }, dapur: { w: 9, d: 4.8, front: 2.2 }, tinggi: { w: 5.8, d: 5.4, front: 3.3 }, serambi: { w: 8, d: 4.8, front: 1.1 }, nelayan: { w: 5.2, d: 5, front: 2.8 }, lapak: { w: 2.7, d: 2, front: 0.9 }
 };
 const line = (name, n = 0) => ROADS.filter((r) => r.name === name)[n], cells = new Map(), SIDE = 16;
 export const HOUSES = [];
@@ -48,13 +48,13 @@ export function taken(x, z, m = 0) {
   return null;
 }
 
-function street(r, from, to, pick, { gap = 1.3, set = 0.7, sides = [1, -1], keep = 1 } = {}) {
+function street(r, from, to, pick, { gap = 1.3, set = 0.7, sides = [1, -1], keep = 1, loose = 0, at } = {}) {
   const { line: l, wide } = r;
   for (const s of sides) {
     let k = from + (s > 0 ? 0 : 0.35), n = 0;
     while (k < to) {
-      const [x, z, a] = l.spot(k), h = chance(floor(x), floor(z) + s * 7), kind = pick(k, s, h, n++), { w, d, front } = SIZE[kind], off = wide + set + front + d / 2 + h * 0.6, px = x + cos(a) * off * s, pz = z - sin(a) * off * s;
-      const done = h < keep && put(kind, px, pz, a - s * PI / 2 + (h - 0.5) * 0.05);
+      const [x, z, a] = l.spot(k), h = chance(floor(x), floor(z) + s * 7), kind = pick(k, s, h, n++), { w, d, front } = SIZE[kind], far = chance(floor(z) + 11, floor(x)), off = wide + set + front + d / 2 + h * 0.6 + far * loose, px = x + cos(a) * off * s, pz = z - sin(a) * off * s;
+      const done = h < keep && put(kind, px, pz, a - s * PI / 2 + (h - 0.5) * (0.05 + loose * 0.12), { at });
       k += done ? (w + gap + h * 1.6) / 9 : 0.28;
     }
   }
@@ -73,13 +73,20 @@ const cut = (r) => r.line.n - 1;
 street(line("bunga"), 12, 25, (k, s, h) => h < 0.5 ? "rumah" : "kecil", { gap: 4.5, set: 1.6 });
 {
   const r = line("shore");
-  street(r, 24, 56, (k, s, h) => h < 0.7 ? "nelayan" : h < 0.86 ? "kecil" : "pondok", { gap: 3.4, set: 1.4 });
   street(r, 62, 92, (k, s, h) => h < 0.5 ? "nelayan" : "pondok", { gap: 13, set: 3, keep: 0.7 });
 }
 for (const [x, z, yaw] of [[-36, -566, 1.2], [22, -521, 2.9], [66, -678, 0.4], [96, -522, -2.8], [188, -508, 3], [262, -512, 3.1], [300, -606, -1.4], [214, -748, 0.2], [-8, -716, 1.1], [352, -560, -1.6]]) for (let i = 0; i < 12; i++) if (put("pondok", x + (chance(i, 91) - 0.5) * i * 3, z + (chance(91, i) - 0.5) * i * 3, yaw, { lax: 1.2 })) break;
 for (const [kind, x, z, yaw] of [["kecil", -74, -888, 1.5], ["pondok", -50, -914, -1.2], ["pondok", -79, -908, 2], ["balai", -44, -889, -1.57], ["pondok", 392, -484, -2.2], ["kecil", 352, -488, 1.9], ["pondok", -300, -442, 0.1], ["kecil", -470, -350, -2.3], ["kecil", -530, -240, -1.4], ["pondok", 256, -290, -0.7], ["kecil", 330, -396, -0.9]]) put(kind, x, z, yaw, { lax: 0.7 });
 
 for (const [kind, x, z, yaw] of HOMES) put(kind, x, z, yaw, { lax: 0.3 });
+
+{
+  const mix = (l) => (k, s, h, n) => l[(n * 3 + floor(h * 4) + (s > 0 ? 1 : 0)) % l.length], by = { at: "hilir", loose: 3.4 };
+  for (const [kind, x, z, yaw] of [["balai", 388, -70, 0], ["gudang", 424, -46, PI], ["lapak", 398, -46.5, 0.1], ["lapak", 402.4, -47.4, -0.1], ["lapak", 394, -47.6, 0.2]]) put(kind, x, z, yaw, { lax: 0.1, at: "hilir" });
+  street(line("shore"), 23, 56, mix(["nelayan", "dapur", "tinggi", "kecil", "nelayan", "serambi", "pondok"]), { gap: 8, set: 1.5, keep: 0.86, ...by });
+  street(line("hilir"), 5, cut(line("hilir")) - 3, mix(["dapur", "kecil", "rumah", "tinggi", "serambi", "kecil", "pondok"]), { gap: 11, set: 1.7, keep: 0.86, ...by });
+  for (const n of [0, 1, 2]) street(line("lorong", n), n === 1 ? 4 : 1, cut(line("lorong", n)) - 1, mix(["kecil", "tinggi", "pondok"]), { gap: 9, set: 1.4, keep: 0.9, ...by });
+}
 
 export const BRIDGE = { x0: -157.5, x1: -113.5, z: -112, y: 1.75, w: 2.7 };
 export const FOOTBRIDGE = (() => {

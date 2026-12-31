@@ -1,7 +1,7 @@
 import { PEOPLE } from "./muar.js";
 const { PI } = Math;
 const stall = (n) => ({ house: ["lapak", n] });
-export const TRADES = ["rempah", "sirih", "tembikar", "lada", "anyam", "anyam", "nasi", "buah", "kelapa", "ikan", "kain", "kain", "lauk", "sayur", "buah", "anyam", "kain"];
+export const TRADES = ["rempah", "sirih", "tembikar", "lada", "anyam", "anyam", "nasi", "buah", "kelapa", "ikan", "kain", "kain", "lauk", "sayur", "buah", "anyam", "kain", "ikan", "kelapa", "sayur"];
 
 export const TOWN = [
   { id: "sekar", who: "dara", woman: true, tone: [0.9, 0.84, 0.78], cloth: [0.7, 0.35, 0.3], name: "Nyai Sekar, spice seller", at: stall(0), act: "sell", lines: [
@@ -80,7 +80,7 @@ export const TOWN = [
     "My back is bent, but my rows are straight.", "Want to try? Three seedlings to a hole, no more.", "Plant with the new moon, harvest before the rats do."] },
   { id: "sahak", who: "jusuh", tone: [0.78, 0.7, 0.64], cloth: [0.6, 0.55, 0.45], name: "Sahak, rice farmer", at: { xz: [40.5, -583], face: 0.1 }, act: "plant", lines: [
     "Water in, water out. The river does half of the work.", "Mud keeps you young. Look at my feet. Don’t look at my face."] },
-  { id: "adam", who: "steward", tone: [0.86, 0.78, 0.72], cloth: [0.7, 0.62, 0.45], name: "Tok Adam", at: { house: ["pondok", 26] }, act: "rest", lines: [
+  { id: "adam", who: "steward", tone: [0.86, 0.78, 0.72], cloth: [0.7, 0.62, 0.45], name: "Tok Adam", at: { house: ["pondok", 17] }, act: "rest", lines: [
     "I pull the string, the rattle rattles, and the birds laugh at me.", "From here you can see the whole valley. And every boy who walks on my bunds."] },
   { id: "long", who: "budin", tone: [0.82, 0.74, 0.68], cloth: [0.7, 0.9, 0.7], name: "Long", at: { xz: [92.5, -596], face: 2.4 }, act: "plant", lines: [
     "There’s an eel in here longer than you. I nearly had him.", "My mother says I’m planting rice. I am. Mostly."] },
@@ -102,6 +102,43 @@ export const TOWN = [
     "Fish for the palace, before the sun finds it!", "The big boats stir up the bottom. We have to go further out every month."] },
   { id: "melati", who: "budin", tone: [0.9, 0.82, 0.76], cloth: [1, 0.62, 0.5], name: "Atan", at: { xz: [361, -33.5], face: 0.1 }, act: "idle", lines: [
     "I can hold my breath until the crab gives up.", "When I’m big I’ll have a ship. With a kitchen."] },
+
+  { id: "jah", who: "melur", woman: true, tone: [0.9, 0.83, 0.77], cloth: [0.85, 0.5, 0.4], name: "Mak Jah, fish seller", at: { house: ["hilir", 2] }, act: "sell", sells: [["fish", 3, 2]], lines: [
+    "Still wet from the sea. That’s not a promise, look at it.", "The clerk wants a tax, the cat wants a tail. I give the cat more."] },
+  { id: "itam", who: "steward", tone: [0.74, 0.66, 0.59], cloth: [0.5, 0.56, 0.4], name: "Pak Itam, coconut seller", at: { house: ["hilir", 3] }, act: "sell", sells: [["coconut", 3, 1]], lines: [
+    "Coconuts. They fall, I sell. Easy life, hard hat.", "Drink one before you sail. The sea is all water and none of it helps."] },
+  { id: "yah", who: "dara", woman: true, tone: [0.88, 0.8, 0.74], cloth: [0.45, 0.65, 0.4], name: "Kak Yah, vegetable seller", at: { house: ["hilir", 4] }, act: "sell", lines: [
+    "Kangkung, long beans, fern tips. All picked while you were asleep.", "Everyone here eats fish. Somebody has to sell them a leaf."] },
+  { id: "salleh", who: "awang", tone: [0.88, 0.81, 0.74], cloth: [0.95, 0.95, 0.88], name: "Tok Salleh, headman of Hilir", at: { house: ["hilir", 0], spot: 0 }, act: "rest", lines: [
+    "Upeh has the rich. Hilir has the fish. Ask me who sleeps better.", "When boats stay out past dark, the whole village sits here and says nothing."] },
+  { id: "jenal", who: "beras", tone: [0.8, 0.72, 0.65], cloth: [0.55, 0.45, 0.35], name: "Pak Jenal", at: { house: ["hilir", 0], spot: 1 }, act: "rest", lines: [
+    "I came to settle a quarrel about a net. That was before noon prayer yesterday.", "He talks, I agree, then we talk again."] },
+  { id: "longsiti", who: "suri", woman: true, tone: [0.92, 0.85, 0.79], cloth: [0.6, 0.4, 0.55], name: "Mak Long, rope maker", at: { house: ["hilir", 24], spot: 0 }, act: "wind", lines: [
+    "Coconut fibre, twisted twice. It holds a boat, so it will hold a husband.", "Come up out of the sun. The floor is cool here."] },
+  { id: "paklong", who: "rempah", tone: [0.78, 0.7, 0.63], cloth: [0.4, 0.5, 0.62], name: "Pak Long, old fisherman", at: { house: ["hilir", 25], spot: 1 }, act: "rest", lines: [
+    "Sixty years at sea. My knees still think the floor is moving.", "Red sky last night. Tie your boat twice."] },
+  { id: "tipah", who: "melur", woman: true, tone: [0.95, 0.88, 0.82], cloth: [0.7, 0.35, 0.3], name: "Cik Tipah", at: { house: ["hilir", 8], spot: 1 }, act: "prep", lines: [
+    "Slice it thin, or the pot tells everyone.", "If you smell burning, that’s next door."] },
+  { id: "kiah", who: "suri", woman: true, tone: [0.84, 0.77, 0.7], cloth: [0.62, 0.55, 0.38], name: "Nek Kiah", at: { house: ["hilir", 11], spot: 0 }, act: "pound", lines: [
+    "Chilli, prawn paste, patience. Pound all three.", "Stand back. It jumps for the eyes."] },
+  { id: "siah", who: "melur", woman: true, tone: [0.87, 0.8, 0.73], cloth: [0.4, 0.55, 0.7], name: "Siah", at: { house: ["hilir", 13], spot: 0 }, act: "wash", lines: [
+    "Fishermen’s clothes. You wash them, and they still smell of work.", "The line is full, and look at that cloud."] },
+  { id: "bakar", who: "jusuh", tone: [0.8, 0.73, 0.66], cloth: [0.5, 0.42, 0.32], name: "Bakar, boat mender", at: { house: ["hilir", 12], spot: 0 }, act: "chop", lines: [
+    "A hole this small sank my uncle. Now I look for small holes.", "Bring her up on the sand and I’ll look at her. Bring cakes, I’ll look longer."] },
+  { id: "andeh", who: "dara", woman: true, tone: [0.9, 0.82, 0.76], cloth: [0.85, 0.68, 0.45], name: "Mak Andeh", at: { house: ["hilir", 34], spot: 0 }, act: "feed", lines: [
+    "Eat, eat. You’ll be curry by Friday, and you don’t even know it.", "Eleven chickens. This morning there were twelve. I’m watching that boy."] },
+  { id: "enab", who: "melur", woman: true, tone: [0.93, 0.86, 0.8], cloth: [0.5, 0.72, 0.62], name: "Cik Enab", at: { house: ["hilir", 63], spot: 0 }, act: "sweep", lines: [
+    "The back lane is quieter. You only hear the hammering, the chickens and my mother.", "I sweep it to there. After that it’s Dolah’s sand."] },
+  { id: "dolah", who: "awang", tone: [0.82, 0.74, 0.67], cloth: [0.7, 0.5, 0.3], name: "Dolah", at: { house: ["hilir", 65], spot: 1 }, act: "eat", lines: [
+    "Rice, salt fish, nobody calling me. Perfect.", "I’m not resting. I’m between two jobs."] },
+  { id: "mahat", who: "rempah", tone: [0.82, 0.74, 0.67], cloth: [0.58, 0.62, 0.7], name: "Mahat, fish carrier", at: { walk: "shore", from: 28, to: 46, carry: "basket" }, lines: [
+    "Fresh fish coming through! Smell it before you see it!", "From the boats to the drying racks, and back. I know every stone."] },
+  { id: "biah", who: "dara", woman: true, tone: [0.9, 0.83, 0.77], cloth: [0.78, 0.45, 0.55], name: "Cik Biah", at: { walk: "shore", from: 50, to: 36, carry: "basket" }, lines: [
+    "Going to the stalls. If I stop at every house I’ll get there tomorrow.", "Did you see my brother? Small, loud, wet."] },
+  { id: "usop", who: "budin", tone: [0.88, 0.8, 0.74], cloth: [0.95, 0.7, 0.35], name: "Usop", at: { walk: "hilir", from: 6, to: 24 }, lines: [
+    "I’m not running away. I’m running to somewhere else.", "Mak Andeh’s chicken followed me. It’s not my fault!"] },
+  { id: "hamid", who: "jusuh", tone: [0.76, 0.68, 0.61], cloth: [0.46, 0.4, 0.5], name: "Hamid", at: { walk: "hilir", from: 32, to: 14, carry: "wood" }, lines: [
+    "Posts for my new house. My wife chose the spot. Far from her mother.", "Every house here is built by the whole village. Mine is next."] },
 
   { id: "batin", who: "steward", tone: [0.7, 0.62, 0.55], cloth: [0.5, 0.42, 0.3], name: "Batin Galuh, who knows the forest", at: { house: ["balai", 1] }, act: "rest", lines: [
     "The forest isn’t thick. You only walk as if it were.", "We bring out rattan, resin and honey. The town sends back salt and noise.", "If you get lost, follow the water. All of it goes to Melaka in the end."] },

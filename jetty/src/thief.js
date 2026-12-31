@@ -29,7 +29,7 @@ function screen() {
   const style = document.createElement("style");
   style.textContent = `.cry{position:fixed;left:0;right:0;margin:auto;width:fit-content;top:calc(12px + env(safe-area-inset-top));max-width:min(300px,44vw);padding:5px 12px;border-radius:8px;background:#080c0ecc;line-height:1.35;font-size:14px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
 .cry b{color:#ffd79a;font-weight:600}.cry i{display:inline-block;font-style:normal;color:#ffd79a;margin-right:8px}
-#pitis{position:fixed;left:18px;top:14px;padding:4px 12px;border-radius:8px;background:#080c0ecc;color:#ffd79a;opacity:0;transition:opacity .4s;pointer-events:none}
+#pitis{position:fixed;left:calc(18px + env(safe-area-inset-left));top:calc(62px + env(safe-area-inset-top));padding:4px 12px;border-radius:8px;background:#080c0ecc;color:#ffd79a;opacity:0;transition:opacity .4s;pointer-events:none}
 #shut{position:fixed;inset:0;background:#05080a;opacity:0;transition:opacity .35s;pointer-events:none}
 @media (pointer:coarse){.cry{font-size:13px}}`;
   document.head.append(style);

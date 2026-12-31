@@ -106,9 +106,9 @@ export async function buildHouse({ vase } = {}) {
     root.add(door.leaf, door.plug);
   }
 
-  const maps = new Map(), flat8 = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1), full = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), dress = (m, f) => {
+  const maps = new Map(), flat8 = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1), full = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), dress = (m, f, own = "") => {
     flat8.needsUpdate = full.needsUpdate = true;
-    const k = m.name + f.born;
+    const k = m.name + f.born + own;
     if (!maps.has(k)) maps.set(k, skin({ map: m.map ?? full, normalMap: m.normalMap ?? flat8, roughnessMap: m.roughnessMap ?? full, metalnessMap: m.roughnessMap ?? full, aoMap: m.roughnessMap ?? full, roughness: m.roughnessMap ? 1 : 0.5, metalness: m.roughnessMap ? 1 : 0, ...SHINE[m.name] && { emissive: new THREE.Color(...SHINE[m.name]) } }, f));
     return maps.get(k);
   };
@@ -118,7 +118,7 @@ export async function buildHouse({ vase } = {}) {
     for (const { mat, geo } of from ? flatten(from) : []) {
       if (only && !only.test(mat.name)) continue;
       if (tint) for (let i = 0, c = geo.attributes.color; i < c.count; i++) c.setXYZ(i, ...tint);
-      show(geo, dress(mat, f), f, !/glass|light$/.test(mat.name), g).name = mat.name;
+      show(geo, dress(mat, f, SHINE[mat.name] ? at.join() : ""), f, !/glass|light$/.test(mat.name), g).name = mat.name;
     }
     to.add(g);
     return { g, f };

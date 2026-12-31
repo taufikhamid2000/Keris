@@ -25,11 +25,11 @@ export async function loadRakyat({ renderer, S, world, folk }) {
     const h = { o, i, body: null, act: o.act ?? "walk", clock: i * 2.3, gait: 0, pace: 0, turn: 0, wait: 0, stop: 0, listed: false, goods: null }, { house, put, xz, walk, y, face = 0, spot = 0 } = o.at;
     let x = 0, z = 0, a = face, up = y;
     if (house) {
-      const q = HOUSES.filter((e) => e.kind === house[0])[house[1]], [u, v, w, t] = put ?? frame(house[0], 7, true).spots[spot];
+      const q = HOUSES.filter((e) => e.kind === house[0] || e.at === house[0])[house[1]], [u, v, w, t] = put ?? frame(q.kind, 7, true).spots[spot % frame(q.kind, 7, true).spots.length];
       [x, z] = spin(q, u, w);
       Object.assign(h, { home: q });
       a = q.yaw + t;
-      up = q.y + v;
+      up = v || !q.at ? q.y + v : undefined;
     } else if (walk) {
       h.road = [...ROADS, ...AISLES].find((r) => r.name === walk).line;
       h.s = o.at.from;

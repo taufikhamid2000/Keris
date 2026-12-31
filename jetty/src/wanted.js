@@ -27,7 +27,7 @@ export const noise = (x, z, reach) => sounds.push([x, z, reach]);
 function icons() {
   const box = document.createElement("div");
   box.id = "wanted";
-  box.style.cssText = "position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));display:flex;gap:4px;pointer-events:none;filter:drop-shadow(0 1px 3px #000c)";
+  box.style.cssText = "position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(60px + env(safe-area-inset-top));display:flex;gap:4px;pointer-events:none;filter:drop-shadow(0 1px 3px #000c)";
   const keris = '<svg viewBox="0 0 20 48" width="24" height="57" style="opacity:0;transform:translateY(-8px);transition:opacity .35s,transform .35s"><path d="M8 17C5 22 11 24 8 29S11 36 9 40L10 47 12 40C14 36 9 33 12 29S9 22 13 17Z" fill="#f4e6c8" stroke="#1a1410" stroke-width="1"/><path d="M3 14.500Q10 12 18 16L16 18.500Q10 16.500 5 18Z" fill="#ffc27a" stroke="#1a1410" stroke-width="1"/><path d="M8.500 14C7 9 9 7 7 4.500 6 2 10 .8 12.500 2.500 15 5 12 8 12.500 14Z" fill="#c4442e" stroke="#1a1410" stroke-width="1"/></svg>';
   box.innerHTML = keris.repeat(3);
   document.body.append(box);

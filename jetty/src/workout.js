@@ -6,6 +6,8 @@ export const stations = [
   { at: [3.6, LOW + .8, 12.6], label: "Lift weights", stat: "strength", count: 5, seconds: 1.2 },
   { at: [5.6, LOW + .8, 12.6], label: "Pedal", stat: "stamina", count: 10, seconds: .65 }
 ];
+export const liftedTo = t => .76 + .78 * Math.sin(Math.PI*t)**2;
+export const BARS = 1.24;
 export function workout() {
   let current, reps = 0, time = 0, moving = false;
   return (station, dt, held, body, report) => {
@@ -77,7 +79,7 @@ export function equipment(root, skin) {
   bar(bike,0,.72,-.28,.065,.7,.065,steel).rotation.x = -.19;
   bar(bike,0,1.06,-.33,.28,.09,.3,rubber);
   bar(bike,0,.8,.34,.065,.9,.065,red);
-  disc(bike,0,1.24,.34,.038,.75,rubber);
+  disc(bike,0,BARS,.34,.038,.75,rubber);
   const crank = new T.Group();
   bike.add(crank);
   crank.position.y = .34;
@@ -86,8 +88,9 @@ export function equipment(root, skin) {
     return bar(crank,s*.21,s*.2,0,.16,.05,.11,rubber);
   });
   weight.position.y = .76;
-  return stations.map((s,i) => ({ ...s, room: "yard", near: 2.65, pose(t) {
-    if (!i) weight.position.y = .76 + .78 * Math.sin(Math.PI*t)**2;
+  return stations.map((s,i) => ({ ...s, room: "yard", near: 2.65, stand: i ? [0, -.3, Math.PI] : [0, .48, 0], k: 0, pose(t) {
+    this.k = t;
+    if (!i) weight.position.y = liftedTo(t);
     else {
       crank.rotation.x = t * Math.PI * 2;
       for (const p of pedals) p.rotation.x = -crank.rotation.x;

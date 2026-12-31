@@ -62,7 +62,7 @@ Added on 30 December 2026 from [Gogna's 20 game design tricks](https://x.com/gog
 **Good fit, bigger jobs**
 
 - **Tools that open the world (19).** Show places he cannot reach yet, such as a deep wreck or a far island. Later give him a rope, longer breath or a pilot.
-- **Race your ghost (16).** A sail around the islands or a gallop against his own best run.
+- **Race your ghost (16).** Done on 30 December 2026 in `race.js`.
 - **Hard counters (7).** Spear, fists and parang should each need a different answer. The same goes for small boats and big ships.
 - **Pick one of three (5).** Pak Damar teaches his moves in a fixed order. Let the player choose one of three.
 - **Systems that collide (20).** Fire burns sails, wind spreads it, water puts it out.
@@ -78,6 +78,45 @@ Added on 30 December 2026 from [Gogna's 20 game design tricks](https://x.com/gog
 - **Tension and release (18).** At sea, a fight is followed by a few quiet minutes.
 
 **Leave out.** The closing space (12) and the comeback (11) are for matches between several players.
+
+### Ideas from the owner's saved posts
+
+Added on 31 December 2026. Ten posts were read and compared with the game. Nothing here is started, and all of it waits until the owner says so.
+
+**Fights and feel**, from [20 game feel tricks](https://x.com/Jessica74087045/status/2137682677822079089)
+
+- **Warn about attacks from behind.** An enemy can start a swing outside the picture with no cue. Show a mark at the screen edge and play a sound from that side.
+- **Show what a hit cost.** Leave a pale strip on the health bar for a moment, then let it drain.
+- **One last chance.** Once per fight, a blow that should finish him leaves him barely standing, if he had enough health before it.
+- **Remember a strike pressed during a dodge.** Today that press is lost. Keep it for about 0.1 seconds.
+- **Let the place answer.** Give hits a short echo inside the palace and the masjid, and none outdoors.
+- **Already in the game:** late and early jumps, the short freeze on a hit, dodging out of a strike, safe dodges, visible wind-ups, one attacker at a time and instant retry.
+
+**Test whether it is fun**, from [How to make your first video game](https://x.com/alex_prompter/status/2138224887424802987)
+
+- **Watch a friend play.** Hand it over, stay quiet for three minutes and write down every pause. Then ask only, "What were you trying to do there?" Fix one thing at a time.
+- **Let the computer play the fights.** Run hundreds of fights in Node as a perfect, a new and a button-mashing player. Compare wins and time, then tune the guessed numbers in `fight.js` and `battle.js`.
+- **Say the loop in one sentence.** You do what, while what gets in the way, before what ends it? Use it to decide "Enough to do" in the Steam list.
+
+**Story**, from [How to become good at storytelling](https://x.com/theprasad_/status/2137892640251347143). Use when the story work starts.
+
+- Decide what Aiman wants, what stops him, what he loses if he fails and how he changes.
+- Join events with "because" or "but", never "and then". Start in the middle of the action. Let people hide what they mean.
+
+**Selling on Steam**
+
+- **Trailer**, from [How to make a game trailer](https://x.com/KirillOresxma1/status/2137865332245119085). Show what kind of game it is, what the player does and how it feels. List the best moments, check they are not all scenery, and follow the game's own loop. Rough it out with text blocks before recording. Do this after the loop is decided. [HyperFrames](https://github.com/heygen-com/hyperframes) (Apache 2.0), from [14 repos](https://x.com/Ainne_Queen/status/2137288856588165269), could make the titles and the end card.
+- **Easier for more people to play**, from [20 sites](https://x.com/jiege2288/status/2137952032086725006). Check the game against [Game Accessibility Guidelines](https://gameaccessibilityguidelines.com). Settings has no way to turn off camera shake, change keys or enlarge text yet.
+- **Market research**, from the same list. Use [How to Market a Game](https://howtomarketagame.com), [SteamDB](https://steamdb.info) and [Gamalytic](https://gamalytic.com) to look at similar games before setting a price. [Game UI Database](https://gameuidatabase.com) can help with menus.
+
+**Look**, from two sets of art references ([one](https://x.com/Abdraza33602160/status/2136188227497431235), [two](https://x.com/aoteman1can/status/2137980720794517566))
+
+- Keep the game's own look. Try only the light: low mist on the water before sunrise, and far hills that fade in layers at dusk. Measure the cost on the phone and the Deck.
+
+**Leave out**
+
+- The [Ghost of Tsushima prompt](https://x.com/semichenkko/status/2135860940532834412). It asks for slow Blender renders with 4K to 8K surfaces, far too heavy for a browser game on a phone or Deck, and for a Japanese village.
+- The other 13 repos. Several need Unity or another engine. The Hunyuan sound tool's licence excludes the EU, the UK and South Korea, so it is unsafe for a worldwide Steam release.
 
 ### Writing across eras
 

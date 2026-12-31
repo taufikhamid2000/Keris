@@ -431,3 +431,12 @@ test('each weapon has its own answer, told once', async () => {
   assert.deepEqual(told.map(line => line.match(/spear|parang/)[0]), ['spear', 'parang'])
   assert.deepEqual(Object.keys(part.keep().fight.met).sort(), ['fist', 'parang', 'spear'])
 })
+
+test('a warded strike rocks him back and the answer cannot be hammered down', async () => {
+  const {fight, him, tick, p} = await spar(), full = him.hp
+  Object.assign(him, {wary:1, cd:99})
+  Object.assign(him.b, {x:p.x + Math.sin(p.heading), z:p.z + Math.cos(p.heading)})
+  tick(3, () => { fight.strike(); return p.health < 1 })
+  assert.equal(him.hp, full)
+  assert.ok(p.health < 1)
+})

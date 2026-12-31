@@ -1,15 +1,15 @@
 import {field, seed} from './field.mjs'
 import {pathToFileURL} from 'node:url'
-const {loadFight} = await import('../../jetty/src/fight.js')
+const {loadFight, MEN} = await import('../../jetty/src/fight.js')
 const {loadHero} = await import('../../jetty/src/hero.js')
 const {puppet} = await import('../../jetty/src/tackle.js')
 const {hour} = await import('../../jetty/src/hours.js')
 const {MOVES} = await import('../../jetty/src/silat.js')
 const STEP = 1 / 60, LIMIT = 120, HIT = {fist:MOVES.cross.hit, spear:MOVES.thrust.hit, parang:MOVES.chop.hit}
-const guard = weapon => ({kind:'guard', provoked:true, weapon, hp:5, full:5, wary:0.22})
+const guard = weapon => ({kind:'soldier', weapon, ...MEN.guard})
 const robber = {hp:4, full:4, wary:0.1}, chief = {hp:7, full:7, wary:0.2, weapon:'parang', cd:2.4}
 export const FOES = {
-  'Dock thugs, two':[{kind:'thug', hp:4, full:4, cd:0.5}, {kind:'thug', hp:4, full:4, cd:1.6}],
+  'Dock thugs, two':[{kind:'thug', ...MEN.thug, cd:0.5}, {kind:'thug', ...MEN.thug, cd:1.6}],
   'Guard, fists':[guard('fist')],
   'Guard, spear':[guard('spear')],
   'Guards, spear and fists':[guard('spear'), guard('fist')],

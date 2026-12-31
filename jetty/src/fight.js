@@ -19,6 +19,7 @@ const CHAIN = ["punch", "elbow", "kick"], EDGE = ["slash", "stab", "slash"];
 const SWINGS = { spear: "thrust", fist: "cross", parang: "chop" }, HARM = { thrust: 0.2, chop: 0.16, cross: 0.13 };
 const TAUNTS = ["Lay down your hands!", "You dare raise your hand to the Sultan’s men?", "Hold him! Don’t let him dance!"], BEATEN = ["Enough! Enough!", "He fights like the wind."];
 const TOLL = ["You there. Five pitis, and you walk on.", "This path belongs to us tonight. Five pitis."], GREED = ["Wrong answer.", "Then we take it ourselves."], ROUTED = ["Run! He knows silat!", "Not worth five pitis!"], THUGS = [{ who: "rempah", cloth: [0.42, 0.3, 0.24], skin: [0.84, 0.76, 0.7], name: "Dock thug" }, { who: "beras", cloth: [0.3, 0.34, 0.36], skin: [0.74, 0.66, 0.6], name: "Dock thug" }];
+export const MEN = { guard: { hp: 5, full: 5, wary: 0.65 }, thug: { hp: 4, full: 4, wary: 0.2 } };
 const ANSWERS = { spear: "A spear. Step sideways, out of its line.", fist: "Fists come in pairs. Block just before the first one lands.", parang: "A parang swings wide. Let it pass, then strike." };
 const LESSONS = [
   { start: "Good. Strike me. Three in a row, without stopping to admire them.", win: "Not bad. Now you may learn to take an arm. Block just before I hit you, then strike.", skill: "New: block at the last moment, then strike to throw him" },
@@ -51,7 +52,7 @@ export async function loadFight({ renderer, S, world, folk }) {
 #threat i:first-child{left:calc(20px + env(safe-area-inset-left));transform:rotate(-45deg)}
 #threat i:last-child{right:calc(20px + env(safe-area-inset-right));transform:rotate(135deg)}
 #threat i.on{opacity:1}
-#spirit{position:fixed;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom));margin:auto;width:170px;color:#ffd79a;text-align:center;font-size:15px;font-weight:600;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .2s;pointer-events:none}
+#spirit{position:fixed;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom));margin:auto;width:170px;color:#ffd79a;text-align:center;font-size:15px;font-weight:600;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .2s;pointer-events:none}
 #spirit.on{opacity:1}
 #spirit div{height:8px;margin-top:3px;border-radius:4px;background:#0009;overflow:hidden}
 #spirit i{display:block;height:100%;background:#ffc84a;transform-origin:left}
@@ -121,6 +122,12 @@ body.now #spirit,body.now #threat,body.now #health,body.now #pips,body.now #clos
       f.cd = 0.05;
       push = { x: -dx / d, z: -dz / d, v: 1.5 };
       freeze = 0.05;
+      act = next = null;
+      hurt = { t: 0.17 };
+      return hear("block");
+    }
+    if (f.st === "wind" && f.counter && !f.done && !m.trip) {
+      push = { x: -dx / d, z: -dz / d, v: 1 };
       return hear("block");
     }
     const lethal = armed() && !f.friendly, hit = m.hurt + (h.force ?? 0) + (/^(dizzy|open)$/.test(f.st) ? 1 : 0) + (world.holder === "damar" ? 1 : 0);
@@ -456,7 +463,7 @@ body.now #spirit,body.now #threat,body.now #health,body.now #pips,body.now #clos
   };
   const bystanders = () => folk.list.filter((p) => p.m?.group.visible && p.circle && hypot(p.x - h.x, p.z - h.z) < 2 && !foes.some((f) => f.b === p)).map((b) => ({ b, on: true, innocent: true }));
 
-  const wind = (f, t = 0, more = f.weapon === "fist" && !f.friendly) => Object.assign(f, { st: "wind", t, more, done: false, cued: false });
+  const wind = (f, t = 0, more = f.weapon === "fist" && !f.friendly) => Object.assign(f, { st: "wind", t, more, done: false, cued: false, counter: f.st === "ward" });
   const brain = (f, dt) => {
     const { b } = f, dx = h.x - b.x, dz = h.z - b.z, d = hypot(dx, dz) || 1, a = atan2(dx, dz), d0 = freeze > 0 ? 0 : dt;
     f.t += d0;
@@ -568,7 +575,7 @@ body.now #spirit,body.now #threat,body.now #health,body.now #pips,body.now #clos
   };
 
   const takeOn = (g) => {
-    const f = foe({ kind: "guard", g, b: g, hp: 5, full: 5, wary: 0.22, weapon: g.spear ? "spear" : "fist", on: true, provoked: true, puppet: g.puppet ??= puppet(g.m, guardly.bones) });
+    const f = foe({ kind: "guard", g, b: g, ...MEN.guard, weapon: g.spear ? "spear" : "fist", on: true, provoked: true, puppet: g.puppet ??= puppet(g.m, guardly.bones) });
     f.up = () => {
       drop1(f);
       Object.assign(g, { brain: { state: "patrol", timer: 0 }, meter: 0, seen: null, way: null });
@@ -719,7 +726,7 @@ body.now #spirit,body.now #threat,body.now #health,body.now #pips,body.now #clos
   const anger = () => {
     mood = "fight";
     gang.forEach((n, k) => {
-      const f = n.f = foe({ kind: "thug", b: n.b, puppet: n.puppet, hp: 4, full: 4, on: true, cd: 0.5 + k * 1.1 });
+      const f = n.f = foe({ kind: "thug", b: n.b, puppet: n.puppet, ...MEN.thug, on: true, cd: 0.5 + k * 1.1 });
       f.beaten = () => {
         const left = gang.find((o) => o.f && !o.f.down);
         if (left) {

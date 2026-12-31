@@ -46,14 +46,17 @@ export function buy(h, id, good, day, purse) {
   h.drift[k] = (h.drift[k] ?? 0) + 1;
   return { pay: -q.buy };
 }
-export function sell(h, id, good, day) {
+export const FINE = 1.05, NEAT = 1.1;
+export const asks = (q, good, fine) => fine && good === "cloth" ? min(round(q.sell * FINE), (q.buy ?? 1e9) - 1) : q.sell;
+export const carried = (f, neat) => round(f.pay * (neat ? NEAT : 1));
+export function sell(h, id, good, day, fine = false) {
   const q = price(h, id, good, day), n = h.goods[good] ?? 0, k = slot(id, good);
   if (!n) return { no: "You have none aboard." };
   if (!q) return { no: "Nobody wants that here." };
   if (n > 1) h.goods[good] = n - 1;
   else delete h.goods[good], delete h.paid[good];
   h.drift[k] = (h.drift[k] ?? 0) - 1;
-  return { pay: q.sell };
+  return { pay: asks(q, good, fine) };
 }
 export function settle(h, dt) {
   for (const k in h.drift) if (Math.abs(h.drift[k] *= exp(-dt / REST)) < 0.05) delete h.drift[k];
@@ -89,10 +92,11 @@ export const WORKS = {
   guns: { name: "More guns", price: [90], line: "Three guns on each side, not two." }
 };
 export const HANDS = {
-  rowers: { name: "Stronger rowers", price: 30, line: "They row faster, and turn her faster too." },
-  gunner: { name: "A master gunner", price: 45, line: "The guns are ready again sooner." },
-  carpenter: { name: "A ship’s carpenter", price: 40, line: "He mends the hull at sea, a little at a time." },
+  rowers: { name: "Stronger rowers", price: 30, line: "They row faster, and turn her faster too.", pair: "With rice aboard they eat well, and row harder still." },
+  gunner: { name: "A master gunner", price: 45, line: "The guns are ready again sooner.", pair: "With cloth aboard to cut for wadding, he loads even quicker." },
+  carpenter: { name: "A ship’s carpenter", price: 40, line: "He mends the hull at sea, a little at a time.", pair: "With tin aboard he can patch her nearly whole." },
   pilot: { name: "A pilot", price: 35, line: "He sees other ships from further off and marks them on the dial." }
 };
+export const PAIRS = { rowers: "rice", gunner: "cloth", carpenter: "tin" };
 export const ROOM = [12, 20, 30];
 export const mend = (health, char = 0) => Math.ceil((1 - health) * 40 + char * 20);

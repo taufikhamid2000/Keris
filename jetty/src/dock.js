@@ -3,7 +3,7 @@ import { PORTS } from "./berths.js";
 import { PACE } from "./float.js";
 import { bounty } from "./battle.js";
 import { aside, panel } from "./panel.js";
-import { best, buy, freight, GOODS, HANDS, MARKETS, mend, newHold, price, ROOM, sell, settle, used, WORKS } from "./trade.js";
+import { asks, best, buy, carried, freight, GOODS, HANDS, MARKETS, mend, newHold, PAIRS, price, ROOM, sell, settle, used, WORKS } from "./trade.js";
 import { traders } from "./traders.js";
 import { say } from "./words.js";
 const { abs, cos, hypot, max, min, round, sin } = Math, OWED = 120, CLERK = { upeh: "latif", hilir: "samad" };
@@ -56,10 +56,11 @@ export async function loadDock({ S, world, folk }) {
     const at = (p) => look(p, trying?.part === p ? trying.id : paint[p]), s = at("sail");
     kapal.hull?.dress({ sail: { sail: s.sail, mark: s.mark }, trim: at("trim").id, flag: at("flag").flag });
   };
+  const pair = (k) => !!hands[k] && hold.goods[PAIRS[k]] > 0, fine = () => world.fine > 0, neat = () => part("shop")?.shop.wearing?.[`${part("heirs")?.heirs.holder ?? "damak"}:fold`] === "tengkolok";
   const fit = () => {
     hold.room = ROOM[works.hold];
-    Object.assign(kapal.quick, { sail: PACE.sail * (1 + 0.09 * works.sails), oars: PACE.oars * (hands.rowers ? 1.3 : 1), nimble: hands.rowers ? 1.15 : 1 });
-    Object.assign(kapal, { tough: 1 + 0.45 * works.planks, load: hands.gunner ? 0.7 : 1, sight: hands.pilot ? 1 : 0 });
+    Object.assign(kapal.quick, { sail: PACE.sail * (1 + 0.09 * works.sails), oars: PACE.oars * (pair("rowers") ? 1.5 : hands.rowers ? 1.3 : 1), nimble: hands.rowers ? 1.15 : 1 });
+    Object.assign(kapal, { tough: 1 + 0.45 * works.planks, load: pair("gunner") ? 0.58 : hands.gunner ? 0.7 : 1, sight: hands.pilot ? 1 : 0 });
     if (!kapal.hull) return;
     for (const s of kapal.hull.sails) s.turn.scale.setScalar(1 + 0.05 * works.sails);
     for (const g of kapal.hull.mounts) g.on = !g.s || g.z !== kapal.k.guns.at(-1) || works.guns > 0;
@@ -68,13 +69,14 @@ export async function loadDock({ S, world, folk }) {
     const key = JSON.stringify([hold.goods, hold.freight.map((f) => [f.what, f.n]), !!kapal.hull]);
     if (key === stowed) return;
     stowed = key;
+    fit();
     const list = [];
     for (const [g, n] of [...hold.freight.map((f) => [f.what, f.n]), ...Object.entries(hold.goods)]) for (let i = 0; i < n; i++) list.push(GOODS[g]);
     kapal.stow(list);
   };
 
   const deal = (good, way) => {
-    const r = way > 0 ? buy(hold, place, good, day, purse()) : sell(hold, place, good, day);
+    const r = way > 0 ? buy(hold, place, good, day, purse()) : sell(hold, place, good, day, fine());
     note = r.no ?? "";
     if (r.pay) earn(r.pay);
     draw();
@@ -95,17 +97,17 @@ export async function loadDock({ S, world, folk }) {
     if (note) return say(note);
     if (o?.good) {
       const { from, to } = best(o.good), paid = hold.paid[o.good];
-      return (paid ? fill("You paid about %1 each.", round(paid)) + "\n" : "") + fill("Cheap: %1. Wanted: %2.", names(from), names(to));
+      return (paid ? fill("You paid about %1 each.", round(paid)) + "\n" : "") + fill("Cheap: %1. Wanted: %2.", names(from), names(to)) + (o.good === "cloth" ? "\n" + say("Buyers pay more for cloth if you wear songket.") : "");
     }
     return o?.line ? say(o.line) : page === "goods" || !isPort() ? say("‹ sells one, › buys one.") : "";
   };
   const goods = () => Object.keys(GOODS).filter((g) => price(hold, place, g, day)).map((g) => {
     const q = price(hold, place, g, day);
-    return { good: g, label: GOODS[g].name, dot: css(GOODS[g].dye), less: q.sell, value: String(hold.goods[g] ?? 0), more: q.buy ?? "–", turn: (way) => deal(g, way) };
+    return { good: g, label: GOODS[g].name, dot: css(GOODS[g].dye), less: asks(q, g, fine()), value: String(hold.goods[g] ?? 0), more: q.buy ?? "–", turn: (way) => deal(g, way) };
   });
-  const due = () => hold.freight.filter((f) => f.to === place).map((f) => ({ label: fill("Hand over the %1", say(GOODS[f.what].name).toLowerCase()), value: `+${f.pay} pitis`, line: "The cargo they paid you to carry.", go() {
+  const due = () => hold.freight.filter((f) => f.to === place).map((f) => ({ label: fill("Hand over the %1", say(GOODS[f.what].name).toLowerCase()), value: `+${carried(f, neat())} pitis`, line: "The cargo they paid you to carry. Wear a tengkolok and he pays a little more.", go() {
     hold.freight.splice(hold.freight.indexOf(f), 1);
-    earn(f.pay);
+    earn(carried(f, neat()));
     h.train?.("haul", "strength", 0.6);
     draw();
   } }));
@@ -152,7 +154,7 @@ export async function loadDock({ S, world, folk }) {
       else hold.freight.push(f), taken.add(f.key), h.heard?.push("knock"), note = "";
       draw();
     } })), ...hold.freight.map((f) => ({ label: fill("%1 loads of %2", f.n, say(GOODS[f.what].name).toLowerCase()), value: say("Aboard"), line: fill("Take it to: %1. Paid when you hand it over.", say(MARKETS[f.to].name)) })), { label: "Back", line: "New work comes every morning.", go: () => back() }],
-    crew: () => [...Object.entries(HANDS).filter(armed).map(([k, o]) => ({ label: o.name, value: hands[k] ? say("Aboard") : `${o.price} pitis`, line: o.line, go() {
+    crew: () => [...Object.entries(HANDS).filter(armed).map(([k, o]) => ({ label: o.name, value: hands[k] ? say("Aboard") : `${o.price} pitis`, line: hands[k] && o.pair || o.line, go() {
       if (!hands[k]) pay(o.price, () => (hands[k] = true, fit()));
     } })), { label: "Back", go: () => back() }],
     yard: () => [
@@ -325,7 +327,7 @@ export async function loadDock({ S, world, folk }) {
       hour = now ?? hour;
       settle(hold, dt);
       stow();
-      if (hands.carpenter && dt > 0 && kapal.health < 0.75 && !kapal.aiming) kapal.health = min(0.75, kapal.health + dt / 260);
+      if (hands.carpenter && dt > 0 && kapal.health < (pair("carpenter") ? 0.95 : 0.75) && !kapal.aiming) kapal.health = min(pair("carpenter") ? 0.95 : 0.75, kapal.health + dt / 260);
       if (kapal.b.port && dt > 0 && kapal.health < 0.6) kapal.health = min(0.6, kapal.health + dt / 100);
       fleet.update(cam, kapal.wind, clock, dt);
       const { b } = kapal;

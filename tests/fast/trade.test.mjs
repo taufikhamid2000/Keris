@@ -50,3 +50,27 @@ test('paid work fits the first hold, and robbers take the share they should', ()
   assert.deepEqual(lose(h, 0.5), {rice:3, clove:1})
   assert.deepEqual(h.goods, {rice:2})
 })
+
+const {asks, carried} = await import('../../jetty/src/trade.js')
+
+test('songket helps cloth sell, but never opens a loop, and no pairing swamps the economy', () => {
+  for (const id of ids) for (let day = 0; day < DAYS; day++) for (const drift of [-20, 0, 20]) {
+    const q = quote(id, 'cloth', day, drift)
+    if (q?.buy) assert.ok(asks(q, 'cloth', true) < q.buy)
+    if (q) assert.ok(asks(q, 'cloth', true) <= q.sell * 1.05 + 0.5 && asks(q, 'pepper', true) === q.sell)
+  }
+  const gain = {}
+  for (const fine of [false, true]) for (const good in GOODS) {
+    const {from: [a], to: [b]} = best(good)
+    let sum = 0
+    for (let day = 0; day < DAYS; day++) {
+      const h = newHold()
+      for (let i = 0; i < 12; i++) sum += buy(h, a, good, day, 1e4).pay
+      for (let i = 0; i < 12; i++) sum += sell(h, b, good, day, fine).pay
+    }
+    gain[good + +fine] = sum / DAYS
+  }
+  assert.ok(gain.cloth1 > gain.cloth0 + 4, JSON.stringify(gain))
+  assert.ok(gain.cloth1 < gain.clove0, 'cloves still pay best ' + JSON.stringify(gain))
+  for (let pay = 16; pay < 35; pay++) assert.ok(carried({pay}, true) > pay && carried({pay}, true) <= pay + 4)
+})

@@ -1,5 +1,10 @@
 import { keyName } from './keys.js'
 export const MS = {
+  'With rice aboard they eat well, and row harder still.': 'Kalau ada beras di kapal, mereka makan kenyang dan berdayung lebih kuat.',
+  'With cloth aboard to cut for wadding, he loads even quicker.': 'Kalau ada kain untuk dibuat sumbat ubat bedil, dia mengisi lebih cepat lagi.',
+  'With tin aboard he can patch her nearly whole.': 'Kalau ada timah di kapal, dia boleh tampal sampai hampir elok semula.',
+  'Buyers pay more for cloth if you wear songket.': 'Pembeli bayar lebih untuk kain kalau kau berpakaian songket.',
+  'The cargo they paid you to carry. Wear a tengkolok and he pays a little more.': 'Muatan yang mereka upah kau bawa. Pakai tengkolok, dia bayar lebih sedikit.',
   'Throw water': 'Simbah air',
   'Fire in the sail! Lower it and throw water!': 'Layar terbakar! Turunkan dan simbah air!',
   'Her sail is alight. The wind carries the sparks, so stay out of her smoke.': 'Layarnya terbakar. Angin membawa bunga api, jadi jauhi asapnya.',
@@ -147,7 +152,6 @@ export const MS = {
   'You paid about %1 each.': 'Kau bayar lebih kurang %1 satu.',
   'Cheap: %1. Wanted: %2.': 'Murah: %1. Dicari: %2.',
   '‹ sells one, › buys one.': '‹ jual satu, › beli satu.',
-  'The cargo they paid you to carry.': 'Muatan yang mereka upah kau bawa.',
   'Send for the ship': 'Panggil kapal',
   'The crew rows her here from wherever she is.': 'Anak kapal akan mendayungnya ke sini, walau di mana pun.',
   'I’ll send a boat out. Watch the water, she won’t be long.': 'Aku hantar perahu. Tengok ke laut, sekejap lagi sampailah.',

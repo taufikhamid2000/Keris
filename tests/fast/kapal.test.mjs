@@ -213,3 +213,44 @@ test('the ship drifts slowly with the current at the helm, and stays put at anch
   tick(5)
   assert.equal(b.x, x)
 })
+
+test('rice, cloth and tin aboard each help one man of the crew, songket and tengkolok help his purse', async () => {
+  const g = await quay(), {dock, k, world, p, tick} = g, {hold, hands} = dock, box = [...document.querySelectorAll('#dock')].at(-1)
+  const row = label => [...box.querySelectorAll('nav button')].find(b => b.querySelector('span').textContent.startsWith(label))
+  Object.assign(hands, {rowers:true, gunner:true, carpenter:true})
+  dock.fit()
+  tick(0.1)
+  const {oars} = k.quick, {load} = k
+  hold.goods.rice = 1
+  tick(0.1)
+  assert.ok(k.quick.oars > oars && k.load === load)
+  delete hold.goods.rice
+  Object.assign(hold.goods, {cloth:1, tin:1})
+  tick(0.1)
+  assert.ok(k.quick.oars === oars && k.load < load)
+  k.health = 0.8
+  k.b.port = null
+  p.mode = null
+  tick(30)
+  assert.ok(k.health > 0.85)
+  p.mode = p.action = null
+  k.b.port = 'hilir'
+  world.fine = world.pitis = 0
+  hold.freight.push({key:'x', what:'fish', to:'hilir', n:4, pay:20})
+  const shop = {wearing:{}}
+  p.parts.push({shop})
+  const price = () => { dock.open('hilir', 'goods'); const t = row('Cloth').textContent; dock.close(); return t }
+  const plain = price()
+  world.fine = 1
+  assert.notEqual(price(), plain)
+  dock.open('hilir')
+  assert.match(row('Hand over').textContent, /20/)
+  dock.close()
+  shop.wearing['damak:fold'] = 'tengkolok'
+  dock.open('hilir')
+  assert.match(row('Hand over').textContent, /22/)
+  row('Hand over').click()
+  assert.equal(world.pitis, 22)
+  dock.close()
+  world.fine = 0
+})

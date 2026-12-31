@@ -97,5 +97,6 @@ export function approach({ world, land, spec, hero, cam, steed }) {
     path.length = max(0, path.length - 1);
     path.push([end[0] + u / l * k, end[1] + v / l * k]);
   }
+  if (!path.length) path.push(fresh ? [X(start), Z(start)] : [steed.x, steed.z]);
   return { path, fresh, x: X(start), z: Z(start), y: y[start] };
 }

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {field, seed} from './field.mjs'
 const {HOMES, loadRide} = await import('../../jetty/src/ride.js')
+const {approach} = await import('../../jetty/src/siul.js')
 const {hypot, abs, sin, cos} = Math
 
 async function yard(name = 'horse', boxes = []) {
@@ -84,4 +85,16 @@ test('the horse comes when he whistles', async () => {
   tick()
   part.whistle(p, cam)
   assert.ok(tick(30, () => hypot(s.x - p.x, s.z - p.z) < 4 && abs(s.speed) < 0.5), `${hypot(s.x - p.x, s.z - p.z)} m away`)
+})
+
+test('a horse already at the water’s edge still gets a route when he whistles from the sea', () => {
+  const land = {soil:() => 0, floor:() => 0, clear:(x, z) => z < -20}, spec = {tall:2}
+  const cam = {matrixWorld:{elements:[1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]}, position:{x:0, z:-10}}
+  const call = steed => approach({world:{circles:[], boxes:[]}, land, spec, cam, hero:{x:0.5, z:-16.5, feet:-1.4}, steed:{circles:[], y:0, ...steed}})
+  const far = call({x:0.5, z:-40}).path.at(-1)
+  for (const [x, z] of [far, [0.5, -20.5], [0.1, -20.9]]) {
+    const {path, fresh} = call({x, z})
+    assert.equal(fresh, false)
+    assert.ok(path.length > 0 && path.flat().every(Number.isFinite), `${x}, ${z}`)
+  }
 })

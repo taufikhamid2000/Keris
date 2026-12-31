@@ -1,5 +1,10 @@
 # Progress
 
+## Freeze when whistling from the sea · 31 December 2026
+
+- Whistling for the horse while swimming could freeze the picture for good. When the horse was already as close as it could get, `siul.js` gave back an empty route. The route now always holds at least the horse's own spot, so it waits on the shore.
+- On the real beach in software Chromium, 34 whistles froze the old build and gave no errors in the new one. A new test in `tests/fast/ride.test.mjs` fails on the old code. All suites passed. Not tried on real devices.
+
 ## Bug hunt, first two fixes · 31 December 2026
 
 - **2026 house after Continue:** walls were white and furniture black for anyone who continued a save. The house loads after start-up then, and nobody filled in its 46 pictures. `main.js` now does, before the house can be entered.

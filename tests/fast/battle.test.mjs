@@ -238,3 +238,138 @@ test('a chest pays coins after a short wait', async () => {
   tick(1.5)
   assert.equal(world.pitis, before + 9)
 })
+
+const row = label => [...[...document.querySelectorAll('#dock')].at(-1).querySelectorAll('nav button')].find(o => o.querySelector('span').textContent === label)
+const isles = [[-560, 262], [150, 214], [610, 200]]
+const lose = async g => {
+  const {battle, kapal, dock, tick, b, p} = g
+  p.mode = null
+  Object.assign(b, {x:-286.2, z:4, speed:0, port:'upeh'})
+  dock.open('upeh')
+  row('Hunt sea robbers').click()
+  dock.close()
+  b.port = null
+  const [x, z] = isles[battle.hunt.isle]
+  Object.assign(b, {x, z:z + 160})
+  kapal.take(p)
+  tick(0.2)
+  assert.equal(battle.mood, 'hunted')
+  kapal.hurt(5)
+  assert.ok(tick(60, () => battle.mood === 'calm'))
+}
+
+test('a lost hunt takes its mark off the dial, survives a save, and can be tried again or given up', async () => {
+  const g = await sea(6), {battle, kapal, dock, tick, b, p, part} = g
+  await lose(g)
+  assert.ok(!kapal.marks().some(m => m.goal), 'no mark for a lost hunt')
+  part.recall(JSON.parse(JSON.stringify(part.keep())))
+  assert.ok(battle.hunt && !battle.hunt.on)
+  p.mode = null
+  Object.assign(b, {x:-286.2, z:4, speed:0, port:'upeh'})
+  dock.open('upeh')
+  assert.ok(!row('Hunt sea robbers') && row('Give up the hunt'))
+  row('Try the hunt again').click()
+  assert.ok(battle.hunt.on && kapal.marks().some(m => m.goal))
+  dock.close()
+  battle.hunt.on = false
+  dock.open('upeh')
+  row('Give up the hunt').click()
+  assert.equal(battle.hunt, null)
+  dock.close()
+  const cycle = {time:23}
+  p.parts.push({cycle})
+  tick(0.1)
+  cycle.time = 1
+  tick(0.1)
+  p.mode = p.action = null
+  dock.open('upeh')
+  assert.ok(row('Hunt sea robbers'), 'new work the next morning')
+  dock.close()
+})
+
+test('cargo from the water stops at a full hold and the rest stays afloat', async () => {
+  const {battle, dock, tick, b} = await sea(9)
+  dock.hold.goods.rice = 11
+  battle.floating('clove', b.x, b.z, 3)
+  assert.ok(tick(4, () => dock.hold.goods.clove))
+  assert.equal(dock.hold.goods.clove, 1)
+  assert.equal(battle.floats[0].n, 2)
+  delete dock.hold.goods.rice
+  Object.assign(battle.floats[0].b, {x:b.x, z:b.z})
+  assert.ok(tick(1, () => !battle.floats.length))
+  assert.equal(dock.hold.goods.clove, 3)
+})
+
+test('the carpenter mends on a quiet voyage with the helm in hand, and stops for a fight', async () => {
+  const {battle, kapal, dock, tick, p} = await sea(3)
+  dock.hands.carpenter = true
+  kapal.health = 0.5
+  tick(5)
+  assert.equal(p.mode.name, 'helm')
+  assert.ok(kapal.health > 0.515, 'mended to ' + kapal.health)
+  battle.spawn(['perahu'], -60, 250)
+  tick(0.1)
+  const {health} = kapal
+  tick(1)
+  assert.equal(kapal.health, health)
+})
+
+const facing = (g, o, a, d) => {
+  const {b, battle, p} = g, w = b.hd + Math.PI + a
+  Object.assign(o.b, {x:b.x + Math.sin(w) * d, z:b.z + Math.cos(w) * d, speed:0})
+  p.yaw = b.hd + a
+  p.looked = 0
+  g.tick(1 / 60)
+  battle.fire()
+}
+
+test('one hit from the bow gun sends a small boat off, and it stays off for a while', async () => {
+  const g = await sea(3), {battle, tick} = g
+  battle.spawn(['perahu'], -60, 250)
+  const [o] = battle.pack
+  tick(0.1)
+  Object.assign(o, {hp:9, full:9, st:'aim'})
+  facing(g, o, 0, 50)
+  assert.equal(battle.sight.s, 0)
+  assert.ok(tick(2, () => o.hp < 9), 'the ball hits')
+  assert.equal(o.st, 'shy')
+  let shots = 0
+  tick(9, () => { shots += battle.guns.live.some(l => l.own === o); return false })
+  assert.equal(shots, 0)
+  assert.ok(o.d > 65, 'it is ' + o.d + ' m away')
+  assert.ok(tick(6, () => o.st !== 'shy'), 'and then it tries again')
+})
+
+test('broadsides open the lancaran for boarding much sooner than the bow gun', async () => {
+  const g = await sea(3), {battle, tick} = g, shots = {}
+  for (const [name, bow] of [['side', false], ['bow', true]]) {
+    battle.spawn(['aru'], g.b.x, g.b.z)
+    const [o] = battle.pack
+    let n = 0
+    while (o.st !== 'beaten' && n++ < 60) o.struck({own:battle.me, bow})
+    assert.equal(o.st, 'beaten')
+    shots[name] = n
+  }
+  assert.ok(shots.bow >= shots.side * 2.5 && shots.side <= 10, JSON.stringify(shots))
+  battle.spawn(['aru'], g.b.x, g.b.z)
+  const [o] = battle.pack
+  tick(0.1)
+  facing(g, o, Math.PI / 2, 60)
+  assert.equal(battle.sight.s, 1)
+  assert.ok(tick(3, () => o.hp <= o.full - 1.5))
+})
+
+test('the first small boat and the first lancaran each bring one written cue, once, even after a save', async () => {
+  const g = await sea(3), {battle, tick, p, part, b} = g, said = []
+  p.tell = t => said.push(t)
+  const meet = kinds => { battle.spawn(kinds, b.x, b.z); tick(4); return said.filter(t => /bow gun|side guns/.test(t)).length }
+  assert.equal(meet(['perahu']), 1)
+  assert.equal(meet(['perahu', 'perahu']), 1)
+  assert.equal(meet(['aru', 'perahu']), 2)
+  assert.deepEqual(part.keep().battle.met, {perahu:true, aru:true})
+})
+
+test('no plain line is marked as already translated', async () => {
+  const {readFileSync, readdirSync} = await import('node:fs'), at = new URL('../../jetty/src/', import.meta.url)
+  for (const f of readdirSync(at)) assert.doesNotMatch(readFileSync(new URL(f, at), 'utf8'), /tell\?\.\("[^"]*", [\d.]+, true\)/, f)
+})

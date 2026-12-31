@@ -147,7 +147,7 @@ export async function loadSwim({ S, world }) {
   const deep = new THREE.Group();
   deep.add(below.group);
   const dim = { uFogC: [0.036, 0.098, 0.1], uFogE: [0.02, 0.06, 0.064], uFogT: [0.06, 0.14, 0.14], uFogL: [0.012, 0.036, 0.038], uFogP: [0.3, 0, 1.5, WATER] };
-  let s = null, sunk = false, told = 0, tell = 0, out = null, look = 0;
+  let s = null, sunk = false, told = 0, tell = 0, out = null, look = 0, last = null;
 
   const solid = (p, x, z, lo, hi, r = 0.26) => {
     if (lo < -2.5) hi = max(hi, -2.3);
@@ -228,6 +228,16 @@ export async function loadSwim({ S, world }) {
 
   const step = (p, { x, z, dx, dz, run, up, down }, dt) => {
     if (dt <= 0) return 0;
+    if (s.faint > 0) {
+      if ((s.faint -= dt) <= 0) {
+        Object.assign(p, last, { feet: FLOAT });
+        Object.assign(s, { vx: 0, vz: 0, vy: 0, down: false, breath: 2 });
+        p.heard.push("gasp");
+        p.glare?.(0, 700, true);
+        p.tell?.("I ran out of air. I only just got back up.", 4);
+      }
+      return 0;
+    }
     s.dive -= dt;
     s.plunge -= dt;
     if (down) dive(p);
@@ -278,8 +288,13 @@ export async function loadSwim({ S, world }) {
     }
 
     const wet = p.feet < FLOAT - 0.2 + min(0, bob), breath = s.breath, tired = s.gasp;
-    breathe(s, dt, s.down);
-    if (s.gasp > tired) s.down = false;
+    const lid = wet && solid(p, p.x, p.z, max(p.feet + 1.5, -2.4), WATER - 0.1, 0.1);
+    breathe(s, dt, s.down || lid);
+    if (s.gasp > tired) {
+      s.down = false;
+      if (lid && last) s.faint = 0.45, p.glare?.(1, 380, true);
+    }
+    if (!wet) last = { x: p.x, z: p.z };
     if (wet && !s.under) s.breath = min(s.breath, breath);
     if (s.wasWet && !wet) {
       p.heard.push(s.breath < 5 || s.gasp ? "gasp" : "surface");
@@ -337,5 +352,5 @@ export async function loadSwim({ S, world }) {
     }
     if (out && !p.offer) p.offer = { text: say("Climb out"), label: "Climb", go: () => out && climb(p) };
   };
-  return { groups: [deep, spray], see: [deep, spray], enter, update };
+  return { groups: [deep, spray], see: [deep, spray], enter, update, lungs: bar };
 }

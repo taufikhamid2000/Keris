@@ -6,7 +6,7 @@ import { gunnery, LOAD, sighting } from "./guns.js";
 import { warm } from "./hulls.js";
 import { ISLES } from "./map.js";
 import { P } from "./profile.js";
-import { haven, hit, raider, RAIDERS, think } from "./raiders.js";
+import { haven, hit, raider, RAIDERS, shy, think } from "./raiders.js";
 import { heading } from "./sail.js";
 import { wrap } from "./sums.js";
 import { GOODS, lose, used } from "./trade.js";
@@ -17,6 +17,7 @@ const { abs, atan2, cos, floor, hypot, max, min, PI, random, round, sign, sin } 
 const PACKS = [["perahu"], ["perahu", "perahu"], ["perahu", "perahu"], ["aru"], ["perahu", "perahu", "perahu"], ["aru", "perahu"], ["aru", "perahu", "perahu"]], SAFE = 105, NAMES = ["the western island", "the middle island", "the eastern island"];
 const DARK = [[0.24, 0.2, 0.18], [0.34, 0.12, 0.1], [0.2, 0.22, 0.24], [0.38, 0.32, 0.24]], TONE = [[0.8, 0.72, 0.65], [0.7, 0.62, 0.55], [0.86, 0.78, 0.71]], LOOT = ["pepper", "cloth", "nutmeg", "china", "clove"];
 const RARE = [["sail", "indigo"], ["sail", "sunset"], ["sail", "night"], ["flag", "purple"], ["trim", "white"], ["hilt", "jade"], ["sheath", "flame"]], CHANCE = 0.05, DRY = 15;
+const CUES = { perahu: "Small boats fear the bow gun. Point her bow at them and fire.", aru: "Turn her side to the lancaran and fire. The side guns open her for boarding." };
 export const worth = (i) => 8 + 3 * i + i * (i - 1) / 2;
 export const bounty = (day) => ({ day, isle: day % 3, pack: day < 3 ? ["perahu", "perahu"] : day % 2 ? ["aru"] : ["perahu", "perahu", "perahu"], pay: day < 3 ? 40 : 70 });
 
@@ -25,7 +26,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
   group.userData.own = true;
   bars.id = "hulls";
   document.body.append(bars);
-  let h = null, kapal = null, guns = null, board = null, dock = null, pack = [], mood = "calm", next = 100, wins = 0, clock = 0, over = 0, hunt = null, told = -99, sight = null, focus = null, held = [], spare = [], phase = 0, floats = [], crates = null, lastShot = -99, sore = {}, asked = 0, stock = 6, pot = { n: 0, sum: 0, boats: 0 }, taught = false, dry = 0, chest = null, lesson = 0;
+  let h = null, kapal = null, guns = null, board = null, dock = null, pack = [], mood = "calm", next = 100, wins = 0, clock = 0, over = 0, hunt = null, told = -99, sight = null, focus = null, held = [], spare = [], phase = 0, floats = [], crates = null, lastShot = -99, sore = {}, asked = 0, stock = 6, pot = { n: 0, sum: 0, boats: 0 }, taught = false, met = {}, cue = null, scared = -99, dry = 0, chest = null, lesson = 0;
   const wait = { "-1": 0, 0: 0, 1: 0 }, me = { b: null, f: null, own: true, rich: false, out: false }, v = new V3(), jong = shape(JONG);
   const hear = (n) => h.heard?.push(n), part = (n) => h.parts.find((p) => p[n])?.[n], call = (id, line, s) => kapal.call(id, line, s), alive = () => pack.filter((o) => !o.out && !o.gone);
 
@@ -63,9 +64,13 @@ export async function loadBattle({ renderer, S, world, folk }) {
   };
   const struck = (o) => (ball) => {
     if (ball.own !== me) return;
-    const r = hit(o), near = hypot(o.b.x - me.b.x, o.b.z - me.b.z) < 60;
+    const small = o.kind === "perahu", r = hit(o, small ? 1 : ball.bow ? 0.5 : 1.5), near = hypot(o.b.x - me.b.x, o.b.z - me.b.z) < 60;
     hear(near ? "smash" : "smack");
     if (r === "sink") sink(o);
+    if (r === "hit" && small && ball.bow) {
+      shy(o);
+      if (clock - scared > 20) scared = clock, call("batu", "That scared them! They’re keeping off.", 2.6);
+    }
     if (r === "beaten") hear("gong"), call("mudi", alive().length ? "She’s beaten! Finish the others, then we board her!" : "She’s beaten! Bring us alongside and board her!", 4);
   };
   const sink = (o) => {
@@ -97,6 +102,8 @@ export async function loadBattle({ renderer, S, world, folk }) {
     hear("gong");
     const o = pack[0], big = pack.some((q) => q.kind === "aru");
     call("batu", say(big ? "A robber lancaran, %1!" : pack.length > 1 ? "Robbers! %2 boats, %1!" : "Robbers! One boat, %1!").replace("%1", say(where(o))).replace("%2", pack.length), 4.4);
+    const kind = ["aru", "perahu"].find((k) => !met[k] && pack.some((q) => q.kind === k));
+    if (kind) met[kind] = true, cue = { line: CUES[kind], t: 3.2 };
     return true;
   };
 
@@ -111,9 +118,10 @@ export async function loadBattle({ renderer, S, world, folk }) {
     }));
   };
   const range = () => max(45, min(150, 95 + (h.pitch + 0.035) * 170));
+  const level = (far, s) => s ? far : max(12, far - 9 - 800 / (far - 9));
   const fire = () => {
     if (!kapal?.armed || !sight || !kapal.hull) return;
-    const { s, a } = sight, far = sight.range ?? range();
+    const { s, a } = sight, far = level(sight.range ?? range(), s);
     if (wait[s] > 0) return;
     const list = kapal.hull.mounts.filter((g) => g.on && g.s === s);
     if (!list.length) return;
@@ -124,6 +132,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
       g.back = 1;
       g.pitch = tilt(far);
       guns.shoot(me, guns.muzzle(me, g), heading(me.b.hd) + a, far, 0.012);
+      guns.live.at(-1).bow = !g.s;
       me.b.rolling -= s * 0.05;
       kapal.shake(0.16);
     }));
@@ -226,14 +235,17 @@ export async function loadBattle({ renderer, S, world, folk }) {
           if (chest) continue;
           chest = { n: o.n, rare: lucky(o.big), t: 1.3 };
           hear("lock");
-          h.tell?.("A chest! Let’s see what’s in it.", 1.3, true);
+          h.tell?.("A chest! Let’s see what’s in it.", 1.3);
         } else if (used(hold) >= hold.room) {
-          if (clock - asked > 6) asked = clock, h.tell?.("The hold is full.", 2, true);
+          if (clock - asked > 6) asked = clock, h.tell?.("The hold is full.", 2);
           continue;
         } else {
-          hold.goods[o.kind] = (hold.goods[o.kind] ?? 0) + o.n;
+          const n = min(o.n, hold.room - used(hold));
+          hold.goods[o.kind] = (hold.goods[o.kind] ?? 0) + n;
           hear("knock");
-          h.tell?.(`+${o.n} ${say(GOODS[o.kind].name)}`, 2.2, true);
+          h.tell?.(`+${n} ${say(GOODS[o.kind].name)}`, 2.2, true);
+          asked = clock;
+          if (o.n -= n) continue;
         }
         floats.splice(i, 1);
       }
@@ -254,7 +266,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
     call("mudi", ["That’s the last of them! Well done, all of you!", "Ha! Tell them the Helang Laut did it!"][wins % 2], 3.6);
     h.train?.("battle", "focus", 1);
     world.trust = min(3, (world.trust || 0) + 0.5);
-    if (hunt?.on) hunt.on = false, hunt.done = true, h.tell?.("The robbers are beaten. The harbour master’s clerk will pay for this, at either jetty.", 5, true);
+    if (hunt?.on) hunt.on = false, hunt.done = true, h.tell?.("The robbers are beaten. The harbour master’s clerk will pay for this, at either jetty.", 5);
   };
   const boxes = (o) => ({ x: o.b.x, z: o.b.z, hx: o.k.B * 0.42, hz: o.k.L * 0.44, a: o.b.hd });
   const ram = (dt) => {
@@ -294,7 +306,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
   const marks = () => {
     const see = kapal.sight ? 900 : 260, list = alive().filter((o) => o.d < see).map((o) => ({ a: bearing(me.b, o.b.x, o.b.z), foe: true }));
     for (const o of pack) if (o.st === "beaten" && !o.gone) list.push({ a: bearing(me.b, o.b.x, o.b.z), goal: true });
-    if (hunt && !hunt.done && mood === "calm") list.push({ a: bearing(me.b, ISLES[hunt.isle][0], ISLES[hunt.isle][1]), goal: true });
+    if (hunt?.on && !hunt.done && mood === "calm") list.push({ a: bearing(me.b, ISLES[hunt.isle][0], ISLES[hunt.isle][1]), goal: true });
     if (kapal.sight && mood === "calm") for (const o of dock.fleet?.list ?? []) if (hypot(o.x - me.b.x, o.z - me.b.z) < 420) list.push({ a: bearing(me.b, o.x, o.z) });
     return list;
   };
@@ -368,7 +380,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
     }, get pot() {
       return pot;
     }, lucky, isle: (o) => NAMES[o.isle] },
-    keep: () => ({ battle: { wins, hunt, next: round(next), pot, taught, dry } }),
+    keep: () => ({ battle: { wins, hunt, next: round(next), pot, taught, met, dry } }),
     recall({ battle: s }) {
       if (!s) return;
       wins = s.wins ?? 0;
@@ -376,6 +388,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
       next = max(60, s.next ?? 100);
       Object.assign(pot, s.pot);
       taught = !!s.taught;
+      Object.assign(met, s.met);
       dry = s.dry ?? 0;
     },
     update(hero, cam, dt) {
@@ -463,6 +476,8 @@ export async function loadBattle({ renderer, S, world, folk }) {
       guns.step(dt, [me, ...pack.filter((o) => !o.gone && o.st !== "sink"), ...traders()], innerHeight / 700);
       flotsam(dt);
       if (chest && (chest.t -= dt) < 0) reveal();
+      if (cue && mood !== "hunted") cue = null;
+      if (cue && (cue.t -= dt) < 0) h.tell?.(cue.line, 5), cue = null;
       if (lesson > 0 && (lesson -= dt) <= 0) h.tell?.("The harbour master pays for every robber boat, and more for each one after it. Tie up at a jetty to collect. Lose the ship and it’s gone.", 7);
       if (b.port && pot.sum) bank();
       const foes = alive();
@@ -472,7 +487,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
         if (!focus || focus.out || focus.gone || near && focus !== near && focus.d > near.d + 35) focus = near ?? null;
         if (kapal.aiming && focus && h.looked > 1.4 && dt > 0) h.yaw += max(-1.1, min(1.1, wrap(atan2(b.x - focus.b.x, b.z - focus.b.z) - h.yaw) * 2.4)) * dt * min(1, h.looked - 1.4);
         sight = sighting(b, wrap(h.yaw - b.hd), foes);
-        const mounts = kapal.hull?.mounts ?? [], far = sight.range ?? range(), list = mounts.filter((g) => g.on && g.s === sight.s);
+        const mounts = kapal.hull?.mounts ?? [], far = level(sight.range ?? range(), sight.s), list = mounts.filter((g) => g.on && g.s === sight.s);
         for (const g of mounts) {
           const on = g.s === sight.s && (kapal.aiming || clock - lastShot < 4);
           g.yaw += ((on ? sight.a : g.s * PI / 2) - g.yaw) * min(1, dt * 6);

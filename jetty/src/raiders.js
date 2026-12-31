@@ -1,4 +1,5 @@
 import { FLEET } from "./berths.js";
+import { flow } from "./current.js";
 import { deep, fend, keelOf, newShip, ride, run, SHOT, toLocal, toWorld } from "./float.js";
 import { arrive } from "./guns.js";
 import { heading } from "./sail.js";
@@ -37,7 +38,7 @@ export function think(o, me, all, wind, dt, fire) {
   o.wait -= dt;
   let want = to, push = 1;
   const aim = arrive(b, me.b, SHOT, sin(mv) * me.b.speed, cos(mv) * me.b.speed), at = atan2(aim.x - b.x, aim.z - b.z), off = wrap(at - way), range = hypot(aim.x - b.x, aim.z - b.z);
-  b.up = d > 70 || o.st === "flee";
+  b.up = d > 70 || o.st === "flee" || o.st === "shy";
   if (o.st === "flee") {
     want = to + PI + 0.25 * o.side;
     if (d > FAR) o.gone = true;
@@ -57,6 +58,10 @@ export function think(o, me, all, wind, dt, fire) {
       want = at;
       if (d < 24 || o.t > 8) o.st = "break", o.t = 0;
       else if (o.wait < 0 && abs(off) < 0.09) o.wait = load * (0.85 + 0.5 * random()), fire(o, 0, off, range), o.st = "break", o.t = 0, o.side = random() < 0.5 ? 1 : -1;
+    }
+    if (o.st === "shy") {
+      want = to + (d < 120 ? PI - 0.3 * o.side : PI / 2 * o.side);
+      if (o.t > 11) o.st = "hunt", o.t = 0;
     }
     if (o.st === "break") {
       want = to + o.side * (d < 45 ? 2.2 : 1.5);
@@ -88,13 +93,15 @@ export function think(o, me, all, wind, dt, fire) {
   const e = wrap(want - way);
   if (abs(e) > 1.9 && b.speed > 2) push = 0.3;
   const [mx, mz] = run(b, { turn: max(-1, min(1, -e * 2.2)), go: push }, dt, wind, pace);
-  b.x += mx;
-  b.z += mz;
+  const [cx, cz] = flow(b.x, b.z);
+  b.x += mx + cx * dt;
+  b.z += mz + cz * dt;
   o.push = push;
   fend(b, keel, ROCKS.filter((r) => hypot(r.x - b.x, r.z - b.z) < 32));
   ride(b, o.k, dt, wind);
 }
 
+export const shy = (o) => o.st !== "flee" && Object.assign(o, { st: "shy", t: 0, loot: 0, wait: max(o.wait, 5) });
 export function hit(o, n = 1) {
   if (o.out && o.st !== "beaten") return false;
   o.hp -= n;

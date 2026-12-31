@@ -8,6 +8,7 @@ import { lift } from "./lift.js";
 import { HEAVE } from "./swell.js";
 import { wake } from "./wake.js";
 import { glide } from "./sail.js";
+import { flow } from "./current.js";
 import { say } from "./words.js";
 import { ss, wrap as wrapped } from "./sums.js";
 const { sin, cos, abs, min, max, hypot, sign, atan2, PI } = Math, V3 = THREE.Vector3;
@@ -360,16 +361,16 @@ export async function loadBoat({ S, world }) {
       if (go || abs(turn) > 0.2) moved = true;
       const pull = max(abs(go), abs(turn) * 0.75), beat = max(0, sin(phase * 2 * PI));
       const [mx, mz] = b.sail > 0.3 ? glide(b, turn, go, dt, b.wind) : row(b, turn, go * (0.78 + 0.44 * beat), input.run, dt);
-      const hd = b.hd, tries = [[1, 1], [1, 0], [0, 1]];
+      const hd = b.hd, [cx, cz] = flow(b.x, b.z), tries = [[1, 1], [1, 0], [0, 1]];
       const fits = tries.some(([go, spin]) => {
-        Object.assign(b, { x: was.x + mx * go, z: was.z + mz * go, hd: spin ? hd : was.hd });
+        Object.assign(b, { x: was.x + mx * go + cx * dt, z: was.z + mz * go + cz * dt, hd: spin ? hd : was.hd });
         return free(b, was);
       });
       if (!fits) {
         Object.assign(b, was);
         b.speed = 0;
       } else if (dt > 0) {
-        const fx = -sin(b.hd), fz = -cos(b.hd), real = ((b.x - was.x) * fx + (b.z - was.z) * fz) / dt;
+        const fx = -sin(b.hd), fz = -cos(b.hd), real = ((b.x - was.x) * fx + (b.z - was.z) * fz) / dt - cx * fx - cz * fz;
         if (real * b.speed <= 0) b.speed = 0;
         else if (abs(real) < abs(b.speed)) b.speed = real;
       }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import * as THREE from 'three'
 import {field} from './field.mjs'
 const {loadKapal, HOME} = await import('../../jetty/src/kapal.js')
+const {flow} = await import('../../jetty/src/current.js')
 const {PORTS} = await import('../../jetty/src/berths.js')
 
 const mat = () => new THREE.MeshStandardMaterial()
@@ -163,4 +164,52 @@ test('the crew brings the ship when he is at a jetty without her', async () => {
   tick(18)
   assert.equal(b.port, 'hilir')
   assert.ok(Math.hypot(b.x - PORTS[1].berth.x, b.z - PORTS[1].berth.z) < 0.01)
+})
+
+test('the lookout still calls shallow water right after the helmsman turns her back from the edge', async () => {
+  const {p, b, k, folk, tick} = await harbour()
+  k.moor(null)
+  Object.assign(b, {x:964.9, z:300, hd:-Math.PI / 2, speed:6})
+  k.take(p)
+  tick(0.3)
+  assert.ok(folk.said.some(s => /open strait/.test(s)), folk.said.join('|'))
+  folk.said.length = 0
+  Object.assign(b, {x:610, z:285, hd:0, speed:6})
+  tick(1)
+  assert.ok(folk.said.some(s => /Shallow water|Land ahead/.test(s)), folk.said.join('|'))
+})
+
+test('the ship only shakes the camera when he wants it', async () => {
+  const {taste} = await import('../../jetty/src/taste.js'), {p, b, k, cam, tick} = await harbour(), was = taste.shake
+  k.moor(null)
+  Object.assign(b, {x:-60, z:250, anchored:true})
+  k.take(p)
+  const jump = () => { tick(2); const from = cam.position.clone(); k.shake(3); tick(1 / 60); return cam.position.distanceTo(from) }
+  taste.shake = 0
+  assert.ok(jump() < 0.05)
+  delete taste.shake
+  assert.ok(jump() > 0.2)
+  taste.shake = was
+})
+
+test('the strait runs west, the river runs to the sea, and still water stays still', () => {
+  const [u, v] = flow(0, 330)
+  assert.ok(u < -0.5 && Math.abs(v) < 0.3)
+  assert.ok(flow(-129, -60)[1] > 0.3, 'river ' + flow(-129, -60))
+  assert.ok(Math.hypot(...flow(0, 5)) < 0.1 && Math.hypot(...flow(30, -110)) < 0.1)
+  for (let x = -900; x < 900; x += 90) for (let z = -400; z < 470; z += 60) assert.ok(Math.hypot(...flow(x, z)) <= 1.1, x + ' ' + z)
+})
+
+test('the ship drifts slowly with the current at the helm, and stays put at anchor', async () => {
+  const {p, b, k, tick} = await harbour()
+  k.moor(null)
+  Object.assign(b, {x:0, z:330, hd:0, speed:0})
+  k.take(p)
+  tick(10)
+  assert.ok(b.x < -4 && b.x > -11, 'drifted to ' + b.x)
+  k.free()
+  Object.assign(b, {speed:0, sail:0})
+  const {x} = b
+  tick(5)
+  assert.equal(b.x, x)
 })

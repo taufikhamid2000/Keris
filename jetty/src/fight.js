@@ -13,7 +13,7 @@ import { say } from "./words.js";
 import { wrap } from "./sums.js";
 const { sin, cos, min, max, abs, hypot, atan2, random, floor, PI } = Math, V3 = THREE.Vector3;
 const any = (l) => l[floor(random() * l.length)];
-const PARRY = 0.26, ENOUGH = 0.08, BARELY = 0.04, SEE = 4.6, PACE = 2.1, RING = { x: -24.3, z: -54.6, r: 2.7 };
+const PARRY = 0.26, ENOUGH = 0.08, BARELY = 0.04, ROLL = 0.36, SEE = 4.6, PACE = 2.1, RING = { x: -24.3, z: -54.6, r: 2.7 };
 const CHAIN = ["punch", "elbow", "kick"], EDGE = ["slash", "stab", "slash"];
 const SWINGS = { spear: "thrust", fist: "cross", parang: "chop" }, HARM = { thrust: 0.2, chop: 0.16, cross: 0.13 };
 const TAUNTS = ["Lay down your hands!", "You dare raise your hand to the Sultan’s men?", "Hold him! Don’t let him dance!"], BEATEN = ["Enough! Enough!", "He fights like the wind."];
@@ -203,7 +203,7 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
     struck = clock;
     h.tried.hits++;
     if (down || hurt && hurt.t < 0.2 || !enter()) return;
-    if (dodge) return;
+    if (dodge) return void (next = dodge.t > ROLL - 0.1);
     if (act) {
       next = true;
       return;
@@ -332,9 +332,12 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
       }
       if (hurt && (hurt.t += d0) > 0.42) hurt = null;
       if (dodge) {
-        const k = dodge.t / 0.36, v = 5.4 * (1 - k) ** 0.7;
+        const k = dodge.t / ROLL, v = 5.4 * (1 - k) ** 0.7;
         gone += slide(dodge.x * v * d0, dodge.z * v * d0);
-        if ((dodge.t += d0) > 0.36) dodge = null;
+        if ((dodge.t += d0) > ROLL) {
+          dodge = null;
+          if (next) next = null, fire();
+        }
         return gone;
       }
       if (act) {
@@ -378,7 +381,7 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
       step += (v - step) * min(1, dt * 12);
       let k = guarding ? armed() ? BLOCKD : BLOCK : sway(base(), breath, step);
       if (act) k = play(act.m.keys, act.t);
-      if (dodge) k = mix(k, { ...base(), hip: [0.6, 0, 0], lean: 20 * (dodge.x * sin(h.heading) + dodge.z * cos(h.heading)), tilt: 16 * (dodge.x * cos(h.heading) - dodge.z * sin(h.heading)) * -1, bend: 18 }, sin(min(1, dodge.t / 0.36) * PI));
+      if (dodge) k = mix(k, { ...base(), hip: [0.6, 0, 0], lean: 20 * (dodge.x * sin(h.heading) + dodge.z * cos(h.heading)), tilt: 16 * (dodge.x * cos(h.heading) - dodge.z * sin(h.heading)) * -1, bend: 18 }, sin(min(1, dodge.t / ROLL) * PI));
       if (hurt) k = play(HURT, hurt.t);
       if (down) k = down.f.friendly && down.t > 2.4 ? play(RISE, down.t - 2.4) : play(FALL, down.t);
       last = last && !(act && act.t < 0.02) ? mix(last, k, min(1, (d0 || dt * 0.05) * (act || hurt || down ? 60 : 13))) : k;

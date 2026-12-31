@@ -287,3 +287,21 @@ test('once a fight a last blow leaves him barely standing, and a new try gives t
   blow(0.05)
   assert.ok(fight.state.down, 'he needs enough health before it')
 })
+
+test('a strike pressed as a dodge ends is thrown once, an early one is not', async () => {
+  const {fight, him, tick, p} = await spar()
+  Object.assign(him, {cd:99, wary:0})
+  const after = wait => {
+    tick(1)
+    p.energy = 1
+    p.press('Space')
+    tick(wait)
+    p.release('Space')
+    fight.strike()
+    let blows = 0, was
+    tick(1, () => { const {act} = fight.state; blows += +(!!act && !was); was = act })
+    return blows
+  }
+  assert.equal(after(0.1), 0)
+  assert.equal(after(0.3), 1)
+})

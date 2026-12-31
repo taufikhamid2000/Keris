@@ -8,6 +8,8 @@
     "test": "npm run test:fast && npm run build && node --test \"tests/*.test.mjs\" && npm run test:touch && python tests/smoke.py && python tests/views.py",
     "test:fast": "node --test --test-reporter=spec \"tests/fast/*.test.mjs\"",
     "fights": "node tests/fast/sim.mjs",
+    "play:bot": "node tests/play/bot.mjs",
+    "play:sheet": "node tests/play/sheet.mjs",
     "test:touch": "esbuild tests/fast/bench.mjs --bundle --global-name=fixture --outfile=qa/bench.js && python tests/jetty_touch.py"
   },
   "keywords": [],

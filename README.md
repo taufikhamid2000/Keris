@@ -74,11 +74,15 @@ After `npm ci`, use the smallest check that covers the change.
 | `node --test tests/fast/actions.test.mjs` | Only the primary button rules and their Malay labels. |
 | `npm run test:fast` | Jetty gameplay and controls in Node.js. No build, browser, server or WebGL. |
 | `npm run test:touch` | Bundles only the bench fixture. Mobile Chromium taps Sit and Get up on the real jetty page layout without loading the 3D world. |
+| `npm run play:bot` | Random play in Chromium, three runs with keyboard, touch and controller, in both languages. Reports errors, freezes, falls, places he gets stuck and overlapping or cut-off text. `-- --seed=20 --size=6` plays other seeds. `-- --only=3 --trace` repeats one. |
+| `npm run play:sheet` | Draws ten places by day and night and Tok's house on one picture, `qa/sheet.jpg`. Run it before anything goes live, and look at it. |
 | `npm test` | Runs the fast checks first, rebuilds, then discovers every top-level Node test, runs the jetty touch and market smoke checks, and compares the market reference views. |
 
 For a new jetty feature, put a `*.test.mjs` file in `tests/fast/`. Check which controls appear, what pressing them does and which controls return when the player leaves that state. See [the bench test](tests/fast/controls.test.mjs) for an example. The fixture uses the real player, bench and touch modules with a flat floor, a local pose file and a jsdom page. The generated input sequences use a fixed seed for repeatable failures.
 
 The browser checks need Python 3 as `python` with the Playwright package and either Chromium on PATH or Playwright's Chromium. To install the latter on a development machine use `python -m pip install playwright` and `python -m playwright install chromium`. For just the timing tests use `node --test tests/performance.test.mjs`. The last step, `tests/views.py`, compares the opening and pier views with `tests/golden/`. After a deliberate change to either, run `python tests/views.py --update` and commit the images.
+
+The two `play` commands need `npm run build` first and Playwright for Node. The sheet takes about two and a half minutes in software Chromium and the bot about four. Each game page needs about 3 GB of memory. They are not part of `npm test`.
 
 ## Continue development
 

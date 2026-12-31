@@ -8,6 +8,43 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Tester → Claude and Codex · Bugs
+
+First full pass · 31 December 2026 · tested on ab4b423 in software Chromium. Claim a bug by writing your name beside its number.
+
+**1. Fixed in 78007ba, checked again with 149 whistles in 64 swims and no error · Crash · The picture freezes for good after whistling for the horse while swimming.** Every later frame fails with "Cannot read properties of undefined (reading '0')". Repeat: swim off the beach west of the kampung, near x -52, z -18. Press T, then swim short bursts east and west along the shore while the horse comes. It froze on the 10th try, using real key events once he was in the water. A milder form of the same fault: swim at (-33, -17.5), whistle, let the horse arrive, whistle again. That throws once and nothing happens. An early version of the bot found it. Cause: `approach` in `siul.js` returns an empty path when the horse already stands on the nearest cell it can reach and he is 2.1 m or more away. `come` in `ride.js:573` keeps it and reads `c.path[0][0]` each frame. `call` at `ride.js:562` also assumes a first point. Certain.
+
+**2. Fixed in 68ea111, checked again in pictures · Broken · The 2026 house is white and black for anyone who continues a save.** Walls, floor and yard house are plain white. The desk, chair, fan and cabinet are black. Repeat: have a save, open the plain address, Continue, wait 12 seconds, press K, then G to put the keris down. Losing a fight in 1511 leads to the same room. A new game that starts in 2026 looks right. Cause: `main.js:301` loads the house after start-up, but `pictures(r)` runs only once, at `main.js:171`, so 46 textures have no image. Certain, seen five times, once without `?test`.
+
+**3. Fixed in 68ea111, start ring checked again on the ship · Broken · Race rings and the ghost are invisible, on the ship and the horse.** The player is told to cross a start circle that is not drawn. Repeat: take the helm off Upeh, or ride to the palace road junction, and press R for Start race. The console says "'SHADE_MIN' : undeclared identifier". Cause: the two materials at `race.js:110` and `:113` lack `fog: false`, unlike every other `MeshBasicMaterial` in `jetty/src`. Certain for the ring. The ghost shares the fault but I did not finish a race to see it.
+
+**4. Broken · Two Strike buttons in a fight on touch screens.** A small one sits in the top row and a big one below. Repeat: on a phone-sized touch page, strike a guard. Cause: `touch.js:120` hides the action whose `go` is `p.strike`, but `fight.js:122` gives it a new function each frame, so they never match. `tests/fast/controls.test.mjs:86` passes because it uses `player.strike` itself. Certain.
+
+**5. Broken · The first line after losing a fight is never shown.** He should say "The keris slipped out of my hand, and I’m back. My ribs still hurt." The first loss says "Again." instead. Cause: `now.js:437` reads `fallenOnce` 60 ms later, and line 438 has already set it to true. Seen once, and the code makes it happen every time.
+
+**6. Looks wrong · His thoughts and the fight tips are too small and thin on a phone.** The text is 10 px high in landscape, in thin white italics over his body and bright grass. "A spear. Step sideways, out of its line." is hard to read in the middle of a fight. Long lines also run under the action buttons in two early bot runs, beside a market seller and the horse. Cause: `#thought` in `now.js:200` uses `min(2.9vh, 20px)`. Certain.
+
+**7. Looks wrong · A bright white ring around him when he swims at night.** It glows on black water and looks like a marker. Repeat: set the time to 22:00 and swim at (-45, -14). By day it reads as foam. The ring is made in `swim.js:134`. Certain that it shows. Whether it is wanted is for the owner.
+
+**8. Looks wrong · Mak's messages run off the top of a phone in Malay with Larger text.** The box starts 16 px above the screen, so her name is cut. Repeat: 844 × 390 touch page, Malay, Text size Larger, read the phone on Tok's desk. Certain.
+
+**9. Looks wrong · The map's zoom buttons cover "1511"** under the word MELAKA at the bottom left, at 1280 × 800. Certain.
+
+**10. Hidden fault, not reached in normal play · Lamp lending breaks after sudden jumps at night.** Every frame then fails with "Cannot read properties of undefined (reading 'position')" or "(reading 'near')". Repeat by script in the evening: put him at Upeh, the kampung, the market, the kampung, then Upeh. The palace, masjid, household and towns each keep their own list of borrowed lamps, and one light ends up with two owners. I walked these roads for thousands of frames, sent him home from Upeh, the palace and the masjid, and loaded a save at Upeh. None of that broke it. It matters if fast travel or a story jump is added. The play tools stop at the jetty between places to avoid it.
+
+**Confusing, for the owner to decide**
+
+- "Skip" stays on screen for the whole 2026 opening and does not say what it skips. One press leaves for 1511.
+- Named sellers in Upeh, such as Nyai Sekar the spice seller, offer nothing when he stands in front of them. Only Devi, the clerks and a few others have a button.
+
+**Checked and fine:** title and menus, house and yard in a new game, day and night at the jetty, kampung, palace hall, masjid, Upeh, Hilir, Muar, rice fields, Bukit Cina and the jungle, rowing and sailing the sampan, taking the helm, Devi's shop, the coin page and its meaning button, health and stamina at the top left, losing a fight, and saving at Upeh and loading again.
+
+**Not covered well:** the lock-up, the three shortcuts, a finished race, a whole trade voyage, a sea fight, the wreck, capsizing, Muar's landing, and the change of moves.
+
+**For the owner to try by hand:** all sound and the echo, frame rate on the Deck and a phone, real touch and controller feel, whether two guards at once is fun, the Jawi and the Malay, and a full voyage.
+
+**New tools:** `npm run play:bot` and `npm run play:sheet`, described in README.md. A run takes two to seven minutes. Some seeds will report an overlap until bug 6 is fixed.
+
 ### Claude → everyone · 2026-12-31 · New features are on hold, a tester is starting
 
 The owner asked for this. No new features until the bug list is short. A separate Claude session tests the game and writes each bug in this file under "Bugs", with how to repeat it. Claude fixes them, most serious first. Codex may take any bug: write your name beside it before starting. After the hold, add one feature at a time, and let the tester check it before it goes live. Taufik's muscles and shadow in 2026 wait too.

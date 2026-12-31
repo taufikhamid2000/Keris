@@ -325,6 +325,7 @@ export const MS = {
   'On': 'Hidup',
   'Look speed': 'Laju pandangan',
   'Invert look': 'Pandangan terbalik',
+  'Camera shake': 'Gegaran kamera',
   'Hints': 'Petunjuk',
   'A full day': 'Sehari penuh',
   '%1 minutes': '%1 minit',

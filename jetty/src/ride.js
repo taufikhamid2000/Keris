@@ -8,7 +8,7 @@ import { COMMON, G, patch } from "./shading.js";
 import { loadSteed, mist } from "./steeds.js";
 import { approach } from "./siul.js";
 import { say } from "./words.js";
-import { loud } from "./taste.js";
+import { loud, taste } from "./taste.js";
 const { sin, cos, abs, min, max, hypot, sign, atan2, PI } = Math, V3 = THREE.Vector3, WATER = -1.45, NEAR = 46, FETCH = 62;
 
 export const HOMES = { horse: [-8.6, -32.2, 0.75], elephant: [-21, -104.5, 0.6] };
@@ -537,9 +537,10 @@ export async function loadRide({ renderer, S, world, folk }) {
     while (room < most && open(at(room + 0.15))) room += 0.15;
     boom = min(room, boom + (room - boom) * min(1, dt * 3));
     cam.position.set(...at(boom));
-    cam.position.y += haste * (0.016 * sin(shakeN * 1.9) + 0.01 * sin(shakeN * 3.3));
+    const bob = taste.shake ? haste : 0;
+    cam.position.y += bob * (0.016 * sin(shakeN * 1.9) + 0.01 * sin(shakeN * 3.3));
     cam.lookAt(...at(-6));
-    if (haste > 0.02) cam.rotateZ(haste * (0.022 * -s.spin + 0.0035 * sin(shakeN)));
+    if (haste > 0.02) cam.rotateZ(0.022 * -s.spin * haste + 0.0035 * sin(shakeN) * bob);
     widen(cam, dt, 17 * haste);
     cam.updateMatrixWorld();
     hero.me.body.visible = true;

@@ -23,7 +23,8 @@ export const taste = {
   swift: kept("swift", SWIFT, 100),
   flip: kept("flip", [0, 1], 0),
   hints: kept("hints", [0, 1], 1),
-  fades: kept("fades", [0, 1], 0)
+  fades: kept("fades", [0, 1], 0),
+  shake: kept("shake", [0, 1], 1)
 };
 export function prefer(key, value) {
   keep(key, taste[key] = value);

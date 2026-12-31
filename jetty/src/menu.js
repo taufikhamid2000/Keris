@@ -72,6 +72,7 @@ export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null 
         { label: "Sound", value: taste.loud ? taste.loud + "%" : say("Off"), turn: dial("loud", LOUD) },
         { label: "Look speed", value: taste.swift + "%", turn: dial("swift", SWIFT) },
         { label: "Invert look", value: yes(taste.flip), turn: then(() => prefer("flip", 1 - taste.flip)) },
+        { label: "Camera shake", value: yes(taste.shake), turn: then(() => prefer("shake", 1 - taste.shake)) },
         { label: "Hints", value: yes(taste.hints), turn: then(() => (prefer("hints", 1 - taste.hints), taste.hints && hints?.again())) },
         { label: "Lose fitness after days without exercise", value: yes(taste.fades), turn: then(() => prefer("fades", 1 - taste.fades)) },
         c && { label: "A full day", value: c.minutes ? say("%1 minutes").replace("%1", c.minutes) : say("Time stands still"), turn: then((w) => c.faster(w)) },

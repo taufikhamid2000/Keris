@@ -2,7 +2,17 @@
 
 ## Bug hunt · started 31 December 2026
 
-New features are on hold at the owner's request. A tester session plays the game and lists bugs in INBOX.md. **Next:** fix them, most serious first, and look at a picture of each visual fix before pushing.
+New features are on hold at the owner's request. A tester session plays the game and lists bugs in INBOX.md under "Bugs". A lead Claude session fixes them, most serious first. **Next:** take the top bug, reproduce it, fix it, look at a picture if it can be seen, run the suites and push. Tell the tester when a group of fixes is ready to check again.
+
+**Waiting until the list is short:** Taufik's muscles and shadow in 2026.
+
+**Questions the owner has not answered:** is fighting two guards at once too hard, should a great voyage's reward (about 1,400 pitis) be capped, should guards lock him up when they catch him, should each ship keep its own race time, does he want difficulty options, auto-walk or a field of view setting, should sound captions start on, is it fine that the ancestor Damar knows all five moves, the Twin Towers, and whether to make the repo private.
+
+**Waiting for the owner or the story:** KL streets, how the keris travels, the trailer, a check of the Jawi and Malay, and tries on a real phone, controller and Deck. The owner's Deck runs Windows. Its controls may reach the browser as keyboard keys unless the browser is started from Steam with the Gamepad layout.
+
+**How to look at the game here:** Playwright for Node and Chromium are installed. Open `?test&try&scale=.75&profile=deck` (add `&now` for 2026). `__tick(dt, true)` skips drawing, so call `__tick(0)` and read the canvas in the same step. Turn him with `__hero.yaw`, because things behind the game's own camera are not drawn. Put several pictures on one sheet.
+
+**How to run the Python tests in the cloud:** they need a Python environment with Playwright, and `/opt/pw-browsers` on the PATH.
 
 ## Second KIV batch · done on 31 December 2026
 

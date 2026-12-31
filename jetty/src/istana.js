@@ -4,6 +4,7 @@ import { GB, mat4 } from "./kit.js";
 import { rng } from "./noise.js";
 import { G, patch, plant } from "./shading.js";
 import { bole, coconut, plot, turf } from "./plants.js";
+import { claim, yieldUp } from "./lend.js";
 import { LAMPS } from "./scene.js";
 import { soil } from "./land.js";
 import { bluff, road } from "./map.js";
@@ -790,9 +791,11 @@ export async function loadIstana({ renderer, S, world, folk }) {
       light.distance = reach;
     }
     home = null;
+    yieldUp(release);
   };
   const borrow = (hero) => {
     if (!home) {
+      claim(release);
       home = LAMPS.filter((l) => l.light).map((l) => ({ l, light: l.light, reach: l.light.distance }));
       for (const { l, light } of home) {
         l.light = null;

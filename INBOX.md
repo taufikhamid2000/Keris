@@ -30,7 +30,7 @@ First full pass · 31 December 2026 · tested on ab4b423 in software Chromium. C
 
 **9.  Fixed by Claude, not checked again yet · Looks wrong · The map's zoom buttons cover "1511"** under the word MELAKA at the bottom left, at 1280 × 800. Certain.
 
-**10. Open, next for Claude · Hidden fault, not reached in normal play · Lamp lending breaks after sudden jumps at night.** Every frame then fails with "Cannot read properties of undefined (reading 'position')" or "(reading 'near')". Repeat by script in the evening: put him at Upeh, the kampung, the market, the kampung, then Upeh. The palace, masjid, household and towns each keep their own list of borrowed lamps, and one light ends up with two owners. I walked these roads for thousands of frames, sent him home from Upeh, the palace and the masjid, and loaded a save at Upeh. None of that broke it. It matters if fast travel or a story jump is added. The play tools stop at the jetty between places to avoid it.
+**10. Fixed by Claude, not checked again yet · Hidden fault, not reached in normal play · Lamp lending breaks after sudden jumps at night.** Every frame then fails with "Cannot read properties of undefined (reading 'position')" or "(reading 'near')". Repeat by script in the evening: put him at Upeh, the kampung, the market, the kampung, then Upeh. The palace, masjid, household and towns each keep their own list of borrowed lamps, and one light ends up with two owners. I walked these roads for thousands of frames, sent him home from Upeh, the palace and the masjid, and loaded a save at Upeh. None of that broke it. It matters if fast travel or a story jump is added. The play tools stop at the jetty between places to avoid it.
 
 **Confusing, for the owner to decide**
 

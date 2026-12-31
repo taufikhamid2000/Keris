@@ -1,5 +1,10 @@
 # Progress
 
+## Lamps after sudden jumps · 31 December 2026
+
+- The palace, masjid and towns borrow the jetty's eight lights at night. After a sudden jump two of them could hold the same light, and every frame failed. `lend.js` now makes the old holder give its lights back first. Town lamps that drop out of range also give up their light. New borrowers should call `claim` and `yieldUp`.
+- In software Chromium, random evening jumps between nine places broke the old build. The new one made 208 jumps in one run and 152 in another without an error, and the lights at the jetty and kampung ended where they began. All suites passed.
+
 ## Touch, text and small looks · 31 December 2026
 
 - **Fights on touch** show one Strike button, not two.

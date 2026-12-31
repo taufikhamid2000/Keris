@@ -13,6 +13,7 @@ import { Frame, frame, kinds, settle, speck, spin, STUFF } from "./rumah.js";
 import { JARS } from "./goods.js";
 import { stock as arrange, wares } from "./pasar.js";
 import { calm, lift } from "./lift.js";
+import { claim, yieldUp } from "./lend.js";
 import { LAMPS } from "./scene.js";
 import { places } from "./tempat.js";
 import { TRADES } from "./townsfolk.js";
@@ -341,6 +342,7 @@ export async function loadTowns({ S, world }) {
     stuff.lamp.forEach((c, i) => c.show(hung[i]));
     if (air.lamp > 0) {
       const keep = LAMPS.filter((l) => !l.town);
+      for (const l of LAMPS) if (l.town && !burn.includes(l)) l.light = null;
       LAMPS.length = 0;
       LAMPS.push(...keep, ...burn);
     }
@@ -364,9 +366,11 @@ export async function loadTowns({ S, world }) {
       light.distance = reach;
     }
     home = null;
+    yieldUp(release);
   };
   const borrow = (hero) => {
     if (!home) {
+      claim(release);
       home = LAMPS.filter((l) => l.light && !l.town).map((l) => ({ l, light: l.light, reach: l.light.distance }));
       for (const { l, light } of home) l.light = null, light.distance = 12;
     }

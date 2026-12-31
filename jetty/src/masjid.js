@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { air } from "./hours.js";
 import { GB, mat4 } from "./kit.js";
 import { G, patch, plant } from "./shading.js";
+import { claim, yieldUp } from "./lend.js";
 import { LAMPS } from "./scene.js";
 import { soil } from "./land.js";
 import { box, carved, dot } from "./istana.js";
@@ -81,9 +82,11 @@ function lending(lights) {
       light.distance = reach;
     }
     home = null;
+    yieldUp(release);
   };
   const borrow = (hero) => {
     if (!home) {
+      claim(release);
       home = LAMPS.filter((l) => l.light).map((l) => ({ l, light: l.light, reach: l.light.distance }));
       for (const { l, light } of home) {
         l.light = null;

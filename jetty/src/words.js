@@ -1,5 +1,11 @@
 import { keyName } from './keys.js'
 export const MS = {
+  'Throw water': 'Simbah air',
+  'Fire in the sail! Lower it and throw water!': 'Layar terbakar! Turunkan dan simbah air!',
+  'Her sail is alight. The wind carries the sparks, so stay out of her smoke.': 'Layarnya terbakar. Angin membawa bunga api, jadi jauhi asapnya.',
+  'Sparks on the wind! Get out of her smoke!': 'Bunga api dibawa angin! Keluar dari asapnya!',
+  'It’s out! Well done.': 'Dah padam! Bagus.',
+  'It’s out! The sail is full of holes. She’ll be slower until it’s mended.': 'Dah padam! Layar berlubang-lubang. Dia lebih perlahan sampai layar dibaiki.',
   'Lift weights': 'Angkat berat',
   'Pedal': 'Kayuh',
   'Shirt cut': 'Potongan baju',

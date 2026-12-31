@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { calmest, close, fair, PORTS } from "./berths.js";
 import { flow } from "./current.js";
+import { newFire, slow } from "./fire.js";
 import { decking, gangplank } from "./decks.js";
 import { dial } from "./dial.js";
 import { bearing, deckY, facing, fend, keelOf, newShip, PACE, ride, run, toLocal, toWorld, WATER } from "./float.js";
@@ -140,7 +141,7 @@ export async function loadKapal({ renderer, S, world, folk }) {
   const go = (input, dt) => {
     if (dt <= 0) return;
     const was = { x: b.x, z: b.z, hd: b.hd, speed: b.speed };
-    const [dx, dz] = run(b, input, dt, wind, quick);
+    const [dx, dz] = run(b, input, dt, wind, { ...quick, sail: quick.sail * slow(api.blaze) });
     const [cx, cz] = flow(b.x, b.z);
     b.x += dx + cx * dt;
     b.z += dz + cz * dt;
@@ -335,7 +336,7 @@ export async function loadKapal({ renderer, S, world, folk }) {
     yard.step();
     rowing = h.mode === helm || slide ? rowing : 0;
     phase += dt * 0.46 * (hull.pow > 0.2 ? 1 : 0.3) * (b.speed < -0.2 ? -1 : 1);
-    const d = hull.place(b, wind, clock, dt, { rowing, phase, cam });
+    const d = hull.place(b, wind, clock, dt, { rowing, phase, cam, tatter: api.blaze.char });
     foam.step(b.x, b.z, b.hd, hull.group.visible ? b.speed * 0.9 : 0, dt);
     if (!ready) return;
     pool.detail(d < 13 && h.mode !== helm);
@@ -419,7 +420,7 @@ export async function loadKapal({ renderer, S, world, folk }) {
     b, k, f, keel, take, free, moor, fetch, ease, gate, shake: (n) => jolt = max(jolt, n), trading: false, stow(list) {
       const high = hull?.stow(list) ?? 0;
       pile.top = high ? pile.low + high : -1000;
-    }, toWorld: (x, z) => toWorld(b, x, z), men, call, hurt() {}, others: () => [], armed: false, aiming: false, cheering: 0, health: 1, quick, hear, get wind() {
+    }, toWorld: (x, z) => toWorld(b, x, z), men, call, hurt() {}, others: () => [], armed: false, aiming: false, cheering: 0, health: 1, blaze: newFire(), quick, hear, get wind() {
       return wind;
     }, get hull() {
       return hull;

@@ -8,6 +8,7 @@ const KIND = {
   column: { look: 0, wet: 1, drag: 0.5, fall: 9.8, life: [0.8, 1.4], size: (k) => 0.35 + 0.8 * k, alpha: 0.75 },
   smoke: { look: 1, wet: 0, drag: 1.7, fall: -0.3, life: [1.8, 3.8], size: (k) => 0.5 + 2.1 * sqrt(k), alpha: 0.8 },
   flash: { look: 2, wet: 0, drag: 0, fall: 0, life: [0.07, 0.12], size: (k) => 0.7 + 0.6 * k, alpha: 1 },
+  flame: { look: 4, wet: 0, drag: 1.1, fall: -2.2, life: [0.45, 1], size: (k) => 1 - 0.8 * k, alpha: 1 },
   chip: { look: 3, wet: 1, drag: 0.4, fall: 9.8, life: [0.7, 1.3], size: () => 0.16, alpha: 1 }
 };
 
@@ -21,7 +22,7 @@ export function dust(S, scene) {
     fragmentShader: `varying vec2 vQ; varying vec4 vL; varying vec3 vP; uniform sampler2D uNoise; uniform float uClear; ${COMMON}
 void main(){ float r=length(vQ), n=texture2D(uNoise,vQ*.16+vL.zz).r, wet=vL.y; float a=mix(smoothstep(1.,.15,r+(n-.5)*.7),smoothstep(1.,.55,r),wet)*vL.x; if(a<.004) discard;
  vec3 c=mix(mix(uFogC*.42,vec3(.95,.76,.55),uClear),mix(uFogC*.9,vec3(1.5,1.6,1.65),uClear),wet);
- if(vL.w>2.5) c=mix(uFogC*.2+vec3(.03,.018,.01),vec3(.34,.2,.11),uClear); else if(vL.w>1.5) c=mix(vec3(9.,3.6,.9),vec3(7.,5.,2.6),1.-r); else if(vL.w>.5) c=mix(uFogC*.62+.012,vec3(1.25,1.24,1.2),uClear)*(.72+.4*n); float l=length(vP-cameraPosition); c=mix(fogTint((vP-cameraPosition)/l),c,exp(-fogTau(uFogCamY,vP.y,l))); gl_FragColor=vec4(c,a); }` }));
+ if(vL.w>3.5) c=mix(vec3(2.6,.3,.02),vec3(4.6,2.1,.3),clamp(1.25-r-n*.6,0.,1.)); else if(vL.w>2.5) c=mix(uFogC*.2+vec3(.03,.018,.01),vec3(.34,.2,.11),uClear); else if(vL.w>1.5) c=mix(vec3(9.,3.6,.9),vec3(7.,5.,2.6),1.-r); else if(vL.w>.5) c=mix(uFogC*.62+.012,vec3(1.25,1.24,1.2),uClear)*(.72+.4*n); float l=length(vP-cameraPosition); c=mix(fogTint((vP-cameraPosition)/l),c,exp(-fogTau(uFogCamY,vP.y,l))); gl_FragColor=vec4(c,a); }` }));
   mesh.frustumCulled = false;
   mesh.visible = false;
   mesh.renderOrder = 5;
@@ -51,7 +52,7 @@ void main(){ float r=length(vQ), n=texture2D(uNoise,vQ*.16+vL.zz).r, wet=vL.y; f
     live.forEach((p, i) => {
       const t = p.t / p.life, { k } = p;
       at.setXYZW(i, p.x, p.y, p.z, p.s * k.size(t));
-      look.setXYZW(i, k.look === 2 ? 1 : k.alpha * min(1, t * 9) * (1 - t) ** 1.3, k.wet, p.a + t * 0.12, k.look);
+      look.setXYZW(i, k.look === 2 ? 1 : k.look === 4 ? (1 - t) ** 0.5 : k.alpha * min(1, t * 9) * (1 - t) ** 1.3, k.wet, p.a + t * 0.12, k.look);
     });
     g.instanceCount = live.length;
     at.needsUpdate = look.needsUpdate = mesh.visible = true;

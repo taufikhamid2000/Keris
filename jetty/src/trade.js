@@ -95,4 +95,4 @@ export const HANDS = {
   pilot: { name: "A pilot", price: 35, line: "He sees other ships from further off and marks them on the dial." }
 };
 export const ROOM = [12, 20, 30];
-export const mend = (health) => Math.ceil((1 - health) * 40);
+export const mend = (health, char = 0) => Math.ceil((1 - health) * 40 + char * 20);

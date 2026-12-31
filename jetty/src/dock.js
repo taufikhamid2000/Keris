@@ -41,7 +41,7 @@ const css = (c) => `rgb(${c.map((v) => round(v <= 1.6 ? min(1, v) * 230 : v)).jo
 export async function loadDock({ S, world, folk }) {
   const { head, sum, nav, foot, show } = aside("dock"), group = new THREE.Group(), hold = newHold(), works = { hold: 0, sails: 0, planks: 0, guns: 0 }, hands = {}, paint = { sail: "plain", trim: "", flag: "red" }, own = new Set(), taken = new Set();
   group.userData.own = true;
-  let h = null, kapal = null, fleet = null, on = false, page = "", place = "", note = "", day = 1, hour = null, owe = OWED, clock = 0, from = 0, trying = null, stowed = "", tick = 0, turn = 0, seen = null, health = 1;
+  let h = null, kapal = null, fleet = null, on = false, page = "", place = "", note = "", day = 1, hour = null, owe = OWED, clock = 0, from = 0, trying = null, stowed = "", tick = 0, turn = 0, seen = null, health = 1, char = 0;
   const part = (n) => h.parts.find((p) => p[n]), here = () => kapal.b.port === place, isPort = () => PORTS.some((p) => p.id === place), purse = () => world.pitis ?? 0;
   const earn = (n) => {
     world.pitis = purse() + n;
@@ -144,7 +144,7 @@ export async function loadDock({ S, world, folk }) {
         ...sea() ? hunting() : [],
         { label: "Hire crew", go: () => go("crew") },
         place === "upeh" && { label: "The boatbuilder", go: () => go("yard") },
-        kapal.health < 0.995 && repair()
+        worn() && repair()
       ] : goods(), { label: "Leave", go: () => close() }],
     goods: () => [...goods(), { label: "Back", go: () => back() }],
     freight: () => [...freight(place, day).filter((f) => !taken.has(f.key)).map((f) => ({ label: fill("%1 loads of %2", f.n, say(GOODS[f.what].name).toLowerCase()), value: `${f.pay} pitis`, line: fill("Take it to: %1. Paid when you hand it over.", say(MARKETS[f.to].name)), go() {
@@ -165,7 +165,7 @@ export async function loadDock({ S, world, folk }) {
         if (!owe) speak("deraman", "Paid in full! She’s yours, down to the last peg. Any paint you like, no charge.", 5);
         draw();
       } },
-      kapal.health < 0.995 && repair(),
+      worn() && repair(),
       ...Object.entries(WORKS).filter(armed).map(([k, o]) => ({ label: o.name, value: works[k] >= o.price.length ? say("Done") : `${o.price[works[k]]} pitis`, line: o.line, go() {
         if (works[k] < o.price.length) pay(o.price[works[k]], () => (works[k]++, fit(), h.heard?.push("chop")));
       } })),
@@ -178,12 +178,14 @@ export async function loadDock({ S, world, folk }) {
       paint[k] = o.id;
     }) };
   }), { label: "Back", go: () => back() }];
-  const repair = () => ({ label: "Mend the hull", value: `${mend(kapal.health)} pitis`, line: "If you are short of money, they mend what you can pay for.", go() {
-    const cost = mend(kapal.health), n = min(cost, purse());
+  const worn = () => kapal.health < 0.995 || kapal.blaze.char > 0.01, bill = () => mend(kapal.health, kapal.blaze.char);
+  const repair = () => ({ label: "Mend the hull", value: `${bill()} pitis`, line: "If you are short of money, they mend what you can pay for.", go() {
+    const cost = bill(), n = min(cost, purse());
     if (!n) return note = "You have nothing to pay with.", draw();
     earn(-n);
     h.heard?.push("chop");
-    kapal.health = n === cost ? 1 : min(1, kapal.health + n / 40);
+    if (n === cost) kapal.health = 1, kapal.blaze.char = 0;
+    else kapal.health = min(1, kapal.health + n / 40);
     note = "";
     draw();
   } });
@@ -282,7 +284,7 @@ export async function loadDock({ S, world, folk }) {
     }, get fleet() {
       return fleet;
     } },
-    keep: () => ({ dock: { goods: hold.goods, paid: hold.paid, freight: hold.freight, works, hands, paint, own: [...own], taken: [...taken].slice(-12), owe, day, health: kapal?.health ?? health } }),
+    keep: () => ({ dock: { goods: hold.goods, paid: hold.paid, freight: hold.freight, works, hands, paint, own: [...own], taken: [...taken].slice(-12), owe, day, health: kapal?.health ?? health, char: +(kapal?.blaze.char ?? char).toFixed(2) } }),
     recall({ dock: s }) {
       if (!s) return;
       for (const k of ["goods", "paid"]) Object.assign(hold[k], s[k]);
@@ -295,7 +297,8 @@ export async function loadDock({ S, world, folk }) {
       owe = s.owe ?? OWED;
       day = s.day ?? 1;
       health = s.health ?? 1;
-      if (kapal) kapal.health = health, kapal.fitted();
+      char = s.char ?? 0;
+      if (kapal) kapal.health = health, kapal.blaze.char = char, kapal.fitted();
     },
     update(hero, cam, dt) {
       if (!h) h = hero;
@@ -313,6 +316,7 @@ export async function loadDock({ S, world, folk }) {
         };
         kapal.acts = (acts) => kapal.b.port && acts.push({ label: "Trade", key: "B", go: () => open(kapal.b.port) });
         kapal.health = health;
+        kapal.blaze.char = char;
         kapal.fitted();
       }
       clock += dt;

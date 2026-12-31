@@ -1,4 +1,5 @@
-import { any, armed, hear, left, real, shove } from "./foes.js";
+import { any, armed, disarm, hear, left, real, shove } from "./foes.js";
+import { praise } from "./lesson.js";
 import { BLOCKS } from "./spirit.js";
 import { trouble } from "./wanted.js";
 import { say } from "./words.js";
@@ -19,7 +20,7 @@ function fell(s, f, out) {
 
 function strikes(s, f, m, dx, dz, d) {
   if (f.down || f.st === "rise") return;
-  if (!/^(dizzy|wind|open)$/.test(f.st) && !m.trip && random() < f.wary + (f.taken > 1 ? 0.25 : 0)) {
+  if (!/^(dizzy|wind|open)$/.test(f.st) && !m.trip && !m.sure && random() < f.wary * (f.bare ? 0.5 : 1) + (f.taken > 1 ? 0.25 : 0)) {
     f.st = "ward";
     f.t = 0;
     f.taken = 0;
@@ -34,6 +35,8 @@ function strikes(s, f, m, dx, dz, d) {
     s.push = { x: -dx / d, z: -dz / d, v: 1 };
     return hear(s, "block");
   }
+  if (s.act?.name === s.lesson && (s.lesson !== "stop" || f.st === "wind" && !f.done)) praise(s, f);
+  if (s.act?.name === "disarm") disarm(s, f);
   const lethal = armed(s) && !f.friendly, hit = m.hurt + (s.h.force ?? 0) + (/^(dizzy|open)$/.test(f.st) ? 1 : 0) + (s.world.holder === "damar" ? 1 : 0);
   f.hp -= hit;
   const firm = f.st === "wind" && !f.done && f.t > 0.14 && !m.push && !m.trip && f.hp > 0;
@@ -68,9 +71,11 @@ export function land(s, m) {
     }
     if (s.act.name === "throw") {
       f.hp -= m.hurt - 1;
+      if (s.lesson === "throw") praise(s, f);
       f.b.yaw = h.heading + PI;
       shove(f, cos(h.heading), -sin(h.heading), 1.2);
       s.freeze = 0.08;
+      for (const o of s.foes) if (o !== f && o.on && !o.down && !o.friendly && hypot(o.b.x - f.b.x, o.b.z - f.b.z) < 2.2) o.st = "hurt", o.t = 0, shove(o, o.b.x - h.x, o.b.z - h.z, 0.8);
       fell(s, f, f.hp <= 0);
       break;
     }

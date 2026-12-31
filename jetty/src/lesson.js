@@ -1,19 +1,31 @@
 import * as THREE from "three";
 import { enter } from "./bout.js";
-import { foe, remove } from "./foes.js";
+import { armed, foe, remove } from "./foes.js";
 import { air } from "./hours.js";
 import { GB, mat4, rope, sag, wrap as wound } from "./kit.js";
 import { ground } from "./land.js";
+import { swap } from "./moves.js";
+import { aside, panel } from "./panel.js";
 import { wrap } from "./sums.js";
 import { say } from "./words.js";
 const { sin, cos, min, max, hypot, atan2, PI } = Math;
 export const RING = { x: -24.3, z: -54.6, r: 2.7 };
-const LESSONS = [
-  { start: "Good. Strike me. Three in a row, without stopping to admire them.", win: "Not bad. Now you may learn to take an arm. Block just before I hit you, then strike.", skill: "New: block at the last moment, then strike to throw him" },
-  { start: "Again. Wait for me this time. Let me come to you.", win: "Better. Here is the sweep. Hold your guard and strike low.", skill: "New: strike while blocking to sweep his legs" },
-  { start: "Now draw the keris. I will not go easy.", win: "That keris has moved like that before. Whose was it?", skill: "Pak Damar has nothing more to teach you. Come back to spar." },
-  { start: "Come, then. An old man needs the exercise.", win: "Ha! Go and eat something. You earned it.", skill: "" }
-];
+const STARTS = ["Good. Strike me. Three in a row, without stopping to admire them.", "Again. Wait for me this time. Let me come to you.", "Come, then. An old man needs the exercise."];
+const WINS = ["Not bad. Your feet were listening.", "Better. Now do it without thinking.", "That keris has moved like that before. Whose was it?", "Ha! Go and eat something. You earned it."];
+export const MOVES = {
+  throw: { name: "Arm throw", line: "Block just in time, then strike. Scatters a group." },
+  counter: { name: "Counter", line: "Dodge his blow, then strike. He cannot block it." },
+  sweep: { name: "Leg sweep", line: "Strike while you block. It knocks him down." },
+  stop: { name: "Stop kick", line: "Strike once, early in his swing, to stop it." },
+  disarm: { name: "Disarm", line: "Keris drawn: block just in time, then strike." }
+};
+const BOLD = { rush: 0.75, wary: -0.08 }, SHY = { rush: 1, wary: 0.06 };
+
+export function learnt(text) {
+  const [n, list] = `${text ?? 0}`.split(" "), skill = +n || 0;
+  return { skill, moves: list ? list.split(",").filter((k) => MOVES[k]) : ["throw", "sweep"].slice(0, skill) };
+}
+export const choices = (s) => Object.keys(MOVES).filter((k) => !s.moves.includes(k)).slice(0, 3);
 
 export function ring(S) {
   const { pier, mats } = S.kit, poles = new GB(), ropes = new GB(), g = new THREE.Group(), { x, z, r } = RING, at = (a, k = 1) => [x + sin(a) * r * k, z + cos(a) * r * k];
@@ -47,37 +59,82 @@ export function ring(S) {
   return g;
 }
 
-export function spar(s) {
-  const { h, teacher } = s, { b } = teacher, f = teacher.f = foe({ kind: "teacher", b, puppet: teacher.puppet, hp: 10 + min(3, s.skill) * 3, full: 10 + min(3, s.skill) * 3, friendly: true, on: true, soft: 0.8, cd: 1.4, wary: 0.36 + 0.06 * min(3, s.skill), rush: 0.75 - 0.12 * min(3, s.skill) });
+export function lessons(s) {
+  const { world } = s, { head, sum, nav, show } = aside("moves");
+  let on = false;
+  const close = () => {
+    if (!on) return;
+    on = world.halt = false;
+    show(false);
+    s.h.drop();
+  };
+  const list = panel({ nav, hero: { get padded() {
+    return s.h?.padded;
+  }, set padded(v) {
+    s.h.padded = v;
+  }, set pads(v) {
+    s.h.pads = v;
+  } }, on: () => on, back: close, start: close });
+  return () => {
+    const open = choices(s);
+    if (!open.length) return spar(s);
+    if (world.halt || world.paper) return;
+    on = world.halt = true;
+    s.h.drop();
+    head.textContent = "Pak Damar";
+    sum.textContent = say("Choose a move. Beat him to keep it.");
+    show(true);
+    list.fill([...open.map((k) => ({ label: MOVES[k].name, value: say(MOVES[k].line), go: () => (close(), spar(s, k)) })), { label: "Not now", go: close }], 0);
+    list.wake();
+  };
+}
+
+export function spar(s, move = null) {
+  const { h, teacher } = s, { b } = teacher, n = min(3, s.skill), way = !move ? { rush: 1, wary: 0 } : move === "sweep" ? SHY : BOLD;
+  const f = teacher.f = foe({ kind: "teacher", b, puppet: teacher.puppet, hp: 10 + n * 3, full: 10 + n * 3, friendly: true, on: true, soft: 0.8, cd: 1.4, wary: 0.36 + 0.06 * n + way.wary, rush: (0.75 - 0.12 * n) * way.rush });
   s.bout = 1;
+  s.lesson = move;
+  s.shown = false;
   h.health = max(h.health, 0.6);
   f.beaten = () => finish(s, true);
   s.foes.push(f);
   s.target = f;
   enter(s);
-  s.folk.hail(b.name, say(LESSONS[min(3, s.skill)].start), 4.2, b);
+  if (move === "disarm" && !armed(s)) swap(s);
+  s.folk.hail(b.name, say(STARTS[move ? min(1, s.skill) : 2]), 4.2, b);
+  if (move) h.tell?.(MOVES[move].line, 8);
+}
+
+export function praise(s, f) {
+  f.hp -= 1;
+  if (s.shown) return;
+  s.shown = true;
+  s.folk.hail(f.b.name, say("That is it. Again."), 2.4, f.b);
 }
 
 export function finish(s, won) {
-  const { world, teacher } = s;
+  const { world, teacher, lesson } = s;
   if (!s.bout) return;
   s.bout = 0;
-  const f = teacher.f, lesson = LESSONS[min(3, s.skill)];
+  s.lesson = null;
+  const f = teacher.f, line = WINS[min(3, s.skill)];
   f.up = () => (remove(s, f), teacher.f = null);
   if (!won) {
     f.on = false;
     f.up();
     return;
   }
-  setTimeout(() => s.folk.hail(teacher.b.name, say(lesson.win), 4.6, teacher.b), 2600);
-  if (s.skill < 3) {
+  setTimeout(() => s.folk.hail(teacher.b.name, say(line), 4.6, teacher.b), 2600);
+  if (lesson) {
     s.skill++;
+    s.moves.push(lesson);
     try {
-      localStorage.setItem("keris-silat", s.skill);
+      localStorage.setItem("keris-silat", `${s.skill} ${s.moves}`);
     } catch {
     }
+    const last = !choices(s).length;
+    setTimeout(() => s.h.tell?.(say("You know a new move: %1.").replace("%1", say(MOVES[lesson].name)) + (last ? " " + say("Pak Damar has nothing more to teach you. Come back to spar.") : ""), 6, true), 5200);
   }
-  if (lesson.skill) setTimeout(() => s.h.tell?.(lesson.skill, 6), 5200);
   world.trust = min(3, (world.trust || 0) + 0.5);
 }
 
@@ -92,6 +149,6 @@ export function coach(s, cam, dt) {
     teacher.v = e > 0.15 ? 1.3 : 0;
     if (e > 0.15) b.x += (hx - b.x) / e * 1.3 * dt, b.z += (hz - b.z) / e * 1.3 * dt;
     b.yaw += wrap((near < 7 ? atan2(h.x - b.x, h.z - b.z) : e > 0.15 ? atan2(hx - b.x, hz - b.z) : 0.5) - b.yaw) * min(1, dt * 4);
-    if (near < 2.3 && e0 < 6 && !h.mode && !h.action && !(s.law?.level > 0)) h.offer = { text: say("Spar with Pak Damar"), label: "Spar", first: true, go: () => spar(s) };
+    if (near < 2.3 && e0 < 6 && !h.mode && !h.action && !(s.law?.level > 0)) h.offer = { text: say("Spar with Pak Damar"), label: "Spar", first: true, go: s.teach };
   }
 }

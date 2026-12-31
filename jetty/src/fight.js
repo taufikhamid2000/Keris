@@ -4,7 +4,7 @@ import { MEN, any, armed, foe, nearest, real, remove, speak } from "./foes.js";
 import { gauges, show, spend } from "./gauge.js";
 import { loadHero } from "./hero.js";
 import { ground } from "./land.js";
-import { RING, coach, finish, ring, spar } from "./lesson.js";
+import { RING, coach, finish, learnt, lessons, ring, spar } from "./lesson.js";
 import { file } from "./load.js";
 import { stance, strike, swap } from "./moves.js";
 import { body, brain, place, shaft } from "./rival.js";
@@ -85,7 +85,7 @@ function start(s, hero) {
 }
 
 function join(s, n, o) {
-  n.f = foe({ kind: "lanun", b: n.b, puppet: n.puppet, on: true, ...o });
+  n.f = foe({ kind: "lanun", b: n.b, man: n.m, puppet: n.puppet, on: true, ...o });
   s.foes.push(n.f);
   s.guests.push(n);
   n.m.group.visible = true;
@@ -118,7 +118,7 @@ function notice(s, hunted, lively) {
 function offers(s, dt) {
   const { h } = s;
   s.target = s.act ? s.target : nearest(s, SEE) ?? (s.target?.down ? null : s.target);
-  if (s.target && !s.target.friendly && !s.met[s.target.weapon] && s.clock - s.taught > 5) s.met[s.target.weapon] = 1, s.taught = s.clock, h.tell?.(ANSWERS[s.target.weapon], 4.5);
+  if (s.target && !s.target.friendly && !s.target.bare && !s.met[s.target.weapon] && s.clock - s.taught > 5) s.met[s.target.weapon] = 1, s.taught = s.clock, h.tell?.(ANSWERS[s.target.weapon], 4.5);
   const acts = [{ label: say("Strike"), key: "J", go: () => strike(s) }, { label: say("Block"), key: "L", hold: "Block", go() {} }, { label: say(armed(s) ? "Sheathe the keris" : "Draw the keris"), key: "Z", go: () => swap(s) }];
   if (s.clean >= BLOCKS && !s.power && s.foes.some(real)) acts.push({ label: "Call the ancestor", key: "G", go: () => summon(s) });
   h.acts = acts;
@@ -201,7 +201,7 @@ const actions = (s) => ({
   again: () => again(s),
   strike: () => strike(s),
   swap: () => swap(s),
-  spar: () => spar(s),
+  spar: (move) => spar(s, move),
   join: (n, o) => join(s, n, o),
   dismiss: () => dismiss(s),
   engage: () => enter(s),
@@ -210,11 +210,17 @@ const actions = (s) => ({
   get ready() {
     return s.ready;
   },
+  get moves() {
+    return s.moves;
+  },
+  set moves(l) {
+    s.moves = [...l];
+  },
   get skill() {
     return s.skill;
   },
   set skill(n) {
-    s.skill = n;
+    Object.assign(s, learnt(n));
   },
   get state() {
     const { h, act, clean, power, mood, guarding } = s;
@@ -243,13 +249,14 @@ export async function loadFight({ renderer, S, world, folk }) {
     act: null, next: null, chain: 0, chained: 0, struck: -9, dodge: null, push: null, guarding: false, since: -9, drawnAt: -9,
     target: null, hurt: null, down: null, lost: null, opening: null, woken: false, saved: false, safe: 0, best: {}, met: {}, taught: -9,
     clock: 0, freeze: 0, shake: 0, quiet: 0, idle: 0, looked: 0, yawed: 0, wide: 0, w: 0, step: 0, breath: 0, last: null,
-    pale: 1, held: 0, had: 1, clean: 0, power: 0, skill: 0, bout: 0, mood: "away", told: 0
+    pale: 1, held: 0, had: 1, clean: 0, power: 0, skill: 0, moves: [], lesson: null, slipped: -9, rolled: -9, bout: 0, mood: "away", told: 0
   };
   try {
-    s.skill = +localStorage.getItem("keris-silat") || 0;
+    Object.assign(s, learnt(localStorage.getItem("keris-silat")));
   } catch {
   }
   s.mode = stance(s);
+  s.teach = lessons(s);
   Object.assign(teacher.b, { x: RING.x - 0.5, z: RING.z - 1.1, y: ground(RING.x - 0.5, RING.z - 1.1), yaw: 0.5 });
   s.court = ring(S);
   group.add(glow, s.court);

@@ -1,4 +1,4 @@
-import { armed, hear } from "./foes.js";
+import { armed, hear, rearm } from "./foes.js";
 import { say } from "./words.js";
 const { max } = Math;
 const free = ({ h, world }) => !h.mode && !h.action && !h.sunk && !world.arrest && Number.isFinite(h.feet);
@@ -40,6 +40,7 @@ export function again(s) {
   Object.assign(h, { x, z, feet, heading, turned: heading, yaw, health, energy: 1, spent: false, winded: 0, stale: 0 });
   if (m) m.slow && m.still(), m.calm = max(calm, 0.5);
   for (const [f, at] of s.opening.foes) if (s.foes.includes(f)) {
+    rearm(f);
     Object.assign(f, { hp: f.full, down: false, out: false, on: true, st: "near", t: 0, cd: at.cd, taken: 0, held: false, done: false, steady: 0, vx: 0, vz: 0, pose: null });
     Object.assign(f.b, { x: at.x, y: at.y, z: at.z, yaw: at.yaw });
   }

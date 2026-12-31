@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {field, seed} from './field.mjs'
 const {loadFight} = await import('../../jetty/src/fight.js')
+const {learnt} = await import('../../jetty/src/lesson.js')
 const {hour} = await import('../../jetty/src/hours.js')
 const {taste} = await import('../../jetty/src/taste.js')
 const law = {guards:[], level:0, hunted:false, nav:() => ({stand:(x, z, y) => y, straight:() => true})}
@@ -15,10 +16,15 @@ async function ring(n = 1) {
   f.tick()
   return {...f, fight:f.part.fight}
 }
-async function spar(n) {
+const menu = () => [...document.querySelectorAll('#moves')].at(-1)
+const rows = () => [...menu().querySelectorAll('button')]
+const named = name => rows().find(b => b.firstElementChild.textContent === name)
+async function spar(n, move = 'Arm throw', known) {
   const f = await ring(n)
+  if (known) f.fight.moves = known
   assert.equal(f.p.offer?.label, 'Spar')
   f.p.offer.go()
+  named(move).click()
   f.tick()
   return {...f, him:f.fight.teacher.f}
 }
@@ -66,7 +72,7 @@ test('beating Pak Damar ends the bout and teaches the first skill', async () => 
     })
     assert.ok(won, 'seed ' + n)
     assert.ok(him.down && him.out)
-    assert.equal(localStorage.getItem('keris-silat'), '1')
+    assert.equal(localStorage.getItem('keris-silat'), '1 throw')
     tick(8)
     assert.equal(p.mode, null)
     assert.equal(fight.foes.length, 0)
@@ -439,4 +445,113 @@ test('a warded strike rocks him back and the answer cannot be hammered down', as
   tick(3, () => { fight.strike(); return p.health < 1 })
   assert.equal(him.hp, full)
   assert.ok(p.health < 1)
+})
+
+test('Pak Damar offers three moves he has not taught, and every one can be had in the end', async () => {
+  const {fight, p, world, tick, him} = await spar(1, 'Leg sweep')
+  him.hp = 1
+  him.wary = 0
+  assert.ok(tick(20, () => { fight.strike(); return fight.skill }))
+  assert.deepEqual(fight.moves, ['sweep'])
+  for (const n of [2, 3, 4, 5]) {
+    assert.ok(tick(20, () => !p.mode && !fight.teacher.f && p.offer?.label === 'Spar'))
+    p.offer.go()
+    assert.equal(world.halt, true)
+    assert.equal(rows().length, Math.min(3, 6 - n) + 1)
+    assert.ok(rows().slice(0, -1).every(b => b.querySelector('em').textContent.length > 20))
+    named('Not now').click()
+    assert.ok(!world.halt && menu().hidden && !fight.teacher.f)
+    p.offer.go()
+    window.dispatchEvent(new window.KeyboardEvent('keydown', {code:'Escape'}))
+    assert.ok(!world.halt && menu().hidden && !fight.teacher.f)
+    p.offer.go()
+    window.dispatchEvent(new window.KeyboardEvent('keydown', {code:'Enter'}))
+    const f = fight.teacher.f
+    Object.assign(f, {hp:1, wary:0})
+    assert.ok(tick(20, () => { Object.assign(p, {health:1, energy:1, spent:false}); fight.strike(); return fight.skill === n }))
+  }
+  assert.equal(new Set(fight.moves).size, 5)
+  assert.ok(tick(20, () => !p.mode && !fight.teacher.f && p.offer?.label === 'Spar'))
+  p.offer.go()
+  assert.ok(fight.teacher.f && !world.halt, 'then he only spars')
+})
+
+test('a lost lesson teaches nothing and an old save keeps its moves', async () => {
+  const {fight, tick, p} = await spar(1, 'Counter')
+  assert.ok(tick(60, () => { p.health = Math.min(p.health, 0.2); return !fight.teacher.f }))
+  assert.deepEqual([...fight.moves], [])
+  for (const [old, moves] of [[null, []], ['1', ['throw']], ['2', ['throw', 'sweep']], ['3', ['throw', 'sweep']], ['2 stop,disarm', ['stop', 'disarm']]]) assert.deepEqual(learnt(old).moves, moves)
+  assert.equal(learnt('3').skill, 3)
+})
+
+test('a counter after a slipped blow cannot be blocked, and only comes after one', async () => {
+  for (const n of [1, 2, 3, 4]) {
+    const {fight, him, tick, p} = await spar(n, 'Counter'), full = him.hp
+    him.wary = 1
+    swing(him, p)
+    tick(0.35)
+    p.press('Space')
+    tick(0.3)
+    p.release('Space')
+    fight.strike()
+    assert.ok(tick(0.6, () => fight.state.act === 'counter'), 'seed ' + n)
+    tick(0.3)
+    assert.ok(him.hp < full - 1)
+    him.st = 'near'
+    him.cd = 99
+    tick(1)
+    fight.strike()
+    assert.notEqual(fight.state.act, 'counter')
+  }
+})
+
+test('one early strike stops his swing, a late or hammered one does not', async () => {
+  for (const n of [1, 2, 3, 4]) {
+    const {fight, him, tick, p} = await spar(n, 'Stop kick', ['throw'])
+    const answer = (at, before) => {
+      Object.assign(him, {st:'near', cd:99, wary:0, hp:him.full, steady:0})
+      tick(1.5, () => { him.st = 'near' })
+      Object.assign(p, {health:1, energy:1, spent:false})
+      if (before) fight.strike(), tick(0.3)
+      swing(him, p)
+      tick(at)
+      fight.strike()
+      const {act} = fight.state
+      tick(0.6)
+      return [act, p.health === 1]
+    }
+    assert.deepEqual(answer(0.2), ['stop', true], 'seed ' + n)
+    assert.deepEqual(answer(0.42), ['stop', false])
+    assert.notEqual(answer(0.1, true)[0], 'stop')
+  }
+})
+
+test('with the keris a timed block takes his weapon until the fight is over', async () => {
+  const {fight, tick, p} = await mugged(), [one, two] = fight.foes
+  fight.moves = ['disarm']
+  Object.assign(two, {on:false, cd:1e9})
+  one.weapon = 'spear'
+  fight.swap()
+  parry(one, p, tick)
+  fight.strike()
+  assert.equal(fight.state.act, 'disarm')
+  tick(0.3)
+  assert.deepEqual([one.weapon, one.bare], ['fist', 'spear'])
+  Object.assign(one, {hp:3, st:'near', cd:0})
+  assert.ok(tick(20, () => { p.health = Math.min(p.health, 0.05); return fight.state.down }))
+  fight.again()
+  assert.deepEqual([one.weapon, one.bare], ['spear', null])
+})
+
+test('a man thrown into his friends breaks their swings', async () => {
+  const {fight, tick, p} = await mugged(), [one, two] = fight.foes
+  fight.moves = ['throw']
+  Object.assign(two, {on:false, cd:1e9})
+  parry(one, p, tick)
+  fight.strike()
+  assert.equal(fight.state.act, 'throw')
+  Object.assign(two, {on:true, st:'wind', t:-9})
+  Object.assign(two.b, {x:one.b.x + 1, z:one.b.z})
+  assert.ok(tick(0.6, () => two.st === 'hurt'))
+  assert.ok(one.down)
 })

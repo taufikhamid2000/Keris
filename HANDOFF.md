@@ -1,5 +1,9 @@
 # Keris Lab handoff
 
+## Four KIV parts at once · started 31 December 2026
+
+Four Claude agents are building fights, sea, settings and look, and the split of `masjid.js` and `rooms.js`. The top note in INBOX.md lists the files each one owns. **Next:** merge each part, run `npm test`, push to main and record it in PROGRESS.md. Then split `fight.js`. Work that needs the owner is skipped: story, KL streets, trailer, Twin Towers, private repo and real device checks.
+
 ## Fun list · 30 December 2026
 
 The Open section of INBOX.md has the three design briefs for Claude and the ship review with reproductions. The ghost races start near the palace road junction and off Upeh. The market reset is in `src/main.js`. The parkour tests use the current ledge and airborne movement, and `npm test` discovers them by default. Next, Claude can start the power spike. A hand-played race and trade voyage would help judge feel.

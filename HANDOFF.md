@@ -2,9 +2,7 @@
 
 ## Second KIV batch · started 31 December 2026
 
-The owner asked for the rest of KIV that does not need them. The second batch assignment in INBOX.md lists file ownership. Codex finished the review and both builds. Accessibility, and secrets and writing, are merged. Claude agents are still building the choice of moves and the sea pieces. **Next:** Claude merges each agent's part, runs every suite, pushes to main and records it in PROGRESS.md.
-
-Claude still has the pending sea chest save report in INBOX.md. Reproduce with the sea fixture and restore a save during the reveal.
+The owner asked for the rest of KIV that does not need them. The second batch assignment in INBOX.md lists file ownership. Codex finished the review and both builds. Accessibility, and secrets and writing, are merged. The sea pieces are merged too. One Claude agent is still building the choice of moves. **Next:** Claude merges each agent's part, runs every suite, pushes to main and records it in PROGRESS.md.
 
 ## KIV work that did not need the owner · done on 31 December 2026
 

@@ -1,5 +1,16 @@
 # Progress
 
+## Fire, pairings, capsizing, Camar and Muar · 31 December 2026
+
+- **Fire** (`fire.js`): hits can light a sail, wind feeds it and carries sparks to a ship downwind. Lower the sail or throw water. Fire alone never sinks anyone.
+- **Pairings:** rowers with rice, a gunner with cloth and a carpenter with tin all work better. Songket sells cloth for 5% more, and a tengkolok pays 10% more on freight. Simulated trade found no money loop.
+- **Capsizing:** a hard turn under full sail, made likely by a full hold, strong wind or damage. A warning comes first. Ship and sampan both recover.
+- **Camar:** a small, quick penjajap for 240 pitis from Deraman after the Helang Laut is paid off. Change ships at any jetty.
+- **Muar** (`muar.js`): a jetty, eight houses and five people about 880 m past Hilir, selling incense wood. Its place under Melaka and its river route to Pahang are from sources. The people, layout and prices are invented, and it is far closer than the real Muar.
+- **Fixed:** saving while a sea chest opens keeps the payout, and dock menu notes no longer vanish at once.
+- All suites passed after the merge. Nobody has played it by hand or on a real device. Mooring at Muar with the button is untested, and the chart ends before Muar.
+- **For the owner:** both ships share one best time on the island race. Decide whether to split it.
+
 ## Hidden shortcuts and documents · 31 December 2026
 
 - **Three shortcuts** (`lorong.js`), each two-way and each with a clue in the world: a loose board under the big kampung house, a cut log at the back of the lock-up, and a loose stake in the palace's west fence. Finds are saved and then marked on the map. The lock-up way closes while a thief is held there.

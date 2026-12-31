@@ -1212,6 +1212,15 @@ export const MS = {
   'I smell the kitchen from here. That is the hard part of this post.': 'Bau dapur sampai ke sini. Itulah yang paling susah bila berkawal di sini.',
   'There he is! Over there!': 'Itu dia! Di sana!',
   'Guards! He’s here, by us!': 'Pengawal! Dia di sini, dekat kami!',
+  'The loose board': 'Papan longgar',
+  'The loose log': 'Balak longgar',
+  'The loose stake': 'Pancang longgar',
+  'Crawl under the house': 'Merangkak ke bawah rumah',
+  'Push up the loose board': 'Tolak papan longgar ke atas',
+  'Lift the loose board': 'Angkat papan longgar',
+  'Pull out the loose log': 'Tarik balak longgar',
+  'Push out the loose log': 'Tolak balak longgar ke luar',
+  'Squeeze past the loose stake': 'Menyelit di celah pancang longgar',
   'This browser can’t show the jetty. Try Chrome or Edge on a computer.': 'Pelayar ini tidak dapat memaparkan jeti. Cuba Chrome atau Edge di komputer.'
 }
 const pick = () => {

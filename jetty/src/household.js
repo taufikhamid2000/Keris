@@ -362,6 +362,10 @@ export async function loadHousehold(kit) {
   };
   stack(-27.7, -171.7, 14, 9);
   stack(4.6, -164.6, 12, 6);
+  for (let i = 0; i < 90; i++) {
+    const t = r() ** 0.7, x = mix(-49.9, -53.3, t), z = mix(-175.7, -174, t ** 0.6) + (r() - 0.5) * (0.5 - 0.3 * t);
+    A.cloth.add(new THREE.SphereGeometry(1, 5, 3), mat4([x, rise(x, z) + 0.012, z], r() * 6, [0.014, 0.01, 0.032]), { tint: [0.95, 0.9, 0.74] });
+  }
   for (let i = 0; i < 9; i++) logs.push({ m: mat4([1.4 + r() * 1.8, 0.07, -163.6 + r() * 1.2], r() * 6, 0.8, 0, PI / 2), c: WHITE });
   const log = new GB();
   log.add(new THREE.CylinderGeometry(0.07, 0.065, 0.8, 7), new M4(), { tint: [0.6, 0.45, 0.34] });
@@ -374,9 +378,9 @@ export async function loadHousehold(kit) {
   for (const a of [-1, 1]) for (const b of [-1, 1]) box(A.wood, -1 + a * 1.1, 0.18, -164.7 + b * 0.68, 0.12, 0.42, 0.12, POST);
   block(-2.25, 0.25, -165.5, -163.9, -0.2, 0.44);
 
-  const stakes = [], fence = (x0, z0, x1, z1) => {
+  const stakes = [], slack = [], fence = (x0, z0, x1, z1) => {
     const l = hypot(x1 - x0, z1 - z0), n = round(l / 0.4);
-    for (let i = 0; i <= n; i++) stakes.push({ m: mat4([mix(x0, x1, i / n), -0.3, mix(z0, z1, i / n)], r() * 6, [1, 0.88 + r() * 0.12, 1], (r() - 0.5) * 0.05, (r() - 0.5) * 0.05), c: new THREE.Color().setScalar(0.6 + r() * 0.45) });
+    for (let i = 0; i <= n; i++) (x0 === x1 && x0 < 0 && abs(mix(z0, z1, i / n) + 174) < 0.42 ? slack : stakes).push({ m: mat4([mix(x0, x1, i / n), -0.3, mix(z0, z1, i / n)], r() * 6, [1, 0.88 + r() * 0.12, 1], (r() - 0.5) * 0.05, (r() - 0.5) * 0.05), c: new THREE.Color().setScalar(0.6 + r() * 0.45) });
     for (const y of [0.9, 2]) box(A.wood, (x0 + x1) / 2, y, (z0 + z1) / 2, abs(x1 - x0) + 0.1, 0.12, abs(z1 - z0) + 0.1, DARK);
     block(min(x0, x1) - 0.15, max(x0, x1) + 0.15, min(z0, z1) - 0.15, max(z0, z1) + 0.15, -1, 2.6);
   };
@@ -451,6 +455,16 @@ export async function loadHousehold(kit) {
   LAMPS.push(...lights);
 
   many(root, stake, M.wood, stakes);
+  const gap = many(root, stake, M.wood, slack), lean = new M4(), hinge = new M4(), shift = new M4();
+  (world.loose ??= {}).stake = (k) => {
+    slack.forEach(({ m }, i) => {
+      const s = i * 2 < slack.length - 1 ? 1 : -1, [x, y, z] = m.elements.slice(12);
+      hinge.makeTranslation(x, y, z);
+      gap.setMatrixAt(i, hinge.multiply(lean.makeRotationX(s * (0.07 + k * 0.32))).multiply(shift.makeTranslation(-x, -y, -z)).multiply(m));
+    });
+    gap.instanceMatrix.needsUpdate = true;
+  };
+  world.loose.stake(0);
   many(root, log, M.wood, logs);
   for (const [k, gb] of Object.entries(A)) if (gb.i.length) many(root, gb, M[k]);
   see.push(many(root, nets, M.net));

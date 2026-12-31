@@ -24,6 +24,7 @@ export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null 
   box.id = "menu";
   box.hidden = true;
   box.setAttribute("role", "dialog");
+  box.setAttribute("aria-modal", "true");
   box.innerHTML = "<div><h1></h1><dl hidden></dl><nav></nav><p></p></div>";
   document.body.append(box);
   const [head, table, nav, foot] = box.firstElementChild.children;
@@ -84,8 +85,12 @@ export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null 
       const g = chosen(), c = cycle();
       return [
         { label: "Sound", value: taste.loud ? taste.loud + "%" : say("Off"), turn: dial("loud", LOUD) },
+        { label: "Background sound", value: taste.around ? taste.around + "%" : say("Off"), turn: dial("around", LOUD) },
+        { label: "Sound captions", value: yes(taste.captions), turn: then(() => prefer("captions", 1 - taste.captions)) },
         { label: "Look speed", value: taste.swift + "%", turn: dial("swift", SWIFT) },
         { label: "Invert look", value: yes(taste.flip), turn: then(() => prefer("flip", 1 - taste.flip)) },
+        { label: "Buttons to hold", value: say(taste.tap ? "Tap on, tap off" : "Hold"), turn: then(() => prefer("tap", 1 - taste.tap)) },
+        device(hero) !== "keys" && { label: "Vibration", value: yes(taste.buzz), turn: then(() => prefer("buzz", 1 - taste.buzz)) },
         { label: "Text size", value: say({ 100: "Normal", 120: "Large", 140: "Larger" }[taste.text]), turn: (...a) => (sized(...a), lettering()) },
         { label: "Camera shake", value: yes(taste.shake), turn: then(() => prefer("shake", 1 - taste.shake)) },
         { label: "Hints", value: yes(taste.hints), turn: then(() => (prefer("hints", 1 - taste.hints), taste.hints && hints?.again())) },
@@ -116,7 +121,7 @@ export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null 
   const HEADS = { settings: "Settings", keys: "Change keys", controls: "Controls", credits: "Credits", body: "Body", sure: "Start again?" };
   const draw = (at) => {
     const c = cycle();
-    head.textContent = page === "root" ? title ? "KERIS" : say("Paused") : say(HEADS[page]);
+    box.ariaLabel = head.textContent = page === "root" ? title ? "KERIS" : say("Paused") : say(HEADS[page]);
     box.className = [title && "title", page].filter(Boolean).join(" ");
     const lines = page === "controls" ? CONTROLS[device(hero)] : page === "credits" ? CREDITS : page === "body" ? shape() : null;
     table.hidden = !lines;

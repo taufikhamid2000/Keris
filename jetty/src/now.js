@@ -9,7 +9,7 @@ import { mind } from "./mind.js";
 import { G, NL } from "./shading.js";
 import { LAMP } from "./tok.js";
 import { say } from "./words.js";
-import { loud, keep, read } from "./taste.js";
+import { around, loud, keep, read, taste } from "./taste.js";
 import { LAMPS } from "./yard.js";
 import { ss } from "./sums.js";
 const { sin, cos, min, max, abs, hypot, floor, round, random, PI } = Math, V3 = THREE.Vector3, Y = 40, EYE = 1.56;
@@ -118,8 +118,8 @@ function voices() {
       const t = ctx.currentTime;
       out.gain.setTargetAtTime(on ? 0.85 * loud() : 0, t, on ? 0.4 : 0.15);
       if (!on) return;
-      rain.forEach((g, i) => g.gain.setTargetAtTime([0.05, 0.05, 0.07][i] * wet * (1 - 0.35 * open), t, 0.12));
-      town.gain.setTargetAtTime(0.16 * open, t, 0.4);
+      rain.forEach((g, i) => g.gain.setTargetAtTime([0.05, 0.05, 0.07][i] * around() * wet * (1 - 0.35 * open), t, 0.12));
+      town.gain.setTargetAtTime(0.16 * open * around(), t, 0.4);
       blow.gain.setTargetAtTime(turn * (0.035 + 0.03 * sin(t * 9)), t, 0.05);
     }
   };
@@ -470,7 +470,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
       else if (o?.phone) hero.offer = { text: say("Read the messages"), label: "Read", go: () => (chat.classList.toggle("on"), met = true) };
       else if (o?.say) hero.offer = { text: say(o.label), label: "Look", go: () => think(o.say) };
       if (!o?.phone) chat.classList.remove("on");
-      if (!met && clock > 3.4 && clock - rung > 9) rung = clock, V.play("buzz");
+      if (!met && clock > 3.4 && clock - rung > 9) rung = clock, V.play("buzz"), hero.heard?.push("buzz");
     }
     if (ajar && lift > 0) ajar = front = false, V.play("door");
     if (gap !== +front && room === "living" && z > 6.12 && x > -0.15 && x < 1.55) z = max(6.12, z - dt * 0.7);
@@ -578,7 +578,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     kept.fov = cam.fov === 60 || cam.fov === 74 ? kept.fov : cam.fov;
     const fov = cam.aspect < 0.8 ? 74 : 60;
     if (cam.fov !== fov) cam.fov = fov, cam.updateProjectionMatrix();
-    const bob = 0.008 * sin(pace / 0.62 * PI * 2);
+    const bob = 0.008 * +(taste.shake !== 0) * sin(pace / 0.62 * PI * 2);
     cam.position.set(x, Y + EYE + ground + bob, z);
     cam.rotation.set(hero.pitch - 0.1 * ss(0, 1, lift) * (1 - ss(0.1, 0.5, p)), hero.yaw, 0, "YXZ");
     cam.updateMatrixWorld();

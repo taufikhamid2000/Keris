@@ -46,10 +46,12 @@ class Player extends Motion {
     this.pitch = max(-1.1, min(0.62, this.pitch - dy));
   }
   press(code) {
+    if (this.ui.stay.press(code)) return;
     this.keys.add(code);
     this.fresh.add(code);
   }
   release(code, now) {
+    if (this.ui.stay.release(code)) return;
     if (!now && this.fresh.has(code)) this.late.add(code);
     else this.keys.delete(code);
   }
@@ -115,7 +117,7 @@ class Player extends Motion {
     let x = k("KeyD") - k("KeyA"), z = k("KeyW") - k("KeyS"), dash = k("ShiftLeft") || k("ShiftRight");
     const typed = x || z;
     this.look((k("ArrowRight") - k("ArrowLeft")) * dt * 1.85, (k("ArrowDown") - k("ArrowUp")) * dt * 1.55);
-    const pad = navigator.getGamepads?.()?.find?.((g) => g && g.mapping === "standard"), held = pad?.buttons.map((b) => b.pressed) ?? [], hit = (i) => held[i] && !this.pads[i];
+    const pad = navigator.getGamepads?.()?.find?.((g) => g && g.mapping === "standard"), held = this.ui.stay.pads(pad?.buttons.map((b) => b.pressed) ?? []), hit = (i) => held[i] && !this.pads[i];
     if (pad) {
       const ax = (i) => Math.sign(pad.axes[i]) * max(0, abs(pad.axes[i]) - 0.165) / 0.835;
       x += ax(0);

@@ -201,6 +201,7 @@ export async function jemaah({ renderer, world, folk, outer, see }, b) {
     men[1].hit = b === undefined ? 1 : min(1, max(0, (b - past) / 0.22)) * ss(0, 0.3, past - (BEATS[i] ?? -9));
     if (i !== now.beat && i >= 0) {
       const [wx, wz] = out(BX, BZ), dx = wx - hero.x, dz = wz - hero.z, d = hypot(dx, dz);
+      hero.heard?.push("drum");
       boom(min(0.9, 9 / (d + 7)), max(-0.8, min(0.8, (dx * cos(hero.yaw) - dz * sin(hero.yaw)) / (d + 3))));
     }
     now.beat = i;

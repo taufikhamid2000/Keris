@@ -28,6 +28,10 @@ First full pass · 31 December 2026 · tested on ab4b423 in software Chromium. C
 
 **The three first tasks work:** a new player sees only fish, spar and sampan, all ticked by really doing them. A lost spar counts. Rowing ticks after about 6 seconds. Holding something changes the fishing line to "Put down what you hold, then fish". After the third tick it says the list has more to do, and the normal list appears with the two done ones ticked. They survive a reload, a new day ends them, and an old save does not get them.
 
+Also done on 43e8592 with touch in Malay and with a controller: picking from the list, catching a fish, rowing 15 metres and losing a spar. Walking away from a spar does not tick it. A tick survives a reload halfway, once he has put the rod down.
+
+**23. Small · Closing the game while he still holds the rod loses what he just caught.** The game does not save while he is fishing (`calm` in `save.js`), so the fish and its tick are gone if a phone player leaves right after the catch. Ten seconds on foot is enough to save it. Repeat: catch a fish, reload before stepping away. Certain. Saving once when a task is ticked would fix it for every task, if the save can skip the rod.
+
 **Works:** the hint for the list came 10 seconds after arriving in 1511, right after the one for looking. The list opens with O, with ◀ and by touch, and reads well in Malay with Larger text. ◀, down, A and B all work, and picking with A does not make him jump. Ticked by really doing them: a caught fish, ten kicks in the ball game and the ship race. For the race I moved the ship round the gates by script. A marked task stays when a new day comes and joins that day's list. Day, ticks and mark survive save and reload. The gold pin is on the right place. On a PC the task line stayed clear of the race bar, the sea dial, bubbles and captions at the jetty, in a fight, in a race and in a sea fight.
 
 **Fifth pass · fishing spots and a new game, tested on 777024b.** No crashes and no page errors. New: 18.

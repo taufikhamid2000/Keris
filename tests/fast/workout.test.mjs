@@ -5,7 +5,7 @@ import {loadFit} from '../../jetty/src/fit.js'
 import {equipment, workout} from '../../jetty/src/workout.js'
 import {Group, MeshStandardMaterial} from 'three'
 
-test('only completed yard movements train Aiman, once each, across saves', async () => {
+test('only completed yard movements train Taufik, once each, across saves', async () => {
   const {part, p, tick} = await field(loadFit)
   tick(.1)
   const [lift, bike] = equipment(new Group(), o => new MeshStandardMaterial(o)), step = workout()

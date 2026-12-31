@@ -57,3 +57,12 @@ export function walk(x, z, dx, dz, study, front = false) {
   if (free(x, z + dz, open)) return [x, z + dz];
   return [x, z];
 }
+
+const DEEP = new Set(["cabinet", "fridge", "wardrobe", "glass", "counter"]);
+export function airy(x, y, z, study, front) {
+  if (y < level(x, z) + 0.25) return false;
+  const room = roomAt(x, z), open = { study, front };
+  for (const [k, [a, b, c, d]] of Object.entries(DOORS)) if (k !== "steps" && open[k] !== false && y < 1.95 && (c - a > d - b ? inside(x, z, [a + 0.1, b - 0.2, c - 0.1, d + 0.2], 0) : inside(x, z, [a - 0.2, b + 0.1, c + 0.2, d - 0.1], 0))) return true;
+  if (outside(room)) return !inside(x, z, SHELL, 0.16) && inside(x, z, [YARD[0], -9, YARD[2], YARD[3] + 1.5], 0) && (room === "yard" || y < 2.25);
+  return y < 2.4 && inside(x, z, ROOMS[room], -0.13) && !Object.entries(SOLID).some(([k, s]) => y < (DEEP.has(k) ? 1.95 : 0.9) && inside(x, z, s, 0.08));
+}

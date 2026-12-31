@@ -11,7 +11,7 @@ export const PORTS = [
 ].map((p) => ({ ...p, berth: { x: p.x + p.side * (WIDE + GAP + BEAM), z: p.z } }));
 
 export const FLEET = [[-330, 175, 0.5, "java"], [-210, 262, 2.2, "cambay"], [40, 330, 1.1, "china"], [330, 240, 2.8, "cambay"], [470, 330, 0.2, "china"], [-470, 330, 1.7, "china"], [190, 420, 0.8, "java"]].map(([x, z, a, kind], i) => ({ i, x, z, a, kind, s: 0.9 + 0.3 * chance(i, 2) }));
-for (const [port, z, kind] of [[PORTS[0], 12, "cambay"], [PORTS[1], -8, "java"]]) FLEET.push({ i: FLEET.length, x: port.x - port.side * (WIDE + GAP + 3.75), z, a: PI, kind, s: 0.9, docked: port.id });
+for (const [port, z, kind, out] of [[PORTS[0], 12, "cambay", { x: -242, z: 128, hd: 0.75, back: 3.9 }], [PORTS[1], -8, "java", { x: 356, z: 118, hd: -0.75, back: 2.4 }]]) FLEET.push({ i: FLEET.length, x: port.x - port.side * (WIDE + GAP + 3.75), z, a: PI, kind, s: 0.9, docked: port.id, out });
 
 export function jetties({ pier, M, add, stand, lamp, keep }) {
   const r = rng(77), poles = new GB(), trim = new GB(), ropes = new GB();
@@ -31,7 +31,9 @@ export function jetties({ pier, M, add, stand, lamp, keep }) {
     add("floors", { x0: x - WIDE, x1: x + WIDE, z0, z1, y: 0, at: (_, z) => deck(z) });
     for (const z of [z0 + 9, z1 - 0.6]) lamp([x - side * (WIDE - 0.08), 1.95, z]), pier.pole(poles, "p2", [x - side * (WIDE - 0.08), 0.4, z], [x - side * (WIDE - 0.08), 2.2, z], 0.5, [0.7, 0.62, 0.54], z);
     const guest = FLEET.find((o) => o.docked && Math.abs(o.x - x) < 9);
-    if (guest) for (const [a, b] of [[z1 - 0.4, 9.5], [z1 - 7.2, -7.5]]) rope(ropes, sag([x - side * WIDE, 0.55, a], [guest.x + side * 2.6, 1.35, guest.z + b], 0.35), 0.026, [0.92, 0.86, 0.74]);
+    const lines = new GB();
+    if (guest) for (const [a, b] of [[z1 - 0.4, 9.5], [z1 - 7.2, -7.5]]) rope(lines, sag([x - side * WIDE, 0.55, a], [guest.x + side * 2.6, 1.35, guest.z + b], 0.35), 0.026, [0.92, 0.86, 0.74]);
+    if (guest) guest.lines = stand(lines.build(), M.rope);
     for (const c of from()) add("circles", c);
   }
   for (const [gb, m] of [[poles, M.pole], [trim, M.trim], [ropes, M.rope]]) stand(gb.build(), m);

@@ -333,7 +333,7 @@ export async function loadDock({ S, world, folk }) {
         kapal = part("kapal")?.kapal;
         if (!kapal) return;
         kapal.fitted = () => (fit(), dress(), stowed = "");
-        fleet = traders({ S, kapal, group, folk, towns: () => part("towns")?.towns });
+        fleet = traders({ S, world, kapal, group, folk, towns: () => part("towns")?.towns });
         kapal.crowd = fleet.crowd;
         kapal.offer = () => {
           const o = fleet.beside(kapal.b), slow = abs(kapal.b.speed) < 3.2;

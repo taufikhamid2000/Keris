@@ -29,6 +29,7 @@ export const taste = {
   flip: kept("flip", [0, 1], 0),
   hints: kept("hints", [0, 1], 1),
   fades: kept("fades", [0, 1], 0),
+  follow: kept("follow", [0, 1], 1),
   shake: kept("shake", [0, 1], still() ? 0 : 1),
   text: kept("text", TEXT, 100)
 };

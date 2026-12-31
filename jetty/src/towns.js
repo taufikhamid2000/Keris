@@ -284,7 +284,7 @@ export async function loadTowns({ S, world }) {
     for (const { i, x, z, a, s } of FLEET) {
       o.setMatrixAt(i, mat4([x, WATER, z], a, s, 0, 0.02));
       o.setColorAt(i, WHITE);
-      land.solid.add("boxes", { x, z, hx: 3.6 * s, hz: 12.6 * s, a, y0: WATER - 2, y1: WATER + 3.4 * s });
+      if (!FLEET[i].docked) land.solid.add("boxes", { x, z, hx: 3.6 * s, hz: 12.6 * s, a, y0: WATER - 2, y1: WATER + 3.4 * s });
     }
     o.frustumCulled = false;
     o.name = "ships";

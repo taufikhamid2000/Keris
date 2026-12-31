@@ -100,6 +100,7 @@ export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null 
         { label: "Text size", value: say({ 100: "Normal", 120: "Large", 140: "Larger" }[taste.text]), turn: (...a) => (sized(...a), lettering()) },
         { label: "Camera shake", value: yes(taste.shake), turn: then(() => prefer("shake", 1 - taste.shake)) },
         { label: "Hints", value: yes(taste.hints), turn: then(() => (prefer("hints", 1 - taste.hints), taste.hints && hints?.again())) },
+        { label: "View in 2026", value: say(taste.follow ? "Third person" : "First person"), turn: then(() => prefer("follow", 1 - taste.follow)) },
         { label: "Lose fitness after days without exercise", value: yes(taste.fades), turn: then(() => prefer("fades", 1 - taste.fades)) },
         device(hero) !== "touch" && { label: "Change keys", go: go("keys") },
         c && { label: "A full day", value: c.minutes ? say("%1 minutes").replace("%1", c.minutes) : say("Time stands still"), turn: then((w) => c.faster(w)) },

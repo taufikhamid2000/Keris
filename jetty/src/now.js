@@ -1,8 +1,11 @@
 import { BARS, liftedTo, workout } from "./workout.js";
 import * as THREE from "three";
 import { LENGTH, keris } from "./blade.js";
+import { devout } from "./devout.js";
 import { grips } from "./grip.js";
-import { DOORS, LOW, level, outside, roomAt, walk } from "./denah.js";
+import { pack } from "./labour.js";
+import { loadTaufik } from "./taufik.js";
+import { airy, DOORS, LOW, level, outside, roomAt, walk } from "./denah.js";
 import { ROOM, buildHouse } from "./house.js";
 import { air, hour } from "./hours.js";
 import { mind } from "./mind.js";
@@ -14,7 +17,7 @@ import { LAMPS, PORCH } from "./yard.js";
 import { ss } from "./sums.js";
 const { sin, cos, min, max, abs, hypot, floor, round, random, PI } = Math, V3 = THREE.Vector3, Y = 40, EYE = 1.56;
 
-export const LINE = [["Aiman", 2000], ["Rosli", 1972], ["Osman", 1945], ["Zainal", 1919], ["Kassim", 1894], ["Dollah", 1868], ["Sulaiman", 1843], ["Jaafar", 1817], ["Ismail", 1791], ["Talib", 1765], ["Bakar", 1740], ["Hassan", 1714], ["Daud", 1688], ["Ibrahim", 1662], ["Yusuf", 1637], ["Ahmad", 1611], ["Omar", 1585], ["Ali", 1560], ["Megat", 1534], ["Seri", 1511], ["Damak", 1485]];
+export const LINE = [["Taufik", 2000], ["Rosli", 1972], ["Osman", 1945], ["Zainal", 1919], ["Kassim", 1894], ["Dollah", 1868], ["Sulaiman", 1843], ["Jaafar", 1817], ["Ismail", 1791], ["Talib", 1765], ["Bakar", 1740], ["Hassan", 1714], ["Daud", 1688], ["Ibrahim", 1662], ["Yusuf", 1637], ["Ahmad", 1611], ["Omar", 1585], ["Ali", 1560], ["Megat", 1534], ["Seri", 1511], ["Damak", 1485]];
 const when = (p) => 2026 - 515 * p ** 3;
 const CHAT = ["Have you got to Tok’s house yet?", "The keris in the yellow cloth is yours now. He wanted you to have it.", "He always said, don’t draw it unless you’re ready to listen."];
 const LOOK = [
@@ -186,6 +189,9 @@ export async function loadNow({ r, S, man, post, hero, folk, faces = [] }) {
   root.add(blade);
   blade.traverse((o) => o.castShadow = o.isMesh);
   const hands = grips(man), arms = arm(man), watch = strap(h, man);
+  const me = await loadTaufik(r), ours = grips(me), stand = devout(me.group, me.bone);
+  let boom = 0, facing = 0, stepped = 0, posed = false;
+  scene.add(me.group);
 
   const card = document.createElement("div"), style = document.createElement("style"), years = document.createElement("div"), thought = document.createElement("div"), flash = document.createElement("div"), chat = document.createElement("div");
   style.textContent = `#years,#thought,#place{position:fixed;left:0;right:0;margin:auto;text-align:center;pointer-events:none;opacity:0;text-shadow:0 1px 14px #000c,0 0 3px #000a}
@@ -346,7 +352,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
       const lifts = train.stat === "strength", way = lifts ? 1 : -1, tall = Y + LOW + (lifts ? liftedTo(train.k) : BARS), wide = lifts ? 0.3 : 0.27;
       for (const i of [0, 1]) hands.hold(i, new V3(train.at[0] + way * (i ? wide : -wide), tall, train.at[2] + (lifts ? 0 : 0.34)), new V3(way * (i ? -1 : 1), 0, 0), { elbow: [0.6, -0.8, -0.2], curl: 1, off: 0.026 });
     }
-    arms.visible = lift > 0 || !!train;
+    arms.visible = !me.group.visible && (lift > 0 || !!train);
     watch.visible = arms.visible && watch.fade.gone.value < 1;
   };
 
@@ -382,16 +388,16 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     }, 560);
   };
   const exercise = workout();
-  const aiman = () => hero.parts.find(p => p.fit)?.fit.bodies.aiman;
-  const checkpoint = (visited) => keep("2026", JSON.stringify({ visited, body: aiman() }));
+  const mine = () => hero.parts.find(p => p.fit)?.fit.bodies.aiman;
+  const checkpoint = (visited) => keep("2026", JSON.stringify({ visited, body: mine() }));
   let resumed = false;
   const enter = (start, fell = false) => {
     if (state !== "off") return;
-    if (!resumed && aiman()) {
+    if (!resumed && mine()) {
       resumed = true;
       try {
         const saved = JSON.parse(read("2026"))?.body;
-        if (saved?.reps > (aiman().reps ?? 0)) Object.assign(aiman(), saved);
+        if (saved?.reps > (mine().reps ?? 0)) Object.assign(mine(), saved);
       } catch {}
     }
     kept = { yaw: hero.yaw, pitch: hero.pitch, mode: hero.mode, fov: 48 };
@@ -422,6 +428,8 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     unwrapped = start ? 0 : 1;
     h.open(unwrapped);
     state = start ? "free" : "back";
+    facing = PI;
+    boom = 0;
     if (fell) {
       p = lift = 0;
       state = "free";
@@ -466,7 +474,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
 
   const spot = () => {
     const f = [-sin(hero.yaw) * cos(hero.pitch), sin(hero.pitch), -cos(hero.yaw) * cos(hero.pitch)];
-    let best = null, top = 0.86;
+    let best = null, top = taste.follow ? 0.72 : 0.86;
     for (const o of [{ keris: true, at: [0.02, 0.84, ROOM.lay], near: 1.6 }, { phone: true, at: [0.47, 0.82, -1.42], near: 1.4 }, { door: true, at: [1.38, 1.52, 2.2], near: 1.7 }, { front: true, room: "living", at: [0.7, 1.45, 6.86], near: 1.7 }, { front: true, room: "porch", at: [0.7, 1.45, 6.92], near: 1.7 }, ...yard.gym, ...SWITCHES, ...LOOK]) {
       if ((o.room ?? "study") !== room || x < o.from) continue;
       const [u, v, w] = o.far ? [o.far[0], o.far[1] - EYE - ground, o.far[2]] : [o.at[0] - x, o.at[1] - EYE - ground, o.at[2] - z], d = hypot(u, v, w), on = (o.far ? -0.06 : 0) + (u * f[0] + v * f[1] + w * f[2]) / d;
@@ -474,9 +482,11 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     }
     return best;
   };
+  const turnTo = (from, to) => Math.atan2(sin(to - from), cos(to - from));
   const mode = {
     name: "now",
     step(_, input, dt) {
+      stepped = 0;
       if (state !== "free" && state !== "hold") return 0;
       if (train) {
         const [dx, dz] = train.stand, k = min(1, dt * 7);
@@ -491,6 +501,8 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
       const [nx, nz] = walk(x, z, input.dx * 0.72, input.dz * 0.72, swing > 0.85, gap > 0.85);
       if (yard.gym.some(({at}) => abs(nx-at[0]) < .93 && abs(nz-at[2]) < .94)) return 0;
       const d = hypot(nx - x, nz - z);
+      if (dt > 0) stepped = d / dt;
+      if (d > 1e-4) facing += turnTo(facing, Math.atan2(input.dx, input.dz)) * min(1, dt * 10);
       x = nx;
       z = nz;
       ground = level(x, z);
@@ -510,7 +522,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     if (state === "off") return;
     was = p;
     const o = state === "free" ? train ?? spot() : null;
-    hero.offer = exercise(o?.stat ? o : null, dt, hero.gripped, aiman(), (n,b) => {
+    hero.offer = exercise(o?.stat ? o : null, dt, hero.gripped, mine(), (n,b) => {
       b.reps = (b.reps ?? 0) + 1;
       checkpoint(!first);
       const stat = say(o.stat === "strength" ? "Strength" : "Stamina");
@@ -638,14 +650,49 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     if (stale > 0) stale--, r.shadowMap.needsUpdate = true;
     else if (live && !away && (still > 0.045 || dt === 0)) still = 0, r.shadowMap.needsUpdate = true;
   };
+  const follow = (dt) => {
+    me.group.visible = boom > 0.55;
+    if (!me.group.visible) return;
+    if (!stepped && !train && abs(turnTo(facing, hero.yaw + PI)) > 1.9) facing += turnTo(facing, hero.yaw + PI) * min(1, dt * 3);
+    me.again();
+    me.shoes(outside(room));
+    me.group.position.set(x, Y + ground + (outside(room) ? 0.03 : 0.01), z);
+    if (!train) {
+      posed = false;
+      me.group.rotation.set(0, facing, 0);
+      return me.move(stepped, dt);
+    }
+    facing = train.stand[2] + PI;
+    me.group.rotation.set(0, facing, 0);
+    const lifts = train.stat === "strength", tall = lifts ? liftedTo(train.k) : BARS, turn = train.k * PI * 2, dip = lifts ? ss(1.1, 0.76, tall) : 0;
+    const foot = (a) => [0.34 - 0.18 * cos(a), 0.05 + 0.2 * sin(a)], [ly, lz] = foot(turn), [ry, rz] = foot(turn + PI);
+    stand(lifts ? pack({ hip: [0.87 - 0.13 * dip, -0.1 * dip], lean: 2 + 26 * dip, bend: 4, head: 2 - 12 * dip, l: [0.16, 0.07, 0.03, 0], r: [-0.16, 0.07, 0.03, 0], L: [0.3, tall, 0.4], R: [-0.3, tall, 0.4] })
+      : pack({ hip: [1.1, -0.02], lean: 17, bend: 14, head: -8, l: [0.13, ly, lz, 12], r: [-0.13, ry, rz, 12], knee: [0.12, 0.3, 1], L: [0.27, 1.24, 0.58], R: [-0.27, 1.24, 0.58] }), dt, posed ? 30 : 1e3);
+    posed = true;
+    const way = lifts ? 1 : -1, wide = lifts ? 0.3 : 0.27;
+    for (const i of [0, 1]) ours.hold(i, new V3(train.at[0] + way * (i ? wide : -wide), Y + LOW + tall, train.at[2] + (lifts ? 0 : 0.34)), new V3(way * (i ? -1 : 1), 0, 0), { elbow: [0.6, -0.8, -0.2], curl: 1, off: 0.026 });
+  };
   const look = (cam, dt) => {
     kept.fov = cam.fov === 60 || cam.fov === 74 ? kept.fov : cam.fov;
     const fov = cam.aspect < 0.8 ? 74 : 60;
     if (cam.fov !== fov) cam.fov = fov, cam.updateProjectionMatrix();
     const bob = 0.008 * +(taste.shake !== 0) * sin(pace / 0.62 * PI * 2);
     const press = train ? train.stat === "strength" ? 0.1 * (liftedTo(train.k) - 1.54) : 0.14 + 0.012 * sin(train.k * PI * 2) : 0;
-    cam.position.set(x, Y + EYE + ground + bob + press, z);
-    cam.rotation.set(hero.pitch - 0.1 * ss(0, 1, lift) * (1 - ss(0.1, 0.5, p)), hero.yaw, 0, "YXZ");
+    const pitch = hero.pitch - 0.1 * ss(0, 1, lift) * (1 - ss(0.1, 0.5, p)), away = taste.follow && !lift && state !== "back" && state !== "cross" ? train ? 2.3 : 1.9 : 0;
+    cam.position.set(x, Y + EYE + ground + (away ? 0 : bob + press), z);
+    cam.rotation.set(pitch, hero.yaw, 0, "YXZ");
+    let far = 0;
+    const at = (d) => {
+      const w = min(1, d / 0.9), side = 0.36 * w, up = 0.05 * w;
+      return [x + cos(hero.yaw) * side + sin(hero.yaw) * cos(pitch) * d, EYE + ground + up - sin(pitch) * d, z - sin(hero.yaw) * side + cos(hero.yaw) * cos(pitch) * d];
+    };
+    while (far < away && airy(...at(far + 0.1), swing > 0.85, gap > 0.85)) far += 0.1;
+    boom = away ? far < boom ? far : boom + (far - boom) * min(1, (dt || 1) * 5) : 0;
+    if (boom > 0.05) {
+      const [a, b, c] = at(boom);
+      cam.position.set(a, Y + b, c);
+    }
+    follow(dt);
     cam.updateMatrixWorld();
     cam3.copy(cam);
     cam3.updateMatrixWorld();

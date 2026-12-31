@@ -23,21 +23,21 @@ Keris is an original game about a 26-year-old man in 2026 who inherits a family 
   8. **Public code.** Decide whether to make the GitHub repository private before release.
 
 - **Set the modern story in Kuala Lumpur in 2026.** Place Tok’s house in Kampung Baru, with the KL skyline visible beyond the traditional homes. Keep the first-person view. Phases 1 and 2 are done. The other two are on hold.
-  1. Open the study door and let Aiman explore the rest of Tok’s house. Done on 29 December 2026.
+  1. Open the study door and let Taufik explore the rest of Tok’s house. Done on 29 December 2026.
   2. Extend the walk to the porch, front yard and neighbouring houses. Done on 29 December 2026.
   3. Add nearby KL streets and shops.
-  4. Explore how the keris could take Aiman from KL to his ancestor’s location in Melaka in 1511.
+  4. Explore how the keris could take Taufik from KL to his ancestor’s location in Melaka in 1511.
 
 - **Split the giant functions.** Done on 31 December 2026 for `masjid.js`, `rooms.js` and `fight.js`.
 
 ### Character progression and physique
 
-First pass done on 30 December 2026 (`fit.js`, `physique.js`): Strength, Stamina, Focus, muscle and fat, trained by ordinary play, shown on his body and in the pause menu. Losing fitness is a setting, off by default. Aiman lifts weights and pedals in the yard. Reading at the masjid’s two spare book stands and praying on the rear mat train Focus. Body load, strength and parkour practice affect movement. All numbers are guesses until someone plays.
+First pass done on 30 December 2026 (`fit.js`, `physique.js`): Strength, Stamina, Focus, muscle and fat, trained by ordinary play, shown on his body and in the pause menu. Losing fitness is a setting, off by default. Taufik lifts weights and pedals in the yard. Reading at the masjid’s two spare book stands and praying on the rear mat train Focus. Body load, strength and parkour practice affect movement. All numbers are guesses until someone plays.
 
 - **Attributes and HUD.** Build on Health and Stamina, add Focus and track Strength. Try levels 1–100. Show three small meters for Health, Stamina and Focus that fade when full and idle. Focus could briefly slow combat, highlight threats and objects, improve throwing accuracy or reveal ancestral memories.
 - **Training and recovery.** Let ordinary play count. Try gym sessions and cycling in 2026, silat, rowing and physical work in 1511, and running and swimming in either era. Reading, meditation and prayer could train Focus. Sleep and meals restore depleted meters. Protein supports muscle growth alongside training. Use diminishing returns for repeated activities.
 - **Optional loss of conditioning.** Track inactivity per attribute in played days only. Allow three days off, then try daily losses of 1% on days 4–7, 2% on days 8–14 and 3% thereafter. Retain at least 75% of each peak and retrain at twice the normal rate up to that peak. Keep learned techniques permanently. Allow players to disable decay.
-- **Visible physique.** Track muscle mass and body fat independently on 0–100 scales. Let exercise, diet and inactivity gradually change appearance. Explore Three.js morph targets once clothing and animations can adapt without clipping. Give Aiman and each ancestor separate physiques while sharing learned skills and Focus across eras.
+- **Visible physique.** Track muscle mass and body fat independently on 0–100 scales. Let exercise, diet and inactivity gradually change appearance. Explore Three.js morph targets once clothing and animations can adapt without clipping. Give Taufik and each ancestor separate physiques while sharing learned skills and Focus across eras.
 - **Strength and movement.** Strength helps melee attacks, grappling, carrying and climbing. Base acceleration, jumping and agility on power relative to body weight and training. Greater weight could increase stamina costs and landing impact. A muscular player who trains for parkour should still be fast.
 
 ### Appearance shop
@@ -97,7 +97,7 @@ Added on 31 December 2026. Ten posts were read and compared with the game. The o
 
 **Story**, from [How to become good at storytelling](https://x.com/theprasad_/status/2137892640251347143). Use when the story work starts.
 
-- Decide what Aiman wants, what stops him, what he loses if he fails and how he changes.
+- Decide what Taufik wants, what stops him, what he loses if he fails and how he changes.
 - Join events with "because" or "but", never "and then". Start in the middle of the action. Let people hide what they mean.
 
 **Selling on Steam**

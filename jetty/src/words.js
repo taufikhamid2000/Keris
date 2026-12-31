@@ -1,5 +1,8 @@
 import { keyName } from './keys.js'
 export const MS = {
+  'View in 2026': 'Pandangan 2026',
+  'Third person': 'Orang ketiga',
+  'First person': 'Orang pertama',
   'Still wet from the sea. That’s not a promise, look at it.': 'Masih basah dari laut. Bukan janji, tengoklah sendiri.',
   'The clerk wants a tax, the cat wants a tail. I give the cat more.': 'Kerani nak cukai, kucing nak ekor. Kucing dapat lebih.',
   'Coconuts. They fall, I sell. Easy life, hard hat.': 'Kelapa. Dia gugur, aku jual. Kerja senang, kepala kena keras.',
@@ -994,7 +997,7 @@ export const MS = {
   'Melaka, 1511': 'Melaka, 1511',
   'Monday, 24 August': 'Isnin, 24 Ogos',
   'Have you got to Tok’s house yet?': 'Dah sampai rumah Tok?',
-  'The keris in the yellow cloth is yours now. He wanted you to have it.': 'Keris dalam kain kuning tu Aiman punya sekarang. Tok memang nak bagi Aiman.',
+  'The keris in the yellow cloth is yours now. He wanted you to have it.': 'Keris dalam kain kuning tu Taufik punya sekarang. Tok memang nak bagi Taufik.',
   'He always said, don’t draw it unless you’re ready to listen.': 'Tok selalu pesan, jangan hunus kalau belum sedia nak dengar.',
   'Ayah, Tok, Tok’s father. After that, nobody remembers the names.': 'Ayah, Tok, moyang. Lepas tu dah tak ada siapa ingat nama.',
   'Tok said this came off a ship, hundreds of years ago. We all laughed at him.': 'Kata Tok, pasu ni turun dari kapal, beratus tahun dulu. Kami semua gelakkan dia.',

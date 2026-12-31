@@ -6,7 +6,7 @@ Keep the original run and jump as the minimum. Strength and parkour practice off
 
 ## Training and clothes · 31 December 2026
 
-Aiman has his own fitness record. The bike stays in the yard until the story opens the streets. The 1511 save pauses in 2026, so the existing 2026 marker also stores completed reps. New game clears both.
+Taufik has his own fitness record. The bike stays in the yard until the story opens the streets. The 1511 save pauses in 2026, so the existing 2026 marker also stores completed reps. New game clears both.
 
 Devi sells cuts separately from dyes. The baju uses the existing skinned shirt panels. The tengkolok follows the head bone and temporarily replaces only the previous wrap. Mak Som keeps her bun.
 

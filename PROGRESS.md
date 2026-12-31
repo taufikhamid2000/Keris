@@ -1,5 +1,15 @@
 # Progress
 
+## Taufik in third person, and trader ships that come and go · 31 December 2026
+
+- **The name:** the owner renamed the 2026 man from Aiman to Taufik. The save still uses the key `aiman`, so old progress loads. Older notes keep the old name.
+- **His body** (`taufik.js`): the hero model without the sarong, sash and headcloth. Jeans, short hair and slippers are shaped in code with `sculpt/field.mjs`. He wears slippers only outdoors.
+- **The camera** follows him in 2026 and stays out of walls and tall furniture (`airy` in `denah.js`). It goes back to his own eyes when he picks up the keris. Settings has View in 2026: Third person or First person.
+- **Weights and bike** now move his whole body.
+- **Trader ships** (`voyage` in `traders.js`): one uses Upeh and one Hilir. Each stays about 3 minutes, backs out, sails off, waits about a minute and a half and comes in again. He can trade with it at sea while it waits. Its mooring lines go when it leaves.
+- `tests/fast/voyage.test.mjs` checks the whole route for jumps, scraping, running aground and other ships. Pictures from software Chromium were checked. Not tried on real devices.
+- Not done: his body does not show muscle and fat from training yet, and he casts no shadow in 2026.
+
 ## Shadows, boats and ships · 31 December 2026
 
 - **House shadows:** the shore part shrank the sun's shadow box, so every house shadow vanished until he had walked ten metres. `hours.js` now restores the box, follows him in 4 m steps and moves in whole texels, so edges do not crawl.

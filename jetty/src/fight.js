@@ -8,16 +8,19 @@ import { beyond, height, outside } from "./map.js";
 import { gap } from "./parkour.js";
 import { BLOCK, BLOCKD, DIZZY, DRAWN, FALL, GUARD, HURT, MOVES, RISE, SPEAR, mix, play, sway } from "./silat.js";
 import { puppet, runner } from "./tackle.js";
+import { taste } from "./taste.js";
 import { trouble } from "./wanted.js";
 import { say } from "./words.js";
 import { wrap } from "./sums.js";
 const { sin, cos, min, max, abs, hypot, atan2, random, floor, PI } = Math, V3 = THREE.Vector3;
 const any = (l) => l[floor(random() * l.length)];
-const PARRY = 0.26, SEE = 4.6, PACE = 2.1, RING = { x: -24.3, z: -54.6, r: 2.7 };
+const PARRY = 0.26, ENOUGH = 0.08, BARELY = 0.04, ROLL = 0.36, BLOCKS = 3, CALLED = 10, ENDING = 2, LINE = 0.75, AGAIN = 0.2, OPEN = 0.9, SEE = 4.6, PACE = 2.1, RING = { x: -24.3, z: -54.6, r: 2.7 };
 const CHAIN = ["punch", "elbow", "kick"], EDGE = ["slash", "stab", "slash"];
 const SWINGS = { spear: "thrust", fist: "cross", parang: "chop" }, HARM = { thrust: 0.2, chop: 0.16, cross: 0.13 };
 const TAUNTS = ["Lay down your hands!", "You dare raise your hand to the Sultan’s men?", "Hold him! Don’t let him dance!"], BEATEN = ["Enough! Enough!", "He fights like the wind."];
 const TOLL = ["You there. Five pitis, and you walk on.", "This path belongs to us tonight. Five pitis."], GREED = ["Wrong answer.", "Then we take it ourselves."], ROUTED = ["Run! He knows silat!", "Not worth five pitis!"], THUGS = [{ who: "rempah", cloth: [0.42, 0.3, 0.24], skin: [0.84, 0.76, 0.7], name: "Dock thug" }, { who: "beras", cloth: [0.3, 0.34, 0.36], skin: [0.74, 0.66, 0.6], name: "Dock thug" }];
+export const MEN = { guard: { hp: 5, full: 5, wary: 0.65 }, thug: { hp: 4, full: 4, wary: 0.2 } };
+const ANSWERS = { spear: "A spear. Step sideways, out of its line.", fist: "Fists come in pairs. Block just before the first one lands.", parang: "A parang swings wide. Let it pass, then strike." };
 const LESSONS = [
   { start: "Good. Strike me. Three in a row, without stopping to admire them.", win: "Not bad. Now you may learn to take an arm. Block just before I hit you, then strike.", skill: "New: block at the last moment, then strike to throw him" },
   { start: "Again. Wait for me this time. Let me come to you.", win: "Better. Here is the sweep. Hold your guard and strike low.", skill: "New: strike while blocking to sweep his legs" },
@@ -28,28 +31,46 @@ const LESSONS = [
 export async function loadFight({ renderer, S, world, folk }) {
   const read = async (n) => JSON.parse(new TextDecoder().decode(await file(n + "/pose.json")));
   const [mine, guardly] = await Promise.all([read("hero"), read("people/awang")]);
-  const group = new THREE.Group(), see = [], style = document.createElement("style"), box = document.createElement("div"), red = document.createElement("div"), pips = document.createElement("div"), card = document.createElement("div");
+  const group = new THREE.Group(), see = [], style = document.createElement("style"), box = document.createElement("div"), red = document.createElement("div"), pips = document.createElement("div"), card = document.createElement("div"), threat = document.createElement("div"), spirit = document.createElement("div"), glow = halo();
+  group.add(glow);
+  see.push(glow);
   style.textContent = `#health{position:fixed;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));margin:auto;width:120px;height:6px;border-radius:3px;background:#0009;overflow:hidden;opacity:0;transition:opacity .4s;pointer-events:none}
-#health i{display:block;height:100%;background:#d9553f;transform-origin:left;transition:transform .2s}
+#health i{position:absolute;inset:0;background:#d9553f;transform-origin:left}
+#health i:first-child{background:#f4e6c8}
+#health.last{box-shadow:0 0 0 2px #ffd79a,0 0 12px 3px #ffd79a}
 #pain{position:fixed;inset:0;background:radial-gradient(ellipse at center,#5a0a0000 45%,#6a0d06cc);opacity:0;pointer-events:none}
 #pips{position:fixed;left:0;top:0;display:flex;gap:4px;opacity:0;transition:opacity .2s;pointer-events:none;filter:drop-shadow(0 1px 2px #000)}
 #pips i{width:9px;height:9px;transform:rotate(45deg);background:#f4e6c8;border:1px solid #1a1410}
-#pips i.off{background:#0007}
+#pips.open i{background:#ffc02e;box-shadow:0 0 8px 2px #ffc02e}
+#pips i.off,#pips.open i.off{background:#0007;box-shadow:none}
 #close{position:fixed;left:0;right:0;bottom:calc(74px + env(safe-area-inset-bottom));margin:auto;box-sizing:border-box;width:min(340px,72vw);padding:12px 18px;border-radius:12px;background:#080c0ecc;color:#f4ead6;text-align:center;font-size:16px;opacity:0;transition:opacity .25s;pointer-events:none}
 #close.on{opacity:1}
 #close div{position:relative;height:9px;margin:2px 0 9px;border-radius:5px;background:#26323a}
 #close i{position:absolute;inset:0;border-radius:5px;background:#d9553f;transform-origin:left}
 #close u{position:absolute;top:-4px;width:2px;height:17px;background:#ffd79a}
-body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}`;
+#threat i{position:fixed;top:42%;width:22px;height:22px;margin-top:-11px;border:solid #ff5a3c;border-width:6px 0 0 6px;filter:drop-shadow(0 0 3px #000) drop-shadow(0 0 2px #000);opacity:0;transition:opacity .08s;pointer-events:none}
+#threat i:first-child{left:calc(20px + env(safe-area-inset-left));transform:rotate(-45deg)}
+#threat i:last-child{right:calc(20px + env(safe-area-inset-right));transform:rotate(135deg)}
+#threat i.on{opacity:1}
+#spirit{position:fixed;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom));margin:auto;width:170px;color:#ffd79a;text-align:center;font-size:15px;font-weight:600;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .2s;pointer-events:none}
+#spirit.on{opacity:1}
+#spirit div{height:8px;margin-top:3px;border-radius:4px;background:#0009;overflow:hidden}
+#spirit i{display:block;height:100%;background:#ffc84a;transform-origin:left}
+#spirit.ending{color:#ff8a6a;animation:ending .4s infinite alternate}
+#spirit.ending i{background:#ff5a3c}
+@keyframes ending{to{opacity:.45}}
+body.now #spirit,body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}`;
   document.head.append(style);
-  for (const [o, id] of [[box, "health"], [red, "pain"], [pips, "pips"], [card, "close"]]) {
+  for (const [o, id] of [[box, "health"], [red, "pain"], [pips, "pips"], [card, "close"], [threat, "threat"], [spirit, "spirit"]]) {
     o.id = id;
     document.body.append(o);
   }
-  box.append(document.createElement("i"));
+  box.innerHTML = "<i></i><i></i>";
+  threat.innerHTML = "<i></i><i></i>";
+  spirit.innerHTML = "<span></span><div><i></i></div>";
   card.innerHTML = "<div><i></i><u></u></div><span></span>";
 
-  let h = null, self = null, belt = null, nav = null, law = null, clock = 0, act = null, next = null, chain = 0, chained = 0, w = 0, target = null, dodge = null, hurt = null, down = null, since = -9, guarding = false, freeze = 0, shake = 0, quiet = 0, idle = 0, looked = 0, yawed = 0, drawnAt = -9, breath = 0, wide = 0, skill = 0, step = 0, opening = null, lost = null, woken = false, best = {};
+  let h = null, self = null, belt = null, nav = null, law = null, clock = 0, act = null, next = null, chain = 0, chained = 0, w = 0, target = null, dodge = null, hurt = null, down = null, since = -9, guarding = false, freeze = 0, shake = 0, quiet = 0, idle = 0, looked = 0, yawed = 0, drawnAt = -9, breath = 0, wide = 0, skill = 0, step = 0, opening = null, lost = null, woken = false, best = {}, saved = false, safe = 0, clean = 0, power = 0, met = {}, taught = -9;
   const foes = [];
   try {
     skill = +localStorage.getItem("keris-silat") || 0;
@@ -94,18 +115,24 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
   };
   const strikes = (f, m, dx, dz, d) => {
     if (f.down || f.st === "rise") return;
-    if (f.st !== "dizzy" && f.st !== "wind" && !m.trip && random() < f.wary + (f.taken > 1 ? 0.25 : 0)) {
+    if (!/^(dizzy|wind|open)$/.test(f.st) && !m.trip && random() < f.wary + (f.taken > 1 ? 0.25 : 0)) {
       f.st = "ward";
       f.t = 0;
       f.taken = 0;
       f.cd = 0.05;
       push = { x: -dx / d, z: -dz / d, v: 1.5 };
       freeze = 0.05;
+      act = next = null;
+      hurt = { t: 0.17 };
       return hear("block");
     }
-    const lethal = armed() && !f.friendly, hit = m.hurt + (h.force ?? 0) + (f.st === "dizzy" ? 1 : 0) + (world.holder === "damar" ? 1 : 0);
+    if (f.st === "wind" && f.counter && !f.done && !m.trip) {
+      push = { x: -dx / d, z: -dz / d, v: 1 };
+      return hear("block");
+    }
+    const lethal = armed() && !f.friendly, hit = m.hurt + (h.force ?? 0) + (/^(dizzy|open)$/.test(f.st) ? 1 : 0) + (world.holder === "damar" ? 1 : 0);
     f.hp -= hit;
-    const firm = f.st === "wind" && f.t > 0.14 && !m.push && !m.trip && f.hp > 0;
+    const firm = f.st === "wind" && !f.done && f.t > 0.14 && !m.push && !m.trip && f.hp > 0;
     if (!firm) f.st = "hurt", f.t = 0;
     f.taken = clock - (f.hitAt ?? -9) < 1.4 ? (f.taken ?? 0) + 1 : 1;
     f.hitAt = clock;
@@ -140,6 +167,21 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
     }
     return best;
   };
+  const real = (f) => f.on && !f.down && !f.friendly && f.kind !== "lanun";
+  const summon = () => {
+    if (h.mode !== mode || down || power || clean < BLOCKS || !foes.some(real)) return;
+    clean = 0;
+    power = CALLED;
+    for (const f of foes) if (real(f) && /^(wind|ward)$/.test(f.st)) f.st = "near", f.t = 0;
+    hear("gong");
+  };
+  const wane = (dt) => {
+    if (!power) return;
+    const was = power;
+    power = max(0, power - dt);
+    if (was > ENDING && power <= ENDING) hear("sheathed");
+    if (!power) for (const f of foes) f.cd = max(f.cd, 0.5);
+  };
   const enter = () => {
     if (h.mode === mode) return true;
     if (!free()) return false;
@@ -162,9 +204,9 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
     const { x, z, feet, heading, yaw, health, calm } = opening, m = mind();
     h.glare?.(1, 0, true);
     down = act = next = dodge = hurt = push = last = null;
-    guarding = false;
-    chain = idle = 0;
-    freeze = 0;
+    guarding = saved = false;
+    chain = idle = power = 0;
+    freeze = safe = 0;
     Object.assign(h, { x, z, feet, heading, turned: heading, yaw, health, energy: 1, spent: false, winded: 0, stale: 0 });
     if (m) m.slow && m.still(), m.calm = max(calm, 0.5);
     for (const [f, at] of opening.foes) if (foes.includes(f)) {
@@ -180,6 +222,7 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
     if (h.mode === mode) h.mode = null;
     act = next = dodge = hurt = opening = null;
     guarding = false;
+    power = 0;
     if (armed()) belt.draw(false);
   };
   const begin = (name) => {
@@ -196,7 +239,7 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
     struck = clock;
     h.tried.hits++;
     if (down || hurt && hurt.t < 0.2 || !enter()) return;
-    if (dodge) return;
+    if (dodge) return void (next = dodge.t > ROLL - 0.1);
     if (act) {
       next = true;
       return;
@@ -228,7 +271,7 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
     hear("swing");
   };
   const pain = (f, m) => {
-    if (dodge && dodge.t < 0.34 || down) return hear("swing");
+    if (dodge && dodge.t < 0.34 || down || safe > 0) return hear("swing"), false;
     const dx = h.x - f.b.x, dz = h.z - f.b.z, d = hypot(dx, dz) || 1;
     if (guarding && !act && -(sin(h.heading) * dx + cos(h.heading) * dz) / d > 0.1) {
       if (clock - since < PARRY) {
@@ -240,17 +283,20 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
         h.energy = min(1, h.energy + 0.15);
         h.train?.("lock", "focus", 0.4);
         hear("lock");
-        return;
+        if (real(f) && !power && clean < BLOCKS && ++clean === BLOCKS) h.tell?.("The keris is warm. The ancestor will come if you call.", 4);
+        return true;
       }
       h.energy = max(0, h.energy - 0.12);
       shake = 0.015;
       hear("block");
       push = { x: dx / d, z: dz / d, v: 1.3 };
-      if (h.energy > 0) return;
+      if (h.energy > 0) return true;
       h.spent = true;
     }
     const cost = HARM[m.name];
-    h.health = max(f.friendly ? 0.12 : 0, h.health - cost * (h.guarded ?? 1) * (f.soft ?? 1) * (world.holder === "damar" ? 0.55 : 1));
+    const before = h.health;
+    h.health = max(f.friendly ? 0.12 : 0, before - cost * (h.guarded ?? 1) * (f.soft ?? 1) * (world.holder === "damar" ? 0.55 : 1));
+    if (h.health <= 0 && before > ENOUGH && !saved) saved = true, safe = 1.2, h.health = BARELY;
     hurt = { t: 0 };
     act = next = null;
     guarding = false;
@@ -265,12 +311,14 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
     });
     hear("hurt");
     if (h.health <= 0 || f.friendly && h.health <= 0.121) drop(f);
+    return true;
   };
   let push = null;
   const drop = (f) => {
     const n = left(), was = best[f.kind];
     down = { t: 0, f };
     act = next = dodge = hurt = null;
+    clean = power = 0;
     hear("fall");
     lost = { n, was, who: opening?.foes.size > 1 ? null : f.b.name };
     best[f.kind] = min(was ?? 1, n);
@@ -323,9 +371,12 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
       }
       if (hurt && (hurt.t += d0) > 0.42) hurt = null;
       if (dodge) {
-        const k = dodge.t / 0.36, v = 5.4 * (1 - k) ** 0.7;
+        const k = dodge.t / ROLL, v = 5.4 * (1 - k) ** 0.7;
         gone += slide(dodge.x * v * d0, dodge.z * v * d0);
-        if ((dodge.t += d0) > 0.36) dodge = null;
+        if ((dodge.t += d0) > ROLL) {
+          dodge = null;
+          if (next) next = null, fire();
+        }
         return gone;
       }
       if (act) {
@@ -355,7 +406,7 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
       const y = h.floor(h.x, h.z);
       if (h.feet - y > 0.4 || !Number.isFinite(y)) leave();
       else h.feet += (y - h.feet) * min(1, dt * 14);
-      idle = foes.some((o) => o.on && !o.down && hypot(o.b.x - h.x, o.b.z - h.z) < 7) || guarding ? 0 : idle + dt;
+      idle = foes.some((o) => o.on && !o.down && hypot(o.b.x - h.x, o.b.z - h.z) < 7) || guarding || power ? 0 : idle + dt;
       if (idle > (armed() ? 5 : 2.2)) leave();
       return gone;
     },
@@ -369,7 +420,7 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
       step += (v - step) * min(1, dt * 12);
       let k = guarding ? armed() ? BLOCKD : BLOCK : sway(base(), breath, step);
       if (act) k = play(act.m.keys, act.t);
-      if (dodge) k = mix(k, { ...base(), hip: [0.6, 0, 0], lean: 20 * (dodge.x * sin(h.heading) + dodge.z * cos(h.heading)), tilt: 16 * (dodge.x * cos(h.heading) - dodge.z * sin(h.heading)) * -1, bend: 18 }, sin(min(1, dodge.t / 0.36) * PI));
+      if (dodge) k = mix(k, { ...base(), hip: [0.6, 0, 0], lean: 20 * (dodge.x * sin(h.heading) + dodge.z * cos(h.heading)), tilt: 16 * (dodge.x * cos(h.heading) - dodge.z * sin(h.heading)) * -1, bend: 18 }, sin(min(1, dodge.t / ROLL) * PI));
       if (hurt) k = play(HURT, hurt.t);
       if (down) k = down.f.friendly && down.t > 2.4 ? play(RISE, down.t - 2.4) : play(FALL, down.t);
       last = last && !(act && act.t < 0.02) ? mix(last, k, min(1, (d0 || dt * 0.05) * (act || hurt || down ? 60 : 13))) : k;
@@ -412,6 +463,7 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
   };
   const bystanders = () => folk.list.filter((p) => p.m?.group.visible && p.circle && hypot(p.x - h.x, p.z - h.z) < 2 && !foes.some((f) => f.b === p)).map((b) => ({ b, on: true, innocent: true }));
 
+  const wind = (f, t = 0, more = f.weapon === "fist" && !f.friendly) => Object.assign(f, { st: "wind", t, more, done: false, cued: false, counter: f.st === "ward" });
   const brain = (f, dt) => {
     const { b } = f, dx = h.x - b.x, dz = h.z - b.z, d = hypot(dx, dz) || 1, a = atan2(dx, dz), d0 = freeze > 0 ? 0 : dt;
     f.t += d0;
@@ -443,9 +495,14 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
       if (f.t > 1.2) f.st = "near";
       return;
     }
-    if (f.st !== "wind" || f.t < 0.3) b.yaw += wrap(a - b.yaw) * min(1, dt * 7);
+    const m = MOVES[SWINGS[f.weapon]], spear = f.weapon === "spear";
+    if (f.st === "open") {
+      if (f.t > OPEN) f.st = "near", f.cd = 0.4;
+      return;
+    }
+    if (f.st !== "wind" || f.t < 0.3) b.yaw += wrap(a - b.yaw) * min(1, dt * (spear ? 14 : 7));
     if (f.st === "ward") {
-      if (f.t > 0.2) d < MOVES[SWINGS[f.weapon]].reach + 0.35 && !down ? (f.st = "wind", f.t = 0.16, f.done = false) : f.st = "near";
+      if (f.t > 0.2) !power && d < MOVES[SWINGS[f.weapon]].reach + 0.35 && !down ? wind(f, 0.16) : f.st = "near";
       return;
     }
     if (f.st === "hurt") {
@@ -456,26 +513,29 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
       if (f.t > (f.held ? 1.6 : 1.1)) f.st = "near", f.held = false, f.cd = 0.5;
       return;
     }
-    const m = MOVES[SWINGS[f.weapon]];
     if (f.st === "wind") {
-      if (f.t < m.hit && f.t > m.hit - 0.16 && d > 0.95) walk(f, dx / d * m.lunge * d0 / 0.16, dz / d * m.lunge * d0 / 0.16);
+      if (f.t < m.hit && f.t > m.hit - 0.16 && d > 0.95) {
+        const go = m.lunge * d0 / 0.16;
+        spear ? walk(f, sin(b.yaw) * go, cos(b.yaw) * go) : walk(f, dx / d * go, dz / d * go);
+      }
       if (!f.done && f.t >= m.hit) {
         f.done = true;
         hear("swing");
-        const e = hypot(h.x - b.x, h.z - b.z), on = (sin(b.yaw) * (h.x - b.x) + cos(b.yaw) * (h.z - b.z)) / (e || 1);
-        if (e < m.reach && on > 0.8 && abs(h.feet - b.y) < 0.9 && h.mode === mode) pain(f, { name: SWINGS[f.weapon] });
+        const e = hypot(h.x - b.x, h.z - b.z), on = sin(b.yaw) * (h.x - b.x) + cos(b.yaw) * (h.z - b.z), off = abs(cos(b.yaw) * (h.x - b.x) - sin(b.yaw) * (h.z - b.z));
+        f.missed = !(e < m.reach && (spear ? on > 0 && off < LINE : on > 0.8 * e) && abs(h.feet - b.y) < 0.9 && h.mode === mode && pain(f, { name: SWINGS[f.weapon] }));
       }
-      if (f.t > m.seconds) f.st = "near", f.cd = (f.rush ?? 0.9) * (0.6 + random());
+      if (f.t < m.seconds) return;
+      if (f.weapon === "parang" && f.missed) f.st = "open", f.t = 0;
+      else if (f.more && !down && !power && d < m.reach + 0.5) wind(f, AGAIN, false);
+      else f.st = "near", f.cd = (f.rush ?? 0.9) * (0.6 + random());
       return;
     }
-    const busy = foes.some((o) => o !== f && o.on && o.st === "wind"), mine = f.cd < 0 && !busy && !down && h.mode === mode, reach = m.reach - 0.25, ring = mine ? reach : f.weapon === "spear" ? 2.5 : 2.15;
+    const busy = foes.some((o) => o !== f && o.on && o.st === "wind"), away = power > 0 && !f.friendly, mine = f.cd < 0 && !busy && !down && !away && h.mode === mode, reach = m.reach - 0.25, ring = away ? 4.2 : mine ? reach : f.weapon === "spear" ? 2.5 : 2.15;
     if (mine && d < reach + 0.15) {
-      f.st = "wind";
-      f.t = 0;
-      f.done = false;
+      wind(f);
       return;
     }
-    const go = d > ring + (mine ? 0 : 0.25) ? 1 : d < ring - 0.35 ? -0.8 : 0, v = (mine ? 2.6 : 1.5) * dt, s = f.side * 0.55 * (go > 0 ? 0.4 : 1);
+    const go = d > ring + (mine ? 0 : 0.25) ? 1 : d < ring - 0.35 ? -0.8 : 0, v = (mine || away ? 2.6 : 1.5) * dt, s = f.side * 0.55 * (go > 0 ? 0.4 : 1);
     const mx = dx / d * go + dz / d * s, mz = dz / d * go - dx / d * s;
     if (!walk(f, mx * v, mz * v)) f.side *= -1;
     else f.pace = 1;
@@ -487,6 +547,7 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
     if (f.st === "wind") k = play(m.keys, f.t);
     if (f.st === "hurt") k = play(HURT, f.t);
     if (f.st === "ward") k = BLOCK;
+    if (f.st === "open") k = mix(play(MOVES.chop.keys, 0.68), DIZZY[0][1], 0.3);
     if (f.st === "dizzy") k = play(DIZZY, f.t % 1.2);
     if (f.st === "thrown") k = play([[0, DIZZY[0][1]], [0.3, { ...DIZZY[1][1], lean: 40, bend: 30, hip: [0.7, 0.1, 0] }], [0.5, FALL[1][1], "in"]], f.t);
     if (f.st === "fall") k = play(FALL, f.t);
@@ -514,7 +575,7 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
   };
 
   const takeOn = (g) => {
-    const f = foe({ kind: "guard", g, b: g, hp: 5, full: 5, wary: 0.22, weapon: g.spear ? "spear" : "fist", on: true, provoked: true, puppet: g.puppet ??= puppet(g.m, guardly.bones) });
+    const f = foe({ kind: "guard", g, b: g, ...MEN.guard, weapon: g.spear ? "spear" : "fist", on: true, provoked: true, puppet: g.puppet ??= puppet(g.m, guardly.bones) });
     f.up = () => {
       drop1(f);
       Object.assign(g, { brain: { state: "patrol", timer: 0 }, meter: 0, seen: null, way: null });
@@ -665,7 +726,7 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
   const anger = () => {
     mood = "fight";
     gang.forEach((n, k) => {
-      const f = n.f = foe({ kind: "thug", b: n.b, puppet: n.puppet, hp: 4, full: 4, on: true, cd: 0.5 + k * 1.1 });
+      const f = n.f = foe({ kind: "thug", b: n.b, puppet: n.puppet, ...MEN.thug, on: true, cd: 0.5 + k * 1.1 });
       f.beaten = () => {
         const left = gang.find((o) => o.f && !o.f.down);
         if (left) {
@@ -735,9 +796,49 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
     }
   };
 
+  let pale = 1, held = 0, was = 1;
+  const spend = (dt) => {
+    if (h.health < was - 0.01) held = 0.5;
+    was = h.health;
+    if ((held -= dt) < 0) pale -= dt * 0.7;
+    pale = max(pale, was);
+  };
   const v = new V3();
+  const warn = (cam) => {
+    const from = [false, false];
+    if (h.mode === mode && !down) for (const f of foes) {
+      if (!f.on || f.st !== "wind" || f.done) continue;
+      v.set(f.b.x, f.b.y + 1.1, f.b.z).applyMatrix4(cam.matrixWorldInverse);
+      const side = +(v.x > 0), ahead = v.z < 0;
+      if (ahead && abs(v.applyMatrix4(cam.projectionMatrix).x) < 0.97) continue;
+      from[side] = true;
+      if (!f.cued) f.cued = true, h.heard?.push({ cue: "threat", pan: side ? 0.85 : -0.85 });
+    }
+    from.forEach((on, i) => threat.children[i].classList.toggle("on", on));
+  };
+  const haunt = (cam) => {
+    const lit = h.mode === mode && !down, late = power > 0 && power <= ENDING;
+    spirit.classList.toggle("on", power > 0);
+    spirit.classList.toggle("ending", late);
+    if (power) {
+      const left = `${say("Ancestor")} · ${Math.ceil(power)}`, [name, bar] = spirit.children;
+      if (name.textContent !== left) name.textContent = left;
+      bar.firstElementChild.style.transform = `scaleX(${power / CALLED})`;
+    }
+    const at = armed() ? belt.palm : belt.hip;
+    glow.visible = lit && !!at && (power > 0 || clean >= BLOCKS);
+    if (!glow.visible) return;
+    at.getWorldPosition(glow.position);
+    glow.position.addScaledVector(v.subVectors(cam.position, glow.position).normalize(), 0.3);
+    glow.quaternion.copy(cam.quaternion);
+    glow.material.uniforms.uHot.value = late ? 0.3 + 0.7 * +(power * 5 % 2 > 1) : power ? 1 : 0.6 + 0.2 * sin(clock * 5);
+  };
   const show = (cam) => {
-    const bar = box.firstElementChild;
+    warn(cam);
+    haunt(cam);
+    const [strip, bar] = box.children;
+    box.classList.toggle("last", safe > 0);
+    strip.style.transform = `scaleX(${pale})`;
     box.style.opacity = +(h.health < 0.995 || h.mode === mode);
     bar.style.transform = `scaleX(${h.health})`;
     const shut = h.mode === mode && !!down && down.t > 0.5 && !down.sent && !!lost;
@@ -753,6 +854,7 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
     }
     const f = h.mode === mode && !down && target?.on && !target.down ? target : null;
     pips.style.opacity = +!!f;
+    pips.classList.toggle("open", !!f && /^(dizzy|open)$/.test(f.st));
     if (!f) return;
     const n = min(6, f.full);
     if (pips.children.length !== n) pips.innerHTML = "<i></i>".repeat(n);
@@ -798,6 +900,8 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
     if (!h) start(hero);
     clock += dt;
     freeze = max(0, freeze - dt);
+    safe = max(0, safe - dt);
+    wane(dt);
     if (h.mode !== mode) {
       if (w) self.release();
       w = 0;
@@ -806,6 +910,7 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
       if (bout && (h.mode || hypot(h.x - RING.x, h.z - RING.z) > 9)) finish(false);
     }
     const hunted = law && law.hunted, lively = h.mode === mode;
+    if (!lively && !hunted && !foes.some((f) => f.on && !f.down)) saved = false;
     if (law) for (const g of law.guards) {
       const d = hypot(g.x - h.x, g.z - h.z), f = foes.find((o) => o.g === g);
       if (!f && lively && !bout && (hunted && g.brain.state === "alert" && d < SEE || d < 1.7 && act) && abs(g.y - h.feet) < 0.8 && !(clock < g.cooled)) {
@@ -839,7 +944,9 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
     if (lively && down) ask();
     else if (lively) {
       target = act ? target : nearest(SEE) ?? (target?.down ? null : target);
+      if (target && !target.friendly && !met[target.weapon] && clock - taught > 5) met[target.weapon] = 1, taught = clock, h.tell?.(ANSWERS[target.weapon], 4.5);
       const acts = [{ label: say("Strike"), key: "J", go: strike }, { label: say("Block"), key: "L", hold: "Block", go() {} }, { label: say(armed() ? "Sheathe the keris" : "Draw the keris"), key: "Z", go: swap }];
+      if (clean >= BLOCKS && !power && foes.some(real)) acts.push({ label: "Call the ancestor", key: "G", go: summon });
       h.acts = acts;
       if (dt > 0) {
         if (abs(h.yaw - yawed) > 1e-4) looked = clock;
@@ -857,11 +964,14 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
       cam.updateMatrixWorld();
     }
     if (shake > 0.001) {
-      cam.position.x += (random() - 0.5) * shake * 2;
-      cam.position.y += (random() - 0.5) * shake * 2;
-      cam.updateMatrixWorld();
+      if (taste.shake !== 0) {
+        cam.position.x += (random() - 0.5) * shake * 2;
+        cam.position.y += (random() - 0.5) * shake * 2;
+        cam.updateMatrixWorld();
+      }
       shake *= Math.exp(-dt * 11);
     }
+    spend(dt);
     show(cam);
   };
   const api = { home: null, again, foes, strike, swap, spar, teacher, join, dismiss, engage: enter, read, get ready() {
@@ -871,7 +981,7 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
   }, set skill(n) {
     skill = n;
   }, get state() {
-    return { mode: h?.mode?.name, act: act?.name, t: act?.t, down: !!down, health: h?.health, mood, guarding, armed: armed(), foes: foes.map((f) => `${f.kind}:${f.st}:${f.hp}`) };
+    return { mode: h?.mode?.name, act: act?.name, t: act?.t, down: !!down, health: h?.health, clean, power, mood, guarding, armed: armed(), foes: foes.map((f) => `${f.kind}:${f.st}:${f.hp}`) };
   }, reset() {
     if (bout) finish(false);
     down = null;
@@ -881,9 +991,18 @@ body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}
   }, thugs: () => gangT = 0, get w() {
     return w;
   } };
-  return { groups: [group], see, update, fight: api, keep: () => ({ fight: { woken, best } }), recall({ fight: s }) {
-    if (s) woken = !!s.woken, best = { ...s.best };
+  return { groups: [group], see, update, fight: api, keep: () => ({ fight: { woken, best, met } }), recall({ fight: s }) {
+    if (s) woken = !!s.woken, best = { ...s.best }, met = { ...s.met };
   } };
+}
+
+function halo() {
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uHot: { value: 0 } },
+    vertexShader: "varying vec2 vAt; void main(){ vAt = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+    fragmentShader: "uniform float uHot; varying vec2 vAt; void main(){ float d = max(0., 1. - length(vAt)); gl_FragColor = vec4(vec3(1.5, .8, .2) * uHot * (d * d * .7 + pow(d, 8.) * 2.), 1.); }" }));
+  o.visible = false;
+  o.renderOrder = 9;
+  return o;
 }
 
 function ring(S) {

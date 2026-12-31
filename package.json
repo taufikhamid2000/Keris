@@ -7,6 +7,7 @@
     "start": "python3 -m http.server 3000 --directory dist",
     "test": "npm run test:fast && npm run build && node --test \"tests/*.test.mjs\" && npm run test:touch && python tests/smoke.py && python tests/views.py",
     "test:fast": "node --test --test-reporter=spec \"tests/fast/*.test.mjs\"",
+    "fights": "node tests/fast/sim.mjs",
     "test:touch": "esbuild tests/fast/bench.mjs --bundle --global-name=fixture --outfile=qa/bench.js && python tests/jetty_touch.py"
   },
   "keywords": [],

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {field, seed} from './field.mjs'
 const {loadFight} = await import('../../jetty/src/fight.js')
 const {hour} = await import('../../jetty/src/hours.js')
+const {taste} = await import('../../jetty/src/taste.js')
 const law = {guards:[], level:0, hunted:false, nav:() => ({stand:(x, z, y) => y, straight:() => true})}
 
 async function ring(n = 1) {
@@ -223,4 +224,219 @@ test('Try again with Pak Damar starts the same bout over', async () => {
   assert.equal(him.hp, him.full)
   assert.equal(p.mode.name, 'fight')
   assert.equal(fight.teacher.f, him)
+})
+
+test('a swing from outside the picture is marked and heard on its side, and still lands', async () => {
+  const {him, tick, p} = await spar(), marks = [...document.querySelectorAll('#threat')].at(-1).children
+  const from = (x, z) => {
+    Object.assign(him, {st:'wind', t:0, done:false, cued:false, cd:9})
+    Object.assign(him.b, {x:p.x + x, z:p.z + z, y:p.feet, yaw:Math.atan2(-x, -z)})
+    p.heard = []
+    p.health = 1
+    tick(0.1)
+    return [[...marks].map(m => m.classList.contains('on')), p.heard.filter(n => n.cue === 'threat').map(n => Math.sign(n.pan))]
+  }
+  assert.deepEqual(from(0, -1), [[false, false], []])
+  assert.deepEqual(from(-0.6, 4), [[true, false], [-1]])
+  assert.deepEqual(from(0.9, 0.9), [[false, false], []])
+  assert.deepEqual(from(4, 2.8), [[false, true], [1]])
+  Object.assign(him.b, {x:p.x + 0.9, z:p.z})
+  tick(0.8)
+  assert.ok(p.health < 1)
+  assert.ok(![...marks].some(m => m.classList.contains('on')))
+})
+
+test('a pale strip shows what a blow cost, waits, then drains to the bar', async () => {
+  const {tick, p, him} = await spar(), [pale, bar] = [...document.querySelectorAll('#health')].at(-1).children
+  const wide = o => +o.style.transform.match(/[\d.]+/)[0]
+  him.cd = 99
+  p.health = 1
+  tick(0.1)
+  p.health = 0.7
+  tick(0.3)
+  assert.deepEqual([wide(pale), wide(bar)], [1, 0.7])
+  p.health = 0.5
+  tick(0.4)
+  assert.deepEqual([wide(pale), wide(bar)], [1, 0.5])
+  tick(0.4)
+  assert.ok(wide(pale) < 1 && wide(pale) > 0.5)
+  tick(1)
+  assert.equal(wide(pale), 0.5)
+})
+
+test('once a fight a last blow leaves him barely standing, and a new try gives the chance back', async () => {
+  const {fight, tick, p} = await mugged(), [one, two] = fight.foes
+  const blow = health => {
+    Object.assign(two, {st:'near', cd:99})
+    Object.assign(two.b, {x:p.x + 5, z:p.z})
+    p.health = health
+    swing(one, p)
+    tick(0.52)
+    return p.health
+  }
+  assert.ok(blow(0.1) > 0, 'he keeps his feet')
+  const left = p.health
+  assert.equal(blow(left), left, 'and gets a moment of safety')
+  tick(1)
+  blow(0.1)
+  assert.ok(fight.state.down, 'only once')
+  fight.again()
+  assert.ok(blow(0.1) > 0)
+  tick(1.3)
+  blow(0.05)
+  fight.again()
+  blow(0.05)
+  assert.ok(fight.state.down, 'he needs enough health before it')
+})
+
+test('a strike pressed as a dodge ends is thrown once, an early one is not', async () => {
+  const {fight, him, tick, p} = await spar()
+  Object.assign(him, {cd:99, wary:0})
+  const after = wait => {
+    tick(1)
+    p.energy = 1
+    p.press('Space')
+    tick(wait)
+    p.release('Space')
+    fight.strike()
+    let blows = 0, was
+    tick(1, () => { const {act} = fight.state; blows += +(!!act && !was); was = act })
+    return blows
+  }
+  assert.equal(after(0.1), 0)
+  assert.equal(after(0.3), 1)
+})
+
+test('with camera shake off a hard blow leaves the picture still', async () => {
+  const {cam, tick, p, him} = await spar()
+  const moves = on => {
+    taste.shake = on
+    swing(him, p)
+    let far = 0
+    tick(0.6, () => { far = Math.max(far, Math.abs(cam.position.x - p.x)) })
+    return far
+  }
+  const still = moves(0)
+  assert.ok(moves(1) > still + 0.005)
+  delete taste.shake
+})
+
+const parry = (him, p, tick) => {
+  Object.assign(him, {st:'near', t:0, cd:99, wary:0, hp:him.full})
+  tick(0.6)
+  swing(him, p)
+  tick(0.35)
+  p.press('KeyL')
+  tick(0.3, () => him.st === 'dizzy')
+  p.release('KeyL')
+  tick(0.1)
+}
+
+test('three clean blocks let him call the ancestor for ten seconds of room', async () => {
+  const {fight, tick, p, seen, lose, part, cam} = await mugged(), [one, two] = fight.foes
+  const call = () => seen().acts.find(a => a.label === 'Call the ancestor')
+  Object.assign(two, {on:false, cd:1e9})
+  for (const n of [1, 2, 3]) {
+    assert.equal(call(), undefined)
+    parry(one, p, tick)
+    assert.equal(fight.state.clean, n)
+  }
+  Object.assign(one, {st:'wind', t:0.1, done:false})
+  p.health = 0.9
+  call().go()
+  assert.equal(fight.state.clean, 0)
+  tick(4)
+  assert.ok(Math.hypot(one.b.x - p.x, one.b.z - p.z) > 3.4, 'they back off')
+  assert.equal(p.mode.name, 'fight')
+  const box = [...document.querySelectorAll('#spirit')].at(-1), left = fight.state.power
+  assert.match(box.textContent, /Ancestor · 6/)
+  for (let i = 0; i < 60; i++) part.update(p, cam, 0)
+  assert.equal(fight.state.power, left, 'a pause holds it')
+  assert.ok(!box.classList.contains('ending'))
+  tick(4.2)
+  assert.ok(box.classList.contains('ending'))
+  assert.equal(p.health, 0.9)
+  one.cd = 0
+  tick(2)
+  assert.equal(fight.state.power, 0)
+  assert.ok(tick(6, () => one.st === 'wind'), 'then they come back')
+  for (let i = 0; i < 3; i++) parry(one, p, tick)
+  call().go()
+  p.health = 0.01
+  tick(10.2)
+  swing(one, p)
+  lose()
+  tick(0.1)
+  assert.deepEqual([fight.state.clean, fight.state.power], [0, 0])
+})
+
+test('blocks in a lesson or on a boarded ship do not wake the ancestor', async () => {
+  const {fight, him, tick, p} = await spar()
+  for (let i = 0; i < 3; i++) parry(him, p, tick)
+  assert.equal(him.st, 'dizzy')
+  assert.equal(fight.state.clean, 0)
+})
+
+test('each weapon has its own answer, told once', async () => {
+  const {fight, tick, p, part} = await mugged(), [one, two] = fight.foes, told = []
+  p.tell = line => told.push(line)
+  two.on = false
+  two.cd = 1e9
+  const face = (weapon, far = 1.6) => {
+    Object.assign(one, {weapon, st:'near', cd:99, wary:0, hp:one.full, more:weapon === 'fist'})
+    Object.assign(p, {health:1, energy:1, spent:false})
+    tick(1.2, () => { one.st = 'near'; one.cd = 99 })
+    Object.assign(one, {st:'wind', t:0, done:false, more:weapon === 'fist'})
+    Object.assign(one.b, {x:p.x + Math.sin(p.heading) * far, z:p.z + Math.cos(p.heading) * far, y:p.feet, yaw:p.heading + Math.PI})
+  }
+  Object.assign(one, {weapon:'spear', cd:99})
+  tick(5)
+  face('spear')
+  tick(0.31)
+  const side = p.heading + Math.PI / 2
+  p.x += Math.sin(side)
+  p.z += Math.cos(side)
+  tick(0.4)
+  assert.equal(p.health, 1, 'a spear misses a step to the side')
+  face('spear')
+  tick(0.7)
+  assert.ok(p.health < 1, 'and finds him if he stands still')
+
+  face('fist', 1)
+  tick(1.5)
+  assert.ok(p.health < 0.8, 'both fists land')
+  face('fist', 1)
+  tick(0.35)
+  p.press('KeyL')
+  tick(0.3)
+  p.release('KeyL')
+  assert.equal(one.st, 'dizzy')
+  tick(0.8)
+  assert.equal(p.health, 1, 'a timed block stops the second')
+
+  face('parang', 4)
+  one.b.x += 3
+  tick(1.1)
+  assert.equal(one.st, 'open')
+  assert.ok([...document.querySelectorAll('#pips')].at(-1).classList.contains('open'))
+  Object.assign(one.b, {x:p.x + Math.sin(p.heading), z:p.z + Math.cos(p.heading)})
+  one.wary = 1
+  const full = one.hp
+  fight.strike()
+  tick(0.25)
+  assert.ok(one.hp <= full - 2, 'he cannot ward while he recovers')
+  face('parang')
+  tick(1.1)
+  assert.notEqual(one.st, 'open')
+  assert.deepEqual(told.map(line => line.match(/spear|parang/)[0]), ['spear', 'parang'])
+  assert.deepEqual(Object.keys(part.keep().fight.met).sort(), ['fist', 'parang', 'spear'])
+})
+
+test('a warded strike rocks him back and the answer cannot be hammered down', async () => {
+  const {fight, him, tick, p} = await spar(), full = him.hp
+  Object.assign(him, {wary:1, cd:99})
+  Object.assign(him.b, {x:p.x + Math.sin(p.heading), z:p.z + Math.cos(p.heading)})
+  tick(3, () => { fight.strike(); return p.health < 1 })
+  assert.equal(him.hp, full)
+  assert.ok(p.health < 1)
 })

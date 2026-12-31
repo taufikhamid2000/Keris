@@ -122,6 +122,7 @@ export function sound(p) {
   const heard = {
     leap: () => (strike(0.55), swish(0.07, 0.4)),
     swing: () => brush(between(520, 700), 1500, 0.8, 0.17, 0.11, 0, 0, 0.07),
+    threat: (pan = 0) => (tone(520, 780, 0.16, 0.22, 0, pan), brush(700, 1700, 0.9, 0.2, 0.2, 0, pan, 0.08)),
     hit: () => (tone(165, 62, 0.1, 0.5), brush(1100, 420, 0.8, 0.07, 0.42), tone(420, 260, 0.05, 0.09)),
     hard: () => (tone(120, 40, 0.18, 0.7), brush(800, 260, 0.7, 0.12, 0.5), creak(0.05, 0.05)),
     cut: () => (brush(3800, 1500, 1.2, 0.12, 0.3), tone(150, 60, 0.1, 0.35), tone(2300, 2250, 0.3, 0.03)),
@@ -248,7 +249,7 @@ export function sound(p) {
       deep = !!p.sunk;
       veil.frequency.setTargetAtTime(deep ? 620 : 20000, ctx.currentTime, 0.05);
     }
-    for (const n of news) heard[n]?.();
+    for (const n of news) heard[n.cue ?? n]?.(n.pan);
     blow(p.rush);
     wash(p.wash);
     const swims = p.mode?.name === "swim";

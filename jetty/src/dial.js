@@ -41,6 +41,6 @@ export function dial(s) {
     if (s.pot > (last.pot ?? 0)) o.getAnimations?.().forEach((a) => a.cancel()), o.animate?.([{ transform: "translateX(-50%) scale(1.5)" }, { transform: "translateX(-50%)" }], 600);
     last.pot = s.pot;
   }
-  const marks = (s.marks ?? []).map(({ a, foe, goal }) => `<path d="M0-59L6-47L0-50L-6-47Z" transform="rotate(${deg(a)})" fill="${foe ? "#ff4a36" : goal ? "#ffe08a" : "#cfe3ea"}" stroke="#080c0e" stroke-width="1.5"/>`).join("");
+  const marks = (s.marks ?? []).map(({ a, foe, goal }) => `<path d="${goal ? "M0-60L7-52L0-44L-7-52Z" : foe ? "M0-61L8-46L0-50L-8-46Z" : "M0-59L6-47L0-50L-6-47Z"}" transform="rotate(${deg(a)})" fill="${foe ? "#ff4a36" : goal ? "#ffe08a" : "#cfe3ea"}" stroke="#080c0e" stroke-width="1.5"/>`).join("");
   if (marks !== last.marks) box.querySelector("#marks").innerHTML = last.marks = marks;
 }

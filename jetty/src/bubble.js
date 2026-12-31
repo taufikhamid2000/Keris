@@ -1,6 +1,6 @@
 import { Vector3 } from "three";
 import { shown } from "./dial.js";
-const { min, max, abs, tan, PI } = Math, SHORT = 62;
+const { min, max, abs, tan, PI } = Math, SHORT = 62, PACE = 0.06;
 
 const split = (text) => {
   const out = [];
@@ -13,9 +13,9 @@ const split = (text) => {
 
 export function bubble() {
   const box = document.createElement("div"), style = document.createElement("style"), at = new Vector3();
-  style.textContent = `#bubble{position:fixed;left:0;top:0;width:max-content;max-width:min(210px,52vw);padding:6px 11px;border-radius:12px;background:rgba(8,12,14,.62);font-size:14px;line-height:1.35;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+  style.textContent = `#bubble{position:fixed;left:0;top:0;width:max-content;max-width:min(210px,52vw);padding:6px 11px;border-radius:12px;background:#080c0ecc;font-size:14px;line-height:1.35;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
 #bubble b{display:block;font-size:11px;font-weight:600;color:#ffd79a}
-#bubble::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:rgba(8,12,14,.62);border-bottom:0}
+#bubble::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:#080c0ecc;border-bottom:0}
 #bubble.away::after{display:none}
 @media (pointer:coarse){#bubble{font-size:13px}}`;
   document.head.append(style);
@@ -27,7 +27,7 @@ export function bubble() {
     name.textContent = now.who.name.split(",")[0];
     text.textContent = now.parts[now.i];
     box.replaceChildren(name, text);
-    now.left = max(now.i || now.parts.length > 1 ? 0 : now.least, 1.4 + now.parts[now.i].length * 0.045);
+    now.left = max(now.i || now.parts.length > 1 ? 0 : now.least, 1.4 + now.parts[now.i].length * PACE);
     w = box.offsetWidth / 2;
     h = box.offsetHeight;
   };
@@ -55,7 +55,7 @@ export function bubble() {
       if (now && now.rank > rank) return 0;
       now = { who, parts: split(text), i: 0, rank, least };
       show();
-      return now.parts.reduce((t, q) => t + 1.5 + q.length * 0.045, 0);
+      return now.parts.reduce((t, q) => t + 1.5 + q.length * PACE, 0);
     },
     step,
     stop,

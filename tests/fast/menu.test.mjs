@@ -51,6 +51,26 @@ test('camera shake is on until he turns it off, and stays off', async () => {
   prefer('shake', 1)
 })
 
+test('text size grows every small line at once and is kept', () => {
+  document.getElementById('menu')?.remove()
+  const late = document.createElement('style')
+  late.textContent = '#late{font-size:14px}'
+  document.head.append(late)
+  loadMenu({hero:man(), world:{}, keeper:{save() {}, stop() {}}}).open()
+  document.querySelectorAll('#menu nav button')[1].click()
+  const row = () => [...document.querySelectorAll('#menu nav button')].find(b => b.textContent.startsWith('Text size'))
+  row().click()
+  row().click()
+  assert.equal(document.documentElement.style.getPropertyValue('--text'), '1.4')
+  assert.equal(localStorage.getItem('keris-text'), '140')
+  assert.equal(late.sheet.cssRules[0].style.getPropertyValue('font-size'), 'calc(14px * var(--text,1))')
+  row().click()
+  assert.equal(taste.text, 100)
+  key('Escape')
+  key('Escape')
+  late.remove()
+})
+
 test('a controller opens nothing by itself and drives the whole menu', () => {
   document.getElementById('menu')?.remove()
   const hero = man(), world = {}, frames = [], raf = globalThis.requestAnimationFrame

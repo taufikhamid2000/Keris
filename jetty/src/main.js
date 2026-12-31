@@ -14,6 +14,7 @@ import { picture } from "./picture.js";
 import { P, settle } from "./profile.js";
 import { hints } from "./hints.js";
 import { loadMenu } from "./menu.js";
+import { lettering } from "./text.js";
 import { keeper, saved } from "./save.js";
 import { pictures, progress } from "./load.js";
 import { say } from "./words.js";
@@ -297,7 +298,7 @@ if (!still) {
   document.body.classList.add("play");
   if (!test && !tapped) menu.open(true);
   requestAnimationFrame(loop);
-  if (hero && !now) setTimeout(() => house().then((n) => window.__now = now = n), 2500);
+  if (hero && !now) setTimeout(() => house().then((n) => (window.__now = now = n, lettering())), 2500);
 } else {
   $("load")?.remove();
 }

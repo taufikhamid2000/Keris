@@ -3,7 +3,8 @@ import { icon } from "./icons.js";
 import { panel } from "./panel.js";
 import { choose, chosen } from "./profile.js";
 import { forget, saved } from "./save.js";
-import { keep, LOUD, prefer, SWIFT, taste } from "./taste.js";
+import { keep, LOUD, prefer, SWIFT, taste, TEXT } from "./taste.js";
+import { lettering } from "./text.js";
 import { widen } from "./wide.js";
 import { lang, say } from "./words.js";
 const { max, min } = Math, $ = (id) => document.getElementById(id);
@@ -44,7 +45,7 @@ export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null 
     const was = taste[key], to = turn(all, was, w);
     prefer(key, round && to === was ? all.at(w > 0 ? 0 : -1) : to);
     draw();
-  }, then = (f) => (...a) => (f(...a), draw());
+  }, sized = dial("text", TEXT), then = (f) => (...a) => (f(...a), draw());
   const fit = () => hero.parts.find((p) => p.fit)?.fit, shape = () => {
     const b = fit().me(), n = (k, v) => `${say(k)} ${Math.floor(v)}`;
     return [[n("Strength", b.strength), "Hits harder and takes blows better. Fight, climb, row or do heavy work."], [n("Stamina", b.stamina), "Runs further before tiring. Run, swim or play sepak raga."], [n("Focus", fit().mind.focus), "Slows a fight down for longer. Sit quietly, fish, or block at the last moment."], [n("Muscle", b.muscle), "Grows with strength, faster on a day he eats fish."], [n("Fat", b.fat), "Grows if he eats when full. Falls with exercise."]];
@@ -72,6 +73,7 @@ export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null 
         { label: "Sound", value: taste.loud ? taste.loud + "%" : say("Off"), turn: dial("loud", LOUD) },
         { label: "Look speed", value: taste.swift + "%", turn: dial("swift", SWIFT) },
         { label: "Invert look", value: yes(taste.flip), turn: then(() => prefer("flip", 1 - taste.flip)) },
+        { label: "Text size", value: say({ 100: "Normal", 120: "Large", 140: "Larger" }[taste.text]), turn: (...a) => (sized(...a), lettering()) },
         { label: "Camera shake", value: yes(taste.shake), turn: then(() => prefer("shake", 1 - taste.shake)) },
         { label: "Hints", value: yes(taste.hints), turn: then(() => (prefer("hints", 1 - taste.hints), taste.hints && hints?.again())) },
         { label: "Lose fitness after days without exercise", value: yes(taste.fades), turn: then(() => prefer("fades", 1 - taste.fades)) },
@@ -137,6 +139,7 @@ export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null 
   gear.onclick = () => (gear.blur(), open());
   gear.setAttribute("aria-label", say("Pause"));
   hero.pause = open;
+  lettering();
   addEventListener("keydown", (e) => e.code === "Escape" && !e.repeat && !e.defaultPrevented && !document.fullscreenElement?.matches("video") && open());
   let had = false;
   document.addEventListener("pointerlockchange", () => {

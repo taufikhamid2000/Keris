@@ -16,6 +16,7 @@ import { crewPool } from "./rowers.js";
 import { catches, heading } from "./sail.js";
 import { mix, ss, wrap } from "./sums.js";
 import { puppet } from "./tackle.js";
+import { taste } from "./taste.js";
 import { wake } from "./wake.js";
 import { say } from "./words.js";
 const { abs, atan2, ceil, cos, hypot, max, min, PI, random, sign, sin } = Math, V3 = THREE.Vector3;
@@ -289,8 +290,8 @@ export async function loadKapal({ renderer, S, world, folk }) {
     if (api.trading?.x) h.yaw += wrap(atan2(b.x - api.trading.x, b.z - api.trading.z) - h.yaw) * min(1, dt * 3);
     const e = ss(0, 1, eye), pitch = h.pitch - 0.2, fast = min(1, abs(b.speed) / 9), side = abs(sin(h.yaw - b.hd)), d = mix(23, 19, side) + 4 * fast + (cam.aspect < 1 ? 10 : 0), cx = -sin(h.yaw) * cos(pitch), cy = sin(pitch), cz = -cos(h.yaw) * cos(pitch);
     if (h.looked > 3 && abs(b.speed) > 1 && !api.aiming) h.yaw += max(-0.5, min(0.5, wrap(b.hd - h.yaw))) * dt * min(1, (h.looked - 3) / 2);
-    const x = b.x - cx * d, y0 = WATER + 5.6 - cy * d, z = b.z - cz * d, land = max(WATER + 1.1, height(x, z, false) + 1.4), y = max(land, y0), aside = api.trading && cam.aspect > 1 ? d * 0.24 : 0, at = new V3(b.x - sin(b.hd) * 1.5 + cos(h.yaw) * aside, WATER + 4.4 + b.y * 0.5, b.z - cos(b.hd) * 1.5 - sin(h.yaw) * aside), from = cam.position.clone(), q = cam.quaternion.clone();
-    cam.position.set(x + (random() - 0.5) * jolt, y + (random() - 0.5) * jolt, z + (random() - 0.5) * jolt);
+    const x = b.x - cx * d, y0 = WATER + 5.6 - cy * d, z = b.z - cz * d, land = max(WATER + 1.1, height(x, z, false) + 1.4), y = max(land, y0), aside = api.trading && cam.aspect > 1 ? d * 0.24 : 0, at = new V3(b.x - sin(b.hd) * 1.5 + cos(h.yaw) * aside, WATER + 4.4 + b.y * 0.5, b.z - cos(b.hd) * 1.5 - sin(h.yaw) * aside), from = cam.position.clone(), q = cam.quaternion.clone(), shake = () => taste.shake !== 0 ? (random() - 0.5) * jolt : 0;
+    cam.position.set(x + shake(), y + shake(), z + shake());
     jolt *= Math.exp(-dt * 6);
     cam.lookAt(at);
     if (e < 1) cam.position.lerpVectors(from, cam.position, e), cam.quaternion.slerpQuaternions(q, cam.quaternion.clone(), e);

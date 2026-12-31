@@ -177,3 +177,16 @@ test('the lookout still calls shallow water right after the helmsman turns her b
   tick(1)
   assert.ok(folk.said.some(s => /Shallow water|Land ahead/.test(s)), folk.said.join('|'))
 })
+
+test('the ship only shakes the camera when he wants it', async () => {
+  const {taste} = await import('../../jetty/src/taste.js'), {p, b, k, cam, tick} = await harbour(), was = taste.shake
+  k.moor(null)
+  Object.assign(b, {x:-60, z:250, anchored:true})
+  k.take(p)
+  const jump = () => { tick(2); const from = cam.position.clone(); k.shake(3); tick(1 / 60); return cam.position.distanceTo(from) }
+  taste.shake = 0
+  assert.ok(jump() < 0.05)
+  delete taste.shake
+  assert.ok(jump() > 0.2)
+  taste.shake = was
+})

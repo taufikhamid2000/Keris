@@ -8,6 +8,7 @@ import { beyond, height, outside } from "./map.js";
 import { gap } from "./parkour.js";
 import { BLOCK, BLOCKD, DIZZY, DRAWN, FALL, GUARD, HURT, MOVES, RISE, SPEAR, mix, play, sway } from "./silat.js";
 import { puppet, runner } from "./tackle.js";
+import { taste } from "./taste.js";
 import { trouble } from "./wanted.js";
 import { say } from "./words.js";
 import { wrap } from "./sums.js";
@@ -892,9 +893,11 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
       cam.updateMatrixWorld();
     }
     if (shake > 0.001) {
-      cam.position.x += (random() - 0.5) * shake * 2;
-      cam.position.y += (random() - 0.5) * shake * 2;
-      cam.updateMatrixWorld();
+      if (taste.shake !== 0) {
+        cam.position.x += (random() - 0.5) * shake * 2;
+        cam.position.y += (random() - 0.5) * shake * 2;
+        cam.updateMatrixWorld();
+      }
       shake *= Math.exp(-dt * 11);
     }
     spend(dt);

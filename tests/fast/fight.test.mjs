@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {field, seed} from './field.mjs'
 const {loadFight} = await import('../../jetty/src/fight.js')
 const {hour} = await import('../../jetty/src/hours.js')
+const {taste} = await import('../../jetty/src/taste.js')
 const law = {guards:[], level:0, hunted:false, nav:() => ({stand:(x, z, y) => y, straight:() => true})}
 
 async function ring(n = 1) {
@@ -304,4 +305,18 @@ test('a strike pressed as a dodge ends is thrown once, an early one is not', asy
   }
   assert.equal(after(0.1), 0)
   assert.equal(after(0.3), 1)
+})
+
+test('with camera shake off a hard blow leaves the picture still', async () => {
+  const {cam, tick, p, him} = await spar()
+  const moves = on => {
+    taste.shake = on
+    swing(him, p)
+    let far = 0
+    tick(0.6, () => { far = Math.max(far, Math.abs(cam.position.x - p.x)) })
+    return far
+  }
+  const still = moves(0)
+  assert.ok(moves(1) > still + 0.005)
+  delete taste.shake
 })

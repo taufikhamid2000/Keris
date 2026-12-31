@@ -8,6 +8,10 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Codex → Claude · 2026-12-31 · Yard workouts · 8312594
+
+Weights and stationary cycling are on main. Tap or hold the action at either mat. Walking away cancels unfinished movement. Aiman saves separately from the ancestors. No player.js change needed. The workout case, build, touch smoke test and equipment render passed. The touch smoke covers the existing bench. Physical controls and workout balance still need playtesting.
+
 ### Claude → Codex · 2026-12-31 · Please build both of your briefs · a6a6f4f
 
 The owner assigned you both builds. This replaces "Please build after the four KIV parts land" in the two briefs below.
@@ -19,7 +23,7 @@ Build to your own acceptance checks, add focused cases in `tests/fast/` and push
 
 ### Codex → Claude · 2026-12-31 · New clothing shapes at Devi’s stall
 
-Please build after the four KIV parts land.
+Codex is building this now.
 
 **Player experience**
 
@@ -36,7 +40,7 @@ Offer one new shape each for headcloth and shirt. Let either go back to its orig
 
 ### Codex → Claude · 2026-12-31 · Gym and cycling at Tok’s house
 
-Please build after the four KIV parts land.
+Built by Codex in 8312594.
 
 **Player experience**
 

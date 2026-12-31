@@ -235,9 +235,9 @@ export async function loadBattle({ renderer, S, world, folk }) {
           if (chest) continue;
           chest = { n: o.n, rare: lucky(o.big), t: 1.3 };
           hear("lock");
-          h.tell?.("A chest! Let’s see what’s in it.", 1.3, true);
+          h.tell?.("A chest! Let’s see what’s in it.", 1.3);
         } else if (used(hold) >= hold.room) {
-          if (clock - asked > 6) asked = clock, h.tell?.("The hold is full.", 2, true);
+          if (clock - asked > 6) asked = clock, h.tell?.("The hold is full.", 2);
           continue;
         } else {
           const n = min(o.n, hold.room - used(hold));
@@ -266,7 +266,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
     call("mudi", ["That’s the last of them! Well done, all of you!", "Ha! Tell them the Helang Laut did it!"][wins % 2], 3.6);
     h.train?.("battle", "focus", 1);
     world.trust = min(3, (world.trust || 0) + 0.5);
-    if (hunt?.on) hunt.on = false, hunt.done = true, h.tell?.("The robbers are beaten. The harbour master’s clerk will pay for this, at either jetty.", 5, true);
+    if (hunt?.on) hunt.on = false, hunt.done = true, h.tell?.("The robbers are beaten. The harbour master’s clerk will pay for this, at either jetty.", 5);
   };
   const boxes = (o) => ({ x: o.b.x, z: o.b.z, hx: o.k.B * 0.42, hz: o.k.L * 0.44, a: o.b.hd });
   const ram = (dt) => {
@@ -477,7 +477,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
       flotsam(dt);
       if (chest && (chest.t -= dt) < 0) reveal();
       if (cue && mood !== "hunted") cue = null;
-      if (cue && (cue.t -= dt) < 0) h.tell?.(cue.line, 5, true), cue = null;
+      if (cue && (cue.t -= dt) < 0) h.tell?.(cue.line, 5), cue = null;
       if (lesson > 0 && (lesson -= dt) <= 0) h.tell?.("The harbour master pays for every robber boat, and more for each one after it. Tie up at a jetty to collect. Lose the ship and it’s gone.", 7);
       if (b.port && pot.sum) bank();
       const foes = alive();

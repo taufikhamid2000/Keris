@@ -368,3 +368,8 @@ test('the first small boat and the first lancaran each bring one written cue, on
   assert.equal(meet(['aru', 'perahu']), 2)
   assert.deepEqual(part.keep().battle.met, {perahu:true, aru:true})
 })
+
+test('no plain line is marked as already translated', async () => {
+  const {readFileSync, readdirSync} = await import('node:fs'), at = new URL('../../jetty/src/', import.meta.url)
+  for (const f of readdirSync(at)) assert.doesNotMatch(readFileSync(new URL(f, at), 'utf8'), /tell\?\.\("[^"]*", [\d.]+, true\)/, f)
+})

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { calmest, close, fair, PORTS } from "./berths.js";
+import { flow } from "./current.js";
 import { decking, gangplank } from "./decks.js";
 import { dial } from "./dial.js";
 import { bearing, deckY, facing, fend, keelOf, newShip, PACE, ride, run, toLocal, toWorld, WATER } from "./float.js";
@@ -140,10 +141,11 @@ export async function loadKapal({ renderer, S, world, folk }) {
     if (dt <= 0) return;
     const was = { x: b.x, z: b.z, hd: b.hd, speed: b.speed };
     const [dx, dz] = run(b, input, dt, wind, quick);
-    b.x += dx;
-    b.z += dz;
+    const [cx, cz] = flow(b.x, b.z);
+    b.x += dx + cx * dt;
+    b.z += dz + cz * dt;
     if ((look -= dt) < 0) look = 0.25, near();
-    const r = fend(b, keel, [...solids, ...api.others()]), v = ((b.x - was.x) * -sin(b.hd) + (b.z - was.z) * -cos(b.hd)) / dt;
+    const r = fend(b, keel, [...solids, ...api.others()]), v = ((b.x - was.x) * -sin(b.hd) + (b.z - was.z) * -cos(b.hd)) / dt + cx * sin(b.hd) + cz * cos(b.hd);
     if (r.hit > 0.004 || r.ground > 0.012) {
       if (abs(v) < abs(b.speed)) b.speed = sign(b.speed) * max(0, abs(v)) * (r.ground > 0.012 ? 0.93 : 0.97);
       if (abs(was.speed) > 1.6) bump(min(1, abs(was.speed) / 7), r.ground > r.hit);

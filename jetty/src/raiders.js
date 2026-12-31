@@ -1,4 +1,5 @@
 import { FLEET } from "./berths.js";
+import { flow } from "./current.js";
 import { deep, fend, keelOf, newShip, ride, run, SHOT, toLocal, toWorld } from "./float.js";
 import { arrive } from "./guns.js";
 import { heading } from "./sail.js";
@@ -92,8 +93,9 @@ export function think(o, me, all, wind, dt, fire) {
   const e = wrap(want - way);
   if (abs(e) > 1.9 && b.speed > 2) push = 0.3;
   const [mx, mz] = run(b, { turn: max(-1, min(1, -e * 2.2)), go: push }, dt, wind, pace);
-  b.x += mx;
-  b.z += mz;
+  const [cx, cz] = flow(b.x, b.z);
+  b.x += mx + cx * dt;
+  b.z += mz + cz * dt;
   o.push = push;
   fend(b, keel, ROCKS.filter((r) => hypot(r.x - b.x, r.z - b.z) < 32));
   ride(b, o.k, dt, wind);

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import * as THREE from 'three'
 import {field} from './field.mjs'
 const {loadKapal, HOME} = await import('../../jetty/src/kapal.js')
+const {flow} = await import('../../jetty/src/current.js')
 const {PORTS} = await import('../../jetty/src/berths.js')
 
 const mat = () => new THREE.MeshStandardMaterial()
@@ -189,4 +190,26 @@ test('the ship only shakes the camera when he wants it', async () => {
   delete taste.shake
   assert.ok(jump() > 0.2)
   taste.shake = was
+})
+
+test('the strait runs west, the river runs to the sea, and still water stays still', () => {
+  const [u, v] = flow(0, 330)
+  assert.ok(u < -0.5 && Math.abs(v) < 0.3)
+  assert.ok(flow(-129, -60)[1] > 0.3, 'river ' + flow(-129, -60))
+  assert.ok(Math.hypot(...flow(0, 5)) < 0.1 && Math.hypot(...flow(30, -110)) < 0.1)
+  for (let x = -900; x < 900; x += 90) for (let z = -400; z < 470; z += 60) assert.ok(Math.hypot(...flow(x, z)) <= 1.1, x + ' ' + z)
+})
+
+test('the ship drifts slowly with the current at the helm, and stays put at anchor', async () => {
+  const {p, b, k, tick} = await harbour()
+  k.moor(null)
+  Object.assign(b, {x:0, z:330, hd:0, speed:0})
+  k.take(p)
+  tick(10)
+  assert.ok(b.x < -4 && b.x > -11, 'drifted to ' + b.x)
+  k.free()
+  Object.assign(b, {speed:0, sail:0})
+  const {x} = b
+  tick(5)
+  assert.equal(b.x, x)
 })

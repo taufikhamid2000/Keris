@@ -1,5 +1,9 @@
 # Progress
 
+## Devi’s saddles, hair and face · 31 December 2026
+
+Rolled leather and high backs attach to the spine of the horse or elephant. The seat and stirrup anchors stay put. Hair follows the head, and cheek and jaw changes use the same original vertices as physique and clothing. Checked cancellation, payment, switching ancestors, restoration, both animal rigs and isolated Chromium renders. Try the preview next to walls and check the braid under each headcloth on a phone.
+
 ## Movement and Focus · 31 December 2026
 
 Checked the jetty gap at 101 mobility settings. A longer jump changes how far he must walk back to step off. The tests check landing and footing. Reading at the two stands and prayer on the rear mat train Focus. Check contact between the hands and loose sleeves on larger builds.

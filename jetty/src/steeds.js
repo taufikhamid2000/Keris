@@ -1,3 +1,4 @@
+import { GB, mat4 } from "./kit.js";
 import * as THREE from "three";
 import { unzip } from "./load.js";
 import { patch } from "./shading.js";
@@ -118,5 +119,32 @@ export function makeSteed(b, big) {
   group.add(bone.root, mesh);
   group.updateMatrixWorld(true);
   mesh.bind(new THREE.Skeleton(Object.values(bone)), new THREE.Matrix4());
-  return { dye: (c) => mesh.material.dye.value.set(...c ?? [0, 0, 0], +!!c), group, mesh, bone, marks: h.marks, legs: h.legs };
+  return { saddle: saddlery(bone.spine, h.marks.seat, big), dye: (c) => mesh.material.dye.value.set(...c ?? [0, 0, 0], +!!c), group, mesh, bone, marks: h.marks, legs: h.legs };
+}
+
+function saddlery(spine, seat, big) {
+  const styles = new Map();
+  return (style) => {
+    for (const [key,mesh] of styles) mesh.visible = key === style;
+    if (!style || styles.has(style)) return;
+    const gb = new GB(), hide = [.15,.048,.018], piping = [.6,.31,.076];
+    const width = big > 1 ? .56 : .263, depth = big > 1 ? .45 : .32;
+    const high = style === "high";
+    for (const s of [-1,1]) {
+      const z = depth*s, rise = high ? (s<0 ? .24 : .15) : .077;
+      const curve = new THREE.CatmullRomCurve3([-1,-.6,0,.6,1].map(k =>
+        new THREE.Vector3(k*width, rise-(rise+.075)*k*k, z*(1-.32*k*k))));
+      const pad = new THREE.TubeGeometry(curve,18,high ? .061 : .075,10,false);
+      gb.add(pad,mat4([0,0,0]),{tint:hide});
+      gb.add(new THREE.TubeGeometry(curve,18,.012,6,false),mat4([0,high ? .058 : .071,0]),{tint:piping});
+      for (const t of [0,1]) gb.add(new THREE.SphereGeometry(.078,10,8),mat4(curve.getPoint(t).toArray()),{tint:hide});
+      if (high) gb.add(new THREE.SphereGeometry(1,16,10),mat4([0,rise*.35,z],0,[width*.91,rise*.77,.046]),{tint:hide});
+    }
+    const mesh = new THREE.Mesh(gb.build(),patch(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.72}),"plain",{shade:.3}));
+    mesh.name = style;
+    mesh.position.fromArray(seat).sub(spine.rest);
+    mesh.castShadow = mesh.receiveShadow = true;
+    spine.add(mesh);
+    styles.set(style,mesh);
+  };
 }

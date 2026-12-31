@@ -3,7 +3,21 @@ import { aside as sheet, panel } from "./panel.js";
 import { say } from "./words.js";
 const { cos, hypot, sin } = Math, GOLD = [214, 170, 92], KEEPER = "devi";
 
+const saddles = [
+  { id: "roll", name: "Rolled leather", price: 20 },
+  { id: "high", name: "High back", price: 32 }
+];
 export const WARES = {
+  horseSeat: { name: "Horse saddle", mount: "horse", list: saddles },
+  elephantSeat: { name: "Elephant saddle", mount: "elephant", list: saddles },
+  hair: { name: "Hair", mine: true, list: [
+    { id: "curls", name: "Short curls", price: 5 },
+    { id: "braid", name: "Low braid", price: 8 }
+  ] },
+  face: { name: "Face", mine: true, list: [
+    { id: "broad", name: "Broad jaw", price: 8 },
+    { id: "taper", name: "High cheekbones", price: 8 }
+  ] },
   cut: { name: "Shirt cut", mine: true, panel: "shirt", list: [
     { id: "baju", name: "Loose baju", price: 18 }
   ] },
@@ -78,13 +92,14 @@ export async function loadShop({ S, world, folk }) {
       const w = find(part, worn(part));
       if (w) look[part] = { dye: w.dye, motif: w.motif, thread: w.thread }, fine += w.fine ? 1 : 0;
     }
-    cutters.get(man).cut(worn("cut"), worn("fold"), look.head?.dye);
+    cutters.get(man).cut(worn("cut"), worn("fold"), look.head?.dye, worn("hair"), worn("face"));
     cutters.get(man).dress(look);
     world.fine = trying ? world.fine : fine;
     for (const part of ["hilt", "sheath"]) h.hero.belt?.finish?.(part, find(part, worn(part)));
     const herd = h.parts.find((p) => p.herd)?.herd ?? [];
     for (const s of herd) {
       if (!s.steed) continue;
+      s.steed.saddle?.(worn(s.name + "Seat"));
       s.steed.dye?.(find(s.name, worn(s.name))?.tint);
       if (s.reins) s.reins.mesh.material.color.setRGB(...find("reins", worn("reins"))?.tint ?? [0.06, 0.028, 0.015]);
     }
@@ -98,7 +113,7 @@ export async function loadShop({ S, world, folk }) {
     }
   };
   const css = (c) => `rgb(${c.join(",")})`;
-  const parts = () => Object.keys(WARES).filter((k) => !WARES[k].mine || k === "fold" || k === "head" && worn("fold") || cutters.get(h.hero.as ?? h.hero)?.parts[WARES[k].panel ?? k]?.length);
+  const parts = () => Object.keys(WARES).filter((k) => !WARES[k].mine || k === "hair" || k === "face" || k === "fold" || k === "head" && worn("fold") || cutters.get(h.hero.as ?? h.hero)?.parts[WARES[k].panel ?? k]?.length);
   const draw = (at) => {
     head.textContent = page ? say(WARES[page].name) : say("Devi’s cloth");
     foot.textContent = say("You have %1 pitis.").replace("%1", world.pitis ?? 0);
@@ -183,9 +198,25 @@ export async function loadShop({ S, world, folk }) {
   };
   const film = (cam, dt) => {
     turn += dt * 0.35;
+    const mount = WARES[page]?.mount;
+    if (mount) {
+      const animal = h.parts.find(p=>p.herd)?.herd.find(s=>s.name===mount);
+      const s = animal?.preview?.();
+      if (s) {
+        if (!kept?.includes(s)) paint();
+        animal.wrapper.visible = true;
+        const a = s.yaw + 1.35 + sin(turn)*.55, d = mount === "horse" ? 2 : 3.6;
+        const y = s.y + s.marks.seat[1], side = cam.aspect > 1 ? d*.26 : 0;
+        cam.position.set(s.x + sin(a)*d, y + d*.44, s.z + cos(a)*d);
+        cam.lookAt(s.x + cos(a)*side, y, s.z - sin(a)*side);
+        cam.updateMatrixWorld();
+        return;
+      }
+    }
+    const portrait = page === "face" || page === "hair";
     const cloth = page === "cut" || page === "fold";
-    const near = page === "hilt" || page === "sheath", d = cloth ? 1.85 : near ? 1.15 : 3, a = h.heading + (near ? -2.55 : aside + (cloth ? 1.35 : 0.22) * sin(turn)), y = h.feet + (cloth ? 1.29 : near ? 0.98 : 0.95);
-    cam.position.set(h.x + sin(a) * d, y + 0.25, h.z + cos(a) * d);
+    const near = page === "hilt" || page === "sheath", d = portrait ? .76 : cloth ? 1.85 : near ? 1.15 : 3, a = h.heading + (near ? -2.55 : portrait ? (page === "hair" ? 1.8 + sin(turn)*1.45 : sin(turn)*.65) : aside + (cloth ? 1.35 : 0.22) * sin(turn)), y = h.feet + (portrait ? (heir() === "som" ? 1.41 : 1.56) : cloth ? 1.29 : near ? 0.98 : 0.95);
+    cam.position.set(h.x + sin(a) * d, y + (portrait ? .03 : .25), h.z + cos(a) * d);
     const side = cam.aspect > 1 ? d * 0.26 : 0;
     cam.lookAt(h.x + cos(a) * side, y - (near ? 0.03 : 0.07), h.z - sin(a) * side);
     cam.updateMatrixWorld();

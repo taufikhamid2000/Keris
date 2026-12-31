@@ -1,3 +1,4 @@
+import { hairpiece } from "./hero.js";
 import { tengkolok } from "./tengkolok.js";
 import { fitting } from "./physique.js";
 import { CanvasTexture, SRGBColorSpace } from "three";
@@ -81,13 +82,30 @@ export function tint(px, w, h, dye, motif, thread, at = [0, 0], full = [w, h]) {
 
 export function cuts(man, parts) {
   const fit = fitting(man, false);
-  let previous, wrap;
-  return (shirt, head, dye) => {
+  const styles = new Map(), skin = man.meshes.find(m=>m.name.startsWith("skin"));
+  let top = -Infinity, previous = "", wrap;
+  const points = skin.geometry.attributes.position;
+  for (let i=0;i<points.count;i++) top = max(top, points.getY(i));
+  return (shirt, head, dye, hair, face) => {
+    for (const [key,o] of styles) o.visible = key === hair;
+    if (hair && !styles.has(hair)) styles.set(hair, hairpiece(man,hair,top,!parts.head.length));
     if (head && !wrap) wrap = tengkolok(man, parts.head);
     wrap?.(head, dye);
-    if (shirt === previous) return;
-    previous = shirt;
+    const key = (shirt || "") + (face || "");
+    if (key === previous) return;
+    previous = key;
     fit.cut(({ m, base, out }) => {
+      if (m === skin && face) {
+        const delta = new Float32Array(base.length);
+        for (let j=0;j<base.length;j+=3) {
+          const x = base[j], below = top-base[j+1], front = ss(.025,.09,base[j+2]);
+          const jaw = ss(.104,.152,below)*ss(.222,.18,below);
+          const cheek = ss(.078,.116,below)*ss(.173,.131,below);
+          delta[j] = x * front * (face === "broad" ? .24*jaw : -.16*jaw + .085*cheek);
+          delta[j+2] = .007 * front * (face === "broad" ? jaw : cheek) * ss(.01,.044,abs(x));
+        }
+        return delta;
+      }
       const loose = shirt && parts.shirt.some(b => b.mesh === m);
       if (!loose) return;
       const delta = new Float32Array(base.length);

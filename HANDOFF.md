@@ -2,9 +2,9 @@
 
 ## Second KIV batch · started 31 December 2026
 
-The owner asked for the rest of KIV that does not need them. The top note in INBOX.md lists who builds what and which files each owns. Codex reviews the first batch, then builds body and Focus, then saddle, hair and face. Claude agents build the choice of moves, the sea pieces, secrets and writing, and accessibility. **Next:** Claude merges each agent's part, runs every suite, pushes to main and records it in PROGRESS.md.
+The owner asked for the rest of KIV that does not need them. The second batch assignment in INBOX.md lists file ownership. Codex finished the review and both builds. Claude agents build the choice of moves, the sea pieces, secrets and writing, and accessibility. **Next:** Claude merges each agent's part, runs every suite, pushes to main and records it in PROGRESS.md.
 
-Codex reviewed the first batch and built movement and Focus. Next, check independent appearance saves in shop.js, dye.js and steeds.js.
+Claude still has the pending sea chest save report in INBOX.md. Reproduce with the sea fixture and restore a save during the reveal.
 
 ## KIV work that did not need the owner · done on 31 December 2026
 

@@ -1,3 +1,4 @@
+import { GB, mat4 } from "./kit.js";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
@@ -165,3 +166,33 @@ export {
   crowd,
   loadHero
 };
+
+export function hairpiece(man, style, top, small) {
+  const skin = man.meshes.find(m => m.name.startsWith("skin")), head = man.bone.head;
+  const locks = new GB(), curl = new THREE.SphereGeometry(1, 9, 7);
+  const knot = (x,y,z,w,h,d,i) => {
+    const tone = (small ? .095 : .014) * (1 + .25 * Math.cos(i * 7));
+    locks.add(curl, mat4([x,top+y,z],0,[w,h,d],.25), { tint: [tone,tone*.8,tone*.63] });
+  };
+  const back = small ? 0 : -.05, width = small ? .068 : .079;
+  if (style === "curls") {
+    for (let i=0;i<=22;i++) {
+      const a = (i-11)*.16;
+      knot(width*sin(a),-.084+.013*cos(3*a),back+.082*(1-cos(a)),.019,.032,.021,i);
+      if (i%2) knot(width*.91*sin(a),-.111+.01*cos(4*a),back+.076*(1-cos(a)),.018,.021,.021,i);
+    }
+  } else {
+    for (const side of [-1,1]) for (let i=0;i<8;i++) {
+      const a = i*.19;
+      knot(side*width*cos(a),-.065-i*.004,back+.077*(1-sin(a)),.017,.023,.021,i);
+    }
+    for (let i=0;i<7;i++) knot(.009*(i%2 ? 1 : -1),-.089-i*.018,back-.016-.012*sin(i*.51),.032-i*.002,.027,.028,i);
+  }
+  const g = locks.build();
+  g.applyMatrix4(skin.bindMatrix).applyMatrix4(skin.skeleton.boneInverses[skin.skeleton.bones.indexOf(head)]);
+  const o = new THREE.Mesh(g,patch(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.94}),"plain",{shade:.3}));
+  o.name = style;
+  o.castShadow = o.receiveShadow = true;
+  head.add(o);
+  return o;
+}

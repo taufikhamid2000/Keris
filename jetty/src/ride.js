@@ -245,6 +245,10 @@ export async function loadRide({ renderer, S, world, folk }) {
     wrapper.visible = decal.visible = false;
     groups.push(wrapper, decal);
     world.circles.push(...h.circles);
+    h.preview = () => {
+      if (!h.asked) fetchOne(h).catch(() => h.asked = false);
+      return h.steed;
+    };
     herd.push(h);
   }
   const fetchOne = async (h) => {

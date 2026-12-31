@@ -32,7 +32,7 @@ Keris is an original game about a 26-year-old man in 2026 who inherits a family 
 
 ### Character progression and physique
 
-First pass done on 30 December 2026 (`fit.js`, `physique.js`): Strength, Stamina, Focus, muscle and fat, trained by ordinary play, shown on his body and in the pause menu. Losing fitness is a setting, off by default. Not started: gym and cycling in 2026, reading and prayer for Focus, and jumping or speed that depends on weight. All numbers are guesses until someone plays.
+First pass done on 30 December 2026 (`fit.js`, `physique.js`): Strength, Stamina, Focus, muscle and fat, trained by ordinary play, shown on his body and in the pause menu. Losing fitness is a setting, off by default. Aiman lifts weights and pedals in the yard. Reading at the masjid’s two spare book stands and praying on the rear mat train Focus. Body load, strength and parkour practice affect movement. All numbers are guesses until someone plays.
 
 - **Attributes and HUD.** Build on Health and Stamina, add Focus and track Strength. Try levels 1–100. Show three small meters for Health, Stamina and Focus that fade when full and idle. Focus could briefly slow combat, highlight threats and objects, improve throwing accuracy or reveal ancestral memories.
 - **Training and recovery.** Let ordinary play count. Try gym sessions and cycling in 2026, silat, rowing and physical work in 1511, and running and swimming in either era. Reading, meditation and prayer could train Focus. Sleep and meals restore depleted meters. Protein supports muscle growth alongside training. Use diminishing returns for repeated activities.
@@ -42,7 +42,7 @@ First pass done on 30 December 2026 (`fit.js`, `physique.js`): Strength, Stamina
 
 ### Appearance shop
 
-First pass done on 30 December 2026: Devi's stall in Upeh (`shop.js`, `dye.js`). Shirts, sarongs, headcloths, keris hilts and sheaths, the horse's cloth and reins, and the elephant's cloth. Each ancestor has their own clothes, and the keris and animals are shared. Songket makes guards notice him from less far. New clothing shapes, saddle shapes, hair and body are not started.
+First pass done on 30 December 2026: Devi's stall in Upeh (`shop.js`, `dye.js`). Shirts, sarongs, headcloths, keris hilts and sheaths, the horse's cloth and reins, and the elephant's cloth. Each ancestor has their own clothes, and the keris and animals are shared. Songket makes guards notice him from less far. Devi also offers a loose baju, a tengkolok, two saddle shapes per animal, curls or a braid, and two face shapes per ancestor.
 
 - **Where and how.** A cloth trader or tailor in Upeh, paid in pitis only. No real money.
 - **First pass.** Colours for his shirt, sarong and headcloth, keris hilts and sheaths, and colours and patterns for the horse's saddle cloth and reins. Consider the elephant too.

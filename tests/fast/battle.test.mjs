@@ -1,50 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as THREE from 'three'
-import {field, seed} from './field.mjs'
-const {loadKapal} = await import('../../jetty/src/kapal.js')
-const {loadDock} = await import('../../jetty/src/dock.js')
-const {loadBattle} = await import('../../jetty/src/battle.js')
-const {loadFight} = await import('../../jetty/src/fight.js')
-const {bearing} = await import('../../jetty/src/float.js')
-const {hour} = await import('../../jetty/src/hours.js')
+import {chase, sea} from './afloat.mjs'
 const {hit, raider} = await import('../../jetty/src/raiders.js')
 const {worth} = await import('../../jetty/src/battle.js')
 
-const mat = () => new THREE.MeshStandardMaterial()
-async function sea(n = 1) {
-  seed(n)
-  hour('day')
-  localStorage.clear()
-  const parts = []
-  const g = await field(async o => {
-    Object.assign(o.S, {deckMesh:{children:[{material:mat()}]}, sun:{shadow:{matrix:new THREE.Matrix4()}}, noPre:[]})
-    Object.assign(o.S.kit.mats, {wall:mat(), thatch:mat()})
-    for (const load of [loadFight, loadKapal, loadDock, loadBattle]) parts.push(await load(o))
-    return Object.assign({}, ...parts, {update:(...a) => { for (const p of parts) p.update(...a) }})
-  }, {y:-6})
-  const {kapal, battle, dock, fight} = g.part
-  g.world.pitis = 10
-  g.tick()
-  await kapal.bring()
-  kapal.moor(null)
-  Object.assign(kapal.b, {x:-60, z:250, hd:1.6, speed:4})
-  kapal.take(g.p)
-  g.tick()
-  await new Promise(f => setTimeout(f, 0))
-  return {...g, kapal, battle, dock, fight, b:kapal.b}
-}
 const kapalAt = g => g.kapal.b
-const chase = ({p, b, battle}) => () => {
-  const o = battle.pack.filter(q => !q.out && !q.gone).sort((a, c) => a.d - c.d)[0]
-  if (!o) return
-  const a = bearing(b, o.b.x, o.b.z), s = Math.sign(a) || 1, turn = a - s * (Math.PI / 2 - (o.d > 80 ? 0.7 : 0))
-  p.stickX = Math.max(-1, Math.min(1, -turn * 2))
-  p.looked = 9
-  b.up = true
-  battle.fire()
-}
-
 test('two robber boats are found, fought off with the guns and leave cargo behind', async () => {
   const g = await sea(3), {battle, kapal, dock, tick, folk, p} = g
   dock.hold.goods.rice = 2
@@ -91,6 +51,28 @@ test('a robber lancaran gives up, is boarded, and her crew is beaten on her own 
   assert.ok(world.pitis > money + 40)
   assert.equal(fight.foes.length, 0)
   assert.equal(o.st, 'sink')
+})
+
+test('from the small ship he fires, comes alongside either way round and stands on both decks', async () => {
+  for (const turned of [0, Math.PI]) {
+    const g = await sea(2), {battle, kapal, tick, p} = g
+    kapal.swap('penjajap')
+    tick(0.1)
+    battle.fire()
+    battle.spawn(['aru'], -60, 250, 60)
+    const o = battle.pack[0]
+    tick(0.5)
+    while (o.st !== 'beaten') hit(o)
+    Object.assign(o.b, {x:kapal.b.x + 12, z:kapal.b.z + 6, hd:kapal.b.hd + turned, speed:0})
+    tick(0.1)
+    battle.board.start(o)
+    tick(9)
+    await new Promise(f => setTimeout(f, 900))
+    tick(1)
+    assert.equal(battle.board.on, 'fight')
+    assert.ok(kapal.aboard())
+    assert.ok(g.fight.foes.length === 3)
+  }
 })
 
 test('beaten on her deck, he can try again from his own ship with all three back up', async () => {
@@ -237,6 +219,34 @@ test('a chest pays coins after a short wait', async () => {
   assert.equal(world.pitis, before)
   tick(1.5)
   assert.equal(world.pitis, before + 9)
+})
+
+test('a chest still being opened is saved, and pays its coins or its rare find exactly once', async () => {
+  for (const rare of [false, true]) {
+    const g = await sea(9), {battle, tick, world, b, part, dock} = g
+    if (rare) part.recall({battle:{dry:99}})
+    battle.floating('coins', b.x, b.z, 9)
+    assert.ok(tick(4, () => battle.floats.length === 0))
+    const save = JSON.parse(JSON.stringify(part.keep()))
+    tick(1.5)
+    const again = await sea(9)
+    again.part.recall(save)
+    again.tick(1.5)
+    assert.equal(again.world.pitis, world.pitis)
+    assert.deepEqual([...again.dock.own], [...dock.own])
+    assert.equal(again.battle.pot.n, battle.pot.n)
+    const late = JSON.parse(JSON.stringify(again.part.keep())), paid = again.world.pitis, third = await sea(9)
+    third.part.recall(late)
+    third.world.pitis = paid
+    third.tick(3)
+    assert.equal(third.world.pitis, paid, 'never twice')
+    if (!rare) assert.equal(paid, 19)
+  }
+  const old = await sea(9), {battle:kept} = old.part.keep()
+  delete kept.chest
+  old.part.recall({battle:kept})
+  old.tick(3)
+  assert.equal(old.world.pitis, 10)
 })
 
 const row = label => [...[...document.querySelectorAll('#dock')].at(-1).querySelectorAll('nav button')].find(o => o.querySelector('span').textContent === label)

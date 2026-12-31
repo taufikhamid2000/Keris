@@ -169,7 +169,7 @@ test('the crew brings the ship when he is at a jetty without her', async () => {
 test('the lookout still calls shallow water right after the helmsman turns her back from the edge', async () => {
   const {p, b, k, folk, tick} = await harbour()
   k.moor(null)
-  Object.assign(b, {x:964.9, z:300, hd:-Math.PI / 2, speed:6})
+  Object.assign(b, {x:-964.9, z:300, hd:Math.PI / 2, speed:6})
   k.take(p)
   tick(0.3)
   assert.ok(folk.said.some(s => /open strait/.test(s)), folk.said.join('|'))
@@ -212,4 +212,90 @@ test('the ship drifts slowly with the current at the helm, and stays put at anch
   const {x} = b
   tick(5)
   assert.equal(b.x, x)
+})
+
+test('rice, cloth and tin aboard each help one man of the crew, songket and tengkolok help his purse', async () => {
+  const g = await quay(), {dock, k, world, p, tick} = g, {hold, hands} = dock, box = [...document.querySelectorAll('#dock')].at(-1)
+  const row = label => [...box.querySelectorAll('nav button')].find(b => b.querySelector('span').textContent.startsWith(label))
+  Object.assign(hands, {rowers:true, gunner:true, carpenter:true})
+  dock.fit()
+  tick(0.1)
+  const {oars} = k.quick, {load} = k
+  hold.goods.rice = 1
+  tick(0.1)
+  assert.ok(k.quick.oars > oars && k.load === load)
+  delete hold.goods.rice
+  Object.assign(hold.goods, {cloth:1, tin:1})
+  tick(0.1)
+  assert.ok(k.quick.oars === oars && k.load < load)
+  k.health = 0.8
+  k.b.port = null
+  p.mode = null
+  tick(30)
+  assert.ok(k.health > 0.85)
+  p.mode = p.action = null
+  k.b.port = 'hilir'
+  world.fine = world.pitis = 0
+  hold.freight.push({key:'x', what:'fish', to:'hilir', n:4, pay:20})
+  const shop = {wearing:{}}
+  p.parts.push({shop})
+  const price = () => { dock.open('hilir', 'goods'); const t = row('Cloth').textContent; dock.close(); return t }
+  const plain = price()
+  world.fine = 1
+  assert.notEqual(price(), plain)
+  dock.open('hilir')
+  assert.match(row('Hand over').textContent, /20/)
+  dock.close()
+  shop.wearing['damak:fold'] = 'tengkolok'
+  dock.open('hilir')
+  assert.match(row('Hand over').textContent, /22/)
+  row('Hand over').click()
+  assert.equal(world.pitis, 22)
+  dock.close()
+  world.fine = 0
+})
+
+test('a second ship is bought, sails differently, keeps her own hull and both come back with the save', async () => {
+  const g = await quay(), {dock, k, b, p, world, tick} = g, {hold, ships} = dock
+  const box = [...document.querySelectorAll('#dock')].at(-1), row = label => [...box.querySelectorAll('nav button')].find(o => o.querySelector('span').textContent === label)
+  world.pitis = 300
+  dock.open('upeh', 'ships')
+  row('Camar, penjajap').click()
+  assert.match(box.querySelector('p').textContent, /Pay for the Helang Laut first/)
+  assert.equal(world.pitis, 300)
+  dock.close()
+  g.recall({dock:{owe:0}})
+  hold.goods.rice = 9
+  dock.open('upeh', 'ships')
+  row('Camar, penjajap').click()
+  assert.equal(world.pitis, 60)
+  row('Camar, penjajap').click()
+  assert.match(box.querySelector('p').textContent, /too small/)
+  assert.equal(k.k.name, 'lancaran')
+  hold.goods.rice = 7
+  k.health = 0.5
+  const big = k.hull
+  row('Camar, penjajap').click()
+  dock.close()
+  assert.equal(k.k.name, 'penjajap')
+  tick(0.2)
+  assert.ok(!big.group.visible && k.hull !== big && k.health === 1 && hold.room === 8)
+  assert.ok(k.quick.sail > 11 && k.quick.nimble > 1.4 && k.hull.mounts.every(m => m.on))
+  Object.assign(p, {x:b.x, z:b.z, feet:0, mode:null})
+  p.feet = p.floor(p.x, p.z, 1)
+  tick(0.3)
+  assert.ok(k.aboard(), 'her deck holds him at ' + p.feet)
+  k.take(p)
+  b.up = true
+  tick(20)
+  assert.ok(b.speed > 5 && b.port === null)
+  const save = JSON.parse(JSON.stringify([g.part.keep(), g.keep()]))
+  const n = await quay()
+  n.part.recall(save[0])
+  n.recall(save[1])
+  n.tick(0.2)
+  assert.deepEqual([n.k.k.name, n.dock.hold.room, n.dock.ships.lancaran.health], ['penjajap', 8, 0.5])
+  assert.ok(Math.abs(n.b.x - b.x) < 1)
+  n.part.recall({kapal:{x:0, z:200, hd:1}})
+  assert.equal(n.k.k.name, 'lancaran', 'an old save has only the first ship')
 })

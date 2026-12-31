@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import './field.mjs'
 const {fend, deep, keelOf, newShip, ride, run, toLocal, toWorld, deckY, PACE, WATER} = await import('../../jetty/src/float.js')
 const {heading} = await import('../../jetty/src/sail.js')
-const {LANCARAN, JONG, PERAHU, build, shape, Sail} = await import('../../jetty/src/vessel.js')
+const {LANCARAN, PENJAJAP, JONG, PERAHU, build, shape, Sail} = await import('../../jetty/src/vessel.js')
 
 const calm = () => ({y:0, sx:0, sz:0})
 const sail = (off, input = {}, seconds = 60, more = {}) => {
@@ -65,9 +65,9 @@ test('she cannot be driven ashore, through a jetty or off the map', () => {
   const wall = {x:0, z:200, hx:6, hz:1, a:0}, b = newShip({x:0, z:260, hd:0, speed:8})
   for (let i = 0; i < 1200; i++) { const [dx, dz] = run(b, {go:1}, 1 / 60, wind); b.x += dx; b.z += dz; fend(b, keel, [wall], () => 5) }
   assert.ok(b.z > 200 && Number.isFinite(b.hd))
-  const out = newShip({x:900, z:300, hd:-Math.PI / 2, speed:9})
+  const out = newShip({x:1380, z:300, hd:-Math.PI / 2, speed:9})
   for (let i = 0; i < 3000; i++) { const [dx, dz] = run(out, {go:1}, 1 / 60, wind); out.x += dx; out.z += dz; fend(out, keel, []) }
-  assert.ok(out.x <= 965)
+  assert.ok(out.x > 1400 && out.x <= 1445)
 })
 
 test('places on her deck go to the world and back, and follow her lean', () => {
@@ -84,8 +84,8 @@ test('places on her deck go to the world and back, and follow her lean', () => {
   assert.ok(f.floorAt(0, -8) > f.floorAt(0, -6) + 0.3, 'the steering deck is raised')
 })
 
-test('all three ships build whole and light enough for a phone', () => {
-  for (const k of [LANCARAN, PERAHU, JONG]) {
+test('all four ships build whole and light enough for a phone', () => {
+  for (const k of [LANCARAN, PENJAJAP, PERAHU, JONG]) {
     const b = build(k)
     let tris = 0
     for (const n of ['wood', 'mats', 'band', 'roof', 'lines']) {

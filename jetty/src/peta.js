@@ -243,7 +243,7 @@ body.now #chart{display:none!important}`;
   document.head.append(style);
   box.id = "map";
   const sheet = document.createElement("div"), tools = document.createElement("div"), place = (o, x, z) => {
-    o.style.left = (x - X0) / W * 100 + "%";
+    o.style.left = (max(X0 + 20, min(X0 + W - 20, x)) - X0) / W * 100 + "%";
     o.style.top = (z - Z0) / H * 100 + "%";
   }, at = (kind, name) => {
     const o = document.createElement("div");

@@ -1,6 +1,7 @@
 import { FLEET } from "./berths.js";
 import { flow } from "./current.js";
 import { deep, fend, keelOf, newShip, ride, run, SHOT, toLocal, toWorld } from "./float.js";
+import { newFire, slow } from "./fire.js";
 import { arrive } from "./guns.js";
 import { heading } from "./sail.js";
 import { wrap } from "./sums.js";
@@ -15,7 +16,7 @@ const plan = (k) => cut[k.name] ??= { f: shape(k), keel: keelOf(k, shape(k)) };
 
 export function raider(kind, x, z, hd) {
   const o = RAIDERS[kind], { f, keel } = plan(o.k);
-  return { kind, k: o.k, f, keel, hp: o.hp, full: o.hp, b: newShip({ x, z, hd, up: true, sail: 1, speed: 4 }), st: "hunt", t: 0, wait: 2 + random() * 3, side: random() < 0.5 ? 1 : -1, tatter: 0, out: false, sunk: 0, loot: 0, push: 0 };
+  return { kind, k: o.k, f, keel, hp: o.hp, full: o.hp, b: newShip({ x, z, hd, up: true, sail: 1, speed: 4 }), st: "hunt", t: 0, wait: 2 + random() * 3, side: random() < 0.5 ? 1 : -1, tatter: 0, out: false, sunk: 0, loot: 0, push: 0, fire: newFire() };
 }
 export function haven(x, z, keel = 2.4) {
   for (const [u, v] of [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12]]) if (deep(x + u, z + v) < keel) return false;
@@ -38,7 +39,7 @@ export function think(o, me, all, wind, dt, fire) {
   o.wait -= dt;
   let want = to, push = 1;
   const aim = arrive(b, me.b, SHOT, sin(mv) * me.b.speed, cos(mv) * me.b.speed), at = atan2(aim.x - b.x, aim.z - b.z), off = wrap(at - way), range = hypot(aim.x - b.x, aim.z - b.z);
-  b.up = d > 70 || o.st === "flee" || o.st === "shy";
+  b.up = o.fire.heat < 0.2 && (d > 70 || o.st === "flee" || o.st === "shy");
   if (o.st === "flee") {
     want = to + PI + 0.25 * o.side;
     if (d > FAR) o.gone = true;
@@ -92,7 +93,7 @@ export function think(o, me, all, wind, dt, fire) {
   }
   const e = wrap(want - way);
   if (abs(e) > 1.9 && b.speed > 2) push = 0.3;
-  const [mx, mz] = run(b, { turn: max(-1, min(1, -e * 2.2)), go: push }, dt, wind, pace);
+  const [mx, mz] = run(b, { turn: max(-1, min(1, -e * 2.2)), go: push }, dt, wind, { ...pace, sail: pace.sail * slow(o.fire) });
   const [cx, cz] = flow(b.x, b.z);
   b.x += mx + cx * dt;
   b.z += mz + cz * dt;

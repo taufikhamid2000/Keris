@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { PORTS } from "./berths.js";
 import { boarding } from "./boarding.js";
+import { blaze, BUCKET, burn, kindle, quench, spread } from "./fire.js";
 import { bearing, newShip, ride, tilt, toLocal, WATER } from "./float.js";
 import { gunnery, LOAD, sighting } from "./guns.js";
 import { warm } from "./hulls.js";
@@ -26,8 +27,10 @@ export async function loadBattle({ renderer, S, world, folk }) {
   group.userData.own = true;
   bars.id = "hulls";
   document.body.append(bars);
-  let h = null, kapal = null, guns = null, board = null, dock = null, pack = [], mood = "calm", next = 100, wins = 0, clock = 0, over = 0, hunt = null, told = -99, sight = null, focus = null, held = [], spare = [], phase = 0, floats = [], crates = null, lastShot = -99, sore = {}, asked = 0, stock = 6, pot = { n: 0, sum: 0, boats: 0 }, taught = false, met = {}, cue = null, scared = -99, dry = 0, chest = null, lesson = 0;
-  const wait = { "-1": 0, 0: 0, 1: 0 }, me = { b: null, f: null, own: true, rich: false, out: false }, v = new V3(), jong = shape(JONG);
+  let h = null, kapal = null, guns = null, board = null, dock = null, pack = [], mood = "calm", next = 100, wins = 0, clock = 0, over = 0, hunt = null, told = -99, sight = null, focus = null, held = [], spare = [], phase = 0, floats = [], crates = null, lastShot = -99, sore = {}, asked = 0, stock = 6, pot = { n: 0, sum: 0, boats: 0 }, taught = false, met = {}, cue = null, scared = -99, dry = 0, chest = null, lesson = 0, flames = 0, wet = 0;
+  const wait = { "-1": 0, 0: 0, 1: 0 }, me = { b: null, get f() {
+    return kapal.f;
+  }, own: true, fire: null, rich: false, out: false }, v = new V3(), jong = shape(JONG);
   const hear = (n) => h.heard?.push(n), part = (n) => h.parts.find((p) => p[n])?.[n], call = (id, line, s) => kapal.call(id, line, s), alive = () => pack.filter((o) => !o.out && !o.gone);
 
   const where = (o) => {
@@ -66,12 +69,45 @@ export async function loadBattle({ renderer, S, world, folk }) {
     if (ball.own !== me) return;
     const small = o.kind === "perahu", r = hit(o, small ? 1 : ball.bow ? 0.5 : 1.5), near = hypot(o.b.x - me.b.x, o.b.z - me.b.z) < 60;
     hear(near ? "smash" : "smack");
+    if (r === "hit" && random() < 0.18 * (0.4 + 0.6 * o.b.sail)) light(o);
     if (r === "sink") sink(o);
     if (r === "hit" && small && ball.bow) {
       shy(o);
       if (clock - scared > 20) scared = clock, call("batu", "That scared them! They’re keeping off.", 2.6);
     }
     if (r === "beaten") hear("gong"), call("mudi", alive().length ? "She’s beaten! Finish the others, then we board her!" : "She’s beaten! Bring us alongside and board her!", 4);
+  };
+  const light = (o, heat) => {
+    if (!kindle(o.fire, heat)) return;
+    hear("rustle");
+    if (o === me) return call("layar", "Fire in the sail! Lower it and throw water!", 4);
+    if (!flames++) h.tell?.("Her sail is alight. The wind carries the sparks, so stay out of her smoke.", 5);
+  };
+  const douse = () => {
+    if (wet > 0 || !kapal.blaze.heat) return;
+    wet = 1.2;
+    hear("splash");
+    const { b } = kapal, m = kapal.hull?.sails[0];
+    if (m) S.dust?.puff(b.x, WATER + b.y + m.turn.position.y + 1, b.z, 16, { kind: "column", size: 0.6, up: 4, wide: 6 });
+    if (quench(kapal.blaze, BUCKET)) out();
+  };
+  const out = () => call("layar", kapal.blaze.char > 0.25 ? "It’s out! The sail is full of holes. She’ll be slower until it’s mended." : "It’s out! Well done.", 3.4);
+  const fires = (dt) => {
+    const { b, blaze: f } = kapal, { wind } = kapal, near = f.near;
+    wet = max(0, wet - dt);
+    if (b.port && f.heat) quench(f);
+    if (burn(f, b.sail, wind.force, dt)) out();
+    if (f.heat > 0.55) kapal.health = max(min(kapal.health, 0.25), kapal.health - dt * 0.006);
+    if (!f.heat && mood === "calm" && f.char > 0.25) f.char = max(0.25, f.char - dt / 300);
+    const list = pack.filter((o) => !o.gone && o.st !== "sink");
+    for (const o of list) {
+      burn(o.fire, o.b.sail, wind.force, dt);
+      if (o.fire.heat && !o.out) o.hp = max(min(o.hp, o.kind === "aru" ? 5 : 1), o.hp - o.fire.heat * dt * 0.12);
+      blaze(S, o.fire, o.b, o.kit?.hull, wind, dt);
+    }
+    for (const o of spread(b.port ? list : [me, ...list], wind, dt)) light(o, 0.25);
+    if (near < 0.7 && f.near >= 0.7) call("batu", "Sparks on the wind! Get out of her smoke!", 3);
+    blaze(S, f, b, kapal.hull, wind, dt);
   };
   const sink = (o) => {
     const n = o.kind === "aru" ? 4 : 1 + floor(random() * 2);
@@ -150,6 +186,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
     kapal.shake(0.5);
     me.b.rolling += (random() - 0.5) * 0.35;
     harm(RAIDERS[o.kind]?.hurt ?? 0.05);
+    if (wins && random() < 0.14 * (0.4 + 0.6 * me.b.sail)) light(me);
   };
   const bank = () => {
     world.pitis = (world.pitis ?? 0) + pot.sum;
@@ -211,6 +248,14 @@ export async function loadBattle({ renderer, S, world, folk }) {
   const floating = (kind, x, z, n = 1, big = false) => {
     if (floats.length < 12) floats.push({ kind, n, big, b: newShip({ x, z, hd: random() * 6 }), t: 0 });
   };
+  const spill = () => {
+    const { goods, paid } = dock.hold;
+    for (const [i, g] of Object.keys(goods).entries()) {
+      const n = Math.ceil(goods[g] * 0.35), a = i * 1.1, d = 13 + i * 2;
+      if (!(goods[g] -= n)) delete goods[g], delete paid[g];
+      floating(g, me.b.x + sin(a) * d, me.b.z + cos(a) * d, n);
+    }
+  };
   const bales = () => {
     const { crate, bale } = packs(), M = kapal.yard.M;
     crates = [[bale.build(), M.mats], [crate.build(), M.wood]].map(([g, m]) => {
@@ -229,7 +274,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
       o.t += dt;
       if (dt > 0) ride(o.b, { L: 1.4, B: 1.2 }, dt, null);
       if (o.t > 150) floats.splice(i, 1);
-      else if (kapal.sailing && o.t > 1 && abs(w) < me.f.H + 1.5 && abs(u) < me.f.half(max(-9, min(9, w))) + 3.2) {
+      else if (kapal.sailing && !kapal.fallen && o.t > 1 && abs(w) < me.f.H + 1.5 && abs(u) < me.f.half(max(-9, min(9, w))) + 3.2) {
         const { hold } = dock;
         if (o.kind === "coins") {
           if (chest) continue;
@@ -263,7 +308,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
     wins++;
     next = 75 + random() * 75;
     kapal.cheering = 4;
-    call("mudi", ["That’s the last of them! Well done, all of you!", "Ha! Tell them the Helang Laut did it!"][wins % 2], 3.6);
+    call("mudi", ["That’s the last of them! Well done, all of you!", "Ha! Tell them the Helang Laut did it!"][kapal.k.name === "lancaran" ? wins % 2 : 0], 3.6);
     h.train?.("battle", "focus", 1);
     world.trust = min(3, (world.trust || 0) + 0.5);
     if (hunt?.on) hunt.on = false, hunt.done = true, h.tell?.("The robbers are beaten. The harbour master’s clerk will pay for this, at either jetty.", 5);
@@ -301,12 +346,14 @@ export async function loadBattle({ renderer, S, world, folk }) {
       e.style.transform = `translate(${((v.x + 1) / 2 * innerWidth - 32).toFixed(1)}px,${max(8, (1 - v.y) / 2 * innerHeight).toFixed(1)}px)`;
       e.firstChild.style.transform = `scaleX(${max(0, o.hp / o.full).toFixed(3)})`;
       e.classList.toggle("on", sight?.foe === o);
+      e.firstChild.style.background = o.fire.heat ? "#ffb02e" : "";
     });
   };
   const marks = () => {
     const see = kapal.sight ? 900 : 260, list = alive().filter((o) => o.d < see).map((o) => ({ a: bearing(me.b, o.b.x, o.b.z), foe: true }));
     for (const o of pack) if (o.st === "beaten" && !o.gone) list.push({ a: bearing(me.b, o.b.x, o.b.z), goal: true });
     if (hunt?.on && !hunt.done && mood === "calm") list.push({ a: bearing(me.b, ISLES[hunt.isle][0], ISLES[hunt.isle][1]), goal: true });
+    if (mood === "calm") for (const p of PORTS) if (p.id === "muar" && dock.hold.freight.some((f) => f.to === p.id)) list.push({ a: bearing(me.b, p.berth.x, p.berth.z), goal: true });
     if (kapal.sight && mood === "calm") for (const o of dock.fleet?.list ?? []) if (hypot(o.x - me.b.x, o.z - me.b.z) < 420) list.push({ a: bearing(me.b, o.x, o.z) });
     return list;
   };
@@ -357,7 +404,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
   return {
     groups: [group],
     see: [],
-    battle: { fire, spawn, floating, wait, me, get pack() {
+    battle: { fire, light, douse, spawn, floating, wait, me, get pack() {
       return pack;
     }, get mood() {
       return mood;
@@ -380,7 +427,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
     }, get pot() {
       return pot;
     }, lucky, isle: (o) => NAMES[o.isle] },
-    keep: () => ({ battle: { wins, hunt, next: round(next), pot, taught, met, dry } }),
+    keep: () => ({ battle: { wins, hunt, next: round(next), pot, taught, met, dry, flames, chest } }),
     recall({ battle: s }) {
       if (!s) return;
       wins = s.wins ?? 0;
@@ -390,6 +437,8 @@ export async function loadBattle({ renderer, S, world, folk }) {
       taught = !!s.taught;
       Object.assign(met, s.met);
       dry = s.dry ?? 0;
+      flames = s.flames ?? 0;
+      chest = s.chest ?? null;
     },
     update(hero, cam, dt) {
       if (!h) h = hero;
@@ -397,9 +446,9 @@ export async function loadBattle({ renderer, S, world, folk }) {
         kapal = part("kapal");
         dock = part("dock");
         if (!kapal || !dock) return;
-        Object.assign(me, { b: kapal.b, f: kapal.f });
+        Object.assign(me, { b: kapal.b, fire: kapal.blaze });
         guns = gunnery({ S, group, hear });
-        Object.assign(kapal, { fire, marks, reward: () => pot.sum, others: () => alive().map(boxes), hurt: (n) => mood === "calm" ? kapal.health = max(0.3, kapal.health - n / (kapal.tough ?? 1)) : harm(n, false), guns: () => kapal.hull?.mounts.filter((g) => g.on).map((g) => ({ s: g.s, i: g.s ? kapal.k.guns.indexOf(g.z) : 0, ready: wait[g.s] <= 0 })) });
+        Object.assign(kapal, { fire, spill, marks, reward: () => pot.sum, others: () => alive().map(boxes), hurt: (n) => mood === "calm" ? kapal.health = max(0.3, kapal.health - n / (kapal.tough ?? 1)) : harm(n, false), guns: () => kapal.hull?.mounts.filter((g) => g.on).map((g) => ({ s: g.s, i: g.s ? kapal.k.guns.indexOf(g.z) : 0, ready: wait[g.s] <= 0 })) });
         const crowd = kapal.crowd;
         kapal.crowd = (pool) => {
           crowd?.(pool);
@@ -416,6 +465,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
         };
         kapal.acts = (list) => {
           if (kapal.armed) list.push({ label: "Fire", key: "J", go: fire });
+          if (kapal.blaze.heat) list.push({ label: "Throw water", key: "G", go: douse });
           acts?.(list);
         };
         board = boarding({ renderer, S, world, folk, kapal, group, hero: () => h, done(o, taken) {
@@ -446,7 +496,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
       if (!crates) bales(), warm(renderer, S.scene, group).catch(() => null);
       const { b } = kapal, wind = kapal.wind;
       me.rich = Object.keys(dock.hold.goods).length > 0;
-      kapal.armed = kapal.sailing && !b.port && !kapal.docking && !kapal.trading && !board.on;
+      kapal.armed = kapal.sailing && !kapal.fallen && !b.port && !kapal.docking && !kapal.trading && !board.on;
       for (const s in wait) wait[s] = max(0, wait[s] - dt);
       if (kapal.cheering > 0) kapal.cheering -= dt;
       direct(dt);
@@ -463,11 +513,12 @@ export async function loadBattle({ renderer, S, world, folk }) {
         if (o.st === "sink" && random() < dt * 7 && o.sunk < 8) S.dust?.puff(o.b.x + (random() - 0.5) * 4, WATER + 0.1, o.b.z + (random() - 0.5) * 4, 2, { kind: "column", size: 0.6, up: 1.4, wide: 2 });
         if (o.sunk > 11 && o.st === "sink") o.gone = true;
       }
+      if (dt > 0) fires(dt);
       if (mood === "calm") pack = pack.filter((o) => !o.gone || (drop(o), false));
       phase += dt * 0.46;
       for (const o of pack) if (o.kit) {
         const { hull, foam } = o.kit;
-        hull.place(o.b, wind, clock + o.full, dt, { rowing: !o.out && o.push > 0.35 ? 1 : 0, phase, cam, tatter: o.tatter });
+        hull.place(o.b, wind, clock + o.full, dt, { rowing: !o.out && o.push > 0.35 ? 1 : 0, phase, cam, tatter: max(o.tatter, o.fire.char) });
         foam.step(o.b.x, o.b.z, o.b.hd, hull.group.visible && !o.out ? o.b.speed * 0.9 : 0, dt);
       }
       ram(dt);

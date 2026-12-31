@@ -1,4 +1,5 @@
 import { bank, beyond, chance, height, plotAt, road, ROADS, shoreline } from "./map.js";
+import { HOMES } from "./muar.js";
 const { abs, cos, floor, hypot, max, min, PI, sin } = Math;
 
 export const SIZE = {
@@ -77,6 +78,8 @@ street(line("bunga"), 12, 25, (k, s, h) => h < 0.5 ? "rumah" : "kecil", { gap: 4
 }
 for (const [x, z, yaw] of [[-36, -566, 1.2], [22, -521, 2.9], [66, -678, 0.4], [96, -522, -2.8], [188, -508, 3], [262, -512, 3.1], [300, -606, -1.4], [214, -748, 0.2], [-8, -716, 1.1], [352, -560, -1.6]]) for (let i = 0; i < 12; i++) if (put("pondok", x + (chance(i, 91) - 0.5) * i * 3, z + (chance(91, i) - 0.5) * i * 3, yaw, { lax: 1.2 })) break;
 for (const [kind, x, z, yaw] of [["kecil", -74, -888, 1.5], ["pondok", -50, -914, -1.2], ["pondok", -79, -908, 2], ["balai", -44, -889, -1.57], ["pondok", 392, -484, -2.2], ["kecil", 352, -488, 1.9], ["pondok", -300, -442, 0.1], ["kecil", -470, -350, -2.3], ["kecil", -530, -240, -1.4], ["pondok", 256, -290, -0.7], ["kecil", 330, -396, -0.9]]) put(kind, x, z, yaw, { lax: 0.7 });
+
+for (const [kind, x, z, yaw] of HOMES) put(kind, x, z, yaw, { lax: 0.3 });
 
 export const BRIDGE = { x0: -157.5, x1: -113.5, z: -112, y: 1.75, w: 2.7 };
 export const FOOTBRIDGE = (() => {

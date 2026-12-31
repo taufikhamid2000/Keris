@@ -11,7 +11,15 @@ export const LANCARAN = {
   name: "lancaran", L: 22, B: 4.4, deck: 1.1, draft: 0.95, bow: 1.25, stern: 1.1, rail: 0.56, strakes: 9, full: 2.7, seed: 11,
   masts: [{ z: 1.35, h: 10.6, w: 6.8, s: 6.4, low: 2.2, legs: true }, { z: 6.5, h: 8.3, w: 5.1, s: 4.9, low: 2.1 }],
   cabin: { z0: -6.95, z1: -3.75, w: 1.12, h: 1.2 }, poop: { z0: -9.6, z1: -7.15, up: 0.4 }, hatch: { z0: -2.3, z1: -0.3, w: 0.78, up: 0.28 },
-  lamps: [[0, 1.72, -7.3], [0, 2, 0.98], [0, 1.9, 6.14]], gap: [1.5, 2.7], oars: [-3, -1.95, -0.9, 3.3, 4.3, 5.3, 6.3], guns: [-2.48, 3.8, 5.8], chaser: 9, curl: 1, stow: [3.2, -0.3], wood: WOOD
+  lamps: [[0, 1.72, -7.3], [0, 2, 0.98], [0, 1.9, 6.14]], gap: [1.5, 2.7], oars: [-3, -1.95, -0.9, 3.3, 4.3, 5.3, 6.3], guns: [-2.48, 3.8, 5.8], chaser: 9, curl: 1, stow: [3.2, -0.3], wood: WOOD,
+  title: "Helang Laut", helm: [0, -8.05], posts: { mudi: [[0, -8.2], [0.72, -8.9]], batu: [[0.5, 7.7]], layar: [[-0.62, 0.45]] }, swing: 0.25
+};
+export const PENJAJAP = {
+  name: "penjajap", L: 17, B: 3.1, deck: 0.82, draft: 0.62, bow: 1.35, stern: 1.05, rail: 0.46, strakes: 7, full: 2.55, seed: 23,
+  masts: [{ z: 0.95, h: 8.6, w: 5.2, s: 5, low: 1.9, legs: true }, { z: 5.1, h: 6.4, w: 3.7, s: 3.6, low: 1.8 }],
+  cabin: { z0: -5.15, z1: -3.45, w: 0.82, h: 1 }, poop: { z0: -7.4, z1: -5.35, up: 0.32 }, lamps: [[0, 1.5, -5.5], [0, 1.8, 0.62]],
+  gap: [1.35, 2.4], oars: [-2.7, -1.75, -0.8, 2.85, 3.8], oarLong: 4.1, guns: [-0.35], chaser: 6.8, curl: 0.72, stow: [2.75, 0.26], wood: { ...WOOD, hull: [0.5, 0.34, 0.22], rail: [0.9, 0.62, 0.38] },
+  title: "Camar", helm: [0, -6.15], posts: { mudi: [[0, -6.3], [0.55, -6.85]], batu: [[0.35, 5.95]], layar: [[-0.5, 0.2]] }, swing: 0.15
 };
 export const PERAHU = {
   name: "perahu", L: 11, B: 2.3, deck: 0.5, draft: 0.42, bow: 0.95, stern: 0.85, rail: 0.34, strakes: 6, full: 2.4, seed: 5,
@@ -443,7 +451,7 @@ export function build(k) {
     const q = f.half(u) - 0.05;
     for (const e of [-0.09, 0.09]) pipe(wood, [[s * q, f.rail(u), u + e], [s * q, f.rail(u) + 0.17, u + e]], 0.022, 5, dark);
   }
-  if (k.name === "lancaran") for (const s of [-1, 1]) for (const u of k.oars) box(wood, s * (f.half(u + SEAT) - INBOARD), f.deck(u + SEAT) + 0.13, u + SEAT, 0.52, 0.26, 0.26, rail.map((c) => c * 0.8));
+  if (k.title) for (const s of [-1, 1]) for (const u of k.oars) box(wood, s * (f.half(u + SEAT) - INBOARD), f.deck(u + SEAT) + 0.13, u + SEAT, 0.52, 0.26, 0.26, rail.map((c) => c * 0.8));
   const fore = masts.at(k.masts.length > 1 ? 1 : 0), m = k.masts[k.masts.length > 1 ? 1 : 0], bow = f.H * 0.94;
   cord(lines, [0, fore.t - 0.3, m.z], [0, f.rail(bow) + 0.05, bow], 0.019, 0.04);
   cord(lines, [0, masts[0].t - 0.3, k.masts[0].z], [0, f.rail(-bow) + 0.05, -bow], 0.019, 0.12);

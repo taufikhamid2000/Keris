@@ -1,14 +1,15 @@
 import * as THREE from "three";
 import { calmest, close, fair, PORTS } from "./berths.js";
 import { flow } from "./current.js";
+import { newFire, quench, slow } from "./fire.js";
 import { decking, gangplank } from "./decks.js";
 import { dial } from "./dial.js";
-import { bearing, deckY, facing, fend, keelOf, newShip, PACE, ride, run, toLocal, toWorld, WATER } from "./float.js";
+import { bearing, deckY, facing, fend, heel, keelOf, lying, newShip, PACE, ride, RIGHTED, run, toLocal, toWorld, WATER } from "./float.js";
 import { loadHero } from "./hero.js";
 import { air } from "./hours.js";
 import { shipyard, warm } from "./hulls.js";
 import { height } from "./map.js";
-import { pipe, LANCARAN, shape } from "./vessel.js";
+import { pipe, LANCARAN, PENJAJAP, shape } from "./vessel.js";
 import { GB, sag } from "./kit.js";
 import { file } from "./load.js";
 import { P } from "./profile.js";
@@ -21,24 +22,27 @@ import { taste } from "./taste.js";
 import { wake } from "./wake.js";
 import { say } from "./words.js";
 const { abs, atan2, ceil, cos, hypot, max, min, PI, random, sign, sin } = Math, V3 = THREE.Vector3;
-const HELM = [0, -8.05], HANDS = { hip: [0.86, -0.01, 0], turn: 0, twist: 0, tilt: 0, lean: 3, bend: 4, head: 0, look: 0, l: [0.17, 0.07, 0.08, 0, 14], r: [-0.17, 0.07, -0.04, 0, -14], Lh: [0.6, 0, 0.7, 0, -1, 0, 0.9], Rh: [-0.6, 0, 0.7, 0, -1, 0, 0.9], Le: [0.6, -0.7, -0.4], Re: [-0.6, -0.7, -0.4] };
+const HANDS = { hip: [0.86, -0.01, 0], turn: 0, twist: 0, tilt: 0, lean: 3, bend: 4, head: 0, look: 0, l: [0.17, 0.07, 0.08, 0, 14], r: [-0.17, 0.07, -0.04, 0, -14], Lh: [0.6, 0, 0.7, 0, -1, 0, 0.9], Rh: [-0.6, 0, 0.7, 0, -1, 0, 0.9], Le: [0.6, -0.7, -0.4], Re: [-0.6, -0.7, -0.4] };
 export const HOME = { x: PORTS[0].berth.x, z: PORTS[0].berth.z, hd: PI };
 const CREW = [
-  { id: "mudi", who: "steward", at: [0, -8.2], off: [0.72, -8.9], face: 0, tone: [0.82, 0.75, 0.69], cloth: [0.55, 0.42, 0.34], name: "Pak Sudin, helmsman", lines: ["She pulls to the left when she’s hungry. Like my wife.", "Wind at the side, that’s where she runs. Point her into it and she sulks.", "Two rudders. One to steer, one for when I’m wrong."] },
-  { id: "batu", who: "beras", at: [0.5, 7.7], face: 0.5, tone: [0.76, 0.68, 0.61], cloth: [0.4, 0.5, 0.62], name: "Lajis, bow lookout", lines: ["Green water, good. Brown water, shout. That’s the whole job.", "The robbers come in small boats, low and quick. Watch the islands.", "I can smell a sandbank. It smells like Pak Sudin’s singing."] },
-  { id: "layar", who: "rempah", at: [-0.62, 0.45], face: -1.2, tone: [0.86, 0.78, 0.71], cloth: [0.56, 0.34, 0.3], name: "Meor, sail hand", lines: ["These sails are woven, not sewn. My mother’s village makes them.", "When the mat drums, the wind is ahead of us. Turn her a little.", "Don’t stand under the boom. Ask me how I know."] }
+  { id: "mudi", who: "steward", face: 0, tone: [0.82, 0.75, 0.69], cloth: [0.55, 0.42, 0.34], name: "Pak Sudin, helmsman", lines: ["She pulls to the left when she’s hungry. Like my wife.", "Wind at the side, that’s where she runs. Point her into it and she sulks.", "Two rudders. One to steer, one for when I’m wrong."] },
+  { id: "batu", who: "beras", face: 0.5, tone: [0.76, 0.68, 0.61], cloth: [0.4, 0.5, 0.62], name: "Lajis, bow lookout", lines: ["Green water, good. Brown water, shout. That’s the whole job.", "The robbers come in small boats, low and quick. Watch the islands.", "I can smell a sandbank. It smells like Pak Sudin’s singing."] },
+  { id: "layar", who: "rempah", face: -1.2, tone: [0.86, 0.78, 0.71], cloth: [0.56, 0.34, 0.3], name: "Meor, sail hand", lines: ["These sails are woven, not sewn. My mother’s village makes them.", "When the mat drums, the wind is ahead of us. Turn her a little.", "Don’t stand under the boom. Ask me how I know."] }
 ];
 
 export async function loadKapal({ renderer, S, world, folk }) {
-  const k = LANCARAN, f = shape(k), keel = keelOf(k, f), b = newShip({ ...HOME, port: "upeh" }), CLOTH = [[0.72, 0.6, 0.48], [0.5, 0.56, 0.62], [0.78, 0.44, 0.34], [0.6, 0.6, 0.44], [0.88, 0.8, 0.66], [0.42, 0.44, 0.5], [0.66, 0.5, 0.56]], TONE = [[0.9, 0.82, 0.75], [0.78, 0.7, 0.63], [0.98, 0.91, 0.84], [0.72, 0.64, 0.57]];
+  const b = newShip({ ...HOME, port: "upeh" }), CLOTH = [[0.72, 0.6, 0.48], [0.5, 0.56, 0.62], [0.78, 0.44, 0.34], [0.6, 0.6, 0.44], [0.88, 0.8, 0.66], [0.42, 0.44, 0.5], [0.66, 0.5, 0.56]], TONE = [[0.9, 0.82, 0.75], [0.78, 0.7, 0.63], [0.98, 0.91, 0.84], [0.72, 0.64, 0.57]];
   const rest = JSON.parse(new TextDecoder().decode(await file("hero/pose.json")));
-  const deck = decking(world, k, f), pile = deck.fence(k.stow[1] - 0.26, k.stow[0] - 0.25, k.stow[1] - 0.26, k.stow[0] + 2.95, -1000, 0.5, { low: f.deck(4.5) });
-  deck.join();
-
-  const group = new THREE.Group(), foam = wake(S, { wide: 2.7, life: 15, from: k.L * 0.4 }), root = new THREE.Matrix4();
+  const group = new THREE.Group(), root = new THREE.Matrix4();
   group.userData.own = true;
-  const plank = gangplank(world, group), GZ = (k.gap[0] + k.gap[1]) / 2, shore = new V3(), rail = new V3();
-  let h = null, self = null, hull = null, yard = null, pool = null, called = false, ready = false, clock = 0, phase = 0, rowing = 0, w = 0, solids = [], look = 0, wind = { to: 0, force: 0.8 }, slide = null, eye = 0, bumped = -9, warned = -99, shoal = -99, spray = 0, flapped = 0, creak = 3, told = 0, stopping = false, quick = { ...PACE, nimble: 1, haul: 1 }, ropes = null, tied = 0, struck = -9, jolt = 0, was = false, greeted = -999, wrong = -99, ahead = 0;
+  const plank = gangplank(world, group), shore = new V3(), rail = new V3();
+  const rigs = Object.fromEntries([LANCARAN, PENJAJAP].map((k) => {
+    const f = shape(k), deck = decking(world, k, f), [z, x] = k.stow, pile = deck.fence(x - 0.26, z - 0.25, x - 0.26, z + 2.95, -1000, 0.5, { low: f.deck(z + 1.3) });
+    deck.join();
+    return [k.name, { k, f, keel: keelOf(k, f), deck, pile, foam: wake(S, { wide: k.B * 0.61, life: 15, from: k.L * 0.4 }), HELM: k.helm, GZ: (k.gap[0] + k.gap[1]) / 2, hull: null }];
+  }));
+  let { k, f, keel, deck, pile, foam, HELM, GZ } = rigs.lancaran;
+  let h = null, self = null, hull = null, yard = null, pool = null, called = false, ready = false, clock = 0, phase = 0, rowing = 0, w = 0, solids = [], look = 0, wind = { to: 0, force: 0.8 }, slide = null, eye = 0, bumped = -9, warned = -99, shoal = -99, spray = 0, flapped = 0, creak = 3, told = 0, stopping = false, quick = { ...PACE, nimble: 1, haul: 1 }, ropes = null, tied = 0, struck = -9, jolt = 0, was = false, greeted = -999, wrong = -99, ahead = 0, fallen = null;
   const hear = (n) => h.heard?.push(n), part = (n) => h.parts.find((p) => p[n]);
   const men = CREW.map((o) => {
     const circle = { x: 0, z: 0, r: 0.24, y0: -1000, y1: -1000, person: true, mine: true };
@@ -85,16 +89,40 @@ export async function loadKapal({ renderer, S, world, folk }) {
     ropes = one(line, yard.M.line);
   };
 
+  const raise = () => {
+    const rig = rigs[k.name];
+    if (!rig.hull) {
+      rig.hull = yard.make(k);
+      group.add(rig.hull.group);
+      S.hideInDeck.push(rig.hull.group);
+      S.hideInWater.push(...rig.hull.small);
+      part("towns")?.towns.hang(...rig.hull.lamps);
+    }
+    ({ hull } = rig);
+  };
+  const swap = (name) => {
+    if (!rigs[name] || name === k.name) return;
+    deck.settle(b, false);
+    pile.top = -1000;
+    foam.o.visible = false;
+    if (hull) {
+      hull.group.visible = false;
+      for (const l of hull.lamps) l.p.y = -99;
+    }
+    ({ k, f, keel, deck, pile, foam, HELM, GZ } = rigs[name]);
+    if (yard) raise();
+    b.tip = 0;
+    moor(PORTS.find((p) => p.id === b.port));
+    settle();
+    api.fitted?.();
+    if (h?.mode === helm) seated();
+  };
   const bring = async () => {
     called = true;
     yard = shipyard(S);
-    hull = yard.make(k);
+    raise();
     hull.group.visible = false;
-    group.add(hull.group);
-    S.hideInDeck.push(hull.group);
-    S.hideInWater.push(...hull.small);
     await warm(renderer, S.scene, hull.group);
-    part("towns")?.towns.hang(...hull.lamps);
     pool = await crewPool(renderer);
     await warm(renderer, S.scene, pool.group);
     group.add(pool.group);
@@ -140,7 +168,10 @@ export async function loadKapal({ renderer, S, world, folk }) {
   const go = (input, dt) => {
     if (dt <= 0) return;
     const was = { x: b.x, z: b.z, hd: b.hd, speed: b.speed };
-    const [dx, dz] = run(b, input, dt, wind, quick);
+    const [dx, dz] = run(b, input, dt, wind, { ...quick, sail: quick.sail * slow(api.blaze) });
+    const tip = heel(b, input.turn, b.spin, dt, wind, { load: api.load01, harm: max(1 - api.health, api.blaze.heat, api.blaze.char), swing: k.swing });
+    if (tip === "warn") call("mudi", "She’s going over! Straighten the helm, or lower the sails!", 3.2), hear("timber");
+    if (tip === "over") capsize();
     const [cx, cz] = flow(b.x, b.z);
     b.x += dx + cx * dt;
     b.z += dz + cz * dt;
@@ -153,6 +184,42 @@ export async function loadKapal({ renderer, S, world, folk }) {
     if (r.edge && clock - warned > 30 && clock - shoal > 4) warned = clock, call("mudi", "Past here is the open strait, days of it. Turn her round.", 4);
     if (r.edge) b.speed *= 0.97;
     nudge();
+  };
+  const capsize = () => {
+    fallen = { t: 0, side: b.lean };
+    b.tip = 0;
+    b.up = false;
+    hear("splash");
+    hear("smash");
+    jolt = max(jolt, 0.6);
+    api.health = max(min(api.health, 0.3), api.health - 0.12);
+    quench(api.blaze);
+    api.spill?.();
+    h.tell?.("She’s on her side! The crew will pull her upright.", 5);
+  };
+  const right = (dt) => {
+    const t = fallen.t += dt;
+    b.up = false;
+    b.sail = max(0, b.sail - dt);
+    b.speed *= Math.exp(-dt * 1.4);
+    b.spin *= Math.exp(-dt * 2);
+    b.list = fallen.side * lying(t);
+    b.sunk = 0.5 * lying(t);
+    if (random() < dt * 9 && b.roll * fallen.side > 0.5) {
+      const [x, z] = toWorld(b, fallen.side * -2, (random() - 0.5) * k.L * 0.8);
+      S.dust?.puff(x, WATER + 0.1, z, 3, { kind: "column", size: 0.6, up: 1.8, wide: 3 });
+    }
+    if (t < RIGHTED) return;
+    fallen = null;
+    b.list = b.sunk = 0;
+    call("mudi", "She’s up! Slower into the turns, and lighter.", 3.4);
+  };
+  const rolled = () => fallen ? min(1, abs(b.roll) / 1.1) : 0;
+  const perch = (u, v) => {
+    const s = rolled(), y = deckY(b, f, u, v);
+    if (!s) return [...toWorld(b, u, v), y];
+    const x = sign(b.roll) * f.half(v), up = f.deck(v) * 0.4, c = cos(b.roll), n = sin(b.roll), [px, pz] = toWorld(b, mix(u, x * c - up * n, s), v);
+    return [px, pz, mix(y, WATER + b.y + x * n + up * c, s)];
   };
   const warn = () => {
     if (b.speed < 3 || clock - shoal < 14) return;
@@ -188,6 +255,7 @@ export async function loadKapal({ renderer, S, world, folk }) {
     step(_, input, dt) {
       let turn = max(-1, min(1, input.x)), push = abs(input.z) > 0.15 ? max(-1, min(1, input.z)) : 0;
       if (input.up) api.fire?.();
+      if (fallen) turn = push = 0;
       if (api.trading) turn = push = 0, b.up = false, b.speed *= Math.exp(-dt * 0.6);
       if (slide) drift(dt);
       else {
@@ -208,12 +276,16 @@ export async function loadKapal({ renderer, S, world, folk }) {
       h.hero.move(0, dt);
       root.compose(g.position.set(b.x, WATER + b.y, b.z), g.quaternion.setFromEuler(new THREE.Euler(b.pitch, b.hd + PI, b.roll, "YXZ")), new V3(1, 1, 1));
       g.position.set(HELM[0], f.floorAt(...HELM), HELM[1]).applyMatrix4(root);
-      g.rotation.set(b.pitch * 0.5, b.hd + PI, b.roll * 0.35);
+      if (fallen) {
+        const [x, z, y] = perch(...HELM);
+        g.position.set(x, y, z);
+      }
+      g.rotation.set(b.pitch * 0.5, b.hd + PI, b.roll * 0.35 * (1 - rolled()));
       h.turned = h.heading;
       w = min(1, w + dt * 2.5);
       g.updateMatrixWorld(true);
       const s = b.helm, sway = 0.012 * sin(clock * 1.3);
-      self.lay({ ...HANDS, twist: s * 9, lean: 3 - b.pitch * 40, tilt: -b.roll * 22, L: [0.6 - 0.05 * abs(s), 0.99 + sway, 0.27 - s * 0.24], R: [-0.6 + 0.05 * abs(s), 0.99 - sway, 0.27 + s * 0.24] }, w * w * (3 - 2 * w));
+      self.lay({ ...HANDS, twist: s * 9, lean: 3 - b.pitch * 40, tilt: -b.roll * 22, L: [0.6 - 0.05 * abs(s), 0.99 + sway, 0.27 - s * 0.24], R: [-0.6 + 0.05 * abs(s), 0.99 - sway, 0.27 + s * 0.24] }, w * w * (3 - 2 * w) * (1 - rolled()));
     }
   };
   const seated = () => {
@@ -290,7 +362,7 @@ export async function loadKapal({ renderer, S, world, folk }) {
   const film = (cam, dt) => {
     eye = min(1, eye + dt / 1.5);
     if (api.trading?.x) h.yaw += wrap(atan2(b.x - api.trading.x, b.z - api.trading.z) - h.yaw) * min(1, dt * 3);
-    const e = ss(0, 1, eye), pitch = h.pitch - 0.2, fast = min(1, abs(b.speed) / 9), side = abs(sin(h.yaw - b.hd)), d = mix(23, 19, side) + 4 * fast + (cam.aspect < 1 ? 10 : 0), cx = -sin(h.yaw) * cos(pitch), cy = sin(pitch), cz = -cos(h.yaw) * cos(pitch);
+    const e = ss(0, 1, eye), pitch = h.pitch - 0.2, fast = min(1, abs(b.speed) / 9), side = abs(sin(h.yaw - b.hd)), d = (mix(23, 19, side) + 4 * fast) * (0.35 + 0.65 * k.L / 22) + (cam.aspect < 1 ? 10 : 0), cx = -sin(h.yaw) * cos(pitch), cy = sin(pitch), cz = -cos(h.yaw) * cos(pitch);
     if (h.looked > 3 && abs(b.speed) > 1 && !api.aiming) h.yaw += max(-0.5, min(0.5, wrap(b.hd - h.yaw))) * dt * min(1, (h.looked - 3) / 2);
     const x = b.x - cx * d, y0 = WATER + 5.6 - cy * d, z = b.z - cz * d, land = max(WATER + 1.1, height(x, z, false) + 1.4), y = max(land, y0), aside = api.trading && cam.aspect > 1 ? d * 0.24 : 0, at = new V3(b.x - sin(b.hd) * 1.5 + cos(h.yaw) * aside, WATER + 4.4 + b.y * 0.5, b.z - cos(b.hd) * 1.5 - sin(h.yaw) * aside), from = cam.position.clone(), q = cam.quaternion.clone(), shake = () => taste.shake !== 0 ? (random() - 0.5) * jolt : 0;
     cam.position.set(x + shake(), y + shake(), z + shake());
@@ -327,21 +399,24 @@ export async function loadKapal({ renderer, S, world, folk }) {
     if (!called && (clock > 12 || far < 420 && (cam.position.z < -20 || air.clear > 0) || h.mode === helm)) bring().catch((e) => (console.error(e), called = false));
     wind = part("sail")?.sail.wind ?? wind;
     h.wash = 0;
+    if (fallen && dt > 0) right(dt);
     if (slide && h.mode !== helm) dt > 0 && drift(dt);
     else if (dt > 0 && h.mode !== helm && !b.port && (abs(b.speed) > 0.01 || b.sail > 0)) b.up = false, go({ turn: 0, go: 0 }, dt), b.speed *= Math.exp(-dt * 0.8);
+    if (b.port || h.mode !== helm) b.tip = max(0, (b.tip ?? 0) - dt);
+    if (dt > 0) b.list = fallen ? b.list : 0.32 * (b.tip ?? 0) * (b.lean ?? 1);
     if (dt > 0 && far < 500) ride(b, k, dt, b.port ? null : wind);
     settle();
     if (!hull) return;
     yard.step();
     rowing = h.mode === helm || slide ? rowing : 0;
     phase += dt * 0.46 * (hull.pow > 0.2 ? 1 : 0.3) * (b.speed < -0.2 ? -1 : 1);
-    const d = hull.place(b, wind, clock, dt, { rowing, phase, cam });
+    const d = hull.place(b, wind, clock, dt, { rowing, phase, cam, tatter: api.blaze.char });
     foam.step(b.x, b.z, b.hd, hull.group.visible ? b.speed * 0.9 : 0, dt);
     if (!ready) return;
     pool.detail(d < 13 && h.mode !== helm);
     pool.begin();
     api.crowd?.(pool);
-    if (hull.group.visible && d < 170 * P.far) hull.pegs.forEach(({ s, seat: at }, i) => pool.add(i, api.cheering > 0 ? "cheer" : hull.pow > 0.35 ? "row" : "rest", hull.group.matrixWorld, at, PI, CLOTH[i % CLOTH.length], TONE[i % TONE.length]));
+    if (hull.group.visible && d < 170 * P.far && rolled() < 0.6) hull.pegs.forEach(({ s, seat: at }, i) => pool.add(i, api.cheering > 0 ? "cheer" : hull.pow > 0.35 ? "row" : "rest", hull.group.matrixWorld, at, PI, CLOTH[i % CLOTH.length], TONE[i % TONE.length]));
     pool.end(phase, clock);
     const here = hypot(h.x - b.x, h.z - b.z) < 46, on = here && (h.mode === helm || !h.mode && aboard());
     for (const { o, m, p, circle } of men) {
@@ -349,7 +424,7 @@ export async function loadKapal({ renderer, S, world, folk }) {
       p.gone = !here;
       circle.y0 = circle.y1 = -1000;
       if (!here) continue;
-      const [u, v] = o.id === "mudi" && (h.mode === helm || spot(h, ...HELM) < 0.9) ? o.off : o.at, [x, z] = toWorld(b, u, v), y = deckY(b, f, u, v);
+      const [u, v] = o.id === "mudi" && (h.mode === helm || spot(h, ...HELM) < 0.9) ? k.posts.mudi[1] : k.posts[o.id][0], [x, z, y] = perch(u, v);
       Object.assign(p, { x, y, z, a: facing(b) + o.face });
       Object.assign(p.home, { x, z });
       Object.assign(circle, { x, z, y0: y, y1: y + 1.5 });
@@ -364,7 +439,7 @@ export async function loadKapal({ renderer, S, world, folk }) {
       dial({ off, pull, trim: hull.sails[0].trim, sail: b.sail, hull: api.health, guns: api.guns?.(), marks: api.marks?.(), pot: api.reward?.() ?? 0 });
       return offers();
     }
-    if (on !== was && (was = on) && clock - greeted > 200) greeted = clock, h.arrive?.("Helang Laut", 3), call("batu", "Captain aboard!", 2.4);
+    if (on !== was && (was = on) && clock - greeted > 200) greeted = clock, h.arrive?.(k.title, 3), call("batu", "Captain aboard!", 2.4);
     if (h.mode || h.action) return;
     if (spot(h, ...HELM) < 1.25 && aboard() && !api.busy?.()) {
       h.offer = { text: say(b.port ? "Take the helm and cast off" : "Take the helm"), label: "Take the helm", first: true, go: () => take() };
@@ -373,7 +448,7 @@ export async function loadKapal({ renderer, S, world, folk }) {
   };
   const offers = () => {
     h.acts = [];
-    if (slide || stopping || api.trading) return;
+    if (slide || stopping || fallen || api.trading) return;
     const near = close(b), slow = abs(b.speed) < 5.5, port = near && fair(b, near) ? near : null;
     if (near && !port && slow && clock - wrong > 25) wrong = clock, call("mudi", "Other side of the jetty, Captain. That’s where we tie up.", 3.4);
     if (b.port) h.offer = { text: say("Let go of the helm"), label: "Leave the helm", first: true, go: free };
@@ -416,10 +491,18 @@ export async function loadKapal({ renderer, S, world, folk }) {
   };
 
   const api = {
-    b, k, f, keel, take, free, moor, fetch, ease, gate, shake: (n) => jolt = max(jolt, n), trading: false, stow(list) {
+    b, swap, get k() {
+      return k;
+    }, get f() {
+      return f;
+    }, get keel() {
+      return keel;
+    }, get GZ() {
+      return GZ;
+    }, take, free, moor, fetch, ease, gate, shake: (n) => jolt = max(jolt, n), trading: false, stow(list) {
       const high = hull?.stow(list) ?? 0;
       pile.top = high ? pile.low + high : -1000;
-    }, toWorld: (x, z) => toWorld(b, x, z), men, call, hurt() {}, others: () => [], armed: false, aiming: false, cheering: 0, health: 1, quick, hear, get wind() {
+    }, toWorld: (x, z) => toWorld(b, x, z), men, call, hurt() {}, others: () => [], armed: false, aiming: false, cheering: 0, health: 1, load01: 0, blaze: newFire(), quick, hear, get wind() {
       return wind;
     }, get hull() {
       return hull;
@@ -431,6 +514,8 @@ export async function loadKapal({ renderer, S, world, folk }) {
       return ready;
     }, get sailing() {
       return h?.mode === helm;
+    }, get fallen() {
+      return fallen;
     }, get docking() {
       return !!slide;
     }, bring, aboard, seen: (x, z) => bearing(b, x, z)
@@ -439,9 +524,10 @@ export async function loadKapal({ renderer, S, world, folk }) {
     groups: [group],
     see: [],
     kapal: api,
-    keep: () => ({ kapal: { x: +b.x.toFixed(2), z: +b.z.toFixed(2), hd: +b.hd.toFixed(3), port: b.port ?? slide?.port?.id ?? null, at: h?.mode === helm } }),
+    keep: () => ({ kapal: { ship: k.name, x: +b.x.toFixed(2), z: +b.z.toFixed(2), hd: +b.hd.toFixed(3), port: b.port ?? slide?.port?.id ?? null, at: h?.mode === helm } }),
     recall({ kapal: s }) {
       if (!s || ![s.x, s.z, s.hd].every(Number.isFinite)) return;
+      swap(s.ship ?? "lancaran");
       Object.assign(b, { x: s.x, z: s.z, hd: s.hd, speed: 0, up: false, sail: 0 });
       fend(b, keel, []);
       const port = PORTS.find((p) => p.id === s.port);

@@ -6,7 +6,8 @@ const { min, PI, round } = Math;
 export const WIDE = 1.05, GAP = 0.55, BEAM = 2.2;
 export const PORTS = [
   { id: "upeh", name: "Upeh", x: -290, z0: -20.5, z1: 15, side: 1, z: 4 },
-  { id: "hilir", name: "Hilir", x: 410, z0: -38, z1: -7, side: 1, z: -16.5 }
+  { id: "hilir", name: "Hilir", x: 410, z0: -38, z1: -7, side: 1, z: -16.5 },
+  { id: "muar", name: "Muar", x: 1290, z0: -160, z1: -122, side: 1, z: -133 }
 ].map((p) => ({ ...p, berth: { x: p.x + p.side * (WIDE + GAP + BEAM), z: p.z } }));
 
 export const FLEET = [[-330, 175, 0.5, "java"], [-210, 262, 2.2, "cambay"], [40, 330, 1.1, "china"], [330, 240, 2.8, "cambay"], [470, 330, 0.2, "china"], [-470, 330, 1.7, "china"], [190, 420, 0.8, "java"]].map(([x, z, a, kind], i) => ({ i, x, z, a, kind, s: 0.9 + 0.3 * chance(i, 2) }));

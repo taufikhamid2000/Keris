@@ -221,6 +221,34 @@ test('a chest pays coins after a short wait', async () => {
   assert.equal(world.pitis, before + 9)
 })
 
+test('a chest still being opened is saved, and pays its coins or its rare find exactly once', async () => {
+  for (const rare of [false, true]) {
+    const g = await sea(9), {battle, tick, world, b, part, dock} = g
+    if (rare) part.recall({battle:{dry:99}})
+    battle.floating('coins', b.x, b.z, 9)
+    assert.ok(tick(4, () => battle.floats.length === 0))
+    const save = JSON.parse(JSON.stringify(part.keep()))
+    tick(1.5)
+    const again = await sea(9)
+    again.part.recall(save)
+    again.tick(1.5)
+    assert.equal(again.world.pitis, world.pitis)
+    assert.deepEqual([...again.dock.own], [...dock.own])
+    assert.equal(again.battle.pot.n, battle.pot.n)
+    const late = JSON.parse(JSON.stringify(again.part.keep())), paid = again.world.pitis, third = await sea(9)
+    third.part.recall(late)
+    third.world.pitis = paid
+    third.tick(3)
+    assert.equal(third.world.pitis, paid, 'never twice')
+    if (!rare) assert.equal(paid, 19)
+  }
+  const old = await sea(9), {battle:kept} = old.part.keep()
+  delete kept.chest
+  old.part.recall({battle:kept})
+  old.tick(3)
+  assert.equal(old.world.pitis, 10)
+})
+
 const row = label => [...[...document.querySelectorAll('#dock')].at(-1).querySelectorAll('nav button')].find(o => o.querySelector('span').textContent === label)
 const isles = [[-560, 262], [150, 214], [610, 200]]
 const lose = async g => {

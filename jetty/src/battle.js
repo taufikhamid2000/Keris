@@ -426,7 +426,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
     }, get pot() {
       return pot;
     }, lucky, isle: (o) => NAMES[o.isle] },
-    keep: () => ({ battle: { wins, hunt, next: round(next), pot, taught, met, dry, flames } }),
+    keep: () => ({ battle: { wins, hunt, next: round(next), pot, taught, met, dry, flames, chest } }),
     recall({ battle: s }) {
       if (!s) return;
       wins = s.wins ?? 0;
@@ -437,6 +437,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
       Object.assign(met, s.met);
       dry = s.dry ?? 0;
       flames = s.flames ?? 0;
+      chest = s.chest ?? null;
     },
     update(hero, cam, dt) {
       if (!h) h = hero;

@@ -8,7 +8,7 @@ import { COURSES } from "./race.js";
 import { RING as BALL } from "./raga.js";
 import { GOODS, MARKETS } from "./trade.js";
 import { say } from "./words.js";
-const { atan2, hypot, min, round } = Math;
+const { abs, atan2, hypot, min, round } = Math;
 const fill = (line, ...of) => of.reduce((s, v, i) => s.replace("%" + (i + 1), v), say(line));
 const work = (act) => JOBS.find((o) => o.act === act).at;
 
@@ -30,7 +30,7 @@ const PORT = { upeh: [-290.6, 8.6], hilir: [409.4, -11.9], muar: [1290, -122] };
 const LAND = ["pound", "turn", "plant", "chop"];
 export const FIRST = ["fish", "spar", "row"], FAR = 15;
 export const daily = (day) => [
-  ...["fish", "raga", "spar"].filter((_, i) => i !== day % 3), LAND[(day - 1) % 4], day % 2 ? "horse" : "ship", day % 2 ? "cargo" : "hunt"
+  ...["fish", "raga", "spar"].filter((_, i) => day < 2 || i !== day % 3), LAND[(day - 1) % 4], ...day < 2 ? [] : [day % 2 ? "horse" : "ship"], day % 2 ? "cargo" : "hunt"
 ];
 
 export async function loadToday({ world }) {
@@ -41,6 +41,8 @@ export async function loadToday({ world }) {
   arrow.setAttribute("aria-hidden", "true");
   hud.append(arrow, text);
   (document.getElementById("tools") ?? document.body).append(hud);
+  const edge = { x: 0, z: 0, hx: 0.05, hz: 2.6, a: 0, y0: -1000, y1: -1000 };
+  world.boxes.push(edge);
   let h = null, day = 0, fresh = true, rowed = 0, last = null, done = new Set(), pick = null, on = false, tick = 0, praise = 0;
   const part = (k) => h.parts.find((p) => p[k])?.[k], today = () => fresh ? FIRST : daily(day), ids = () => [...new Set([...today(), ...pick ? [pick] : []])];
   const nearest = (all) => all.filter(Boolean).sort((a, b) => hypot(a[0] - h.x, a[1] - h.z) - hypot(b[0] - h.x, b[1] - h.z))[0] ?? null;
@@ -49,6 +51,7 @@ export async function loadToday({ world }) {
     const k = part("kapal");
     return k?.sailing || !k ? { at, line } : { at: [k.b.x, k.b.z], line: say("Go back to your ship") };
   };
+  const docked = (b) => abs(b.x + 2.05) < 0.6 && b.z > -3 && b.z < 9;
   const STEPS = {
     fish: () => {
       const { held } = part("hands") ?? {};
@@ -56,7 +59,7 @@ export async function loadToday({ world }) {
     },
     row: () => {
       const b = part("boat");
-      return h.mode?.name === "row" ? { line: say("Row out a little way") } : { at: b && [b.x, b.z] };
+      return h.mode?.name === "row" ? { line: say("Row out a little way") } : { at: b && [docked(b) ? -0.5 : b.x, b.z] };
     },
     raga: () => ({ at: [BALL.x, BALL.z] }),
     spar: () => {
@@ -163,6 +166,8 @@ export async function loadToday({ world }) {
         if (rowed > FAR) finish("row");
       }
       praise -= dt;
+      const b = part("boat"), stop = pick === "row" && !h.mode && !!b && docked(b);
+      if (stop !== edge.y1 > 0) Object.assign(edge, { x: -1.08, z: b.z, y0: stop ? 0.1 : -1000, y1: stop ? 0.95 : -1000 });
       const goal = praise > 0 || !pick ? null : step(pick);
       hud.hidden = !(praise > 0 || goal);
       arrow.hidden = !goal?.at;

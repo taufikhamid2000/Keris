@@ -142,6 +142,7 @@ body.halt #gain,body.halt #keys,body.halt #hint,body.halt #heard,body.halt #tool
 @media (pointer:coarse) and (max-height:480px){#tools{display:grid;grid-template-columns:auto auto}#dial{width:92px;height:92px}}
 #breath{font-size:14px!important}
 #touch{display:none}
+@media (pointer:coarse) and (orientation:landscape){#heard span{max-width:min(420px,calc(100vw - 500px))}}
 @media (prefers-contrast:more){#keys>span,#hint,#heard span,#saved,#gain,#bubble,.cry,#tools button,#side button,#race{background:#080c0e!important}#menu,#menu.title,.shop{background:#070b0d!important}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}#spirit{animation:none!important}}
 @media (pointer:coarse){

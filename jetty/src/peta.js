@@ -289,7 +289,7 @@ body.now #chart{display:none!important}`;
     box.scrollLeft -= x;
     box.scrollTop -= y;
   };
-  const ASIDE = [[0, 0], ...[25, 38, 52].flatMap((d) => [[-d, 0], [d, 0], [0, d], [-d, d], [d, d], [-d, -d], [d, -d]])];
+  const ASIDE = [[0, 0], ...[25, 38, 52, 66].flatMap((d) => [[-d, 0], [d, 0], [0, -d], [-d, -d], [d, -d]])];
   const apart = () => {
     const taken = goal.hidden ? [] : [goal.firstChild.getBoundingClientRect()];
     for (const o of [horse, keris, ship, boat]) {

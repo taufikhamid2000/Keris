@@ -1,5 +1,13 @@
 # Progress
 
+## Fixes to Today's list · 31 December 2026
+
+- **Sampan:** "Row" is offered from further away, the arrow points to the deck beside it, and while the task is marked he cannot run off that edge (`edge` in `today.js`). From five places, walking and running, the old build dropped him in the sea six times out of ten and the new one never did. The edge opens again after the task.
+- **Map:** markers step aside to the sides and up, never down into the sea.
+- **Captions** are narrower on a sideways phone so they stop before the task line. Worked out from the sizes, not seen in a picture.
+- **Horse race** is off the first day's list, because palace guards chase him for the horse. It still comes on later odd days. The owner decides whether guards should let him race.
+- All suites passed. Not tried on real devices.
+
 ## Today's list · 31 December 2026
 
 - **Owner approved this** in the tester's conversation. A new player reached 1511 with nothing to aim for except "Pick up the stone".

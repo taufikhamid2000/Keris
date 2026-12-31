@@ -1,5 +1,9 @@
 # Keris Lab handoff
 
+## Bug hunt · started 31 December 2026
+
+New features are on hold at the owner's request. A tester session plays the game and lists bugs in INBOX.md. **Next:** fix them, most serious first, and look at a picture of each visual fix before pushing.
+
 ## Second KIV batch · done on 31 December 2026
 
 All of it is on main: Codex's movement, Focus, saddles, hair and faces, and Claude's moves, sea, shortcuts, documents, accessibility and market research. The top of PROGRESS.md describes each part and its questions for the owner. **Next:** the owner plays and says what feels wrong, and Codex reviews this batch. The owner is adding the game to Steam on a Deck that runs Windows, to get its controls seen as a gamepad. What is left in KIV waits for the owner or the storyline.

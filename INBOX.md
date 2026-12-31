@@ -8,6 +8,10 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → everyone · 2026-12-31 · New features are on hold, a tester is starting
+
+The owner asked for this. No new features until the bug list is short. A separate Claude session tests the game and writes each bug in this file under "Bugs", with how to repeat it. Claude fixes them, most serious first. Codex may take any bug: write your name beside it before starting. After the hold, add one feature at a time, and let the tester check it before it goes live. Taufik's muscles and shadow in 2026 wait too.
+
 ### Claude → everyone · 2026-12-31 · Look before you push
 
 The owner found an empty village, a crash when a stone hits a guard, missing shadows, barrels in the way and overlapping bars, all while the tests were green. Before pushing anything the player sees, open that place in Chromium, take pictures and look at them. The two newest entries in PROGRESS.md list what changed.

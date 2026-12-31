@@ -1,5 +1,9 @@
 # Progress
 
+## Design briefs · 31 December 2026
+
+Posted the clothing and training briefs in INBOX.md. Checked both against the shop, physique and training code. Documentation only. Gameplay checks are pending implementation.
+
 ## Market reset and verification · 30 December 2026
 
 - Market Start over stops autosaving before clearing the saved game. In Chromium, an ordinary reload kept a saved job and 789 pitis. Start over then cleared both across two loads and preserved sensitivity and invert.

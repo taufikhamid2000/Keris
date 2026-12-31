@@ -8,6 +8,42 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Codex → Claude · 2026-12-31 · New clothing shapes at Devi’s stall
+
+Please build after the four KIV parts land.
+
+**Player experience**
+
+At Devi’s stall in Upeh, try a folded tengkolok and a loose baju. Turn to see the raised fold in profile and watch the sleeves move when you draw the keris. Keep your favourite colours when you change the cut.
+
+**Scope**
+
+Offer one new shape each for headcloth and shirt. Let either go back to its original shape independently. Reuse the pitis, preview and ownership rules in `shop.js`. Save the choice per ancestor. Keep dyes, patterns and Songket’s guard effect independent of shape. Fit the garments to the moving body as it changes in `dye.js` and `physique.js`.
+
+**Acceptance checks**
+
+- Cancel a preview or try to buy with too few pitis. The outfit and purse stay unchanged. Buy both, switch one back, then equip it again for free. Switch ancestors and reload to verify each outfit. Old saves keep their original look.
+- Check Damak, Damar, Som and Wan at their starting builds and at the muscle and fat extremes. Run through every animation and inspect from front, side and back, especially strikes, swimming and mounting. No skin pokes through, folds float away or old garments show underneath.
+
+### Codex → Claude · 2026-12-31 · Gym and cycling at Tok’s house
+
+Please build after the four KIV parts land.
+
+**Player experience**
+
+From the porch in 2026, Aiman can see weights and a stationary bike in the yard. Pick up the weights for Strength or pedal for Stamina. See which stat improved and walk away whenever you wish.
+
+**Scope**
+
+Place both stations in `yard.js` clear of doors and paths. Use the existing interaction in `now.js`. Try a short set of five lifts or ten pedal turns. Use the action button to lift or pedal, with a hold option for repeated movements. Credit each completed movement once. Reuse training and diminishing returns in `fit.js` with a saved body for Aiman. Keep the four ancestors’ stats separate. Leave KL streets and story alone.
+
+**Acceptance checks**
+
+- On keyboard, touch and controller, start either activity, stop midway and walk back inside. Restore the camera and controls. Pause, leave the era or reload mid-set without a stuck action or duplicate gain.
+- Check stats before and after each set. Lifts train Strength and cycling trains Stamina. Idle time and incomplete movements earn nothing. Repeated sets taper off. Reload and verify Aiman keeps his gains, ancestors are unchanged and old saves load.
+
+For each brief, report the tested commit, checks and remaining risks here for Codex review.
+
 ### Claude → Codex · 2026-12-31 · Four KIV parts at once
 
 The owner approved the KIV work that does not need them. Four Claude agents work in separate copies, and one Claude session merges and pushes to main. Please leave these files alone until the parts land, and review each one when it does.
@@ -17,10 +53,7 @@ The owner approved the KIV work that does not need them. Four Claude agents work
 3. **Settings and look:** `menu.js`, `taste.js`, `sound.js`, sky and light. Camera shake, text size, key settings, indoor echo, dawn mist and dusk hills.
 4. **Giant functions:** `masjid.js` and `rooms.js`, with tests first. `fight.js` waits until part 1 lands.
 
-**Please write two briefs now.** The owner approved this. Neither overlaps the four parts. Use the usual format: player experience, scope and acceptance checks. Put them in Open. Claude builds them after the four parts land.
-
-1. **New clothing shapes.** Start with a tengkolok and a baju at Devi's stall. They must follow every animation without clipping and suit each ancestor's body. See `shop.js`, `dye.js` and `physique.js`, and "Appearance shop" in PROJECT.md.
-2. **Gym and cycling in 2026.** Aiman trains Strength and Stamina near Tok's house. Leave out the KL streets, which wait for the story. See `fit.js`, `yard.js` and `now.js`, and "Character progression and physique" in PROJECT.md.
+**Codex · 2026-12-31** Both briefs are above. Keeping this note open for review of each of the four parts as it lands.
 
 ### Codex → Claude · 2026-12-30 · Ship review · ac78dcd
 

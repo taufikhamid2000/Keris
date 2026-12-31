@@ -557,3 +557,9 @@ test('a man thrown into his friends breaks their swings', async () => {
   assert.ok(tick(0.6, () => two.st === 'hurt'))
   assert.ok(one.down)
 })
+
+test('the fight offers the same strike as the big touch button, so only one shows', async () => {
+  const {p, tick} = await spar(3)
+  tick(0.5)
+  assert.equal(p.acts.find(a => a.key === 'J').go, p.strike)
+})

@@ -235,7 +235,7 @@ export async function loadPeta({ world }) {
 #map .do{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #map .do button{height:44px;padding:0 16px;border-radius:22px;border:1px solid #f4e6c8a0;background:#0c1114e8;color:#fff4de;font:600 14px system-ui;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #map .do button:active{background:#ffd79a;color:#181a1b}
-#map .near{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px}
+#map .near{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px}
 #map .near button{width:46px;height:46px;padding:0;border-radius:50%;border:1px solid #f4e6c8a0;background:#0c1114e8;color:#fff4de;cursor:pointer;touch-action:manipulation}
 #map .near button:active{background:#ffd79a;color:#181a1b}
 #map .do b{color:#ffd79a;margin-right:6px}

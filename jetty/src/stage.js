@@ -68,6 +68,13 @@ export function lightFar() {
   SUNNY.value.set(t[0] * a, t[1] * a, t[2] * a);
   SHADY.value.set(...blend(SOFT)).multiplyScalar(b);
 }
+export function moonlit(group) {
+  const list = group.children.map((o) => [o.material.color, o.material.color.clone()]);
+  return () => {
+    const k = Math.min(1, Math.sqrt((SHADY.value.y + SUNNY.value.y * 0.6) / 2.4));
+    for (const [now, day] of list) now.copy(day).multiplyScalar(k);
+  };
+}
 const HIDE = "float away=distance(at.xyz,cameraPosition), gone=step(away,cut)+step(uReach,away);";
 
 export function farHouses(haze) {

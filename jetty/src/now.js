@@ -205,7 +205,9 @@ export async function loadNow({ r, S, man, post, hero, folk, faces = [] }) {
 #chat b{display:block;margin-bottom:8px;font-size:13px;color:#9fd8b8}
 #chat p{margin:0 0 7px;padding:8px 12px;width:fit-content;border-radius:4px 14px 14px 14px;background:#25323a}
 body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,body.now #dash,body.now #low,body.now #back{display:none!important}
-@media (pointer:coarse){#thought{bottom:34vh}#chat{bottom:26vh}}`;
+@media (pointer:coarse){#thought{bottom:34vh;width:fit-content;padding:5px 14px;border-radius:10px;background:#080c0eb3;font-size:16px;line-height:1.35}#chat{bottom:26vh}}
+@media (pointer:coarse) and (orientation:landscape){#thought{bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(100vw - 2*min(46vw,260px) - 44px)}#gain{bottom:calc(98px + env(safe-area-inset-bottom))}}
+@media (max-height:480px){#chat{top:10px;bottom:auto;box-sizing:border-box;width:min(520px,calc(100vw - 320px));padding:8px 12px 5px}#chat b{margin-bottom:5px}#chat p{margin-bottom:5px;padding:6px 11px}}`;
   document.head.append(style);
   for (const [o, id] of [[years, "years"], [thought, "thought"], [card, "place"], [flash, "flash"], [chat, "chat"]]) {
     o.id = id;
@@ -434,7 +436,8 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
       p = lift = 0;
       state = "free";
       met = true;
-      setTimeout(() => (glare(0, 1100, true), think(fallenOnce ? "Again." : "The keris slipped out of my hand, and I’m back. My ribs still hurt.")), 60);
+      const again = fallenOnce;
+      setTimeout(() => (glare(0, 1100, true), think(again ? "Again." : "The keris slipped out of my hand, and I’m back. My ribs still hurt.")), 60);
       fallenOnce = true;
     }
     t = 0;

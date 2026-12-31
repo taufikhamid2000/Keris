@@ -4,7 +4,7 @@
 
 New features are on hold at the owner's request. A tester session plays the game and lists bugs in INBOX.md under "Bugs". A lead Claude session fixes them, most serious first. **Next:** take the top bug, reproduce it, fix it, look at a picture if it can be seen, run the suites and push. Tell the tester when a group of fixes is ready to check again.
 
-**Fixed so far:** a freeze when whistling for the horse from the sea, missing textures in the 2026 house after Continue, and invisible race rings and ghosts. All three wait for the tester's second look. The tester's full list is still to come.
+**Where the list stands:** the tester's first list has 10 bugs, in INBOX.md. 1 to 3 are fixed and checked again. 4 to 9 are fixed and wait for the tester. **Next:** 10, lamps with two owners after a sudden jump at night. The palace, masjid, household and towns each borrow the same lamps without telling each other.
 
 **Waiting until the list is short:** Taufik's muscles and shadow in 2026.
 

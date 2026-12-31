@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { createSplash } from "../../src/splash.js";
 import { air } from "./hours.js";
+import { moonlit } from "./stage.js";
 import { KINDS } from "./goods.js";
 import { dot } from "./istana.js";
 import { lift as heave } from "./lift.js";
@@ -41,6 +42,7 @@ export async function loadFishing({ S, world, folk }) {
     o.material.color.multiplyScalar(0.25);
     if (o.geometry.type !== "RingGeometry") o.scale.setScalar(0.4);
   }
+  const tint = moonlit(spray);
   const mat = patch(Object.assign(S.kit.mats.thatch.clone(), { map: white, normalMap: dot(128, 128, 255), roughnessMap: full, metalnessMap: full, aoMap: full }), "thatch", { shade: 0.6 });
   const one = (g) => {
     const o = new THREE.InstancedMesh(g, mat, 1);
@@ -315,6 +317,7 @@ export async function loadFishing({ S, world, folk }) {
     rods.forEach((o, i) => o.visible = !SPOTS[i].river || h.x < -80);
     if (state !== "off" && h.mode !== mode) quit();
     splash.step(dt);
+    tint();
     bar.style.opacity = +(state === "fight");
     if (state === "fight") {
       const i = bar.firstElementChild, k = min(1, q);

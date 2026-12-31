@@ -1,5 +1,15 @@
 # Progress
 
+## Touch, text and small looks · 31 December 2026
+
+- **Fights on touch** show one Strike button, not two.
+- **Losing a fight** the first time now shows its own line, not "Again."
+- **Thoughts and fight tips on a phone** are 16 px on a dark backing. Held sideways, they sit at the bottom, clear of the fighters and buttons.
+- **Mak's messages** fit on a phone held sideways, in Malay with Larger text.
+- **Splash rings** follow the light (`moonlit` in `stage.js`), so swimming at night no longer draws a bright ring. Splashes from throwing and fishing use it too.
+- **The map's zoom buttons** moved to the bottom right, off "1511".
+- Old and new builds compared in pictures from software Chromium. All suites passed. Not looked at: an upright phone, throwing and fishing splashes, and real devices.
+
 ## Freeze when whistling from the sea · 31 December 2026
 
 - Whistling for the horse while swimming could freeze the picture for good. When the horse was already as close as it could get, `siul.js` gave back an empty route. The route now always holds at least the horse's own spot, so it waits on the shore.

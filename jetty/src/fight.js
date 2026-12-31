@@ -119,7 +119,7 @@ function offers(s, dt) {
   const { h } = s;
   s.target = s.act ? s.target : nearest(s, SEE) ?? (s.target?.down ? null : s.target);
   if (s.target && !s.target.friendly && !s.target.bare && !s.met[s.target.weapon] && s.clock - s.taught > 5) s.met[s.target.weapon] = 1, s.taught = s.clock, h.tell?.(ANSWERS[s.target.weapon], 4.5);
-  const acts = [{ label: say("Strike"), key: "J", go: () => strike(s) }, { label: say("Block"), key: "L", hold: "Block", go() {} }, { label: say(armed(s) ? "Sheathe the keris" : "Draw the keris"), key: "Z", go: () => swap(s) }];
+  const acts = [{ label: say("Strike"), key: "J", go: h.strike }, { label: say("Block"), key: "L", hold: "Block", go() {} }, { label: say(armed(s) ? "Sheathe the keris" : "Draw the keris"), key: "Z", go: () => swap(s) }];
   if (s.clean >= BLOCKS && !s.power && s.foes.some(real)) acts.push({ label: "Call the ancestor", key: "G", go: () => summon(s) });
   h.acts = acts;
   if (dt > 0) {

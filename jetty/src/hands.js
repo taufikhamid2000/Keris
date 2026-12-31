@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { air } from "./hours.js";
+import { moonlit } from "./stage.js";
 import { createSplash } from "../../src/splash.js";
 import { BASKETS, JARS, KINDS, PLACES, WARES, shapes } from "./goods.js";
 import { dot } from "./istana.js";
@@ -79,6 +80,7 @@ export async function loadHands({ S, world, folk }) {
     o.material.color.multiplyScalar(0.25);
     if (o.geometry.type !== "RingGeometry") o.scale.setScalar(0.5);
   }
+  const tint = moonlit(spray);
 
   const items = [];
   const make = (kind, x, y, z, more) => {
@@ -481,6 +483,7 @@ export async function loadHands({ S, world, folk }) {
     }
     for (let i = sprouting.length; i--;) if (clock > sprouting[i][0] && hypot(sprouting[i][1].x - hero.x, sprouting[i][1].z - hero.z) > 4) grow(sprouting.splice(i, 1)[0][1]);
     splash.step(dt);
+    tint();
     seek(hero);
     hero.acts = [];
     const idle = !hero.action && (!hero.mode || hero.mode.name === "crouch");

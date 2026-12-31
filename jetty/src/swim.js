@@ -6,6 +6,7 @@ import { SWIM, newSwim, breathe, swimSpeed } from "../../src/swim.js";
 import { createSplash } from "../../src/splash.js";
 import { say } from "./words.js";
 import { air } from "./hours.js";
+import { moonlit } from "./stage.js";
 import { lift } from "./lift.js";
 import { wake } from "./wake.js";
 import { mapped } from "./map.js";
@@ -144,7 +145,7 @@ export async function loadSwim({ S, world }) {
       o.material.color.multiplyScalar(0.4);
     }
   }
-  const deep = new THREE.Group();
+  const tint = moonlit(spray), deep = new THREE.Group();
   deep.add(below.group);
   const dim = { uFogC: [0.036, 0.098, 0.1], uFogE: [0.02, 0.06, 0.064], uFogT: [0.06, 0.14, 0.14], uFogL: [0.012, 0.036, 0.038], uFogP: [0.3, 0, 1.5, WATER] };
   let s = null, sunk = false, told = 0, tell = 0, out = null, look = 0, last = null;
@@ -323,6 +324,7 @@ export async function loadSwim({ S, world }) {
 
   const update = (p, cam, dt) => {
     splash.step(dt);
+    tint();
     spray.position.y = lift(p.x, p.z).y;
     const on = p.mode === mode;
     trail.step(p.x, p.z, on ? atan2(-s.vx, -s.vz) : 0, on && !s.down && s.dive <= 0 ? hypot(s.vx, s.vz) * 1.2 : 0, dt);

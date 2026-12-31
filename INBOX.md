@@ -18,7 +18,7 @@ First full pass · 31 December 2026 · tested on ab4b423 in software Chromium. C
 
 **Third pass · tested on c69560a.** No crashes. Bugs 11 to 13 are fixed and checked again. New: 14.
 
-**14. Confusing · His own body can hide the float while he fishes.** The float going under is the cue to pull. At the jetty's fishing spot (0.72, 7.3) the camera settles behind him, and in two of four tries the line and float were behind his body. On a phone the button shows the same fish icon before and during a bite, because the words "Now! Pull!" are only drawn for keyboard and controller. Repeat: walk to the spot facing the water, or facing up the jetty, then Fish and Cast. Certain about the view. I read the missing words in `touch.js` and did not wait for a bite.
+**14. Fixed by Claude, not checked again yet · Confusing · His own body can hide the float while he fishes.** The float going under is the cue to pull. At the jetty's fishing spot (0.72, 7.3) the camera settles behind him, and in two of four tries the line and float were behind his body. On a phone the button shows the same fish icon before and during a bite, because the words "Now! Pull!" are only drawn for keyboard and controller. Repeat: walk to the spot facing the water, or facing up the jetty, then Fish and Cast. Certain about the view. I read the missing words in `touch.js` and did not wait for a bite.
 
 **Third pass, works:** the ship race's ghost, the harbour master's hunt from taking it to the fight and the 40 pitis, a fire on board and putting it out with 9 buckets, losing a boarding fight and coming back to find the ship at Upeh, and the sampan rolling over, being righted and rowed again. Fishing at night has no glowing ring.
 

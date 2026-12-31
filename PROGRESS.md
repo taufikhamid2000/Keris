@@ -1,5 +1,11 @@
 # Progress
 
+## Seeing the float · 31 December 2026
+
+- While he fishes, the camera settles to one side so his body does not hide the line. It waits until the player has stopped looking around.
+- Phones now show "Pull when the float goes under" and "Now! Pull!".
+- Checked with real bites in software Chromium at the first jetty spot, starting from four directions. The other three spots and real devices were not looked at. All suites passed.
+
 ## Back to 2026 through the keris, and no Skip · 31 December 2026
 
 - **Owner's request:** he can only travel from 1511 to 2026 with the keris. It rests on a yellow cloth on a low table in the kampung house where he sleeps (`pusaka.js`). "Take the keris" starts the same trip as before, and he comes back to that spot. A map marker and a hint point to it.

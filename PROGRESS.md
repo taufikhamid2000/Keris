@@ -1,5 +1,15 @@
 # Progress
 
+## Fights · 31 December 2026
+
+- **Warning:** a red mark at the screen edge and a sound from that side when an enemy he cannot see starts to swing.
+- **Health bar:** a pale strip shows what the last hit cost, then drains. Once per fight, a blow that should finish him leaves him at 4% with 1.2 seconds of safety.
+- **Controls:** a strike pressed in the last 0.1 seconds of a dodge now counts. Fights read `taste.shake`, and the setting itself comes with the settings part.
+- **Power spike:** three timed blocks in real land fights let him call the ancestor. Enemies back off for ten seconds, and the countdown warns in the last two.
+- **Hard counters on land:** sidestep the spear, time a block against fists, and answer a parang after it misses. Each gives one cue the first time.
+- **Balance:** `npm run fights` plays seeded fights as a perfect, a new and a button-mashing player. Hammering strike used to win 98 to 100% of every fight. A warded strike now knocks him back, and guards ward 65% of the time. Hammering wins 65% against a spear guard and 50% against two guards. A new player now wins 58% against two guards, down from 95%.
+- Checked with the fast suite and staged pictures. The gold outline, the last-two-seconds flash and the two-fist combo were not seen in a picture. Nobody has played it by hand, heard the cue or tried it on a real device.
+
 ## Masjid and palace rooms split · 31 December 2026
 
 - `masjid.js` and `rooms.js` each had one function of over 800 lines. The longest function there is now about 126 lines, moved unchanged. Nothing should look or play differently.

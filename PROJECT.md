@@ -57,13 +57,13 @@ Added on 30 December 2026 from [Gogna's 20 game design tricks](https://x.com/gog
 
 - **Instant retry (14) and so close (13).** Done on 30 December 2026 in `fight.js`.
 - **The surprise reward (15) and press your luck, with risk and reward (2, 1).** Done on 30 December 2026 in `battle.js`.
-- **The power spike (10).** Rarely, the ancestor takes over for ten seconds and enemies back away. Warn before it ends. Focus is the small version of this today.
+- **The power spike (10).** Done on 31 December 2026 in `fight.js`.
 
 **Good fit, bigger jobs**
 
 - **Tools that open the world (19).** Show places he cannot reach yet, such as a deep wreck or a far island. Later give him a rope, longer breath or a pilot.
 - **Race your ghost (16).** Done on 30 December 2026 in `race.js`.
-- **Hard counters (7).** Spear, fists and parang should each need a different answer. The same goes for small boats and big ships.
+- **Hard counters (7).** Done on land on 31 December 2026 in `fight.js`. Ships are being built.
 - **Pick one of three (5).** Pak Damar teaches his moves in a fixed order. Let the player choose one of three.
 - **Systems that collide (20).** Fire burns sails, wind spreads it, water puts it out.
 - **The hidden shortcut (17).** The palace has a loft to creep through. Add more like it, each with a small clue.
@@ -81,21 +81,18 @@ Added on 30 December 2026 from [Gogna's 20 game design tricks](https://x.com/gog
 
 ### Ideas from the owner's saved posts
 
-Added on 31 December 2026. Ten posts were read and compared with the game. Nothing here is started, and all of it waits until the owner says so.
+Added on 31 December 2026. Ten posts were read and compared with the game. The owner said to start on 31 December 2026, apart from what needs them.
 
 **Fights and feel**, from [20 game feel tricks](https://x.com/Jessica74087045/status/2137682677822079089)
 
-- **Warn about attacks from behind.** An enemy can start a swing outside the picture with no cue. Show a mark at the screen edge and play a sound from that side.
-- **Show what a hit cost.** Leave a pale strip on the health bar for a moment, then let it drain.
-- **One last chance.** Once per fight, a blow that should finish him leaves him barely standing, if he had enough health before it.
-- **Remember a strike pressed during a dodge.** Today that press is lost. Keep it for about 0.1 seconds.
+- **Done on 31 December 2026:** warning for attacks from behind, what a hit cost, one last chance and the strike remembered during a dodge.
 - **Let the place answer.** Give hits a short echo inside the palace and the masjid, and none outdoors.
 - **Already in the game:** late and early jumps, the short freeze on a hit, dodging out of a strike, safe dodges, visible wind-ups, one attacker at a time and instant retry.
 
 **Test whether it is fun**, from [How to make your first video game](https://x.com/alex_prompter/status/2138224887424802987)
 
 - **Watch a friend play.** Hand it over, stay quiet for three minutes and write down every pause. Then ask only, "What were you trying to do there?" Fix one thing at a time.
-- **Let the computer play the fights.** Run hundreds of fights in Node as a perfect, a new and a button-mashing player. Compare wins and time, then tune the guessed numbers in `fight.js` and `battle.js`.
+- **Let the computer play the fights.** Done for land fights on 31 December 2026: `npm run fights`.
 - **Say the loop in one sentence.** You do what, while what gets in the way, before what ends it? Use it to decide "Enough to do" in the Steam list.
 
 **Story**, from [How to become good at storytelling](https://x.com/theprasad_/status/2137892640251347143). Use when the story work starts.

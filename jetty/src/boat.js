@@ -10,6 +10,7 @@ import { wake } from "./wake.js";
 import { glide } from "./sail.js";
 import { flow } from "./current.js";
 import { say } from "./words.js";
+import { heel } from "./float.js";
 import { ss, wrap as wrapped } from "./sums.js";
 const { sin, cos, abs, min, max, hypot, sign, atan2, PI } = Math, V3 = THREE.Vector3;
 const WATER = -1.45, L = 4.6, W = 1.1, H = 0.55, DRAFT = 0.16, SEAT = -0.35, FLOOR = 0.1, EYE = -0.85;
@@ -254,12 +255,13 @@ export async function loadBoat({ S, world }) {
   const b = { x: -2.05, z: 3.75, hd: PI, speed: 0, roll: 0, rolling: 0, pitch: 0 }, inHull = (x, y, z, out = new V3()) => body.localToWorld(out.set(x, y, z));
   const shell = [[-1.65, 0.3, 0.6], [0, 0.5, 1.1], [1.65, 0.3, 0.6]].map(([z, hx, hz]) => ({ x: 0, z: 0, hx, hz, a: 0, y0: 0, y1: 0, off: z }));
   world.boxes.push(...shell);
+  let turned = 0;
   const place = (t, afloat = true) => {
     for (const s of shell) Object.assign(s, { x: b.x + sin(b.hd) * s.off, z: b.z + cos(b.hd) * s.off, a: b.hd, y0: afloat ? WATER - 0.4 : -1000, y1: afloat ? WATER + FLOOR : -1000 });
     G.uHull.value.set(b.x, b.z, cos(b.hd), sin(b.hd));
     const w = lift(b.x, b.z), fx = -sin(b.hd), fz = -cos(b.hd);
     body.position.set(b.x, WATER + 0.014 * sin(t * 1.3) + w.y * 0.9, b.z);
-    body.rotation.set(b.pitch + 0.009 * sin(t * 0.9 + 1) - (w.sx * fx + w.sz * fz) * 0.8, b.hd + PI, b.roll + 0.02 * sin(t * 1.1) + (w.sx * fz - w.sz * fx) * 0.8);
+    body.rotation.set(b.pitch + 0.009 * sin(t * 0.9 + 1) - (w.sx * fx + w.sz * fz) * 0.8, b.hd + PI, b.roll + 0.02 * sin(t * 1.1) + (w.sx * fz - w.sz * fx) * 0.8 + 0.3 * (b.tip ?? 0) * (b.lean ?? 1) + turned);
     body.updateMatrixWorld(true);
   };
   place(0);
@@ -343,6 +345,17 @@ export async function loadBoat({ S, world }) {
       lay();
     });
   };
+  const capsize = (hero) => {
+    pose.watch();
+    pose.release();
+    Object.assign(b, { over: true, speed: 0, sail: 0, tip: 0 });
+    hero.heard?.push("splash");
+    inHull(b.lean * -1.5, 0, 0, at);
+    Object.assign(hero, { x: at.x, z: at.z, feet: WATER - 1.3, mode: null, action: null });
+    place(clock);
+    lay();
+    hero.tell?.("Over she goes. I can turn her back up from the water.", 4.5);
+  };
   const land = (hero) => {
     for (const low of [-1.6, -2.15]) for (const [s, k] of SPOTS) {
       inHull(s, 0, k, at);
@@ -374,7 +387,9 @@ export async function loadBoat({ S, world }) {
         if (real * b.speed <= 0) b.speed = 0;
         else if (abs(real) < abs(b.speed)) b.speed = real;
       }
-      const spun = wrapped(b.hd - was.hd);
+      const spun = wrapped(b.hd - was.hd), tip = heel(b, turn, dt > 0 ? spun / dt : 0, dt, b.wind ?? { to: 0, force: 0 }, { load: b.laden ? 1 : 0, swing: 0.17, rate: 0.5 });
+      if (tip === "warn") hero.heard?.push("timber"), hero.tell?.("She’s tipping! Straighten up, or drop the sail!", 3);
+      if (tip === "over") return capsize(hero), 0;
       hero.yaw += spun;
       if (settle > 0) {
         settle -= dt;
@@ -426,7 +441,7 @@ export async function loadBoat({ S, world }) {
     if (hero.mode && !swum || swum && hero.mode.under || hero.action || hero.feet > 0.8) return;
     at.set(hero.x, 0, hero.z);
     body.worldToLocal(at);
-    if (hypot(at.x, max(0, abs(at.z) - 1.6)) < (swum ? 1.4 : 1.75)) hero.offer = { text: say("Row the sampan"), label: "Row", first: swum, go: () => board(hero) };
+    if (hypot(at.x, max(0, abs(at.z) - 1.6)) < (b.over ? 2.4 : 1.75)) hero.offer = b.over ? { text: say("Turn the sampan the right way up"), label: "Turn her over", first: swum, go: () => (b.over = false, hero.heard?.push("splash")) } : { text: say("Row the sampan"), label: "Row", first: swum, go: () => board(hero) };
   };
   const update = (hero, cam, dt) => {
     if (!free || seen !== S.land?.solid.version) free = harbour(world, S.scene, shell), seen = S.land?.solid.version;
@@ -434,6 +449,7 @@ export async function loadBoat({ S, world }) {
     b.rolling += (-b.roll * 14 - b.rolling * 2.4) * dt;
     b.roll += b.rolling * dt;
     b.pitch += (-0.012 * b.speed - b.pitch) * min(1, dt * 2);
+    turned += max(-dt * 2.4, min(dt * 3.4, (b.over ? PI : 0) - turned));
     if (hero.mode !== rowing) {
       place(clock);
       lay();

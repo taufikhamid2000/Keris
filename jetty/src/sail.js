@@ -113,7 +113,7 @@ export async function loadSail({ S, world, folk }) {
       boat.sail = max(0, min(1, (boat.sail ?? 0) + (up ? dt / 1.6 : -dt / 0.9)));
       const k = boat.sail, off = wrap(wind.to - heading(boat.hd)), pull = catches(off) * wind.force;
       rig.visible = on || k > 0 || h.mode?.name === "row";
-      sacks.visible = !!job;
+      sacks.visible = boat.laden = !!job;
       cloth.emissiveIntensity = min(1, air.sky * 0.7);
       sail.scale.y = 0.06 + 0.94 * ss(0, 1, k);
       sail.position.y = 1.2 * (1 - sail.scale.y);

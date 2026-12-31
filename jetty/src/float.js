@@ -1,7 +1,7 @@
 import { height } from "./map.js";
 import { lift } from "./lift.js";
 import { catches, heading } from "./sail.js";
-import { wrap } from "./sums.js";
+import { ss, wrap } from "./sums.js";
 const { abs, atan, cos, hypot, max, min, PI, sign, sin } = Math;
 export const WATER = -1.45, EDGE = { x: 965, z: 470 };
 export const PACE = { sail: 10, oars: 2.7, back: 1.7, turn: 0.4, spin: 0.2 };
@@ -23,6 +23,15 @@ export function run(b, { turn = 0, go = 0 }, dt, wind, { sail = PACE.sail, oars 
   const fx = -sin(b.hd), fz = -cos(b.hd);
   return [(fx * b.speed - fz * b.slip) * dt, (fz * b.speed + fx * b.slip) * dt];
 }
+
+export const WARN = 0.3, RIGHTED = 9;
+export function heel(b, turn, spin, dt, wind, { load = 0, harm = 0, swing = 0.25, rate = 0.27 } = {}) {
+  const m = spin * b.speed * swing - sin(wrap(wind.to - heading(b.hd))) * b.sail * wind.force, over = abs(turn) > 0.4 && b.sail > 0.5 ? abs(m) * (1 + 0.45 * load * load + 0.3 * harm) - 1.4 : 0, was = b.tip ?? 0;
+  if (over > 0) b.lean = sign(m);
+  b.tip = max(0, min(1, was + dt * (over > 0 ? min(0.8, over) * rate : -0.35)));
+  return b.tip === 1 ? "over" : was < WARN && b.tip >= WARN ? "warn" : "";
+}
+export const lying = (t) => 1.3 * ss(0, 1.8, t) * (1 - ss(5.5, RIGHTED, t));
 
 export function ride(b, k, dt, wind, wave = lift) {
   const c = cos(b.hd), s = sin(b.hd), a = k.L * 0.36, w = k.B * 0.42, at = (x, z) => wave(b.x - c * x - s * z, b.z + s * x - c * z).y;

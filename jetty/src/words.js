@@ -1,5 +1,12 @@
 import { keyName } from './keys.js'
 export const MS = {
+  'She’s going over! Straighten the helm, or lower the sails!': 'Dia nak terbalik! Luruskan kemudi, atau turunkan layar!',
+  'She’s on her side! The crew will pull her upright.': 'Kapal rebah! Anak kapal akan tegakkannya semula.',
+  'She’s up! Slower into the turns, and lighter.': 'Dah tegak! Lain kali pusing perlahan, dan jangan sarat sangat.',
+  'She’s tipping! Straighten up, or drop the sail!': 'Sampan nak terbalik! Luruskan, atau turunkan layar!',
+  'Over she goes. I can turn her back up from the water.': 'Terbalik pun. Dari dalam air aku boleh tegakkannya semula.',
+  'Turn the sampan the right way up': 'Tegakkan sampan semula',
+  'Turn her over': 'Tegakkan',
   'With rice aboard they eat well, and row harder still.': 'Kalau ada beras di kapal, mereka makan kenyang dan berdayung lebih kuat.',
   'With cloth aboard to cut for wadding, he loads even quicker.': 'Kalau ada kain untuk dibuat sumbat ubat bedil, dia mengisi lebih cepat lagi.',
   'With tin aboard he can patch her nearly whole.': 'Kalau ada timah di kapal, dia boleh tampal sampai hampir elok semula.',

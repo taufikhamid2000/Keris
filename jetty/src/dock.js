@@ -69,6 +69,7 @@ export async function loadDock({ S, world, folk }) {
     const key = JSON.stringify([hold.goods, hold.freight.map((f) => [f.what, f.n]), !!kapal.hull]);
     if (key === stowed) return;
     stowed = key;
+    kapal.load01 = used(hold) / hold.room;
     fit();
     const list = [];
     for (const [g, n] of [...hold.freight.map((f) => [f.what, f.n]), ...Object.entries(hold.goods)]) for (let i = 0; i < n; i++) list.push(GOODS[g]);

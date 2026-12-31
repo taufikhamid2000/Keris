@@ -246,6 +246,14 @@ export async function loadBattle({ renderer, S, world, folk }) {
   const floating = (kind, x, z, n = 1, big = false) => {
     if (floats.length < 12) floats.push({ kind, n, big, b: newShip({ x, z, hd: random() * 6 }), t: 0 });
   };
+  const spill = () => {
+    const { goods, paid } = dock.hold;
+    for (const [i, g] of Object.keys(goods).entries()) {
+      const n = Math.ceil(goods[g] * 0.35), a = i * 1.1, d = 13 + i * 2;
+      if (!(goods[g] -= n)) delete goods[g], delete paid[g];
+      floating(g, me.b.x + sin(a) * d, me.b.z + cos(a) * d, n);
+    }
+  };
   const bales = () => {
     const { crate, bale } = packs(), M = kapal.yard.M;
     crates = [[bale.build(), M.mats], [crate.build(), M.wood]].map(([g, m]) => {
@@ -264,7 +272,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
       o.t += dt;
       if (dt > 0) ride(o.b, { L: 1.4, B: 1.2 }, dt, null);
       if (o.t > 150) floats.splice(i, 1);
-      else if (kapal.sailing && o.t > 1 && abs(w) < me.f.H + 1.5 && abs(u) < me.f.half(max(-9, min(9, w))) + 3.2) {
+      else if (kapal.sailing && !kapal.fallen && o.t > 1 && abs(w) < me.f.H + 1.5 && abs(u) < me.f.half(max(-9, min(9, w))) + 3.2) {
         const { hold } = dock;
         if (o.kind === "coins") {
           if (chest) continue;
@@ -436,7 +444,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
         if (!kapal || !dock) return;
         Object.assign(me, { b: kapal.b, f: kapal.f, fire: kapal.blaze });
         guns = gunnery({ S, group, hear });
-        Object.assign(kapal, { fire, marks, reward: () => pot.sum, others: () => alive().map(boxes), hurt: (n) => mood === "calm" ? kapal.health = max(0.3, kapal.health - n / (kapal.tough ?? 1)) : harm(n, false), guns: () => kapal.hull?.mounts.filter((g) => g.on).map((g) => ({ s: g.s, i: g.s ? kapal.k.guns.indexOf(g.z) : 0, ready: wait[g.s] <= 0 })) });
+        Object.assign(kapal, { fire, spill, marks, reward: () => pot.sum, others: () => alive().map(boxes), hurt: (n) => mood === "calm" ? kapal.health = max(0.3, kapal.health - n / (kapal.tough ?? 1)) : harm(n, false), guns: () => kapal.hull?.mounts.filter((g) => g.on).map((g) => ({ s: g.s, i: g.s ? kapal.k.guns.indexOf(g.z) : 0, ready: wait[g.s] <= 0 })) });
         const crowd = kapal.crowd;
         kapal.crowd = (pool) => {
           crowd?.(pool);
@@ -484,7 +492,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
       if (!crates) bales(), warm(renderer, S.scene, group).catch(() => null);
       const { b } = kapal, wind = kapal.wind;
       me.rich = Object.keys(dock.hold.goods).length > 0;
-      kapal.armed = kapal.sailing && !b.port && !kapal.docking && !kapal.trading && !board.on;
+      kapal.armed = kapal.sailing && !kapal.fallen && !b.port && !kapal.docking && !kapal.trading && !board.on;
       for (const s in wait) wait[s] = max(0, wait[s] - dt);
       if (kapal.cheering > 0) kapal.cheering -= dt;
       direct(dt);

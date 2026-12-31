@@ -1,5 +1,12 @@
 # Progress
 
+## Hidden shortcuts and documents · 31 December 2026
+
+- **Three shortcuts** (`lorong.js`), each two-way and each with a clue in the world: a loose board under the big kampung house, a cut log at the back of the lock-up, and a loose stake in the palace's west fence. Finds are saved and then marked on the map. The lock-up way closes while a thief is held there.
+- **Six documents** (`surat.js`). Quoted: the harbour master's law from Hukum Kanun Melaka, seen through a secondary website and respelled in Jawi by us, and two lines of the Yongle emperor's 1405 poem. Adapted: a raja's letter that borrows the opening of a 1522 Ternate letter. Invented: a trader's letter, a rice count and a repair note. The game says which is which.
+- All suites passed after the merge. In Chromium, four chasing guards lost him at each shortcut. Nobody has played it by hand. A Jawi reader should check the spelling, and the Chinese page needs a Chinese font on the device.
+- **For the owner:** should guards lock him up when they catch him? Today they send him home, and the way out already works.
+
 ## Accessibility · 31 December 2026
 
 - Checked against the basic and intermediate lists at [Game Accessibility Guidelines](https://gameaccessibilityguidelines.com).

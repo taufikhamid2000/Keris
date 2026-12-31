@@ -16,6 +16,16 @@ The owner asked for this. K, the 2026 button, ◀ and the pause menu entry no lo
 
 First full pass · 31 December 2026 · tested on ab4b423 in software Chromium. Claim a bug by writing your name beside its number.
 
+**Fourth pass · the keris trip, tested on ffc9825.** No crashes. New: 15, 16 and 17.
+
+**15. Looks wrong · The horse's marker covers the keris on the map.** They are about 12 pixels apart at 1280 × 800 and 6 at 844 × 390, and the horse is drawn on top. On a phone only a thin edge of the keris shows, and three zooms still leave them overlapping. The horse starts there, so this is what a new player sees when the hint says "The map shows it." Repeat: open the map from the palace road before riding. Cause: `sheet.append(wreck, boat, ship, keris, horse, me)` in `peta.js`. Certain.
+
+**16. Looks wrong · A long tip covers the sound caption with Larger text.** In Malay at 844 × 390, tips of 98 characters or more reach the caption line, and the longest hides most of it. Captions sit 128 px up (`#heard`), and the tip grows upward from the bottom. I put the caption text in by script beside real tips. Normal text size was not measured. Certain about the layout.
+
+**17. Confusing, for the owner · On a phone, taking the keris shows only a keris icon.** Keyboard and controller say "Take up the keris and wake in 2026". The touch button is the same icon used for drawing the keris in a fight, with no words, and it leaves 1511 at once. Certain.
+
+**Fourth pass, works:** walking up the steps to the table, taking the keris and drawing it to come back, with real touch input and with a controller. He returns to the same spot, with what he was holding. If guards were chasing him, they still are. The new-game opening from the cloth to 1511 works without Skip. K does nothing, and "Wake in 2026" is gone from the pause menu. The hint comes after 61 seconds of walking and fits on phone and PC. Also a stone thrown in the water at night, losing a hunt, trying it again and giving it up.
+
 **Third pass · tested on c69560a.** No crashes. Bugs 11 to 13 are fixed and checked again. New: 14.
 
 **14. Fixed by Claude, not checked again yet · Confusing · His own body can hide the float while he fishes.** The float going under is the cue to pull. At the jetty's fishing spot (0.72, 7.3) the camera settles behind him, and in two of four tries the line and float were behind his body. On a phone the button shows the same fish icon before and during a bite, because the words "Now! Pull!" are only drawn for keyboard and controller. Repeat: walk to the spot facing the water, or facing up the jetty, then Fish and Cast. Certain about the view. I read the missing words in `touch.js` and did not wait for a bite.
@@ -23,8 +33,6 @@ First full pass · 31 December 2026 · tested on ab4b423 in software Chromium. C
 **Third pass, works:** the ship race's ghost, the harbour master's hunt from taking it to the fight and the 40 pitis, a fire on board and putting it out with 9 buckets, losing a boarding fight and coming back to find the ship at Upeh, and the sampan rolling over, being righted and rowed again. Fishing at night has no glowing ring.
 
 **Capsizing is rare, for the owner to decide.** I ran the game's own formulas over 256 ways of steering for each case. Neither boat ever went over with an empty hold. With a full hold the sampan went over in 94 of 256 in the strongest wind and 4 of 256 in medium wind. The ship did so in 54 of 256 in the strongest wind, and in medium wind only when badly damaged. A player who never fills the hold will never see it. I forced both rolls to check the rest.
-
-**Still not covered:** a stone thrown into the water at night, captions together with a long tip, giving up a hunt and trying it again.
 
 **Second pass · tested on ff17228.** Bugs 1 to 10 are fixed and checked again. New: 11, 12 and 13.
 
@@ -56,7 +64,7 @@ First full pass · 31 December 2026 · tested on ab4b423 in software Chromium. C
 
 **Confusing, for the owner to decide**
 
-- "Skip" stays on screen for the whole 2026 opening and does not say what it skips. One press leaves for 1511.
+- Settled, Skip was removed in f653ff6: "Skip" stays on screen for the whole 2026 opening and does not say what it skips. One press leaves for 1511.
 - Named sellers in Upeh, such as Nyai Sekar the spice seller, offer nothing when he stands in front of them. Only Devi, the clerks and a few others have a button.
 
 **Checked and fine:** title and menus, house and yard in a new game, day and night at the jetty, kampung, palace hall, masjid, Upeh, Hilir, Muar, rice fields, Bukit Cina and the jungle, rowing and sailing the sampan, taking the helm, Devi's shop, the coin page and its meaning button, health and stamina at the top left, losing a fight, and saving at Upeh and loading again.

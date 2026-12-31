@@ -12,7 +12,7 @@ import { puppet, runner } from "./tackle.js";
 import { say } from "./words.js";
 import { wrap } from "./sums.js";
 const { sin, cos, min, max, abs, hypot, atan2, random, floor, PI } = Math, V3 = THREE.Vector3;
-const C = { x: -8.2, z: -56.4, r: 1.85 }, SEAT = [0.9, 2.95, -1.15], PULL = 9.8;
+export const RING = { x: -8.2, z: -56.4, r: 1.85 }, SEAT = [0.9, 2.95, -1.15], PULL = 9.8;
 const EARLY = 0.3, LATE = 0.17, SWING = 0.13;
 const open = { turn: 0, twist: 0, tilt: 0, look: 0, Lh: [0.5, -0.1, 0.8, 0, -1, 0, 0.25], Rh: [-0.5, -0.1, 0.8, 0, -1, 0, 0.25], Le: [0.6, -0.6, -0.6], Re: [-0.6, -0.6, -0.6] };
 const READY = { ...GUARD, ...open, hip: [0.81, 0, 0], lean: 7, bend: 8, head: -8, l: [0.17, 0.07, 0.1, 0, 14], r: [-0.17, 0.07, -0.05, 6, -16], L: [0.31, 0.9, 0.22], R: [-0.31, 0.9, 0.2] };
@@ -27,9 +27,9 @@ const DROPPED = ["Aiyo! Again, again!", "Don’t look at your feet. Look at the 
 export async function loadRaga({ renderer, S, world, folk }) {
   const read = async (n) => JSON.parse(new TextDecoder().decode(await file(n + "/pose.json")));
   const [mine, own] = await Promise.all([read("hero"), read("people/budin")]), group = new THREE.Group(), see = [], size = own.pelvis[1] / mine.pelvis[1];
-  const seat = (i) => [C.x + sin(SEAT[i]) * C.r, C.z + cos(SEAT[i]) * C.r];
+  const seat = (i) => [RING.x + sin(SEAT[i]) * RING.r, RING.z + cos(SEAT[i]) * RING.r];
   const boys = [{ name: "Leman", cloth: [1.05, 0.7, 0.3], skin: [0.92, 0.84, 0.78] }, { name: "Uda", cloth: [0.42, 0.62, 0.72], skin: [0.8, 0.72, 0.66] }].map((o, i) => {
-    const [x, z] = seat(i), b = { x, z, y: ground(x, z), yaw: atan2(C.x - x, C.z - z), name: say(o.name), tall: 1.28 };
+    const [x, z] = seat(i), b = { x, z, y: ground(x, z), yaw: atan2(RING.x - x, RING.z - z), name: say(o.name), tall: 1.28 };
     world.circles.push({ x, z, r: 0.2, y0: b.y, y1: b.y + 1.2, person: true });
     return { o, m: null, b, k: size, puppet: null, move: null, pose: null, t: 9, kick: 0 };
   });
@@ -81,8 +81,8 @@ export async function loadRaga({ renderer, S, world, folk }) {
   }
   const playing = () => h?.mode === mode;
   const place = (i, o, wild = 0.1) => {
-    const [x, z] = i === 2 ? [h.x, h.z] : seat(i), d = hypot(C.x - x, C.z - z) || 1, k = i === 2 ? 1 : size;
-    return o.set(x + (C.x - x) / d * 0.33 * k + (random() - 0.5) * wild, (i === 2 ? h.feet : boys[i].b.y) + 0.62 * k, z + (C.z - z) / d * 0.33 * k + (random() - 0.5) * wild);
+    const [x, z] = i === 2 ? [h.x, h.z] : seat(i), d = hypot(RING.x - x, RING.z - z) || 1, k = i === 2 ? 1 : size;
+    return o.set(x + (RING.x - x) / d * 0.33 * k + (random() - 0.5) * wild, (i === 2 ? h.feet : boys[i].b.y) + 0.62 * k, z + (RING.z - z) / d * 0.33 * k + (random() - 0.5) * wild);
   };
   const send = (i, clean = 1) => {
     from = i;
@@ -106,6 +106,7 @@ export async function loadRaga({ renderer, S, world, folk }) {
     t = 0;
     v.set((B.x - A.x) / T * 0.35, -2.4, (B.z - A.z) / T * 0.35);
     if (!playing()) return;
+    if (count > 9) h.done?.("raga");
     const mark = count > best;
     if (mark && count > 4) {
       best = count;
@@ -145,7 +146,7 @@ export async function loadRaga({ renderer, S, world, folk }) {
       const q = e > 0.02 && h.push(h.x + (x - h.x) * k, h.z + (z - h.z) * k);
       if (q) h.x = q.x, h.z = q.z;
       h.feet += (h.floor(h.x, h.z) - h.feet) * min(1, dt * 12);
-      h.heading += wrap(atan2(C.x - h.x, C.z - h.z) - h.heading) * min(1, dt * 6);
+      h.heading += wrap(atan2(RING.x - h.x, RING.z - h.z) - h.heading) * min(1, dt * 6);
       if (input.up) kick();
       leaving = hypot(input.x, input.z) > 0.3 ? leaving + dt : 0;
       if (leaving > 0.3) quit();
@@ -220,7 +221,7 @@ export async function loadRaga({ renderer, S, world, folk }) {
       place(0, at);
       send(0);
     }
-    const d = hypot(C.x - cam.position.x, C.z - cam.position.z);
+    const d = hypot(RING.x - cam.position.x, RING.z - cam.position.z);
     if (!called && (cam.position.z < -10 || clock2 > 9) && dt > 0) bring().catch(() => called = false);
     clock2 += dt;
     group.visible = ready && air.name !== "night" && d < 24 * air.reach && cam.position.z < -28;
@@ -234,7 +235,7 @@ export async function loadRaga({ renderer, S, world, folk }) {
       o.puppet.release();
       o.move ??= runner(o.m, h.hero, size);
       o.move(0, dt);
-      const face = atan2(at.x - o.b.x, at.z - o.b.z), home = atan2(C.x - o.b.x, C.z - o.b.z);
+      const face = atan2(at.x - o.b.x, at.z - o.b.z), home = atan2(RING.x - o.b.x, RING.z - o.b.z);
       o.m.group.rotation.y = o.b.yaw += wrap(home + max(-0.7, min(0.7, wrap(face - home))) - o.b.yaw) * min(1, dt * 6);
       body(o, dt, o.m.group, o.puppet, o.b.y, 1);
     });
@@ -253,7 +254,7 @@ export async function loadRaga({ renderer, S, world, folk }) {
     }
     ring.visible = false;
     const [x, z] = seat(2);
-    if (h.mode || h.action || h.offer?.first || hypot(C.x - h.x, C.z - h.z) > 3.1 || abs(h.feet - boys[0].b.y) > 0.8) return;
+    if (h.mode || h.action || h.offer?.first || hypot(RING.x - h.x, RING.z - h.z) > 3.1 || abs(h.feet - boys[0].b.y) > 0.8) return;
     if (!fair) fair = true, folk.hail(boys[0].b.name, say(TALES[told++ % 2]), 3.6, boys[0].b);
     h.offer = { text: say("Join the game"), label: "Join", go() {
       h.mode = mode;

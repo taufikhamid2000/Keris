@@ -123,6 +123,7 @@ export function finish(s, won) {
     f.up();
     return;
   }
+  s.h.done?.("spar");
   setTimeout(() => s.folk.hail(teacher.b.name, say(line), 4.6, teacher.b), 2600);
   if (lesson) {
     s.skill++;

@@ -110,6 +110,7 @@ export async function loadDock({ S, world, folk }) {
   const due = () => hold.freight.filter((f) => f.to === place).map((f) => ({ label: fill("Hand over the %1", say(GOODS[f.what].name).toLowerCase()), value: `+${carried(f, neat())} pitis`, line: "The cargo they paid you to carry. Wear a tengkolok and he pays a little more.", go() {
     hold.freight.splice(hold.freight.indexOf(f), 1);
     earn(carried(f, neat()));
+    h.done?.("cargo");
     h.train?.("haul", "strength", 0.6);
     draw();
   } }));
@@ -118,6 +119,7 @@ export async function loadDock({ S, world, folk }) {
     const b = sea(), { hunt } = b;
     if (hunt?.done) return [{ label: "Collect the reward", value: `+${hunt.pay} pitis`, line: "For beating the sea robbers.", go() {
       earn(hunt.pay);
+      h.done?.("hunt");
       b.hunt = null;
       draw();
     } }];
@@ -305,6 +307,8 @@ export async function loadDock({ S, world, folk }) {
       return page;
     }, get day() {
       return day;
+    }, get hunted() {
+      return taken.has(`hunt${day}`);
     }, get owe() {
       return owe;
     }, get fleet() {

@@ -78,9 +78,13 @@ body.clean #fps,body.clean #saved,body.clean #hint,body.clean #heard{display:non
 #tools{position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #tools button{min-width:40px;height:36px;padding:0 10px;border-radius:8px;border:1px solid #f4e6c8a0;background:#080c0ecc;color:#fff4de;font:600 13px system-ui;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #tools button:active{background:#ffd79a;color:#181a1b}
-#chart svg,#gear svg,#hint svg,#menu svg,#side svg,#map svg.i,#map button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+#chart svg,#list svg,#gear svg,#hint svg,#menu svg,#side svg,#map svg.i,#map button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 #tools #get{display:none}
 body.clean #tools{display:none}
+#list.new{border-color:#ffd79a;color:#ffd79a;box-shadow:0 0 0 2px #ffd79a66}
+#task{position:absolute;right:0;top:calc(100% + 8px);width:max-content;max-width:230px;padding:4px 11px;border-radius:8px;background:#080c0ecc;color:#ffd79a;font-size:13px;font-weight:600;line-height:1.35;text-align:right;pointer-events:none}
+#task span:first-child{display:inline-block;margin-right:7px}
+body.now #list,body.now #task{display:none}
 #hint{position:fixed;left:0;right:0;top:calc(20vh + env(safe-area-inset-top));margin:auto;width:fit-content;max-width:min(520px,80vw);display:flex;align-items:center;gap:12px;padding:9px 18px;border-radius:12px;background:#080c0ecc;color:#f4ead6;font-size:17px;opacity:0;transform:translateY(-6px);transition:opacity .35s,transform .35s;pointer-events:none}
 #hint.on{opacity:1;transform:none}
 #hint b{flex:none;padding:2px 10px;border-radius:7px;border:1px solid #ffd79a99;color:#ffd79a;font-weight:600}
@@ -109,9 +113,9 @@ body.halt #gain,body.halt #keys,body.halt #hint,body.halt #heard,body.halt #tool
 .shop nav button.at small{color:#5a3f16}
 .shop u{width:20px;height:20px;border-radius:50%;border:1px solid #fff6;margin-right:6px}
 .shop h2{margin:-1.6vh 16px 1.4vh;font:600 15px/1.4 system-ui;color:#d8c39a}
-.shop h2:empty,#dock p:empty{display:none}
-#dock h1{margin-left:16px}
-#dock p{position:fixed;left:calc(20px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));max-width:min(430px,43vw);min-height:0;margin:0;padding:8px 14px;border-radius:10px;background:#080c0eb3;color:#f0e6d0}
+.shop h2:empty,:is(#dock,#today) p:empty{display:none}
+:is(#dock,#today) h1{margin-left:16px}
+:is(#dock,#today) p{position:fixed;left:calc(20px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));max-width:min(430px,43vw);min-height:0;margin:0;padding:8px 14px;border-radius:10px;background:#080c0eb3;color:#f0e6d0}
 .shop{position:fixed;inset:0;z-index:5;display:flex;pointer-events:none;background:linear-gradient(270deg,#070b0de8,#070b0db0 34%,#070b0d00 56%);color:#f4ead6}
 .shop>div{box-sizing:border-box;width:min(400px,46vw);max-height:100%;margin:auto calc(20px + env(safe-area-inset-right)) auto auto;padding:16px 0;overflow-y:auto;pointer-events:auto}
 :is(#menu,.shop) p{white-space:pre-line;min-height:1.4em;margin:2.4vh 16px 0;color:#b9b3a4}
@@ -132,9 +136,9 @@ body.halt #gain,body.halt #keys,body.halt #hint,body.halt #heard,body.halt #tool
 #surat .rumi{font-style:italic}
 #surat nav button{min-height:44px;padding:6px 22px;border:0;border-radius:9px;background:#5a3418;color:#fff4de;font:600 16px system-ui;cursor:pointer}
 @media (max-height:480px){#surat>div{width:min(700px,92vw);padding:8px 24px}#surat h2{margin-bottom:4px}#surat p{margin-bottom:4px}#surat section{font-size:23px;line-height:1.45;margin-bottom:6px}#surat .coin div{width:112px;height:112px;padding:10px;font-size:19px}#surat .seal{float:right;width:74px;height:74px;margin:0 0 0 10px;padding:0 16px;font-size:15px}}
-@media (orientation:portrait){#dock p{position:static;max-width:none;margin:8px 0}.shop{background:linear-gradient(0deg,#070b0df0,#070b0dc0 45%,#070b0d00 62%)}.shop>div{width:auto;max-height:52%;margin:auto 16px 0}}
+@media (orientation:portrait){:is(#dock,#today) p{position:static;max-width:none;margin:8px 0}.shop{background:linear-gradient(0deg,#070b0df0,#070b0dc0 45%,#070b0d00 62%)}.shop>div{width:auto;max-height:52%;margin:auto 16px 0}#today>div{max-height:64%}}
 @media (max-width:640px){#menu dl{grid-template-columns:auto 1fr}#menu em{min-width:min(6.5em,22vw)}#menu i{padding:0;min-width:40px}#menu nav button{padding:6px 8px 6px 12px}}
-@media (max-height:480px){:is(#menu,.shop) nav{gap:1px}:is(#menu,.shop) nav button{min-height:40px;font-size:16px}#menu>div{padding-top:12px;padding-bottom:12px}#menu h1{margin-bottom:8px}#menu p{margin-top:6px}#dock h1{margin-bottom:0;font-size:21px}#dock h2{margin:0 16px 2px;font-size:14px}#dock nav button{min-height:35px;font-size:15px}#dock>div{padding:8px 0}}
+@media (max-height:480px){:is(#menu,.shop) nav{gap:1px}:is(#menu,.shop) nav button{min-height:40px;font-size:16px}#menu>div{padding-top:12px;padding-bottom:12px}#menu h1{margin-bottom:8px}#menu p{margin-top:6px}:is(#dock,#today) h1{margin-bottom:0;font-size:21px}:is(#dock,#today) h2{margin:0 16px 2px;font-size:14px}:is(#dock,#today) nav button{min-height:35px;font-size:15px}:is(#dock,#today)>div{padding:8px 0}}
 @media (pointer:coarse) and (max-height:480px){#tools{display:grid;grid-template-columns:auto auto}#dial{width:92px;height:92px}}
 #breath{font-size:14px!important}
 #touch{display:none}
@@ -142,6 +146,7 @@ body.halt #gain,body.halt #keys,body.halt #hint,body.halt #heard,body.halt #tool
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}#spirit{animation:none!important}}
 @media (pointer:coarse){
   #tools button{min-width:48px;height:44px}
+  body:has(#hint.on) #task{visibility:hidden}
   #heard{font-size:15px}
   .talkKey{display:none!important}
   #keys{bottom:auto;top:calc(16vh + env(safe-area-inset-top));font-size:15px}
@@ -178,7 +183,7 @@ body.halt #gain,body.halt #keys,body.halt #hint,body.halt #heard,body.halt #tool
 </div>
 <div id="keys"></div>
 <div id="vitals"><div id="energy"><i></i></div></div>
-<div id="tools" hidden><button id="gear"><svg viewBox="0 0 24 24"><path d="M9 5V19M15 5V19"/></svg></button><button id="chart"></button><button id="get" hidden></button></div>
+<div id="tools" hidden><button id="gear"><svg viewBox="0 0 24 24"><path d="M9 5V19M15 5V19"/></svg></button><button id="chart"></button><button id="list"></button><button id="get" hidden></button></div>
 <div id="fps"></div>
 <div id="saved" role="status" data-say>Ready to play offline</div>
 <!--bundle-->

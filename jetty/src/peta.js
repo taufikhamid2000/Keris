@@ -229,6 +229,7 @@ export async function loadPeta({ world }) {
 #map .me svg{position:absolute;left:-17px;top:-17px;overflow:visible;filter:drop-shadow(0 1px 2px #0009)}
 #map .me b{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;background:#c8371f55;animation:ping 1.8s infinite}
 @keyframes ping{from{transform:scale(.4)}to{transform:scale(1.7);opacity:0}}
+#map .goal svg{position:absolute;left:-14px;top:-35px;filter:drop-shadow(0 1px 2px #0009)}
 #map .way i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#c8371f}
 #map .way b{position:absolute;left:7px;top:-.5em;display:none}
 #map .left b{left:auto;right:7px}
@@ -255,7 +256,7 @@ body.now #chart{display:none!important}`;
   };
   sheet.className = "sheet";
   tools.className = "do";
-  const horse = at("horse", "Horse"), boat = at("boat", "Sampan"), ship = at("ship", "Your ship"), keris = at("keris", "The keris"), me = at("me");
+  const horse = at("horse", "Horse"), boat = at("boat", "Sampan"), ship = at("ship", "Your ship"), keris = at("keris", "The keris"), goal = Object.assign(document.createElement("div"), { className: "at goal", innerHTML: `<svg width="28" height="36" viewBox="0 0 28 36"><path d="M14 35C10 27 2 21 2 13A12 12 0 0 1 26 13C26 21 18 27 14 35Z" fill="#ffc83d" stroke="#5a3418" stroke-width="2"/><path d="M14 6.5L16 11L20.8 11.4L17.2 14.6L18.3 19.3L14 16.8L9.7 19.3L10.8 14.6L7.2 11.4L12 11Z" fill="#5a3418"/></svg>` }), me = at("me");
   for (const [name, x, z, k] of TAGS) {
     const o = document.createElement("div");
     o.className = "tag";
@@ -265,7 +266,7 @@ body.now #chart{display:none!important}`;
     sheet.append(o);
   }
   const wreck = Object.assign(document.createElement("div"), { className: "tag" });
-  sheet.append(wreck, boat, ship, keris, horse, me);
+  sheet.append(wreck, boat, ship, keris, horse, goal, me);
   place(keris, REST.x, REST.z);
   place(wreck, WRECK.x, WRECK.z);
   const press = (key, name, go) => {
@@ -288,10 +289,17 @@ body.now #chart{display:none!important}`;
     box.scrollLeft -= x;
     box.scrollTop -= y;
   };
+  const ASIDE = [[0, 0], ...[25, 38, 52].flatMap((d) => [[-d, 0], [d, 0], [0, d], [-d, d], [d, d], [-d, -d], [d, -d]])];
   const apart = () => {
-    keris.style.transform = "";
-    const [p, q] = [keris, horse].map((o) => o.getBoundingClientRect()), u = p.left - q.left, v = p.top - q.top, d = hypot(u, v);
-    if (!horse.hidden && d < 25) keris.style.transform = `translate(${(d ? u / d : -1) * (25 - d)}px,${(d ? v / d : 0) * (25 - d)}px)`;
+    const taken = goal.hidden ? [] : [goal.firstChild.getBoundingClientRect()];
+    for (const o of [horse, keris, ship, boat]) {
+      o.style.transform = "";
+      if (o.hidden) continue;
+      const r = o.firstChild.getBoundingClientRect(), hits = ([x, y]) => taken.some((q) => r.left + x < q.right - 1 && r.right + x > q.left + 1 && r.top + y < q.bottom - 1 && r.bottom + y > q.top + 1);
+      const [x, y] = ASIDE.find((d) => !hits(d)) ?? [0, 0];
+      if (x || y) o.style.transform = `translate(${x}px,${y}px)`;
+      taken.push(o.firstChild.getBoundingClientRect());
+    }
   };
   const zoom = (to, cx = innerWidth / 2, cy = innerHeight / 2) => {
     const a = sheet.getBoundingClientRect(), u = (cx - a.left) / a.width, v = (cy - a.top) / a.height;
@@ -371,9 +379,12 @@ body.now #chart{display:none!important}`;
     boat.hidden = !far(b);
     if (s) place(horse, s.x, s.z);
     if (b) place(boat, b.x, b.z);
-    apart();
     ship.hidden = !far(k);
     if (k) place(ship, k.x, k.z);
+    const aim = h.parts.find((p) => p.today)?.today.goal;
+    goal.hidden = !aim;
+    if (aim) place(goal, ...aim);
+    apart();
     for (const w of WAYS) if (!marks[w.id] && h.parts.find((p) => p.lorong)?.lorong.found.has(w.id)) {
       const o = marks[w.id] = Object.assign(document.createElement("div"), { className: "tag way" + (w.id === "board" ? " left" : ""), innerHTML: `<i></i><b>${say(w.name)}</b>` });
       place(o, ...w.at);

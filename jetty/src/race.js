@@ -148,6 +148,7 @@ export function loadRace({ S, world }) {
     hero.seaRace = false;
     run = null;
     remaining = 5;
+    if (save) hero.done?.(kind);
     if (save && (!best[kind] || save.time < best[kind].time)) {
       best[kind] = save;
       result = ["New best: %1", seconds(save.time)];

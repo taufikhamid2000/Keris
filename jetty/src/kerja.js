@@ -32,7 +32,7 @@ const POSE = {
 };
 const FLOOR = { ...FLAT, hip: [0.15, -0.04, 0], lean: -4, bend: 16, head: 2, l: [-0.13, 0.08, 0.2, 30, 0], r: [0.13, 0.07, 0.27, 30, 0], L: [0.3, 0.22, 0.26], R: [-0.3, 0.22, 0.26] };
 const BENCH = { ...FLAT, hip: [0.47, -0.02, 0], lean: -2, bend: 8, head: 2, l: [0.12, 0.07, 0.42, 0, 6], r: [-0.12, 0.07, 0.4, 0, -6], L: [0.17, 0.56, 0.3], R: [-0.17, 0.56, 0.3] };
-const JOBS = [
+export const JOBS = [
   { act: "plant", at: [30.8, -578.4], face: 0.1, turns: 10, beat: 1.05, boss: "ngah", pay: 4, ask: "Help plant the rice", label: "Hold to plant", hit: 0.4, cue: "plant", back: 0.24, done: ["Straight enough! Here, you’ve earned this.", "Not bad for soft hands. Come again tomorrow.", "My back thanks you more than I do."] },
   { act: "chop", at: [CAMP.x + 1.9 - 0.75, CAMP.z - 1.5 + 0.55], look: [CAMP.x + 1.9, CAMP.z - 1.5], turns: 8, beat: 1.25, boss: "dollah", pay: 4, ask: "Split some firewood", label: "Hold to chop", hit: 0.69, cue: "chop", tool: "axe", done: ["Clean cuts. Somebody taught you well.", "That will keep the town warm for a night. Take this.", "Careful with that swing, or you’ll have my job."] },
   { act: "pound", at: [LESUNG[1][0] - 0.39, LESUNG[1][1] + 0.28], look: LESUNG[1], turns: 12, beat: 0.8, boss: "rokiah", gift: "nasi", ask: "Help pound the rice", label: "Hold to pound", hit: 0.98, cue: "pound", tool: "pestle", done: ["Listen to that rhythm! Take some rice with you.", "You pound like my son. That’s a compliment. Mostly.", "Enough, enough, leave some rice in the rice."] },
@@ -103,6 +103,7 @@ export async function loadKerja({ S, world, folk }) {
       h.heard?.push("grabbed");
     }
     h.did?.add("work");
+    h.done?.(job.act);
     if (p) folk.hail(p.name, line, 3.4, p);
     quit();
   };

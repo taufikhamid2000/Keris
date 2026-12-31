@@ -125,8 +125,11 @@ test('hints come one at a time and stop once he has done it', () => {
   assert.equal(h.now, 'go')
   hero.tried.go = 2
   run(8)
+  assert.equal(h.now, 'today')
+  hero.tried.today = 1
+  run(8)
   assert.equal(h.now, null)
-  assert.equal(localStorage.getItem('keris-hinted'), 'look,go')
+  assert.equal(localStorage.getItem('keris-hinted'), 'look,go,today')
 })
 
 test('every control has a Malay line and every touch picture exists', () => {

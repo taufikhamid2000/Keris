@@ -15,7 +15,7 @@ import { mix, ss, wrap } from "./sums.js";
 const { sin, cos, min, max, hypot, random, PI } = Math, V3 = THREE.Vector3;
 
 const RINGS = 14, SIDES = 5, LONG = 2.75, THREAD = 16;
-const SPOTS = [{ x: 0.72, z: 7.3, face: PI / 2, side: -0.4, lean: [[0.98, 0, 8.05], [1.13, 2.62, 8.72]] }, { x: -0.72, z: -8.6, face: -PI / 2, side: 0.4, lean: [[-0.98, 0, -10.5], [-1.14, 2.62, -11.3]] }, { x: -0.7, z: -24, face: -PI / 2, side: 0.4, lean: [[-0.98, 0, -25], [-1.13, 2.62, -25.7]] }, { x: -138.2, z: -110.2, y: 1.75, river: true, face: 0, side: 0.4, lean: [[-137.3, 1.75, -109.62], [-136.7, 4.35, -109.5]] }];
+export const SPOTS = [{ x: 0.72, z: 7.3, face: PI / 2, side: -0.4, lean: [[0.98, 0, 8.05], [1.13, 2.62, 8.72]] }, { x: -0.72, z: -8.6, face: -PI / 2, side: 0.4, lean: [[-0.98, 0, -10.5], [-1.14, 2.62, -11.3]] }, { x: -0.7, z: -24, face: -PI / 2, side: 0.4, lean: [[-0.98, 0, -25], [-1.13, 2.62, -25.7]] }, { x: -138.2, z: -110.2, y: 1.75, river: true, face: 0, side: 0.4, lean: [[-137.3, 1.75, -109.62], [-136.7, 4.35, -109.5]] }];
 const FISH = [{ kind: "kembung", odds: 0.52, kati: [0.4, 1], fight: 0.75 }, { kind: "todak", odds: 0.16, kati: [1, 2.6], fight: 1.05 }, { kind: "siakap", odds: 0.2, kati: [1.4, 5], fight: 1.15 }, { kind: "pari", odds: 0.12, kati: [3, 9], fight: 1.4 }];
 const RIVER = [{ ...FISH[2], odds: 0.6 }, { ...FISH[3], odds: 0.22 }, { ...FISH[1], odds: 0.18 }];
 const HOLD = { hip: [0.84, -0.02, 0], turn: -16, twist: -4, lean: 3, bend: 4, head: 2, look: 1, l: [0.12, 0.07, 0.17, 0, 6], r: [-0.13, 0.07, -0.14, 0, -34], R: [-0.13, 1.06, 0.33], Rh: [0.3, 0.3, 0.9, 0.9, -0.3, 0, 0.95], Re: [-0.7, -0.7, -0.2], L: [0.03, 0.93, 0.21], Lh: [-0.6, 0.2, 0.8, -0.2, 0.9, 0.2, 0.95], Le: [0.7, -0.6, -0.2] };
@@ -229,6 +229,7 @@ export async function loadFishing({ S, world, folk }) {
         go("show");
         caught++;
         h.did?.add("fish");
+        h.done?.("fish");
         const k = say(KINDS[fish.kind].name), heavy = fish.kati > best + 0.05;
         h.tell?.(say(heavy && best ? "%1, %2 kati. Your heaviest yet!" : "%1, %2 kati.").replace("%1", k[0].toUpperCase() + k.slice(1)).replace("%2", fish.kati.toFixed(1)), 3.6, true);
         if (heavy) {

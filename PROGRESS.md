@@ -1,5 +1,15 @@
 # Progress
 
+## Today's list · 31 December 2026
+
+- **Owner approved this** in the tester's conversation. A new player reached 1511 with nothing to aim for except "Pick up the stone".
+- **How it works** (`today.js`): O, ◀ or the list button opens five things to do. Two are near the jetty, one is land work, one is a race and one is sea work. Pick one and it gets a gold pin on the map and a line with an arrow and distance on screen. Cargo and hunts change their line as he goes: clerk, ship, then the place. Finished ones get a tick, and new ones come when the game day changes. A marked task stays until it is done.
+- The list, ticks and mark are saved. The hint for it comes right after looking and walking. The button glows when there is a new list.
+- Activities report with `h.done?.("fish")`. For a new kind of task, add it to `TASKS`, to `STEPS` if it moves, and call `h.done`.
+- **Map:** the horse, keris, ship and boat markers step aside for the gold pin and each other.
+- **Checked** in software Chromium on a PC, a phone held sideways in Malay with Larger text, and an upright phone. Eight of the eleven tasks were ticked through the game's own code by script: the four jobs, sparring, cargo, a hunt and the horse race. Fishing, the ball game and the ship race were not played through. All suites passed. Not tried with a controller or on real devices.
+- There is no extra reward for finishing the list.
+
 ## Map marker, captions and the keris words · 31 December 2026
 
 - **Map:** the keris marker steps aside when the horse's marker would cover it, at every zoom. It can sit up to 25 pixels from the real spot.

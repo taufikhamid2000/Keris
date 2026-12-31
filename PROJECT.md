@@ -64,7 +64,7 @@ Added on 30 December 2026 from [Gogna's 20 game design tricks](https://x.com/gog
 - **Tools that open the world (19).** The first one is done (31 December 2026): a wreck that needs longer breath. Later: a rope, a pilot or a far island.
 - **Race your ghost (16).** Done on 30 December 2026 in `race.js`.
 - **Hard counters (7).** Done on 31 December 2026, on land and at sea.
-- **Pick one of three (5).** Pak Damar teaches his moves in a fixed order. Let the player choose one of three.
+- **Pick one of three (5).** Done on 31 December 2026 in `lesson.js`.
 - **Systems that collide (20).** Fire and wind at sea were done on 31 December 2026 in `fire.js`.
 - **The hidden shortcut (17).** Three more were added on 31 December 2026 in `lorong.js`.
 - **Synergy (6).** Five pairings of crew, clothes and cargo were done on 31 December 2026.

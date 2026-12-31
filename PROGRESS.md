@@ -1,5 +1,13 @@
 # Progress
 
+## Choice of moves · 31 December 2026
+
+- "Spar" now lets him pick one of up to three moves he has not learned. Winning the lesson keeps it, and the rest stay on offer, so all five can be learned. Old saves keep their throw and sweep.
+- **New moves:** a counter after dodging a real blow, a stop kick into a wind-up, and a disarm after a timed block. The arm throw and leg sweep stay.
+- **Balance:** `node tests/fast/sim.mjs 80 moves`. No single move made fights trivial. Disarm adds little with the keris drawn, and the sweep adds nothing against two guards. A new player wins 61% against two guards with no move and 88% with all five.
+- All suites passed after the merge. The menu was not tried with a controller, the new animations were not looked at, and nobody has played it by hand.
+- **For the owner:** the ancestor Damar now knows all five moves from the start.
+
 ## Controller tips · 31 December 2026
 
 - The owner saw WASD on the Steam Deck, which runs Windows. The riding, rowing, crouch, dive and lock-up tips always named keys. They now follow the last input used (`teach` in `words.js`), and the controls list names L3 to keep running.

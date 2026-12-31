@@ -1,5 +1,11 @@
 # Progress
 
+## Masjid and palace rooms split · 31 December 2026
+
+- `masjid.js` and `rooms.js` each had one function of over 800 lines. The longest function there is now about 126 lines, moved unchanged. Nothing should look or play differently.
+- The new files are `mason.js`, `prayer.js`, `courtyard.js` and `jemaah.js` for the masjid, and `floorplan.js`, `furniture.js`, `walls.js`, `chambers.js` and `beams.js` for the palace.
+- `tests/fast/masjid.test.mjs` and `rooms.test.mjs` pin the geometry. Update their expected values after an intended change. The before and after pictures matched. Nobody has played it by hand.
+
 ## Devi’s new shapes · 31 December 2026
 
 Choose Shirt cut for a loose baju (18 pitis) or Headcloth fold for a tengkolok (16). Both are per ancestor. Checked purchases, save round trips, the four rigs and exact restoration at three build settings. The first render showed Som’s bun deforming. The separate headpiece fixed that. Check sleeve contact during combat and mounted poses in play.

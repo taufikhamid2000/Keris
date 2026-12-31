@@ -478,5 +478,5 @@ export function buildYard({ planks, paint, layer, windows, glow, chair }) {
       }
     }
   }), 1.15, { x: 182 });
-  return { gym: equipment(root), root, doors, rain: time, own };
+  return { gym: equipment(root, skin), root, doors, rain: time, own };
 }

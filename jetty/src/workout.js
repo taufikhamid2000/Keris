@@ -38,10 +38,11 @@ export function workout() {
   };
 }
 
-export function equipment(root) {
+export function equipment(root, skin) {
   const rubber = 0x202833, steel = 0xb8c1c7, red = 0xd34929;
+  const mats = new Map([rubber, steel, red].map((color) => [color, skin({ vertexColors: false, color, roughness: .62 })]));
   const mesh = (parent, geo, color, x, y, z) => {
-    const o = new T.Mesh(geo, new T.MeshStandardMaterial({ color, roughness: .62 }));
+    const o = new T.Mesh(geo, mats.get(color));
     parent.add(o);
     o.position.set(x,y,z);
     return o;

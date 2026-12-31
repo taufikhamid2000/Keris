@@ -79,8 +79,6 @@ export function tint(px, w, h, dye, motif, thread, at = [0, 0], full = [w, h]) {
   }
 }
 
-// Reshape the original stitched panels so skin weights, UV seams and dyes
-// stay attached through every pose.
 export function cuts(man, parts) {
   const fit = fitting(man, false);
   let previous, wrap;

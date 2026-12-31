@@ -340,7 +340,6 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
   };
   const exercise = workout();
   const aiman = () => hero.parts.find(p => p.fit)?.fit.bodies.aiman;
-  // The 1511 keeper is suspended here. New game clears this marker too.
   const checkpoint = (visited) => keep("2026", JSON.stringify({ visited, body: aiman() }));
   let resumed = false;
   const enter = (start, fell = false) => {

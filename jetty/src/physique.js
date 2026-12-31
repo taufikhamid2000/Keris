@@ -18,7 +18,6 @@ function smooth(P, N) {
   return out;
 }
 
-// Fitness and tailoring must always start from the same bind pose.
 const fitted = new WeakMap();
 export function fitting(man, alone) {
   if (!fitted.has(man)) fitted.set(man, sculptor(man, alone));

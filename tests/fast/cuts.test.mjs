@@ -56,6 +56,7 @@ test('both cuts fit all four rigs and restore trained meshes without drift',asyn
         const before = man.meshes.map(m=>m.geometry.attributes.position.array.slice())
         cut('baju','tengkolok')
         const hat = man.bone.head.getObjectByName('tengkolok')
+        assert.ok(Object.hasOwn(hat.material,'onBeforeCompile'),'the game shader needs patch()')
         assert.ok(hat.visible)
         assert.ok(parts.shirt.some(b=>b.vertices.some(i=>Math.hypot(...[0,1,2].map(k=>mesh(b)[3*i+k]-before[man.meshes.indexOf(b.mesh)][3*i+k]))>.015)),dir)
         for (const b of parts.head) {

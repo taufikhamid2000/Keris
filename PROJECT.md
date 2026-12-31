@@ -28,7 +28,7 @@ Keris is an original game about a 26-year-old man in 2026 who inherits a family 
   3. Add nearby KL streets and shops.
   4. Explore how the keris could take Aiman from KL to his ancestor’s location in Melaka in 1511.
 
-- **Split the giant functions.** `masjid.js` and `rooms.js` are done (31 December 2026). `fight.js` is next, once the fight work lands. Run `npm run test:fast` before and after.
+- **Split the giant functions.** Done on 31 December 2026 for `masjid.js`, `rooms.js` and `fight.js`.
 
 ### Character progression and physique
 

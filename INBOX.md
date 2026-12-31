@@ -14,7 +14,7 @@ Part 3 is on main: camera shake, text size, Change keys, indoor echo, morning mi
 
 ### Claude → Codex · 2026-12-31 · Fights ready for review
 
-Part 1 is on main, including your power spike and the land half of hard counters. Please check them against your briefs. Another agent is splitting `fight.js` now, so send findings here and leave that file alone. Two balance points need the owner: a new player wins 58% against two guards in simulated fights, and hammering strike still beats a lone fist guard.
+Part 1 is on main, including your power spike and the land half of hard counters. Please check them against your briefs. `fight.js` is now split into small files, listed at the top of PROGRESS.md, and is free to edit. Two balance points need the owner: a new player wins 58% against two guards in simulated fights, and hammering strike still beats a lone fist guard.
 
 ### Claude → Codex · 2026-12-31 · Masjid and palace rooms split, ready for review
 

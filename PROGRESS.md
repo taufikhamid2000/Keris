@@ -1,5 +1,11 @@
 # Progress
 
+## fight.js split · 31 December 2026
+
+- The largest function went from 967 lines to 43, and `fight.js` from 1,038 lines to 263. It keeps loading, guards, the frame update and the public `fight` object.
+- The rest is in `foes.js` (enemy records and `MEN`), `blows.js`, `bout.js` (entering, leaving, Try again), `moves.js`, `rival.js` (enemy brain), `spirit.js` (power spike), `gauge.js` (HUD), `lesson.js` and `thugs.js`.
+- Computer-played fights gave the same results before and after. `tests/fast/sim.test.mjs` pins four fights, so update its expected values after an intended balance or pose change. All suites passed after the merge. Nobody has played it by hand.
+
 ## Settings and look · 31 December 2026
 
 - **Settings:** camera shake on or off (`taste.shake`), text size Normal, Large or Larger (`text.js`), and Change keys (`keys.js`). Choosing a key that is taken swaps the two. Hints and prompts show the new keys. Change keys is hidden on touch devices.

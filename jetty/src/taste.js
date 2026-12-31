@@ -17,13 +17,15 @@ export const keep = (key, value) => {
   }
 };
 export { read };
-export const LOUD = [0, 25, 50, 75, 100], SWIFT = [50, 75, 100, 125, 150, 200], heard = new Set();
+export const LOUD = [0, 25, 50, 75, 100], SWIFT = [50, 75, 100, 125, 150, 200], TEXT = [100, 120, 140], heard = new Set();
 export const taste = {
   loud: kept("loud", LOUD, read("mute") === "1" ? 0 : 100),
   swift: kept("swift", SWIFT, 100),
   flip: kept("flip", [0, 1], 0),
   hints: kept("hints", [0, 1], 1),
-  fades: kept("fades", [0, 1], 0)
+  fades: kept("fades", [0, 1], 0),
+  shake: kept("shake", [0, 1], 1),
+  text: kept("text", TEXT, 100)
 };
 export function prefer(key, value) {
   keep(key, taste[key] = value);

@@ -77,13 +77,14 @@ export function panel({ nav, hero, on, back, start, seen, scrolls, chosen }) {
   };
   addEventListener("keydown", (e) => {
     if (!on() || e.ctrlKey || e.metaKey || /^F\d/.test(e.code)) return;
+    const code = e.raw ?? e.code;
     e.stopImmediatePropagation();
     e.preventDefault();
-    const to = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], Tab: [0, e.shiftKey ? -1 : 1] }[e.code];
+    const to = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], Tab: [0, e.shiftKey ? -1 : 1] }[code];
     if (to) move(...to);
     else if (e.repeat) return;
-    else if (/^(Enter|NumpadEnter|Space|KeyE)$/.test(e.code)) act();
-    else if (e.code === "Escape" || e.code === "Backspace") back();
+    else if (/^(Enter|NumpadEnter|Space|KeyE)$/.test(code)) act();
+    else if (code === "Escape" || code === "Backspace") back();
   }, true);
   return { fill, get at() {
     return at;

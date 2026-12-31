@@ -1,9 +1,11 @@
 import { G } from "./shading.js";
 import { primaryActions } from "./actions.js";
+import { remap } from "./keys.js";
 import { Motion } from "./parkour.js";
 import { taste } from "./taste.js";
 import { touch } from "./touch.js";
 const { sin, cos, min, max, abs, PI } = Math, WALK = 2.32, RUN = 4.3, SPRINT = 6.5, LASTS = 6, BACK = 9;
+remap();
 class Player extends Motion {
   constructor(world, canvas, hero) {
     super(world);

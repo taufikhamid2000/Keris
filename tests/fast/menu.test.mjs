@@ -6,7 +6,7 @@ const {hints} = await import('../../jetty/src/hints.js')
 const {keeper, saved} = await import('../../jetty/src/save.js')
 const {MS} = await import('../../jetty/src/words.js')
 const {icon} = await import('../../jetty/src/icons.js')
-const {taste} = await import('../../jetty/src/taste.js')
+const {prefer, taste} = await import('../../jetty/src/taste.js')
 
 const man = () => ({
   x:3, z:4, feet:1, yaw:0.5, heading:2, energy:0.5, health:0.8, pads:[], parts:[], did:new Set(['fish']), mused:new Set([2]),
@@ -36,6 +36,39 @@ test('Esc pauses, the arrows reach every setting and Esc goes back out', () => {
   assert.ok(shown().includes('Settings'))
   key('Escape')
   assert.equal(menu.on, false)
+})
+
+test('camera shake is on until he turns it off, and stays off', async () => {
+  document.getElementById('menu')?.remove()
+  assert.equal(taste.shake, 1)
+  loadMenu({hero:man(), world:{}, keeper:{save() {}, stop() {}}}).open()
+  document.querySelectorAll('#menu nav button')[1].click()
+  ;[...document.querySelectorAll('#menu nav button')].find(b => b.textContent.startsWith('Camera shake')).click()
+  assert.equal(taste.shake, 0)
+  assert.equal((await import('../../jetty/src/taste.js?again')).taste.shake, 0)
+  key('Escape')
+  key('Escape')
+  prefer('shake', 1)
+})
+
+test('text size grows every small line at once and is kept', () => {
+  document.getElementById('menu')?.remove()
+  const late = document.createElement('style')
+  late.textContent = '#late{font-size:14px}'
+  document.head.append(late)
+  loadMenu({hero:man(), world:{}, keeper:{save() {}, stop() {}}}).open()
+  document.querySelectorAll('#menu nav button')[1].click()
+  const row = () => [...document.querySelectorAll('#menu nav button')].find(b => b.textContent.startsWith('Text size'))
+  row().click()
+  row().click()
+  assert.equal(document.documentElement.style.getPropertyValue('--text'), '1.4')
+  assert.equal(localStorage.getItem('keris-text'), '140')
+  assert.equal(late.sheet.cssRules[0].style.getPropertyValue('font-size'), 'calc(14px * var(--text,1))')
+  row().click()
+  assert.equal(taste.text, 100)
+  key('Escape')
+  key('Escape')
+  late.remove()
 })
 
 test('a controller opens nothing by itself and drives the whole menu', () => {

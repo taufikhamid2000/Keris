@@ -1,6 +1,7 @@
 import { palace } from "./istana.js";
 import { primaryActions } from "./actions.js";
 import { face } from "./icons.js";
+import { keyName } from "./keys.js";
 import { say } from "./words.js";
 const { hypot, min, max } = Math, $ = (id) => document.getElementById(id), REACH = 52;
 
@@ -134,7 +135,7 @@ export function touch(p, canvas) {
         return b;
       }));
     }
-    const keys = coarse.matches ? offer?.hold && offer.text ? `<span>${offer.text}</span>` : "" : (offer ? `<span><b>${p.padded ? "X" : "E"}</b> ${offer.text ?? say(offer.label)}</span>` : "") + acts.map((a, i) => `<span><b>${p.padded ? ["Y", "RB", "LB", "▲"][i] ?? "" : a.key?.replace(/^(Key|Digit)/, "") ?? ""}</b> ${say(a.label)}</span>`).join("");
+    const keys = coarse.matches ? offer?.hold && offer.text ? `<span>${offer.text}</span>` : "" : (offer ? `<span><b>${p.padded ? "X" : say(keyName("KeyE"))}</b> ${offer.text ?? say(offer.label)}</span>` : "") + acts.map((a, i) => `<span><b>${p.padded ? ["Y", "RB", "LB", "▲"][i] ?? "" : a.key ? say(keyName(a.key)) : ""}</b> ${say(a.label)}</span>`).join("");
     if (keys !== tips) hint.innerHTML = tips = keys;
     bar.style.opacity = +(p.energy < 0.995);
     bar.classList.toggle("tired", p.spent);

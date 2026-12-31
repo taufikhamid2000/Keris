@@ -1,4 +1,4 @@
-import { air, dawn, hour } from "./hours.js";
+import { air, dawn, early, hour, mist } from "./hours.js";
 import { keep, kept } from "./taste.js";
 
 export const PERIODS = [[5, "morning", 1.5], [8, "day", 0], [16.5, "sunset", 1.5], [19, "evening", 0], [21, "night", 1]];
@@ -80,6 +80,7 @@ export async function loadCycle({ S, renderer }) {
     cycle,
     update(hero, cam, dt) {
       cycle.step(dt, !HOLD.has(hero.mode?.name));
+      mist(air.clear ? 0 : early(cycle.time), hero.sunk);
       if (cycle.minutes && air.to === "morning") S.far?.work(2);
     }
   };

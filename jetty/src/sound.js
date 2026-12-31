@@ -1,13 +1,18 @@
 import { Vector3 } from "three";
-import { bank, shoreline, WATER } from "./map.js";
+import { palace } from "./istana.js";
+import { bank, CX, CZ, shoreline, TOP, WATER } from "./map.js";
 import { G } from "./shading.js";
 import { heard as louder, hush, loud } from "./taste.js";
-const { min, max, abs, exp, hypot, random } = Math, VOLUME = 0.8;
+const { min, max, abs, exp, hypot, random } = Math, VOLUME = 0.8, ECHO = 0.18;
+const RINGS = new Set(["hit", "hard", "cut", "chop", "pound", "block", "lock", "hurt", "fall", "smack", "knock"]);
+const inPalace = (p) => abs(p.x - CX) < 33 && p.z - CZ < 9 && p.feet > TOP + 2.6 && (p.feet < TOP + 6 || palace.loft(p));
+const inMasjid = (p) => abs(p.x + 51) < 7.4 && abs(p.z + 47) < 7.2 && p.feet > 1.3 && p.feet < 5.7;
+export const indoors = (p) => !p.away && (inPalace(p) || inMasjid(p));
 const between = (a, b) => a + random() * (b - a);
 
 export function sound(p) {
   p.heard = [];
-  let ctx, out, veil, tide, surf = 2, damp = 1, asked = 0, coast = -9, deep = false, hiss, last, before = 0, top = 0, lap = 1, groan = 5;
+  let ctx, out, echo, level, rings = false, veil, tide, surf = 2, damp = 1, asked = 0, coast = -9, deep = false, hiss, last, before = 0, top = 0, lap = 1, groan = 5;
   const foot = new Vector3(), feet = ["l", "r"].map((s) => ({ bone: p.hero.bone["foot_" + s], pan: s === "l" ? -0.12 : 0.12, up: false }));
   const swell = (g, t, attack, len, gain) => {
     g.gain.setValueAtTime(0, t);
@@ -18,6 +23,13 @@ export function sound(p) {
     const s = ctx.createStereoPanner();
     s.pan.value = pan;
     node.connect(s).connect(to);
+    if (rings) s.connect(echo);
+  };
+  const hold = () => {
+    const t = ctx.currentTime;
+    level.gain.cancelScheduledValues(t);
+    level.gain.setTargetAtTime(0, t, 0.008);
+    level.gain.setTargetAtTime(ECHO, t + 0.25, 0.06);
   };
   const band = (f, q, type = "bandpass") => {
     const b = ctx.createBiquadFilter();
@@ -220,6 +232,15 @@ export function sound(p) {
       out.gain.value = VOLUME * loud();
       veil = band(20000, 0.5, "lowpass");
       out.connect(veil).connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
+      echo = ctx.createDelay(0.1);
+      echo.delayTime.value = 0.06;
+      level = ctx.createGain();
+      level.gain.value = ECHO;
+      const wall = band(1900, 0.5, "lowpass"), again = ctx.createDelay(0.1), fade = ctx.createGain();
+      again.delayTime.value = 0.037;
+      fade.gain.value = 0.42;
+      echo.connect(wall).connect(level).connect(out);
+      wall.connect(again).connect(fade).connect(echo);
       tide = ctx.createGain();
       tide.connect(out);
       hiss = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
@@ -249,7 +270,13 @@ export function sound(p) {
       deep = !!p.sunk;
       veil.frequency.setTargetAtTime(deep ? 620 : 20000, ctx.currentTime, 0.05);
     }
-    for (const n of news) heard[n.cue ?? n]?.(n.pan);
+    const inside = indoors(p);
+    for (const n of news) {
+      rings = inside && RINGS.has(n.cue ?? n);
+      if (inside && !rings) hold();
+      heard[n.cue ?? n]?.(n.pan);
+    }
+    rings = inside;
     blow(p.rush);
     wash(p.wash);
     const swims = p.mode?.name === "swim";
@@ -268,6 +295,7 @@ export function sound(p) {
         if ((!name || name === "land") && p.speed > 0.5) step(p.speed > 3 ? 0.4 : 0.26, f.pan);
       }
     }
+    rings = false;
     if ((asked -= dt) < 0) {
       asked = 0.4;
       coast = shoreline(p.x, p.z);

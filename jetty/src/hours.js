@@ -16,6 +16,7 @@ const TURN = 0.5947 - atan2(SUN.x, -SUN.z) / (2 * PI);
 export const air = { name: "evening", to: "evening", from: null, part: 1, turn: 0, clear: 0, reach: 1, ...Object.fromEntries(FOG.map((k) => [k, k === "uFogP" ? new THREE.Vector4() : new THREE.Color()])) };
 G.uSkyT.value = TURN;
 
+const base = new THREE.Vector4();
 let sky = null, glow = null, ember = null;
 export const dawn = () => sky ??= Promise.all([photo("assets/day1/sky.webp"), fetch("assets/day1/light.bin.gz").then((r) => r.ok ? r.arrayBuffer() : Promise.reject(new Error("no light"))).then(unzip)]).then(([t, b]) => {
   t.wrapS = THREE.RepeatWrapping;
@@ -62,6 +63,7 @@ export function hour(name, from = null, part = 1) {
   const h = HOURS[name], b = from && HOURS[from], mix = (p, q) => p + (q - p) * part, of = (k, no) => b ? mix(b[k] ?? no, h[k] ?? no) : h[k] ?? no, list = (k, no) => (h[k] ?? no).map((v, i) => b ? mix((b[k] ?? no)[i], v) : v);
   Object.assign(air, { name: b && part < 0.5 ? from : name, to: name, from: b ? from : null, part: b ? part : 1, sun: of("sun"), sky: of("sky"), lamp: of("lamp"), deep: of("deep"), tint: list("tint"), clear: h.clear ?? 0, reach: h.reach ?? 1, dusk: of("dusk", 0) });
   for (const k of FOG) G[k].value.copy(air[k].fromArray(list(k)));
+  base.copy(air.uFogP);
   G.uClear.value = air.clear;
   G.uWick.value = air.clear ? 0.05 + 0.75 * air.dusk : 1;
   G.uDusk.value = air.dusk;
@@ -73,6 +75,14 @@ export function hour(name, from = null, part = 1) {
   if (air.clear) dawn();
 }
 hour("evening");
+
+export const early = (time) => S2(4, 5.2, time) * (1 - S2(6.1, 7.2, time));
+export function mist(k, sunk) {
+  if (!k && !G.uMist.value) return;
+  G.uMist.value = k;
+  air.uFogP.set(base.x * (1 - 0.4 * k), base.y * (1 + 3.4 * k), base.z * (1 - 0.5 * k), base.w);
+  if (!sunk) G.uFogP.value.copy(air.uFogP);
+}
 
 export function loadHours({ S }) {
   const { sun, scene } = S, soft = scene.environment, spun = scene.environmentRotation.y, mid = new THREE.Vector3(0, 1e6, 0), cast = new THREE.Vector3();

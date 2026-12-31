@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 globalThis.fetch = async () => { throw new Error('offline') }
 globalThis.FILES = []
 const {clockwork, phase, PERIODS} = await import('../../jetty/src/cycle.js')
-const {air, hour} = await import('../../jetty/src/hours.js')
+const {air, early, hour, mist} = await import('../../jetty/src/hours.js')
+const {G} = await import('../../jetty/src/shading.js')
 const settle = () => new Promise(r => setTimeout(r))
 
 test('a full day takes 48 minutes and visits the five periods in order', async () => {
@@ -56,4 +57,17 @@ test('a change of sky waits for a fight or sleep to end', () => {
   assert.equal(air.name, 'sunset')
   c.step(0.075, true)
   assert.equal(c.due.name, 'evening')
+})
+
+test('mist lies low before sunrise, burns off after it and never thins the dive', () => {
+  assert.deepEqual([3, 5.5, 7.5, 18].map(t => Math.round(early(t))), [0, 1, 0, 0])
+  hour('morning', 'night', 0.3)
+  const [x, y, z] = air.uFogP.toArray()
+  mist(1, true)
+  assert.notEqual(G.uFogP.value.y, air.uFogP.y)
+  mist(1)
+  assert.deepEqual(G.uFogP.value.toArray(), air.uFogP.toArray())
+  assert.ok(air.uFogP.x < x && air.uFogP.y > y && air.uFogP.z < z)
+  mist(0)
+  assert.deepEqual(air.uFogP.toArray().slice(0, 3), [x, y, z])
 })

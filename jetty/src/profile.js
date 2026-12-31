@@ -1,8 +1,8 @@
 import { keep, read } from "./taste.js";
 export const PROFILES = {
-  phone: { name: "Phone", pixels: 1.8e6, msaa: 2, sun: 1024, lamp: 256, deck: 0.38, water: 0.3, mist: 14, close: 0.75, pre: 0, far: 1, trees: 160, green: 0.7, folk: 0.75 },
-  deck: { name: "Steam Deck", pixels: 2.4e6, msaa: 4, sun: 2048, lamp: 512, deck: 0.5, water: 0.4, mist: 22, close: 1, pre: 1, far: 1, trees: 250, green: 1, folk: 1 },
-  pc: { name: "PC", pixels: 4.2e6, msaa: 4, sun: 4096, lamp: 1024, deck: 0.75, water: 0.6, mist: 30, close: 1.7, pre: 1, far: 1.5, trees: 420, green: 1.5, folk: 1.4 }
+  phone: { name: "Phone", pixels: 1.8e6, msaa: 2, sun: 1024, lamp: 256, deck: 0.38, water: 0.3, mist: 14, ridges: 1, close: 0.75, pre: 0, far: 1, trees: 160, green: 0.7, folk: 0.75 },
+  deck: { name: "Steam Deck", pixels: 2.4e6, msaa: 4, sun: 2048, lamp: 512, deck: 0.5, water: 0.4, mist: 22, ridges: 3, close: 1, pre: 1, far: 1, trees: 250, green: 1, folk: 1 },
+  pc: { name: "PC", pixels: 4.2e6, msaa: 4, sun: 4096, lamp: 1024, deck: 0.75, water: 0.6, mist: 30, ridges: 3, close: 1.7, pre: 1, far: 1.5, trees: 420, green: 1.5, folk: 1.4 }
 };
 export const P = { ...PROFILES.deck };
 

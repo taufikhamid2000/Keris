@@ -270,7 +270,8 @@ sessionStorage.removeItem("keris-play");
 const tips = hero && !test ? hints(hero) : null, menu = hero ? loadMenu({ hero, world: WORLD, pic, keeper: save, hints: tips, redraw: () => tick(0) }) : null;
 function loop(now) {
   if (window.__stop) return;
-  if (WORLD.paper || WORLD.halt && !WORLD.live || upright()) return last = 0, requestAnimationFrame(loop);
+  requestAnimationFrame(loop);
+  if (WORLD.paper || WORLD.halt && !WORLD.live || upright()) return void (last = 0);
   const ms = last ? now - last : 16;
   last = now;
   const ask = pic?.start(ms);
@@ -286,7 +287,6 @@ function loop(now) {
     if ($("fps")) $("fps").textContent = Math.round(1e3 / avg) + " fps  " + r.domElement.width + "×" + r.domElement.height;
     acc = cnt = 0;
   }
-  requestAnimationFrame(loop);
 }
 addEventListener("keydown", (e) => {
   if (e.code === "KeyU") document.body.classList.toggle("clean");

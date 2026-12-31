@@ -24,7 +24,7 @@ export function bubble() {
   let now = null, w = 0, h = 0;
   const show = () => {
     const [name, text] = [document.createElement("b"), document.createElement("span")];
-    name.textContent = now.who.name.split(",")[0];
+    name.textContent = now.who.name?.split(",")[0] ?? "";
     text.textContent = now.parts[now.i];
     box.replaceChildren(name, text);
     now.left = max(now.i || now.parts.length > 1 ? 0 : now.least, 1.4 + now.parts[now.i].length * PACE);

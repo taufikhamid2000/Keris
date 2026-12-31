@@ -131,6 +131,7 @@ async function loadFolk(renderer, world) {
     onBarge: null,
     hail(name, said, seconds = 3, who = null) {
       const p = who ?? speaker(name);
+      if (p) p.name ??= name;
       return p ? voice.say(p, said, who || !list.includes(p) ? 2 : 1, seconds) : 0;
     },
     startle(p, x, z) {

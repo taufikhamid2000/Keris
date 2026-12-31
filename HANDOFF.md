@@ -8,7 +8,7 @@ New features are on hold at the owner's request. A tester session plays the game
 
 **Where the list stands:** 18 bugs in INBOX.md, all fixed. 1 to 17 are checked again by the tester.
 
-**First new feature:** Today's list (`today.js`) is on main, approved by the owner in the tester's conversation. **Next:** the tester plays it. Visible trust, a cost for getting caught, more land work, uses for money and music are proposed but not approved. Taufik's muscles and shadow in 2026 also wait for a yes.
+**First new feature:** Today's list (`today.js`) is on main, approved by the owner in the tester's conversation. New players start with three easy tasks (`FIRST`), also approved there. **Next:** the tester plays it. Visible trust, a cost for getting caught, more land work, uses for money and music are proposed but not approved. Taufik's muscles and shadow in 2026 also wait for a yes.
 
 **Waiting until the list is short:** Taufik's muscles and shadow in 2026.
 

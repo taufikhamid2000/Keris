@@ -8,25 +8,27 @@ import { COURSES } from "./race.js";
 import { RING as BALL } from "./raga.js";
 import { GOODS, MARKETS } from "./trade.js";
 import { say } from "./words.js";
-const { atan2, hypot, round } = Math;
+const { atan2, hypot, min, round } = Math;
 const fill = (line, ...of) => of.reduce((s, v, i) => s.replace("%" + (i + 1), v), say(line));
 const work = (act) => JOBS.find((o) => o.act === act).at;
 
 export const TASKS = {
   fish: { label: "Catch a fish", line: "There is a rod at the jetty. Pull when the float goes under." },
   raga: { label: "Keep the rattan ball up ten times", line: "Two boys play in the kampung. Join them." },
-  spar: { label: "Win a spar with Pak Damar", line: "He teaches silat in the kampung." },
+  spar: { label: "Spar with Pak Damar", line: "He teaches silat in the kampung. Win or lose, it counts." },
+  row: { label: "Row the sampan", line: "It is tied up at the jetty. Step in and row out a little way." },
   pound: { label: "Help pound the rice", line: "In Bunga Raya. They give you rice for it." },
   turn: { label: "Turn the drying fish", line: "By the racks in Hilir. They give you a fish for it." },
   plant: { label: "Help plant the rice", line: "In the rice fields. It pays 4 pitis." },
   chop: { label: "Split some firewood", line: "At the camp in the jungle. It pays 4 pitis." },
-  horse: { label: "Finish the horse race", line: "Ride to the start by the palace road. Whistle if the horse is far away." },
+  horse: { label: "Finish the horse race", line: "Ride to the start by the palace road. The horse isn’t yours, so stay clear of the guards." },
   ship: { label: "Finish the island race by ship", line: "Take the helm and sail to the start circle off Upeh." },
   cargo: { label: "Carry cargo for pay", line: "Ask the harbour master’s clerk at Upeh or Hilir, then sail it where he says." },
   hunt: { label: "Hunt sea robbers", line: "Ask the harbour master’s clerk at Upeh or Hilir. Beat them, then go back for the money." }
 };
 const PORT = { upeh: [-290.6, 8.6], hilir: [409.4, -11.9], muar: [1290, -122] };
 const LAND = ["pound", "turn", "plant", "chop"];
+export const FIRST = ["fish", "spar", "row"], FAR = 15;
 export const daily = (day) => [
   ...["fish", "raga", "spar"].filter((_, i) => i !== day % 3), LAND[(day - 1) % 4], day % 2 ? "horse" : "ship", day % 2 ? "cargo" : "hunt"
 ];
@@ -39,8 +41,8 @@ export async function loadToday({ world }) {
   arrow.setAttribute("aria-hidden", "true");
   hud.append(arrow, text);
   (document.getElementById("tools") ?? document.body).append(hud);
-  let h = null, day = 0, done = new Set(), pick = null, on = false, tick = 0, praise = 0;
-  const part = (k) => h.parts.find((p) => p[k])?.[k], ids = () => [...new Set([...daily(day), ...pick ? [pick] : []])];
+  let h = null, day = 0, fresh = true, rowed = 0, last = null, done = new Set(), pick = null, on = false, tick = 0, praise = 0;
+  const part = (k) => h.parts.find((p) => p[k])?.[k], today = () => fresh ? FIRST : daily(day), ids = () => [...new Set([...today(), ...pick ? [pick] : []])];
   const nearest = (all) => all.filter(Boolean).sort((a, b) => hypot(a[0] - h.x, a[1] - h.z) - hypot(b[0] - h.x, b[1] - h.z))[0] ?? null;
   const clerk = () => nearest([PORT.upeh, PORT.hilir]);
   const aboard = (at, line) => {
@@ -48,7 +50,14 @@ export async function loadToday({ world }) {
     return k?.sailing || !k ? { at, line } : { at: [k.b.x, k.b.z], line: say("Go back to your ship") };
   };
   const STEPS = {
-    fish: () => ({ at: nearest(SPOTS.map((s) => [s.x, s.z])) }),
+    fish: () => {
+      const { held } = part("hands") ?? {};
+      return { at: nearest(SPOTS.map((s) => [s.x, s.z])), line: held && !held.kati ? say("Put down what you hold, then fish") : undefined };
+    },
+    row: () => {
+      const b = part("boat");
+      return h.mode?.name === "row" ? { line: say("Row out a little way") } : { at: b && [b.x, b.z] };
+    },
     raga: () => ({ at: [BALL.x, BALL.z] }),
     spar: () => {
       const b = part("fight")?.teacher.b;
@@ -113,7 +122,9 @@ export async function loadToday({ world }) {
     if (pick === id) pick = null;
     praise = 6;
     text.textContent = "✓ " + say(TASKS[id].label);
-    if (daily(day).every((o) => done.has(o))) text.textContent += " · " + say("All done. New ones come every morning.");
+    if (!today().every((o) => done.has(o))) return;
+    text.textContent += " · " + say(fresh ? "Your list has more to do now." : "All done. New ones come every morning.");
+    if (fresh) fresh = false, praise = 9, button?.classList.add("new");
   };
   if (button) face(button, "Today’s list"), button.onclick = () => (button.blur(), open());
   addEventListener("keydown", (e) => e.code === "KeyO" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && open());
@@ -128,8 +139,9 @@ export async function loadToday({ world }) {
     }, get done() {
       return done;
     } },
-    keep: () => ({ today: { day, done: [...done], pick } }),
+    keep: () => ({ today: { day, done: [...done], pick, fresh } }),
     recall({ today: s }) {
+      fresh = !!s?.fresh;
       if (!s) return;
       day = s.day || 0;
       done = new Set(s.done);
@@ -138,7 +150,18 @@ export async function loadToday({ world }) {
     update(hero, cam, dt) {
       if (!h) h = hero, h.today = open, h.done = finish;
       const now = part("dock")?.day ?? 1;
-      if (now !== day) day = now, done = new Set(), button?.classList.add("new");
+      if (now !== day) {
+        if (day) fresh = false;
+        day = now;
+        done = new Set();
+        button?.classList.add("new");
+      }
+      if (h.mode?.name !== "row") rowed = 0, last = null;
+      else {
+        rowed += last ? min(2, hypot(h.x - last[0], h.z - last[1])) : 0;
+        last = [h.x, h.z];
+        if (rowed > FAR) finish("row");
+      }
       praise -= dt;
       const goal = praise > 0 || !pick ? null : step(pick);
       hud.hidden = !(praise > 0 || goal);

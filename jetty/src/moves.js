@@ -98,7 +98,7 @@ function fallen(s, d0) {
   down.t += d0;
   if (f.friendly) {
     if (down.t > 1.6 && !down.told) down.told = true, s.folk.hail(f.b.name, say("Down is not beaten. Breathe, and get up."), 3, f.b);
-    if (down.t > 3.8) h.health = max(h.health, 0.6), finish(s, false), s.down = null;
+    if (down.t > 3.8) h.health = max(h.health, 0.6), finish(s, false), h.done?.("spar"), s.down = null;
   } else if (down.t > 1.9 && !down.sent && !s.woken) down.sent = s.woken = true, h.fallen?.();
 }
 

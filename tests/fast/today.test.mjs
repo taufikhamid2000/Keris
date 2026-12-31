@@ -1,18 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {field} from './field.mjs'
-const {daily, loadToday, TASKS} = await import('../../jetty/src/today.js')
+const {daily, FIRST, loadToday, TASKS} = await import('../../jetty/src/today.js')
 const {MS} = await import('../../jetty/src/words.js')
 
 const key = code => window.dispatchEvent(new window.KeyboardEvent('keydown', {code, cancelable:true, bubbles:true}))
 const rows = () => [...document.querySelectorAll('#today nav button')]
 const row = id => rows().find(b => b.querySelector('span').textContent === TASKS[id].label)
-async function morning(day = 1) {
+async function morning(day = 1, fresh = false) {
   document.getElementById('today')?.remove()
   const dock = {day, hold:{freight:[]}, fleet:{list:[{kind:'china', b:{x:40, z:330}}]}}, battle = {hunt:null, isle:() => 'the big island'}
   const kapal = {b:{x:-286, z:4}, sailing:false}, fight = {teacher:{b:{x:-24, z:-55}}}
   const f = await field(loadToday, {also:[{dock}, {battle}, {kapal}, {fight}]})
   f.tick()
+  if (!fresh) f.part.recall({})
   return {...f, dock, battle, kapal, today:f.part.today}
 }
 
@@ -23,7 +24,7 @@ test('every day has five different tasks, each in both languages', () => {
     assert.equal(new Set(l).size, 5)
     for (const id of l) assert.ok(TASKS[id], id), seen.add(id)
   }
-  assert.equal(seen.size, Object.keys(TASKS).length)
+  assert.deepEqual(Object.keys(TASKS).filter(id => !seen.has(id)), ['row'])
   for (const {label, line} of Object.values(TASKS)) assert.ok(MS[label] && MS[line], label)
 })
 
@@ -77,8 +78,27 @@ test('the list is kept in the saved game and an old save still opens', async () 
   a.p.done('fish')
   const kept = JSON.parse(JSON.stringify(a.part.keep()))
   const b = await morning()
-  b.part.recall({})
   b.part.recall(kept)
   b.tick()
   assert.deepEqual([b.today.pick, [...b.today.done]], ['spar', ['fish']])
+})
+
+test('a new player gets three easy tasks at once, and the full list after them', async () => {
+  const {p, today, tick, part} = await morning(1, true)
+  assert.deepEqual(today.ids, FIRST)
+  p.done('fish')
+  p.done('spar')
+  assert.deepEqual(JSON.parse(JSON.stringify(part.keep())).today.fresh, true)
+  p.mode = {name:'row', step() { p.x += 0.1; return 0 }, pose() {}}
+  tick(3)
+  p.mode = null
+  tick()
+  assert.deepEqual(today.ids, daily(1))
+  assert.deepEqual([...today.done], ['fish', 'spar', 'row'])
+})
+
+test('a player with an older save does not get the beginner tasks', async () => {
+  const {today, part} = await morning(4, true)
+  part.recall({})
+  assert.deepEqual(today.ids, daily(4))
 })

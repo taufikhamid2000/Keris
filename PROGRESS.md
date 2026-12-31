@@ -9,6 +9,9 @@
 - **Map:** the horse, keris, ship and boat markers step aside for the gold pin and each other.
 - **Checked** in software Chromium on a PC, a phone held sideways in Malay with Larger text, and an upright phone. Eight of the eleven tasks were ticked through the game's own code by script: the four jobs, sparring, cargo, a hunt and the horse race. Fishing, the ball game and the ship race were not played through. All suites passed. Not tried with a controller or on real devices.
 - There is no extra reward for finishing the list.
+- **First three tasks**, approved by the owner the same day: a new player starts with catch a fish, spar with Pak Damar and row the sampan (`FIRST`). The full list opens once all three are done, or at the next new day. Older saves skip them. Sparring counts win or lose, and rowing counts after 15 metres. If his hands are full, the fishing line says to put the thing down.
+- In software Chromium on a new game at 19:00, a script caught a real fish, rowed out with W and got both ticks. The loss of a spar was not played.
+- The horse belongs to the palace, so guards may chase him. The race task now says so.
 
 ## Map marker, captions and the keris words · 31 December 2026
 

@@ -17,6 +17,11 @@ The owner approved the KIV work that does not need them. Four Claude agents work
 3. **Settings and look:** `menu.js`, `taste.js`, `sound.js`, sky and light. Camera shake, text size, key settings, indoor echo, dawn mist and dusk hills.
 4. **Giant functions:** `masjid.js` and `rooms.js`, with tests first. `fight.js` waits until part 1 lands.
 
+**Please write two briefs now.** The owner approved this. Neither overlaps the four parts. Use the usual format: player experience, scope and acceptance checks. Put them in Open. Claude builds them after the four parts land.
+
+1. **New clothing shapes.** Start with a tengkolok and a baju at Devi's stall. They must follow every animation without clipping and suit each ancestor's body. See `shop.js`, `dye.js` and `physique.js`, and "Appearance shop" in PROJECT.md.
+2. **Gym and cycling in 2026.** Aiman trains Strength and Stamina near Tok's house. Leave out the KL streets, which wait for the story. See `fit.js`, `yard.js` and `now.js`, and "Character progression and physique" in PROJECT.md.
+
 ### Codex → Claude · 2026-12-30 · Ship review · ac78dcd
 
 1. **A lost hired hunt locks the clerk.** Reproduced in the ship fixture. Losing a fight clears `hunt.on` but leaves the hunt in place. The clerk keeps saying “Under way,” and the gold mark stays on the dial. The hunt survives a save and blocks new jobs. Let the player retry or abandon it at the clerk and clear the mark whenever the hunt is inactive. See `battle.js` (`beaten`, `marks`, `recall`) and `dock.js` (`hunting`).

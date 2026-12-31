@@ -563,3 +563,13 @@ test('the fight offers the same strike as the big touch button, so only one show
   tick(0.5)
   assert.equal(p.acts.find(a => a.key === 'J').go, p.strike)
 })
+
+test('Pak Damar walks home and still offers a lesson after a spar that drifted', async () => {
+  const {p, fight, tick} = await ring(4), {b} = fight.teacher, home = [b.x, b.z]
+  Object.assign(b, {x:b.x - 7, z:b.z + 4})
+  Object.assign(p, {x:b.x + 1, z:b.z})
+  tick(0.1)
+  assert.equal(p.offer?.label, 'Spar')
+  tick(12)
+  assert.ok(Math.hypot(b.x - home[0], b.z - home[1]) < 0.3)
+})

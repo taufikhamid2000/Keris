@@ -198,7 +198,7 @@ export async function loadNow({ r, S, man, post, hero, folk, faces = [] }) {
 #years{top:13vh;font:400 min(15vh,96px)/1 Georgia,serif;letter-spacing:.06em;color:#f7e8c8;transition:opacity .35s}
 #years span{display:block;margin-top:.55em;font-size:min(3.6vh,24px);letter-spacing:.09em;color:#ffcf8a}
 #thought{bottom:max(22vh,176px);max-width:min(560px,86vw);font:italic 400 min(2.9vh,20px)/1.45 Georgia,serif;color:#f4ead6;transition:opacity .5s}
-#place{top:38vh;font:400 min(6.4vh,44px)/1.2 Georgia,serif;letter-spacing:.2em;text-indent:.2em;color:#f7e8c8;transition:opacity 1.2s}
+#place{top:38vh;width:fit-content;font:400 min(6.4vh,44px)/1.2 Georgia,serif;letter-spacing:.2em;text-indent:.2em;color:#f7e8c8;transition:opacity 1.2s}
 #flash{position:fixed;inset:0;background:radial-gradient(circle,#fff8e6,#ffd79a);opacity:0;pointer-events:none}
 #chat{position:fixed;left:0;right:0;bottom:15vh;margin:auto;width:min(350px,86vw);padding:10px 14px 14px;border-radius:20px;background:#10161be8;border:1px solid #ffffff1c;box-shadow:0 12px 40px #000a;opacity:0;transform:translateY(16px);transition:opacity .3s,transform .3s;pointer-events:none;font:15px/1.4 system-ui,sans-serif;color:#eef2f3}
 #chat.on{opacity:1;transform:none}

@@ -7,7 +7,7 @@ const {window} = new JSDOM(readFileSync(new URL('index.html', jetty)), {url:'htt
 const {document} = window, later = setTimeout
 Object.defineProperty(globalThis, 'navigator', {configurable:true, value:window.navigator})
 Object.assign(globalThis, {
-  window, document, localStorage:window.localStorage, innerWidth:844, innerHeight:390, matchMedia:() => ({matches:false}),
+  window, document, localStorage:window.localStorage, innerWidth:844, innerHeight:390, matchMedia:() => ({matches:false}), getComputedStyle:window.getComputedStyle.bind(window),
   addEventListener:window.addEventListener.bind(window), requestAnimationFrame:() => 0,
   createImageBitmap:async () => ({width:1, height:1, close() {}}),
   setTimeout:(f, ms, ...a) => { const id = later(f, ms, ...a); if (ms > 1000) id.unref(); return id },

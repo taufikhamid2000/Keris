@@ -90,6 +90,7 @@ export function lessons(s) {
 
 export function spar(s, move = null) {
   const { h, teacher } = s, { b } = teacher, n = min(3, s.skill), way = !move ? { rush: 1, wary: 0 } : move === "sweep" ? SHY : BOLD;
+  s.trip = null;
   const f = teacher.f = foe({ kind: "teacher", b, puppet: teacher.puppet, hp: 10 + n * 3, full: 10 + n * 3, friendly: true, on: true, soft: 0.8, cd: 1.4, wary: 0.36 + 0.06 * n + way.wary, rush: (0.75 - 0.12 * n) * way.rush });
   s.bout = 1;
   s.lesson = move;
@@ -136,17 +137,29 @@ export function finish(s, won) {
   world.trust = min(3, (world.trust || 0) + 0.5);
 }
 
+function homeward(s, b, to, out) {
+  const n = s.nav?.();
+  if (!n || out < 6 || n.straight(b, to, b.y)) return [to];
+  const { way, gap } = n.route(b, to);
+  return gap < 1 ? [...way, to] : [];
+}
+
 export function coach(s, cam, dt) {
   const { h, teacher } = s, { b } = teacher;
   const near = hypot(h.x - b.x, h.z - b.z);
   s.court.visible = hypot(h.x - RING.x, h.z - RING.z) < 26 * air.reach && cam.position.z < -20;
   if (s.ready) teacher.m.group.visible = !teacher.gone && near < 26 * air.reach && cam.position.z < -20;
   if (!teacher.f && s.ready && teacher.m.group.visible) {
-    const hx = RING.x - 0.5, hz = RING.z - 1.1, e0 = hypot(hx - b.x, hz - b.z), e = e0 > 6 ? 0 : e0;
-    if (e0 > 6 && near > 22) Object.assign(b, { x: hx, z: hz, y: ground(hx, hz) });
+    const home = { x: RING.x - 0.5, z: RING.z - 1.1 }, out = hypot(home.x - b.x, home.z - b.z);
+    if (out > 6 && near > 22) Object.assign(b, home, { y: ground(home.x, home.z) }), s.trip = null;
+    if (out < 0.15) s.trip = null;
+    else s.trip ??= homeward(s, b, home, out);
+    while (s.trip?.length > 1 && hypot(s.trip[0].x - b.x, s.trip[0].z - b.z) < 0.3) s.trip.shift();
+    const { x: hx, z: hz } = s.trip?.[0] ?? b, e = hypot(hx - b.x, hz - b.z), y = e > 0.15 ? s.nav?.()?.stand(b.x, b.z, b.y) : null;
+    if (Number.isFinite(y)) b.y += (y - b.y) * 0.4;
     teacher.v = e > 0.15 ? 1.3 : 0;
     if (e > 0.15) b.x += (hx - b.x) / e * 1.3 * dt, b.z += (hz - b.z) / e * 1.3 * dt;
     b.yaw += wrap((near < 7 ? atan2(h.x - b.x, h.z - b.z) : e > 0.15 ? atan2(hx - b.x, hz - b.z) : 0.5) - b.yaw) * min(1, dt * 4);
-    if (near < 2.3 && e0 < 6 && !h.mode && !h.action && !(s.law?.level > 0)) h.offer = { text: say("Spar with Pak Damar"), label: "Spar", first: true, go: s.teach };
+    if (near < 2.3 && !h.mode && !h.action && !(s.law?.level > 0)) h.offer = { text: say("Spar with Pak Damar"), label: "Spar", first: true, go: s.teach };
   }
 }

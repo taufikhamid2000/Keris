@@ -1,5 +1,11 @@
 # Progress
 
+## Pak Damar walks home, and bubbles keep clear · 31 December 2026
+
+- **Pak Damar** offers Spar wherever a spar ends, and walks back to his ring by the guards' path finder. Before, he stood still with no offer if he was more than 6 m out. In software Chromium he got home from five spots around the yard.
+- **Speech bubbles** move below a place name or a "+6 pitis" message when they would touch it (`busy` in `bubble.js`). Checked with a test for the place name and a picture for the coins. A real mooring and a real arrest were not replayed.
+- All suites passed. Not tried on real devices.
+
 ## Lamps after sudden jumps · 31 December 2026
 
 - The palace, masjid and towns borrow the jetty's eight lights at night. After a sudden jump two of them could hold the same light, and every frame failed. `lend.js` now makes the old holder give its lights back first. Town lamps that drop out of range also give up their light. New borrowers should call `claim` and `yieldUp`.

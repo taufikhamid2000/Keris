@@ -2,6 +2,7 @@ import { Vector3 } from "three";
 import { shown } from "./dial.js";
 const { min, max, abs, tan, PI } = Math, SHORT = 62, PACE = 0.06;
 
+const busy = () => ["place", "pitis"].map((id) => document.getElementById(id)).filter((o) => o && getComputedStyle(o).opacity > 0.05).map((o) => o.getBoundingClientRect()).filter((r) => r.width).sort((a, b) => a.top - b.top);
 const split = (text) => {
   const out = [];
   for (const s of text.match(/[^.!?…]+[.!?…]*\s*/g) ?? [text]) {
@@ -41,7 +42,8 @@ export function bubble() {
     at.set(who.x, who.y + (who.tall ?? 1.5) + 0.32, who.z).applyMatrix4(cam.matrixWorldInverse);
     const deep = max(0.1, -at.z), sx = at.x / (deep * t * cam.aspect), behind = at.z > -0.1, away = behind || abs(sx) > 1.05;
     const W = innerWidth, H = innerHeight, side = behind ? (at.x < 0 ? -9 : 9) : sx;
-    const x = min(W - w - 10, max(w + (shown() ? 140 : 10), (side + 1) / 2 * W)), y = away ? H * 0.3 : min(H * 0.36, max(h + 74, (1 - at.y / (deep * t)) / 2 * H - 8));
+    const x = min(W - w - 10, max(w + (shown() ? 140 : 10), (side + 1) / 2 * W)), over = away ? H * 0.3 : min(H * 0.36, max(h + 74, (1 - at.y / (deep * t)) / 2 * H - 8));
+    const y = busy().reduce((y, r) => x + w > r.left - 6 && x - w < r.right + 6 && y > r.top - 6 && y - h < r.bottom + 6 ? r.bottom + 8 + h : y, over);
     box.classList.toggle("away", away);
     box.style.opacity = +!(away && now.rank === 0);
     box.style.transform = `translate(${Math.round(x - w)}px,${Math.round(y - h)}px)`;

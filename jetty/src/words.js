@@ -1,5 +1,18 @@
 import { keyName } from './keys.js'
 export const MS = {
+  'Helang Laut, lancaran': 'Helang Laut, lancaran',
+  'Camar, penjajap': 'Camar, penjajap',
+  'The big one. A deep hold and guns along her sides, but she turns wide.': 'Yang besar. Petak dalam dan ada meriam di sisi, tapi lebar pusingannya.',
+  'Small and quick. She outruns anyone, but holds only 8 loads and cannot take many hits.': 'Kecil dan laju. Tiada siapa dapat kejar, tapi muat 8 muatan saja dan tak tahan banyak tembakan.',
+  'Her hold is too small for this cargo. Sell some first.': 'Petaknya tak muat untuk barang ini. Jual sikit dulu.',
+  'Change ships': 'Tukar kapal',
+  'A second ship': 'Kapal kedua',
+  'Your ships': 'Kapal-kapal kau',
+  'In the water': 'Sedang dipakai',
+  'Laid up': 'Berlabuh',
+  'Pay for the Helang Laut first, then we talk about another.': 'Langsaikan harga Helang Laut dulu, baru kita cakap pasal kapal lain.',
+  'She’s called Camar. Light as a gull, so don’t load her like an elephant.': 'Namanya Camar. Ringan macam burung camar, jadi jangan muat macam gajah.',
+  'One ship sails at a time. The other waits at the jetty.': 'Sebuah saja belayar pada satu masa. Yang satu lagi tunggu di jeti.',
   'She’s going over! Straighten the helm, or lower the sails!': 'Dia nak terbalik! Luruskan kemudi, atau turunkan layar!',
   'She’s on her side! The crew will pull her upright.': 'Kapal rebah! Anak kapal akan tegakkannya semula.',
   'She’s up! Slower into the turns, and lighter.': 'Dah tegak! Lain kali pusing perlahan, dan jangan sarat sangat.',

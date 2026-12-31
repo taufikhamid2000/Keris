@@ -254,3 +254,48 @@ test('rice, cloth and tin aboard each help one man of the crew, songket and teng
   dock.close()
   world.fine = 0
 })
+
+test('a second ship is bought, sails differently, keeps her own hull and both come back with the save', async () => {
+  const g = await quay(), {dock, k, b, p, world, tick} = g, {hold, ships} = dock
+  const box = [...document.querySelectorAll('#dock')].at(-1), row = label => [...box.querySelectorAll('nav button')].find(o => o.querySelector('span').textContent === label)
+  world.pitis = 300
+  dock.open('upeh', 'ships')
+  row('Camar, penjajap').click()
+  assert.match(box.querySelector('p').textContent, /Pay for the Helang Laut first/)
+  assert.equal(world.pitis, 300)
+  dock.close()
+  g.recall({dock:{owe:0}})
+  hold.goods.rice = 9
+  dock.open('upeh', 'ships')
+  row('Camar, penjajap').click()
+  assert.equal(world.pitis, 60)
+  row('Camar, penjajap').click()
+  assert.match(box.querySelector('p').textContent, /too small/)
+  assert.equal(k.k.name, 'lancaran')
+  hold.goods.rice = 7
+  k.health = 0.5
+  const big = k.hull
+  row('Camar, penjajap').click()
+  dock.close()
+  assert.equal(k.k.name, 'penjajap')
+  tick(0.2)
+  assert.ok(!big.group.visible && k.hull !== big && k.health === 1 && hold.room === 8)
+  assert.ok(k.quick.sail > 11 && k.quick.nimble > 1.4 && k.hull.mounts.every(m => m.on))
+  Object.assign(p, {x:b.x, z:b.z, feet:0, mode:null})
+  p.feet = p.floor(p.x, p.z, 1)
+  tick(0.3)
+  assert.ok(k.aboard(), 'her deck holds him at ' + p.feet)
+  k.take(p)
+  b.up = true
+  tick(20)
+  assert.ok(b.speed > 5 && b.port === null)
+  const save = JSON.parse(JSON.stringify([g.part.keep(), g.keep()]))
+  const n = await quay()
+  n.part.recall(save[0])
+  n.recall(save[1])
+  n.tick(0.2)
+  assert.deepEqual([n.k.k.name, n.dock.hold.room, n.dock.ships.lancaran.health], ['penjajap', 8, 0.5])
+  assert.ok(Math.abs(n.b.x - b.x) < 1)
+  n.part.recall({kapal:{x:0, z:200, hd:1}})
+  assert.equal(n.k.k.name, 'lancaran', 'an old save has only the first ship')
+})

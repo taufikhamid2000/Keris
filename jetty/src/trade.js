@@ -97,6 +97,10 @@ export const HANDS = {
   carpenter: { name: "A ship’s carpenter", price: 40, line: "He mends the hull at sea, a little at a time.", pair: "With tin aboard he can patch her nearly whole." },
   pilot: { name: "A pilot", price: 35, line: "He sees other ships from further off and marks them on the dial." }
 };
+export const SHIPS = {
+  lancaran: { name: "Helang Laut, lancaran", line: "The big one. A deep hold and guns along her sides, but she turns wide." },
+  penjajap: { name: "Camar, penjajap", price: 240, room: 8, sail: 12.4, oars: 1.25, nimble: 1.7, haul: 1.5, tough: 0.7, line: "Small and quick. She outruns anyone, but holds only 8 loads and cannot take many hits." }
+};
 export const PAIRS = { rowers: "rice", gunner: "cloth", carpenter: "tin" };
 export const ROOM = [12, 20, 30];
 export const mend = (health, char = 0) => Math.ceil((1 - health) * 40 + char * 20);

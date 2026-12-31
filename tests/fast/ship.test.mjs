@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import './field.mjs'
 const {fend, deep, keelOf, newShip, ride, run, toLocal, toWorld, deckY, PACE, WATER} = await import('../../jetty/src/float.js')
 const {heading} = await import('../../jetty/src/sail.js')
-const {LANCARAN, JONG, PERAHU, build, shape, Sail} = await import('../../jetty/src/vessel.js')
+const {LANCARAN, PENJAJAP, JONG, PERAHU, build, shape, Sail} = await import('../../jetty/src/vessel.js')
 
 const calm = () => ({y:0, sx:0, sz:0})
 const sail = (off, input = {}, seconds = 60, more = {}) => {
@@ -84,8 +84,8 @@ test('places on her deck go to the world and back, and follow her lean', () => {
   assert.ok(f.floorAt(0, -8) > f.floorAt(0, -6) + 0.3, 'the steering deck is raised')
 })
 
-test('all three ships build whole and light enough for a phone', () => {
-  for (const k of [LANCARAN, PERAHU, JONG]) {
+test('all four ships build whole and light enough for a phone', () => {
+  for (const k of [LANCARAN, PENJAJAP, PERAHU, JONG]) {
     const b = build(k)
     let tris = 0
     for (const n of ['wood', 'mats', 'band', 'roof', 'lines']) {

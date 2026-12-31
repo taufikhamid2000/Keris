@@ -53,6 +53,28 @@ test('a robber lancaran gives up, is boarded, and her crew is beaten on her own 
   assert.equal(o.st, 'sink')
 })
 
+test('from the small ship he fires, comes alongside either way round and stands on both decks', async () => {
+  for (const turned of [0, Math.PI]) {
+    const g = await sea(2), {battle, kapal, tick, p} = g
+    kapal.swap('penjajap')
+    tick(0.1)
+    battle.fire()
+    battle.spawn(['aru'], -60, 250, 60)
+    const o = battle.pack[0]
+    tick(0.5)
+    while (o.st !== 'beaten') hit(o)
+    Object.assign(o.b, {x:kapal.b.x + 12, z:kapal.b.z + 6, hd:kapal.b.hd + turned, speed:0})
+    tick(0.1)
+    battle.board.start(o)
+    tick(9)
+    await new Promise(f => setTimeout(f, 900))
+    tick(1)
+    assert.equal(battle.board.on, 'fight')
+    assert.ok(kapal.aboard())
+    assert.ok(g.fight.foes.length === 3)
+  }
+})
+
 test('beaten on her deck, he can try again from his own ship with all three back up', async () => {
   const g = await sea(2), {battle, kapal, fight, tick, p, part} = g
   part.recall({fight:{woken:true, best:{}}})

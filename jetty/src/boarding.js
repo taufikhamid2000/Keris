@@ -59,7 +59,7 @@ export function boarding({ renderer, S, world, folk, kapal, group, hero, done, l
     looted = false;
     const { b } = kapal, [u] = toLocal(o.b, b.x, b.z);
     hers = sign(u) || 1;
-    const turned = abs(wrap(b.hd - o.b.hd)) > PI / 2, wide = f.half(GZ) * 2 + GAP, [x, z] = toWorld(o.b, hers * wide, turned ? GZ * 2 : 0), to = { x, z, hd: wrap(o.b.hd + (turned ? PI : 0)) };
+    const turned = abs(wrap(b.hd - o.b.hd)) > PI / 2, wide = f.half(GZ) + kapal.f.half(kapal.GZ) + GAP, [x, z] = toWorld(o.b, hers * wide, turned ? GZ + kapal.GZ : GZ - kapal.GZ), to = { x, z, hd: wrap(o.b.hd + (turned ? PI : 0)) };
     mine = turned ? hers : -hers;
     const ready = bring();
     kapal.ease(to, max(3.5, min(8, hypot(x - b.x, z - b.z) / 2.4 + abs(wrap(to.hd - b.hd)) * 1.6)), 0, async () => {
@@ -69,8 +69,8 @@ export function boarding({ renderer, S, world, folk, kapal, group, hero, done, l
     });
   };
   const place = () => {
-    const h = hero(), { b } = kapal, x = mine * (f.half(GZ) - 1.05), [u, v] = toWorld(b, x, GZ), way = atan2(foe.b.x - b.x, foe.b.z - b.z);
-    Object.assign(h, { x: u, z: v, feet: deckY(b, f, x, GZ), heading: way, turned: way, yaw: way + PI, pitch: -0.06 });
+    const h = hero(), { b } = kapal, x = mine * max(0.3, kapal.f.half(kapal.GZ) - 1.05), [u, v] = toWorld(b, x, kapal.GZ), way = atan2(foe.b.x - b.x, foe.b.z - b.z);
+    Object.assign(h, { x: u, z: v, feet: deckY(b, kapal.f, x, kapal.GZ), heading: way, turned: way, yaw: way + PI, pitch: -0.06 });
     h.safe = h.here();
     h.stale = 0;
     for (const n of men) post(n, n.o.at);

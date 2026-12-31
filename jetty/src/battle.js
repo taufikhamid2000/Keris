@@ -28,7 +28,9 @@ export async function loadBattle({ renderer, S, world, folk }) {
   bars.id = "hulls";
   document.body.append(bars);
   let h = null, kapal = null, guns = null, board = null, dock = null, pack = [], mood = "calm", next = 100, wins = 0, clock = 0, over = 0, hunt = null, told = -99, sight = null, focus = null, held = [], spare = [], phase = 0, floats = [], crates = null, lastShot = -99, sore = {}, asked = 0, stock = 6, pot = { n: 0, sum: 0, boats: 0 }, taught = false, met = {}, cue = null, scared = -99, dry = 0, chest = null, lesson = 0, flames = 0, wet = 0;
-  const wait = { "-1": 0, 0: 0, 1: 0 }, me = { b: null, f: null, own: true, fire: null, rich: false, out: false }, v = new V3(), jong = shape(JONG);
+  const wait = { "-1": 0, 0: 0, 1: 0 }, me = { b: null, get f() {
+    return kapal.f;
+  }, own: true, fire: null, rich: false, out: false }, v = new V3(), jong = shape(JONG);
   const hear = (n) => h.heard?.push(n), part = (n) => h.parts.find((p) => p[n])?.[n], call = (id, line, s) => kapal.call(id, line, s), alive = () => pack.filter((o) => !o.out && !o.gone);
 
   const where = (o) => {
@@ -306,7 +308,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
     wins++;
     next = 75 + random() * 75;
     kapal.cheering = 4;
-    call("mudi", ["That’s the last of them! Well done, all of you!", "Ha! Tell them the Helang Laut did it!"][wins % 2], 3.6);
+    call("mudi", ["That’s the last of them! Well done, all of you!", "Ha! Tell them the Helang Laut did it!"][kapal.k.name === "lancaran" ? wins % 2 : 0], 3.6);
     h.train?.("battle", "focus", 1);
     world.trust = min(3, (world.trust || 0) + 0.5);
     if (hunt?.on) hunt.on = false, hunt.done = true, h.tell?.("The robbers are beaten. The harbour master’s clerk will pay for this, at either jetty.", 5);
@@ -442,7 +444,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
         kapal = part("kapal");
         dock = part("dock");
         if (!kapal || !dock) return;
-        Object.assign(me, { b: kapal.b, f: kapal.f, fire: kapal.blaze });
+        Object.assign(me, { b: kapal.b, fire: kapal.blaze });
         guns = gunnery({ S, group, hear });
         Object.assign(kapal, { fire, spill, marks, reward: () => pot.sum, others: () => alive().map(boxes), hurt: (n) => mood === "calm" ? kapal.health = max(0.3, kapal.health - n / (kapal.tough ?? 1)) : harm(n, false), guns: () => kapal.hull?.mounts.filter((g) => g.on).map((g) => ({ s: g.s, i: g.s ? kapal.k.guns.indexOf(g.z) : 0, ready: wait[g.s] <= 0 })) });
         const crowd = kapal.crowd;

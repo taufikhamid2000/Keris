@@ -3,7 +3,7 @@ import { PORTS } from "./berths.js";
 import { PACE } from "./float.js";
 import { bounty } from "./battle.js";
 import { aside, panel } from "./panel.js";
-import { asks, best, buy, carried, freight, GOODS, HANDS, MARKETS, mend, newHold, PAIRS, price, ROOM, sell, settle, used, WORKS } from "./trade.js";
+import { asks, best, buy, carried, freight, GOODS, HANDS, MARKETS, mend, newHold, PAIRS, price, ROOM, sell, settle, SHIPS, used, WORKS } from "./trade.js";
 import { traders } from "./traders.js";
 import { say } from "./words.js";
 const { abs, cos, hypot, max, min, round, sin } = Math, OWED = 120, CLERK = { upeh: "latif", hilir: "samad" };
@@ -39,7 +39,7 @@ export const PAINTS = {
 const css = (c) => `rgb(${c.map((v) => round(v <= 1.6 ? min(1, v) * 230 : v)).join(",")})`, fill = (line, ...a) => a.reduce((s, v, i) => s.replace(`%${i + 1}`, v), say(line));
 
 export async function loadDock({ S, world, folk }) {
-  const { head, sum, nav, foot, show } = aside("dock"), group = new THREE.Group(), hold = newHold(), works = { hold: 0, sails: 0, planks: 0, guns: 0 }, hands = {}, paint = { sail: "plain", trim: "", flag: "red" }, own = new Set(), taken = new Set();
+  const { head, sum, nav, foot, show } = aside("dock"), group = new THREE.Group(), hold = newHold(), works = { hold: 0, sails: 0, planks: 0, guns: 0 }, hands = {}, ships = {}, paint = { sail: "plain", trim: "", flag: "red" }, own = new Set(), taken = new Set();
   group.userData.own = true;
   let h = null, kapal = null, fleet = null, on = false, page = "", place = "", note = "", day = 1, hour = null, owe = OWED, clock = 0, from = 0, trying = null, stowed = "", tick = 0, turn = 0, seen = null, health = 1, char = 0;
   const part = (n) => h.parts.find((p) => p[n]), here = () => kapal.b.port === place, isPort = () => PORTS.some((p) => p.id === place), purse = () => world.pitis ?? 0;
@@ -58,15 +58,16 @@ export async function loadDock({ S, world, folk }) {
   };
   const pair = (k) => !!hands[k] && hold.goods[PAIRS[k]] > 0, fine = () => world.fine > 0, neat = () => part("shop")?.shop.wearing?.[`${part("heirs")?.heirs.holder ?? "damak"}:fold`] === "tengkolok";
   const fit = () => {
-    hold.room = ROOM[works.hold];
-    Object.assign(kapal.quick, { sail: PACE.sail * (1 + 0.09 * works.sails), oars: PACE.oars * (pair("rowers") ? 1.5 : hands.rowers ? 1.3 : 1), nimble: hands.rowers ? 1.15 : 1 });
-    Object.assign(kapal, { tough: 1 + 0.45 * works.planks, load: pair("gunner") ? 0.58 : hands.gunner ? 0.7 : 1, sight: hands.pilot ? 1 : 0 });
+    const own = SHIPS[kapal.k.name];
+    hold.room = own.room ?? ROOM[works.hold];
+    Object.assign(kapal.quick, { sail: own.sail ?? PACE.sail * (1 + 0.09 * works.sails), haul: own.haul ?? 1, oars: PACE.oars * (own.oars ?? 1) * (pair("rowers") ? 1.5 : hands.rowers ? 1.3 : 1), nimble: (own.nimble ?? 1) * (hands.rowers ? 1.15 : 1) });
+    Object.assign(kapal, { tough: own.tough ?? 1 + 0.45 * works.planks, load: pair("gunner") ? 0.58 : hands.gunner ? 0.7 : 1, sight: hands.pilot ? 1 : 0 });
     if (!kapal.hull) return;
-    for (const s of kapal.hull.sails) s.turn.scale.setScalar(1 + 0.05 * works.sails);
-    for (const g of kapal.hull.mounts) g.on = !g.s || g.z !== kapal.k.guns.at(-1) || works.guns > 0;
+    for (const s of kapal.hull.sails) s.turn.scale.setScalar(own.sail ? 1 : 1 + 0.05 * works.sails);
+    for (const g of kapal.hull.mounts) g.on = !g.s || g.z !== kapal.k.guns.at(-1) || !!own.room || works.guns > 0;
   };
   const stow = () => {
-    const key = JSON.stringify([hold.goods, hold.freight.map((f) => [f.what, f.n]), !!kapal.hull]);
+    const key = JSON.stringify([hold.goods, hold.freight.map((f) => [f.what, f.n]), !!kapal.hull, hold.room]);
     if (key === stowed) return;
     stowed = key;
     kapal.load01 = used(hold) / hold.room;
@@ -135,6 +136,16 @@ export async function loadDock({ S, world, folk }) {
       draw();
     } }];
   };
+  const change = (id) => {
+    if (used(hold) > (SHIPS[id].room ?? ROOM[works.hold])) return note = "Her hold is too small for this cargo. Sell some first.", draw();
+    ships[kapal.k.name] = { health: kapal.health, char: kapal.blaze.char };
+    kapal.swap(id);
+    kapal.health = ships[id]?.health ?? 1;
+    kapal.blaze.char = ships[id]?.char ?? 0;
+    h.heard?.push("haul");
+    note = "";
+    draw();
+  };
   const PAGES = {
     "": () => !here() && isPort() ? [{ label: "Send for the ship", line: "The crew rows her here from wherever she is.", go() {
       close();
@@ -146,6 +157,7 @@ export async function loadDock({ S, world, folk }) {
         { label: "Carry cargo for pay", go: () => go("freight") },
         ...sea() ? hunting() : [],
         { label: "Hire crew", go: () => go("crew") },
+        ships.penjajap && { label: "Change ships", go: () => go("ships") },
         place === "upeh" && { label: "The boatbuilder", go: () => go("yard") },
         worn() && repair()
       ] : goods(), { label: "Leave", go: () => close() }],
@@ -158,7 +170,17 @@ export async function loadDock({ S, world, folk }) {
     crew: () => [...Object.entries(HANDS).filter(armed).map(([k, o]) => ({ label: o.name, value: hands[k] ? say("Aboard") : `${o.price} pitis`, line: hands[k] && o.pair || o.line, go() {
       if (!hands[k]) pay(o.price, () => (hands[k] = true, fit()));
     } })), { label: "Back", go: () => back() }],
+    ships: () => [...Object.entries(SHIPS).map(([id, o]) => ({ label: o.name, value: kapal.k.name === id ? say("In the water") : ships[id] || !o.price ? say("Laid up") : `${o.price} pitis`, line: o.line, go() {
+      if (kapal.k.name === id) return;
+      if (ships[id]) return change(id);
+      if (owe > 0) return note = "Pay for the Helang Laut first, then we talk about another.", draw();
+      pay(o.price, () => {
+        ships[id] = { health: 1, char: 0 };
+        speak("deraman", "She’s called Camar. Light as a gull, so don’t load her like an elephant.", 5);
+      });
+    } })), { label: "Back", line: "One ship sails at a time. The other waits at the jetty.", go: () => back() }],
     yard: () => [
+      { label: ships.penjajap ? "Change ships" : "A second ship", go: () => go("ships") },
       owe > 0 && { label: "Pay for the ship", value: `${owe} pitis`, line: "Deraman built her and trusts you for the money. Pay what you can.", go() {
         const n = min(owe, purse());
         if (n < 1) return note = "You have nothing to pay with.", draw();
@@ -169,7 +191,7 @@ export async function loadDock({ S, world, folk }) {
         draw();
       } },
       worn() && repair(),
-      ...Object.entries(WORKS).filter(armed).map(([k, o]) => ({ label: o.name, value: works[k] >= o.price.length ? say("Done") : `${o.price[works[k]]} pitis`, line: o.line, go() {
+      ...(kapal.k.name === "lancaran" ? Object.entries(WORKS) : []).filter(armed).map(([k, o]) => ({ label: o.name, value: works[k] >= o.price.length ? say("Done") : `${o.price[works[k]]} pitis`, line: o.line, go() {
         if (works[k] < o.price.length) pay(o.price[works[k]], () => (works[k]++, fit(), h.heard?.push("chop")));
       } })),
       ...Object.entries(PAINTS).map(([k, o]) => ({ label: o.name, value: say(look(k, paint[k]).name), line: "Change how she looks.", go: () => go(k) })), { label: "Back", go: () => back() }]
@@ -192,7 +214,7 @@ export async function loadDock({ S, world, folk }) {
     note = "";
     draw();
   } });
-  const title = () => page in PAINTS ? PAINTS[page].name : { goods: MARKETS[place].name, freight: "Carry cargo for pay", crew: "Hire crew", yard: "Deraman’s yard" }[page] ?? MARKETS[place].name;
+  const title = () => page in PAINTS ? PAINTS[page].name : { goods: MARKETS[place].name, freight: "Carry cargo for pay", crew: "Hire crew", ships: "Your ships", yard: "Deraman’s yard" }[page] ?? MARKETS[place].name;
   const tell = (o = seen) => {
     seen = o;
     sum.textContent = `${purse()} pitis · ${fill("Cargo: %1 of %2", used(hold), hold.room)}`;
@@ -219,7 +241,7 @@ export async function loadDock({ S, world, folk }) {
   }, set padded(v) {
     h.padded = v;
   } }, on: () => on, back, start: () => close(), chosen(o) {
-    if (o !== seen && !(o?.good && o.good === seen?.good)) note = "";
+    if (o?.label !== seen?.label) note = "";
     if (page in PAINTS) {
       const to = o && "paint" in o ? { part: page, id: o.paint } : null;
       if (to?.id !== trying?.id) trying = to, dress();
@@ -273,7 +295,7 @@ export async function loadDock({ S, world, folk }) {
   };
   return {
     groups: [group],
-    dock: { open, close, hold, works, hands, paint, own, fit, give(part, id) {
+    dock: { open, close, hold, works, hands, ships, paint, own, fit, give(part, id) {
       own.add(`${part}:${id}`);
       paint[part] = id;
       dress();
@@ -287,13 +309,14 @@ export async function loadDock({ S, world, folk }) {
     }, get fleet() {
       return fleet;
     } },
-    keep: () => ({ dock: { goods: hold.goods, paid: hold.paid, freight: hold.freight, works, hands, paint, own: [...own], taken: [...taken].slice(-12), owe, day, health: kapal?.health ?? health, char: +(kapal?.blaze.char ?? char).toFixed(2) } }),
+    keep: () => ({ dock: { goods: hold.goods, paid: hold.paid, freight: hold.freight, works, hands, ships, paint, own: [...own], taken: [...taken].slice(-12), owe, day, health: kapal?.health ?? health, char: +(kapal?.blaze.char ?? char).toFixed(2) } }),
     recall({ dock: s }) {
       if (!s) return;
       for (const k of ["goods", "paid"]) Object.assign(hold[k], s[k]);
       hold.freight.push(...s.freight ?? []);
       Object.assign(works, s.works);
       Object.assign(hands, s.hands);
+      Object.assign(ships, s.ships);
       Object.assign(paint, s.paint);
       for (const k of s.own ?? []) own.add(k);
       for (const k of s.taken ?? []) taken.add(k);
@@ -338,7 +361,7 @@ export async function loadDock({ S, world, folk }) {
         const o = fleet.beside(b, 46);
         if (o) fleet.hail(o, clock);
       }
-      if (on) return (page === "yard" || page in PAINTS) && here() && film(cam, dt);
+      if (on) return (page === "yard" || page === "ships" || page in PAINTS) && here() && film(cam, dt);
       if (h.mode || h.action || h.offer?.first) return;
       const id = Object.keys(CLERK).find((k) => near(CLERK[k]));
       if (id) h.offer = { text: say("Talk to the harbour master’s clerk"), label: "Trade", go: () => open(id) };

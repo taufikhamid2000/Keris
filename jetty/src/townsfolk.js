@@ -1,3 +1,4 @@
+import { PEOPLE } from "./muar.js";
 const { PI } = Math;
 const stall = (n) => ({ house: ["lapak", n] });
 export const TRADES = ["rempah", "sirih", "tembikar", "lada", "anyam", "anyam", "nasi", "buah", "kelapa", "ikan", "kain", "kain", "lauk", "sayur", "buah", "anyam", "kain"];
@@ -107,5 +108,7 @@ export const TOWN = [
   { id: "dollah", who: "rempah", tone: [0.76, 0.68, 0.61], cloth: [0.6, 0.5, 0.42], name: "Dollah, woodcutter", at: { xz: [-63.4, -897.6], face: 0.8 }, act: "chop", lines: [
     "One tree a week. Any more and the forest stops talking to us.", "There’s a second axe, if your hands are bored.", "You hear that? No. Exactly. Something big is listening too."] },
   { id: "jantan", who: "awang", tone: [0.8, 0.72, 0.65], cloth: [0.55, 0.5, 0.4], name: "Jantan, rattan gatherer", at: { walk: "deep", from: 40, to: 6, carry: "wood" }, lines: [
-    "Rattan on the shoulder, leeches on the ankles.", "Durians fall at night. Wear something on your head."] }
+    "Rattan on the shoulder, leeches on the ankles.", "Durians fall at night. Wear something on your head."] },
+
+  ...PEOPLE
 ];

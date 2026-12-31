@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { air } from "./hours.js";
 import { P } from "./profile.js";
 import { mat4 } from "./kit.js";
-import { bank, beyond, chance, height, HILL, jungle, MAP, noise, plotAt, road, shoreline, ss, village } from "./map.js";
+import { bank, beyond, chance, height, HILL, EAST, jungle, MAP, mapped, noise, plotAt, road, shoreline, ss, village } from "./map.js";
 import { taken } from "./plan.js";
 import { banana, coconut, emblica, keladi, lalang, pandan, pinang, shrub } from "./plants.js";
 import { pause } from "./load.js";
@@ -21,7 +21,7 @@ const NAMES = Object.keys(KINDS), pick = (list, h) => list[min(list.length - 1, 
 const PALM = ["nyiur1", "nyiur2", "nyiur3"], WOOD = ["rimba1", "rimba2", "rimba1", "rimba2", "rimba1", "tualang", "buluh", "rimba2", "pinang"], FRUIT = ["dusun1", "dusun2"], YARD = ["nyiur1", "nyiur2", "pinang", "pisang1", "pisang2", "dusun1", "pinang", "nyiur2", "pisang1", "dusun2"];
 
 function grows(x, z, i, j) {
-  if (beyond(x, z) < 3.5 || x < MAP.x0 + 3 || x > MAP.x1 - 3) return null;
+  if (beyond(x, z) < 3.5 || !mapped(x, z, 3)) return null;
   const h = chance(i, j), q = chance(i + 11, j + 5), d = shoreline(x, z);
   if (d < 2.5) return null;
   const b = bank(x, z), w = min(d, b);
@@ -50,7 +50,7 @@ export async function loadWilds({ renderer, S, world }) {
     if (c) return c;
     cells.set(k, c = { i: floor(x / CELL), j: floor(z / CELL), trees: [], low: null, solid: false });
     const x0 = c.i * CELL, z0 = c.j * CELL;
-    if (x0 > MAP.x1 || x0 + CELL < MAP.x0 || z0 < MAP.z0 - CELL || z0 > MAP.z1) return c;
+    if (x0 > (z0 + CELL > EAST.z ? EAST.x : MAP.x1) || x0 + CELL < MAP.x0 || z0 < MAP.z0 - CELL || z0 > MAP.z1) return c;
     for (let i = Math.ceil(x0 / STEP); i * STEP < x0 + CELL; i++) for (let j = Math.ceil(z0 / STEP); j * STEP < z0 + CELL; j++) {
       const a = chance(i + 5, j + 17), b = chance(i + 23, j + 2), px = (i + (a - 0.5) * 0.86) * STEP, pz = (j + (b - 0.5) * 0.86) * STEP, kind = grows(px, pz, i, j);
       if (!kind) continue;
@@ -114,7 +114,7 @@ export async function loadWilds({ renderer, S, world }) {
     ready = true;
   };
   const survey = (ms) => {
-    const until = performance.now() + ms, iMax = floor(MAP.x1 / CELL), jMax = floor(MAP.z1 / CELL);
+    const until = performance.now() + ms, iMax = floor(EAST.x / CELL), jMax = floor(MAP.z1 / CELL);
     while (job && performance.now() < until) {
       seed((job.i + 0.5) * CELL, (job.j + 0.5) * CELL);
       if (++job.j <= jMax) continue;

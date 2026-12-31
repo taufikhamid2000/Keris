@@ -6,7 +6,7 @@ import { aside, panel } from "./panel.js";
 import { asks, best, buy, carried, freight, GOODS, HANDS, MARKETS, mend, newHold, PAIRS, price, ROOM, sell, settle, SHIPS, used, WORKS } from "./trade.js";
 import { traders } from "./traders.js";
 import { say } from "./words.js";
-const { abs, cos, hypot, max, min, round, sin } = Math, OWED = 120, CLERK = { upeh: "latif", hilir: "samad" };
+const { abs, cos, hypot, max, min, round, sin } = Math, OWED = 120, CLERK = { upeh: "latif", hilir: "samad", muar: "indera" };
 
 const MAT = [1.12, 0.92, 0.64], WHITE = [1.55, 1.5, 1.4];
 export const PAINTS = {
@@ -146,6 +146,7 @@ export async function loadDock({ S, world, folk }) {
     note = "";
     draw();
   };
+  const route = (f) => f.to === "muar" ? "Take it to: Muar, far down the coast past Hilir. Paid when you hand it over." : fill("Take it to: %1. Paid when you hand it over.", say(MARKETS[f.to].name));
   const PAGES = {
     "": () => !here() && isPort() ? [{ label: "Send for the ship", line: "The crew rows her here from wherever she is.", go() {
       close();
@@ -155,18 +156,18 @@ export async function loadDock({ S, world, folk }) {
       ...due(), ...isPort() ? [
         { label: "Buy and sell", go: () => go("goods") },
         { label: "Carry cargo for pay", go: () => go("freight") },
-        ...sea() ? hunting() : [],
+        ...sea() && place !== "muar" ? hunting() : [],
         { label: "Hire crew", go: () => go("crew") },
         ships.penjajap && { label: "Change ships", go: () => go("ships") },
         place === "upeh" && { label: "The boatbuilder", go: () => go("yard") },
         worn() && repair()
       ] : goods(), { label: "Leave", go: () => close() }],
     goods: () => [...goods(), { label: "Back", go: () => back() }],
-    freight: () => [...freight(place, day).filter((f) => !taken.has(f.key)).map((f) => ({ label: fill("%1 loads of %2", f.n, say(GOODS[f.what].name).toLowerCase()), value: `${f.pay} pitis`, line: fill("Take it to: %1. Paid when you hand it over.", say(MARKETS[f.to].name)), go() {
+    freight: () => [...freight(place, day).filter((f) => !taken.has(f.key)).map((f) => ({ label: fill("%1 loads of %2", f.n, say(GOODS[f.what].name).toLowerCase()), value: `${f.pay} pitis`, line: route(f), go() {
       if (used(hold) + f.n > hold.room) note = "There is no room for it in the hold.";
       else hold.freight.push(f), taken.add(f.key), h.heard?.push("knock"), note = "";
       draw();
-    } })), ...hold.freight.map((f) => ({ label: fill("%1 loads of %2", f.n, say(GOODS[f.what].name).toLowerCase()), value: say("Aboard"), line: fill("Take it to: %1. Paid when you hand it over.", say(MARKETS[f.to].name)) })), { label: "Back", line: "New work comes every morning.", go: () => back() }],
+    } })), ...hold.freight.map((f) => ({ label: fill("%1 loads of %2", f.n, say(GOODS[f.what].name).toLowerCase()), value: say("Aboard"), line: route(f) })), { label: "Back", line: "New work comes every morning.", go: () => back() }],
     crew: () => [...Object.entries(HANDS).filter(armed).map(([k, o]) => ({ label: o.name, value: hands[k] ? say("Aboard") : `${o.price} pitis`, line: hands[k] && o.pair || o.line, go() {
       if (!hands[k]) pay(o.price, () => (hands[k] = true, fit()));
     } })), { label: "Back", go: () => back() }],
@@ -364,7 +365,7 @@ export async function loadDock({ S, world, folk }) {
       if (on) return (page === "yard" || page === "ships" || page in PAINTS) && here() && film(cam, dt);
       if (h.mode || h.action || h.offer?.first) return;
       const id = Object.keys(CLERK).find((k) => near(CLERK[k]));
-      if (id) h.offer = { text: say("Talk to the harbour master’s clerk"), label: "Trade", go: () => open(id) };
+      if (id) h.offer = { text: say(id === "muar" ? "Talk to the keeper of the landing" : "Talk to the harbour master’s clerk"), label: "Trade", go: () => open(id) };
       else if (near("deraman")) h.offer = { text: say("Talk to Deraman about the ship"), label: "Ship", go: () => open("upeh", b.port === "upeh" ? "yard" : "") };
     }
   };

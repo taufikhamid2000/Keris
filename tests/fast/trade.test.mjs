@@ -44,7 +44,7 @@ test('prices move when he floods a market and settle again', () => {
 })
 
 test('paid work fits the first hold, and robbers take the share they should', () => {
-  for (const id of ['upeh', 'hilir']) for (let day = 0; day < DAYS; day++) for (const f of freight(id, day)) assert.ok(f.n <= 8 && f.pay >= 16 && f.pay <= 34 && f.to !== id && GOODS[f.what] && MARKETS[f.to])
+  for (const id of ['upeh', 'hilir', 'muar']) for (let day = 0; day < DAYS; day++) for (const f of freight(id, day)) assert.ok(f.n <= 8 && f.pay >= 16 && f.pay <= (id === 'muar' || f.to === 'muar' ? 45 : 34) && f.to !== id && GOODS[f.what] && MARKETS[f.to])
   assert.deepEqual(freight('java', 1), [])
   const h = {...newHold(), goods:{rice:5, clove:1}, paid:{rice:4, clove:16}}
   assert.deepEqual(lose(h, 0.5), {rice:3, clove:1})

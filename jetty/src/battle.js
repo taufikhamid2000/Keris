@@ -353,6 +353,7 @@ export async function loadBattle({ renderer, S, world, folk }) {
     const see = kapal.sight ? 900 : 260, list = alive().filter((o) => o.d < see).map((o) => ({ a: bearing(me.b, o.b.x, o.b.z), foe: true }));
     for (const o of pack) if (o.st === "beaten" && !o.gone) list.push({ a: bearing(me.b, o.b.x, o.b.z), goal: true });
     if (hunt?.on && !hunt.done && mood === "calm") list.push({ a: bearing(me.b, ISLES[hunt.isle][0], ISLES[hunt.isle][1]), goal: true });
+    if (mood === "calm") for (const p of PORTS) if (p.id === "muar" && dock.hold.freight.some((f) => f.to === p.id)) list.push({ a: bearing(me.b, p.berth.x, p.berth.z), goal: true });
     if (kapal.sight && mood === "calm") for (const o of dock.fleet?.list ?? []) if (hypot(o.x - me.b.x, o.z - me.b.z) < 420) list.push({ a: bearing(me.b, o.x, o.z) });
     return list;
   };

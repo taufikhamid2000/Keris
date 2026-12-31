@@ -1,9 +1,9 @@
-import { height } from "./map.js";
+import { EAST, height } from "./map.js";
 import { lift } from "./lift.js";
 import { catches, heading } from "./sail.js";
 import { ss, wrap } from "./sums.js";
 const { abs, atan, cos, hypot, max, min, PI, sign, sin } = Math;
-export const WATER = -1.45, EDGE = { x: 965, z: 470 };
+export const WATER = -1.45, EDGE = { west: -965, east: EAST.x - 35, z: 470 };
 export const PACE = { sail: 10, oars: 2.7, back: 1.7, turn: 0.4, spin: 0.2 };
 
 export const newShip = (o) => ({ x: 0, z: 0, hd: 0, speed: 0, slip: 0, spin: 0, sail: 0, up: false, y: 0, vy: 0, roll: 0, rolling: 0, pitch: 0, pitching: 0, kick: 0, helm: 0, drive: 0, ...o });
@@ -110,7 +110,7 @@ export function fend(b, keel, solids, depth = deep) {
     }
     if (most < 0.005) break;
   }
-  const x = max(-EDGE.x, min(EDGE.x, b.x)), z = min(EDGE.z, b.z), edge = x !== b.x || z !== b.z;
+  const x = max(EDGE.west, min(EDGE.east, b.x)), z = min(EDGE.z, b.z), edge = x !== b.x || z !== b.z;
   b.x = x;
   b.z = z;
   return { hit, ground, edge };

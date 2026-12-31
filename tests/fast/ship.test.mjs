@@ -65,9 +65,9 @@ test('she cannot be driven ashore, through a jetty or off the map', () => {
   const wall = {x:0, z:200, hx:6, hz:1, a:0}, b = newShip({x:0, z:260, hd:0, speed:8})
   for (let i = 0; i < 1200; i++) { const [dx, dz] = run(b, {go:1}, 1 / 60, wind); b.x += dx; b.z += dz; fend(b, keel, [wall], () => 5) }
   assert.ok(b.z > 200 && Number.isFinite(b.hd))
-  const out = newShip({x:900, z:300, hd:-Math.PI / 2, speed:9})
+  const out = newShip({x:1380, z:300, hd:-Math.PI / 2, speed:9})
   for (let i = 0; i < 3000; i++) { const [dx, dz] = run(out, {go:1}, 1 / 60, wind); out.x += dx; out.z += dz; fend(out, keel, []) }
-  assert.ok(out.x <= 965)
+  assert.ok(out.x > 1400 && out.x <= 1445)
 })
 
 test('places on her deck go to the world and back, and follow her lean', () => {

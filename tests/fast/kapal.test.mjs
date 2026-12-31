@@ -169,7 +169,7 @@ test('the crew brings the ship when he is at a jetty without her', async () => {
 test('the lookout still calls shallow water right after the helmsman turns her back from the edge', async () => {
   const {p, b, k, folk, tick} = await harbour()
   k.moor(null)
-  Object.assign(b, {x:964.9, z:300, hd:-Math.PI / 2, speed:6})
+  Object.assign(b, {x:-964.9, z:300, hd:Math.PI / 2, speed:6})
   k.take(p)
   tick(0.3)
   assert.ok(folk.said.some(s => /open strait/.test(s)), folk.said.join('|'))

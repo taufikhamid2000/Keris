@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { air } from "./hours.js";
 import { soil } from "./land.js";
-import { BED, beyond, cover, height, MAP, mix, murk, noise, outside, RIVER, ss, WATER } from "./map.js";
+import { BED, beyond, cover, EAST, height, MAP, mapped, mix, murk, noise, outside, RIVER, ss, WATER } from "./map.js";
 import { meadow } from "./plants.js";
 import { patch } from "./shading.js";
 import { sea as ocean } from "./sea.js";
@@ -223,8 +223,8 @@ export async function loadCountry({ S, world }) {
   group.add(near.o, mid.o, last.o, river, ...grass.meshes);
   group.visible = false;
   group.userData.own = true;
-  const floor = { x0: MAP.x0, x1: MAP.x1, z0: MAP.z0, z1: MAP.z1, y: 1, country: true, at: (x, z) => {
-    if (beyond(x, z) < -0.5) return -Infinity;
+  const floor = { x0: MAP.x0, x1: EAST.x, z0: MAP.z0, z1: MAP.z1, y: 1, country: true, at: (x, z) => {
+    if (beyond(x, z) < -0.5 || !mapped(x, z)) return -Infinity;
     const y = near.covers(x, z) ? near.at(x, z) : height(x, z, true);
     return y < BED + 0.25 ? -Infinity : y;
   } };

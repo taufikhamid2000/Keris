@@ -228,6 +228,10 @@ export async function loadPeta({ world }) {
 #map .me svg{position:absolute;left:-17px;top:-17px;overflow:visible;filter:drop-shadow(0 1px 2px #0009)}
 #map .me b{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;background:#c8371f55;animation:ping 1.8s infinite}
 @keyframes ping{from{transform:scale(.4)}to{transform:scale(1.7);opacity:0}}
+#map .way i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#c8371f}
+#map .way b{position:absolute;left:7px;top:-.5em;display:none}
+#map .left b{left:auto;right:7px}
+#map.near .way b{display:inline}
 #map .do{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #map .do button{height:44px;padding:0 16px;border-radius:22px;border:1px solid #f4e6c8a0;background:#0c1114e8;color:#fff4de;font:600 14px system-ui;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #map .do button:active{background:#ffd79a;color:#181a1b}
@@ -286,6 +290,7 @@ body.now #chart{display:none!important}`;
     const a = sheet.getBoundingClientRect(), u = (cx - a.left) / a.width, v = (cy - a.top) / a.height;
     z = max(1, min(6, to));
     box.style.setProperty("--z", z);
+    box.classList.toggle("near", z >= 4);
     const b = sheet.getBoundingClientRect();
     pan(cx - b.left - u * b.width, cy - b.top - v * b.height);
   };
@@ -361,7 +366,7 @@ body.now #chart{display:none!important}`;
     ship.hidden = !far(k);
     if (k) place(ship, k.x, k.z);
     for (const w of WAYS) if (!marks[w.id] && h.parts.find((p) => p.lorong)?.lorong.found.has(w.id)) {
-      const o = marks[w.id] = Object.assign(document.createElement("div"), { className: "tag", textContent: "· " + say(w.name) });
+      const o = marks[w.id] = Object.assign(document.createElement("div"), { className: "tag way" + (w.id === "board" ? " left" : ""), innerHTML: `<i></i><b>${say(w.name)}</b>` });
       place(o, ...w.at);
       sheet.append(o);
     }

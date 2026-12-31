@@ -117,7 +117,7 @@ export async function loadLorong({ world }) {
     enter: (hero, input) => h && !hero.moves.length && input.down && edge() ? creep() : null,
     update(hero) {
       h ??= hero;
-      if (h.action || h.offer?.first || h.mode && !(h.mode.low && !h.mode.steady)) return;
+      if (h.action || h.offer?.first && h.offer.label !== "Pick up" || h.mode && !(h.mode.low && !h.mode.steady)) return;
       const crept = !!h.mode;
       for (const way of WAYS) for (const [i, o] of way.ends.entries()) if (!!o.low === crept && near(o) && !busy(way)) return void (h.offer = { text: say(o.text), label: "Open", go: () => slip(way, i) });
       if (!crept && !h.offer && edge()) h.offer = { text: say("Crawl under the house"), label: "Crouch", go: () => h.mode = creep() };

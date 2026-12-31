@@ -288,6 +288,11 @@ body.now #chart{display:none!important}`;
     box.scrollLeft -= x;
     box.scrollTop -= y;
   };
+  const apart = () => {
+    keris.style.transform = "";
+    const [p, q] = [keris, horse].map((o) => o.getBoundingClientRect()), u = p.left - q.left, v = p.top - q.top, d = hypot(u, v);
+    if (!horse.hidden && d < 25) keris.style.transform = `translate(${(d ? u / d : -1) * (25 - d)}px,${(d ? v / d : 0) * (25 - d)}px)`;
+  };
   const zoom = (to, cx = innerWidth / 2, cy = innerHeight / 2) => {
     const a = sheet.getBoundingClientRect(), u = (cx - a.left) / a.width, v = (cy - a.top) / a.height;
     z = max(1, min(6, to));
@@ -295,6 +300,7 @@ body.now #chart{display:none!important}`;
     box.classList.toggle("near", z >= 4);
     const b = sheet.getBoundingClientRect();
     pan(cx - b.left - u * b.width, cy - b.top - v * b.height);
+    apart();
   };
   const find = () => {
     vx = vy = 0;
@@ -365,6 +371,7 @@ body.now #chart{display:none!important}`;
     boat.hidden = !far(b);
     if (s) place(horse, s.x, s.z);
     if (b) place(boat, b.x, b.z);
+    apart();
     ship.hidden = !far(k);
     if (k) place(ship, k.x, k.z);
     for (const w of WAYS) if (!marks[w.id] && h.parts.find((p) => p.lorong)?.lorong.found.has(w.id)) {

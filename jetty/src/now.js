@@ -206,7 +206,7 @@ export async function loadNow({ r, S, man, post, hero, folk, faces = [] }) {
 #chat p{margin:0 0 7px;padding:8px 12px;width:fit-content;border-radius:4px 14px 14px 14px;background:#25323a}
 body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,body.now #dash,body.now #low{display:none!important}
 @media (pointer:coarse){#thought{bottom:34vh;width:fit-content;padding:5px 14px;border-radius:10px;background:#080c0eb3;font-size:16px;line-height:1.35}#chat{bottom:26vh}}
-@media (pointer:coarse) and (orientation:landscape){#thought{bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(100vw - 2*min(46vw,260px) - 44px)}#gain{bottom:calc(98px + env(safe-area-inset-bottom))}}
+@media (pointer:coarse) and (orientation:landscape){#thought{bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(100vw - 2*min(46vw,260px) - 44px)}#gain{bottom:calc(max(98px,var(--tip,0px) + 24px) + env(safe-area-inset-bottom))}#heard{bottom:calc(max(128px,var(--tip,0px) + 54px) + env(safe-area-inset-bottom))}}
 @media (max-height:480px){#chat{top:10px;bottom:auto;box-sizing:border-box;width:min(520px,calc(100vw - 320px));padding:8px 12px 5px}#chat b{margin-bottom:5px}#chat p{margin-bottom:5px;padding:6px 11px}}`;
   document.head.append(style);
   for (const [o, id] of [[years, "years"], [thought, "thought"], [card, "place"], [flash, "flash"], [chat, "chat"]]) {
@@ -252,6 +252,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
   const think = (line, seconds = 0, ready = false) => {
     thought.textContent = ready ? line : say(line);
     thought.style.opacity = 1;
+    document.documentElement.style.setProperty("--tip", thought.offsetHeight + "px");
     until = clock + (seconds || 1.8 + line.length * 0.058);
   };
   const title = (line, seconds = 3, top = "") => {

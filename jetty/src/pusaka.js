@@ -39,7 +39,7 @@ export async function loadPusaka({ S, world }) {
       group.visible = hypot(cam.position.x - REST.x, cam.position.z - REST.z) < 22;
       if (!hero.home || hero.mode || hero.action || abs(hero.feet - REST.y) > 0.4) return;
       const { d, on } = facing(hero, REST.x, REST.z);
-      if (d < 1.1 && on > 0.5) hero.offer = { text: say("Take up the keris and wake in 2026"), label: "Take the keris", first: true, go: () => hero.home() };
+      if (d < 1.1 && on > 0.5) hero.offer = { text: say("Take up the keris and wake in 2026"), label: "Take the keris", first: true, tip: true, go: () => hero.home() };
     }
   };
 }

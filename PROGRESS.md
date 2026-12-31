@@ -1,5 +1,12 @@
 # Progress
 
+## Map marker, captions and the keris words · 31 December 2026
+
+- **Map:** the keris marker steps aside when the horse's marker would cover it, at every zoom. It can sit up to 25 pixels from the real spot.
+- **Captions** and "+pitis" move up when a long tip needs the room on a phone held sideways (`--tip`).
+- **Phones** now show "Take up the keris and wake in 2026" beside the keris button.
+- Old and new builds compared in pictures from software Chromium, in Malay with Larger text. All suites passed. Not tried on real devices.
+
 ## Seeing the float · 31 December 2026
 
 - While he fishes, the camera settles to one side so his body does not hide the line. It waits until the player has stopped looking around.

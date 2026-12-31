@@ -212,13 +212,8 @@ function bot({ seed, input, start, trace }) {
   const put = async (name, x, z, y = height(x, z)) => {
     hero.offer = null;
     const yaw = r() * 6.28;
-    Object.assign(hero, { x: 0, z: 5.2, feet: 0, action: null });
+    hero.action = null;
     if (hero.mode?.name !== "helm") hero.mode = null;
-    for (let i = 0; i < 40; i++) {
-      Object.assign(hero, { x: 0, z: 5.2 });
-      tick(false);
-    }
-    world.away = x < -100 || x > 60 || z < -200 ? 1 : 0;
     part("country").fill(x, z);
     Object.assign(hero, { x, z, yaw, pitch: -0.1, turned: yaw + Math.PI, heading: yaw + Math.PI, stride: 0, feet: height(x, z) ?? y ?? 0 });
     place = name;
@@ -325,8 +320,8 @@ function bot({ seed, input, start, trace }) {
   };
   return {
     async go(seconds) {
-      const end = clock.real() + seconds * 1000;
       await goals[start]?.();
+      const end = clock.real() + seconds * 1000;
       while (clock.real() < end) {
         step++;
         if (trace) console.debug(step, where(), trail.at(-1));

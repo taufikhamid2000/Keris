@@ -20,11 +20,6 @@ const pose = async ([name, x, z, yaw], time) => {
   };
   part("cycle").set(time);
   h.mode = null;
-  for (let i = 0; i < 40; i++) {
-    Object.assign(h, { x: 0, z: 5.2, feet: 0 });
-    run(1);
-  }
-  window.__world.away = x < -100 || x > 60 || z < -200 ? 1 : 0;
   stand();
   if (name === "ship") {
     const k = part("kapal");

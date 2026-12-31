@@ -298,7 +298,12 @@ if (!still) {
   document.body.classList.add("play");
   if (!test && !tapped) menu.open(true);
   requestAnimationFrame(loop);
-  if (hero && !now) setTimeout(() => house().then((n) => (window.__now = now = n, lettering())), 2500);
+  if (hero && !now) setTimeout(async () => {
+    const home = await house();
+    await pictures(r);
+    window.__now = now = home;
+    lettering();
+  }, 2500);
 } else {
   $("load")?.remove();
 }

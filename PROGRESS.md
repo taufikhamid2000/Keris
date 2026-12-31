@@ -1,5 +1,11 @@
 # Progress
 
+## Bug hunt, first two fixes · 31 December 2026
+
+- **2026 house after Continue:** walls were white and furniture black for anyone who continued a save. The house loads after start-up then, and nobody filled in its 46 pictures. `main.js` now does, before the house can be entered.
+- **Race rings and ghosts** were invisible because their two materials in `race.js` lacked `fog: false`. `tests/fast/fog.test.mjs` checks this for every plain material.
+- Old and new builds compared in pictures from software Chromium: the study after Continue, and the horse race with its rings and ghost. All suites passed. The ship race uses the same materials but was not looked at. Not tried on real devices.
+
 ## Taufik in third person, and trader ships that come and go · 31 December 2026
 
 - **The name:** the owner renamed the 2026 man from Aiman to Taufik. The save still uses the key `aiman`, so old progress loads. Older notes keep the old name.

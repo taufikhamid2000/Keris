@@ -107,10 +107,10 @@ export function loadRace({ S, world }) {
   hud.hidden = true;
   hud.append(arrow, status);
   document.body.append(hud);
-  const marker = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 8, 48), new THREE.MeshBasicMaterial({ color: 0xffdb90, transparent: true, opacity: 0.85, depthWrite: false }));
+  const marker = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 8, 48), new THREE.MeshBasicMaterial({ color: 0xffdb90, transparent: true, opacity: 0.85, depthWrite: false, fog: false }));
   marker.rotation.x = -PI / 2;
   marker.visible = false;
-  const material = new THREE.MeshBasicMaterial({ color: 0xa0eaff, transparent: true, opacity: 0.33, depthWrite: false, side: THREE.DoubleSide });
+  const material = new THREE.MeshBasicMaterial({ color: 0xa0eaff, transparent: true, opacity: 0.33, depthWrite: false, fog: false, side: THREE.DoubleSide });
   const ghosts = {}, best = {}, direction = new THREE.Vector3();
   let run = null, kind, result, remaining = 0, nextSplit = 0, gap = "";
 

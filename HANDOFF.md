@@ -4,6 +4,8 @@
 
 New features are on hold at the owner's request. A tester session plays the game and lists bugs in INBOX.md under "Bugs". A lead Claude session fixes them, most serious first. **Next:** take the top bug, reproduce it, fix it, look at a picture if it can be seen, run the suites and push. Tell the tester when a group of fixes is ready to check again.
 
+**Travel, at the owner's request:** the way from 1511 to 2026 is now the keris in the kampung house (`pusaka.js`). Skip and the 2026 shortcuts are gone. **Next:** the owner confirms that house is the safe house they meant.
+
 **Where the list stands:** 13 bugs in INBOX.md, all fixed. 1 to 10 are checked again by the tester. 11 to 13 wait for the tester. **Next:** the tester checks them and plays the parts still not covered: the ghost on the ship race, capsizing the sampan, losing while boarding, fires on board and the harbour master's hunts. The hold on new features can end once the owner agrees.
 
 **Waiting until the list is short:** Taufik's muscles and shadow in 2026.

@@ -141,7 +141,6 @@ class Player extends Motion {
     [3, 5, 4, 12].forEach((b, i) => hit(b) && this.acts?.[i]?.go());
     if (hit(8)) this.chart?.();
     if (hit(9)) this.pause?.();
-    if (hit(14)) this.home?.();
     if (hit(6)) this.still?.();
     if (hit(13)) this.whistle?.();
     this.pads = held;

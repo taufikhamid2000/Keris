@@ -1,5 +1,13 @@
 # Progress
 
+## Back to 2026 through the keris, and no Skip · 31 December 2026
+
+- **Owner's request:** he can only travel from 1511 to 2026 with the keris. It rests on a yellow cloth on a low table in the kampung house where he sleeps (`pusaka.js`). "Take the keris" starts the same trip as before, and he comes back to that spot. A map marker and a hint point to it.
+- **Removed:** the 2026 button, K, the controller's ◀, "Wake in 2026" in the pause menu, and "Skip" in the 2026 opening. Losing a fight still sends him home.
+- The game had no place called a safe house, so the kampung house was our reading. Change `REST` in `pusaka.js` to move the keris.
+- He still wears his fighting keris, so there are two for now.
+- In software Chromium he walked from the door to the table, took the keris with E, arrived in 2026, drew it again and was back beside the table. The opening was also played through without Skip. All suites passed. Not tried with a controller or on real devices.
+
 ## Pak Damar walks home, and bubbles keep clear · 31 December 2026
 
 - **Pak Damar** offers Spar wherever a spar ends, and walks back to his ring by the guards' path finder. Before, he stood still with no offer if he was more than 6 m out. In software Chromium he got home from five spots around the yard.

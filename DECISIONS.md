@@ -1,5 +1,7 @@
 # Decisions
 
+- **31 December 2026, owner:** travel between 1511 and 2026 goes through the keris in both directions. For now it is kept in the safe house, read as the kampung house where he sleeps. The 2026 opening has no Skip.
+
 ## Movement and Focus · 31 December 2026
 
 Keep the original run and jump as the minimum. Strength and parkour practice offset body load. Additional load costs stamina and lengthens landing recovery. The rear mat and two spare book stands use the masjid’s existing poses. Walking away always ends the activity. Prayer has no grading or gain message.

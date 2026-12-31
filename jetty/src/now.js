@@ -204,7 +204,7 @@ export async function loadNow({ r, S, man, post, hero, folk, faces = [] }) {
 #chat.on{opacity:1;transform:none}
 #chat b{display:block;margin-bottom:8px;font-size:13px;color:#9fd8b8}
 #chat p{margin:0 0 7px;padding:8px 12px;width:fit-content;border-radius:4px 14px 14px 14px;background:#25323a}
-body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,body.now #dash,body.now #low,body.now #back{display:none!important}
+body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,body.now #dash,body.now #low{display:none!important}
 @media (pointer:coarse){#thought{bottom:34vh;width:fit-content;padding:5px 14px;border-radius:10px;background:#080c0eb3;font-size:16px;line-height:1.35}#chat{bottom:26vh}}
 @media (pointer:coarse) and (orientation:landscape){#thought{bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(100vw - 2*min(46vw,260px) - 44px)}#gain{bottom:calc(98px + env(safe-area-inset-bottom))}}
 @media (max-height:480px){#chat{top:10px;bottom:auto;box-sizing:border-box;width:min(520px,calc(100vw - 320px));padding:8px 12px 5px}#chat b{margin-bottom:5px}#chat p{margin-bottom:5px;padding:6px 11px}}`;
@@ -539,7 +539,6 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
       };
     }
     if (state === "free") {
-      if (first) hero.acts.push({ label: say("Skip"), key: "X", go: () => (p = 1, cross()) });
       if (o?.keris) hero.offer = unwrapped < 1 ? { text: say("Unwrap the yellow cloth"), label: "Unwrap", go: () => (state = "open", t = 0, V.play("cloth"), chat.classList.remove("on")) } : { text: say("Pick up the keris"), label: "Pick up", go: () => (state = "lift", t = 0, V.play("take"), chat.classList.remove("on")) };
       else if (o?.door) hero.offer = { text: say(ajar ? "Close the door" : "Open the door"), label: ajar ? "Close" : "Open", go: () => z < DOORS.study[1] - 0.29 && (ajar = !ajar, V.play("door")) };
       else if (o?.front && abs(z - 6.89) > 0.325) hero.offer = { text: say(front ? "Close the door" : "Open the door"), label: front ? "Close" : "Open", go: () => (front = !front, V.play("door")) };
@@ -771,13 +770,8 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     if (arrived < 3) V.mix(false);
     head.step(hero, dt);
   } };
-  const head = mind(think, folk), back = document.getElementById("back");
+  const head = mind(think, folk);
   Object.assign(hero, { home, fallen, tell: think, arrive: (line, seconds) => title(line, seconds, "15vh"), glare, chime: () => V.play("ring") });
-  if (back) {
-    back.title = say("Let go of the keris and wake in 2026");
-    back.onclick = () => (back.blur(), home());
-  }
-  addEventListener("keydown", (e) => e.code === "KeyK" && !e.repeat && !e.ctrlKey && !e.metaKey && home());
   paintAll();
   post.compile(scene);
   h.rooms.visible = yard.root.visible = false;

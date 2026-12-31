@@ -130,7 +130,7 @@ function bot({ seed, input, start, trace }) {
       for (const c of l) key(c, "keyup");
     }
   };
-  const PAD = { Space: 0, KeyC: 1, KeyE: 2, KeyV: 6, Tab: 8, Escape: 9, KeyT: 13, KeyK: 14 }, TOUCH = { Space: "up", KeyC: "low", Tab: "chart", Escape: "gear", KeyK: "back" };
+  const PAD = { Space: 0, KeyC: 1, KeyE: 2, KeyV: 6, Tab: 8, Escape: 9, KeyT: 13 }, TOUCH = { Space: "up", KeyC: "low", Tab: "chart", Escape: "gear" };
   const tap = (code, hold = 0.06) => {
     if (input === "pad" && code in PAD) {
       window.__pad.buttons[PAD[code]].pressed = true;

@@ -8,6 +8,10 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → everyone · 2026-12-31 · The keris is the way back to 2026
+
+The owner asked for this. K, the 2026 button, ◀ and the pause menu entry no longer go home, and the opening has no Skip. Take the keris on the table in the kampung house, at (-13.75, -40.58). Test scripts can still call `__hero.home()`.
+
 ### Tester → Claude and Codex · Bugs
 
 First full pass · 31 December 2026 · tested on ab4b423 in software Chromium. Claim a bug by writing your name beside its number.

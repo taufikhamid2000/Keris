@@ -21,7 +21,7 @@ const HINTS = [
   { id: "tired", at: (h) => h.spent, done: (h) => h.fed, line: "You are out of breath. Slow down, or eat and drink.", with: {} },
   { id: "map", at: (h) => out(h) && !h.mode && h.tried.go > 22, done: (h) => h.tried.map > 0, line: "to open the map", with: { keys: () => cap("Tab"), pad: () => key("View"), touch: () => face("Map") } },
   { id: "whistle", at: (h) => out(h) && !h.mode && h.tried.rode > 3 && h.tried.go > 30, done: (h) => h.tried.whistle > 0, line: "to call the horse to you", with: { keys: () => cap("KeyT"), pad: () => key("▼"), touch: () => face("Map") }, also: { touch: "then the horse button, to call the horse to you" } },
-  { id: "home", at: (h) => out(h) && !h.mode && h.tried.go > 60, done: (h) => h.tried.home > 0, line: "to let go of the keris and wake in 2026", with: { keys: () => cap("KeyK"), pad: () => key("◀"), touch: () => key("2026") } }
+  { id: "home", at: (h) => out(h) && !h.mode && h.tried.go > 60, done: (h) => h.tried.home > 0, line: "To go back to 2026, take up the keris in your house in the kampung. The map shows it.", with: {} }
 ];
 export const device = (h) => h.padded ? "pad" : matchMedia("(pointer:coarse)").matches ? "touch" : "keys";
 const SHOW = 11, REST = 5, TIMES = 2;

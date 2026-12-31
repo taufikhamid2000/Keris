@@ -35,7 +35,6 @@ const PIC = {
   look: "M2.5 12C5 7.5 8.5 5.5 12 5.5S19 7.5 21.5 12C19 16.5 15.5 18.5 12 18.5S5 16.5 2.5 12ZM9.2 12a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0-5.6 0",
   read: "M4 4.5H20V16H11L6.5 20V16H4ZM8 8.5H16M8 12H13",
   door: DOOR,
-  skip: "M5 5L12 12L5 19M13 5L20 12L13 19",
   next: "M9 5L16 12L9 19",
   keris: KERIS,
   axe: "M6 21L15 7M12 4.5C15 3 19 5.5 20 9.5L15.5 10.5L11.5 8Z",
@@ -60,7 +59,7 @@ const PLAIN = {
   "Start race": "race", "Cancel race": "close",
   "Sprint": "run", "Jump": "jump", "Dodge": "dodge", "Strike": "strike", "Block": "block", "Focus": "look", "Raise the sail": "sail", "Lower the sail": "let", "Raise the sails": "sail", "Lower the sails": "let", "Take the helm": "helm", "Leave the helm": "out", "Anchor": "anchor", "Moor": "moor", "Fire": "gun", "Throw": "throw", "Eat": "eat", "Drink": "drink", "Put down": "put", "Put it down": "put", "Pick up": "hand", "Let go": "let", "Drop down": "let", "Get down": "let",
   "Dive": "dive", "Breathe out": "surface", "Surface": "surface", "Crouch": "crouch", "Stand up": "stand", "Get up": "stand", "Climb": "climb", "Ride": "horse", "Row": "row", "Get out": "out", "Sit": "sit", "Sleep": "sleep", "Rest": "sleep", "Fish": "fish", "Cast": "cast", "Pull": "fish", "Hold to pull": "fish",
-  "Kick": "kick", "Look": "look", "Read": "read", "Open": "door", "Close": "door", "Skip": "skip", "Next": "next", "Draw the keris": "keris", "Sheathe the keris": "keris", "Hold to draw": "keris", "Hold to chop": "axe", "Hold to grill": "flame", "Hold to plant": "sprout", "Hold to pound": "pound", "Hold to turn them": "turn",
+  "Kick": "kick", "Look": "look", "Read": "read", "Open": "door", "Close": "door", "Next": "next", "Draw the keris": "keris", "Take the keris": "keris", "Sheathe the keris": "keris", "Hold to draw": "keris", "Hold to chop": "axe", "Hold to grill": "flame", "Hold to plant": "sprout", "Hold to pound": "pound", "Hold to turn them": "turn",
   "Until dawn": "dawn", "Until sunset": "sunset", "Watch the sun go down": "sunset", "Map": "map", "Close the map": "close", "Whistle for the horse": "horse", "Zoom in": "more", "Zoom out": "less", "Find me": "here"
 };
 const WORDED = { "Pay 5 pitis": "coin", "Buy": "coin", "Sell": "coin", "Steal": "hand", "Share": "eat", "Accuse": "point", "Tackle": "run", "Spar": "strike", "Join": "join", "Hand over the keris": "keris", "Until evening": "sleep", "Until night": "sleep", "Unwrap": "hand", "Train your breath": "dive", "Open the chest": "hand", "Cloth": "shirt", "Take the cargo": "hand", "Deliver": "coin", "Trade": "coin", "Ship": "anchor", "Try again": "turn", "Give up": "sleep", "Board her": "join", "Take her cargo": "hand" };

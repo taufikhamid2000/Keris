@@ -1,6 +1,10 @@
 export const MS = {
   'Lift weights': 'Angkat berat',
   'Pedal': 'Kayuh',
+  'Shirt cut': 'Potongan baju',
+  'Headcloth fold': 'Lipatan kain kepala',
+  'Loose baju': 'Baju longgar',
+  'Tengkolok': 'Tengkolok',
   'Bunga Raya circuit': 'Litar Bunga Raya',
   'Island circuit': 'Litar Pulau',
   'Start race': 'Mula berlumba',

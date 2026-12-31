@@ -18,6 +18,13 @@ function smooth(P, N) {
   return out;
 }
 
+// Fitness and tailoring must always start from the same bind pose.
+const fitted = new WeakMap();
+export function fitting(man, alone) {
+  if (!fitted.has(man)) fitted.set(man, sculptor(man, alone));
+  return fitted.get(man);
+}
+
 export function sculptor(man, alone) {
   const parts = man.meshes.filter((m) => m.isSkinnedMesh && !/^(keris|eyes|brows)/.test(m.name)).map((m) => {
     if (!alone) m.geometry = m.geometry.clone();
@@ -31,19 +38,34 @@ export function sculptor(man, alone) {
         wide[i] += w * over * (/spine|pelvis/.test(n) ? belly(P.getY(i)) * front : of(FAT, n));
       }
     }
-    return { P, base, out, grow, wide };
+    return { m, P, base, out, grow, wide };
   });
-  let was = "0,0";
-  return (muscle, fat) => {
+  let was, cuts = new Map(), last = [0, 0];
+  const apply = (muscle, fat) => {
+    last = [muscle, fat];
     const a = max(-0.6, min(1.2, muscle)), b = max(-0.5, min(1.2, fat)), key = `${a.toFixed(2)},${b.toFixed(2)}`;
     if (key === was) return;
     was = key;
-    for (const { P, base, out, grow, wide } of parts) {
+    for (const { m, P, base, out, grow, wide } of parts) {
+      const cut = cuts.get(m);
       for (let i = 0; i < P.count; i++) {
         const d = grow[i] * a + wide[i] * b;
-        P.setXYZ(i, base[i * 3] + out[i * 3] * d, base[i * 3 + 1] + out[i * 3 + 1] * d * 0.3, base[i * 3 + 2] + out[i * 3 + 2] * d);
+        const j = i * 3;
+        P.setXYZ(i, base[j] + out[j] * d + (cut?.[j] ?? 0),
+          base[j+1] + out[j+1] * d * 0.3 + (cut?.[j+1] ?? 0),
+          base[j+2] + out[j+2] * d + (cut?.[j+2] ?? 0));
       }
       P.needsUpdate = true;
     }
   };
+  apply.cut = (make) => {
+    cuts = new Map();
+    for (const p of parts) {
+      const delta = make(p);
+      if (delta) cuts.set(p.m, delta);
+    }
+    was = null;
+    apply(...last);
+  };
+  return apply;
 }

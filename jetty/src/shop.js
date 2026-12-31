@@ -4,6 +4,12 @@ import { say } from "./words.js";
 const { cos, hypot, sin } = Math, GOLD = [214, 170, 92], KEEPER = "devi";
 
 export const WARES = {
+  cut: { name: "Shirt cut", mine: true, panel: "shirt", list: [
+    { id: "baju", name: "Loose baju", price: 18 }
+  ] },
+  fold: { name: "Headcloth fold", mine: true, panel: "head", list: [
+    { id: "tengkolok", name: "Tengkolok", price: 16 }
+  ] },
   shirt: { name: "Shirt", mine: true, list: [
     { id: "white", name: "White cotton", price: 6, dye: [212, 206, 190] },
     { id: "red", name: "Madder red", price: 9, dye: [138, 44, 34] },
@@ -72,6 +78,7 @@ export async function loadShop({ S, world, folk }) {
       const w = find(part, worn(part));
       if (w) look[part] = { dye: w.dye, motif: w.motif, thread: w.thread }, fine += w.fine ? 1 : 0;
     }
+    cutters.get(man).cut(worn("cut"), worn("fold"), look.head?.dye);
     cutters.get(man).dress(look);
     world.fine = trying ? world.fine : fine;
     for (const part of ["hilt", "sheath"]) h.hero.belt?.finish?.(part, find(part, worn(part)));
@@ -91,7 +98,7 @@ export async function loadShop({ S, world, folk }) {
     }
   };
   const css = (c) => `rgb(${c.join(",")})`;
-  const parts = () => Object.keys(WARES).filter((k) => !WARES[k].mine || cutters.get(h.hero.as ?? h.hero)?.parts[k]?.length);
+  const parts = () => Object.keys(WARES).filter((k) => !WARES[k].mine || k === "fold" || k === "head" && worn("fold") || cutters.get(h.hero.as ?? h.hero)?.parts[WARES[k].panel ?? k]?.length);
   const draw = (at) => {
     head.textContent = page ? say(WARES[page].name) : say("Devi’s cloth");
     foot.textContent = say("You have %1 pitis.").replace("%1", world.pitis ?? 0);
@@ -100,13 +107,17 @@ export async function loadShop({ S, world, folk }) {
       return { label: WARES[k].name, value: say(w?.name ?? "As it was"), go: () => (page = k, from = list.at, draw(0)) };
     }), { label: "Leave", go: close }], at);
     const now = wearing[slot(page)];
-    list.fill([{ label: "As it was", id: null, value: now ? "" : "✓", go: () => choose(null) }, ...WARES[page].list.filter((w) => !w.rare || own.has(mark(page, w.id))).map((w) => ({ label: w.name, id: w.id, dot: css(w.dye), value: now === w.id ? "✓" : own.has(mark(page, w.id)) ? say("Yours") : `${w.price} pitis`, go: () => choose(w) })), { label: "Back", go: back }], at);
+    list.fill([{ label: "As it was", id: null, value: now ? "" : "✓", go: () => choose(null) }, ...WARES[page].list.filter((w) => !w.rare || own.has(mark(page, w.id))).map((w) => ({ label: w.name, id: w.id, dot: w.dye && css(w.dye), value: now === w.id ? "✓" : own.has(mark(page, w.id)) ? say("Yours") : `${w.price} pitis`, go: () => choose(w) })), { label: "Back", go: back }], at);
   };
   const devi = () => folk.list.find((p) => p.who === KEEPER);
   const choose = (w) => {
     const k = w && mark(page, w.id), p = devi();
     if (w && !own.has(k)) {
-      if ((world.pitis ?? 0) < w.price) return p && folk.hail(p.name, say(POOR[lines++ % 2]), 2.6, p);
+      if ((world.pitis ?? 0) < w.price) {
+        trying = null;
+        paint();
+        return p && folk.hail(p.name, say(POOR[lines++ % 2]), 2.6, p);
+      }
       world.pitis -= w.price;
       own.add(k);
       h.heard?.push("coins");
@@ -172,7 +183,8 @@ export async function loadShop({ S, world, folk }) {
   };
   const film = (cam, dt) => {
     turn += dt * 0.35;
-    const near = page === "hilt" || page === "sheath", d = near ? 1.15 : 3, a = h.heading + (near ? -2.55 : aside + 0.22 * sin(turn)), y = h.feet + (near ? 0.98 : 0.95);
+    const cloth = page === "cut" || page === "fold";
+    const near = page === "hilt" || page === "sheath", d = cloth ? 1.85 : near ? 1.15 : 3, a = h.heading + (near ? -2.55 : aside + (cloth ? 1.35 : 0.22) * sin(turn)), y = h.feet + (cloth ? 1.29 : near ? 0.98 : 0.95);
     cam.position.set(h.x + sin(a) * d, y + 0.25, h.z + cos(a) * d);
     const side = cam.aspect > 1 ? d * 0.26 : 0;
     cam.lookAt(h.x + cos(a) * side, y - (near ? 0.03 : 0.07), h.z - sin(a) * side);

@@ -1,4 +1,4 @@
-import { sculptor } from "./physique.js";
+import { fitting } from "./physique.js";
 import { taste } from "./taste.js";
 import { say } from "./words.js";
 const { floor, max, min } = Math;
@@ -127,7 +127,7 @@ export async function loadFit({ world }) {
       if ((shaped -= dt) < 0) {
         shaped = 3;
         const man = h.hero.as ?? h.hero, s = START[who()] ?? START.damak;
-        if (!carvers.has(man)) carvers.set(man, sculptor(man, man === h.hero));
+        if (!carvers.has(man)) carvers.set(man, fitting(man, man === h.hero));
         carvers.get(man)((b.muscle - s.muscle) / 55, (b.fat - s.fat) / 50);
       }
     }

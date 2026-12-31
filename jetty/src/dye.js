@@ -1,3 +1,5 @@
+import { tengkolok } from "./tengkolok.js";
+import { fitting } from "./physique.js";
 import { CanvasTexture, SRGBColorSpace } from "three";
 import { ss } from "./sums.js";
 const { abs, ceil, floor, hypot, max, min, sin, PI } = Math;
@@ -22,11 +24,16 @@ export function pieces(meshes) {
       const k = top(i), b = all.get(k) ?? all.set(k, { x0: 9, x1: -9, y0: 9, y1: -9, u0: 9, u1: -9, v0: 9, v1: -9 }).get(k), x = P.getX(i), y = P.getY(i), u = U.getX(i), v = U.getY(i);
       Object.assign(b, { x0: min(b.x0, x), x1: max(b.x1, x), y0: min(b.y0, y), y1: max(b.y1, y), u0: min(b.u0, u), u1: max(b.u1, u), v0: min(b.v0, v), v1: max(b.v1, v) });
     }
+    for (let i = 0; i < P.count; i++) {
+      const b = all.get(top(i));
+      (b.vertices ??= []).push(i);
+    }
     for (const b of all.values()) {
+      b.mesh = m;
       const wide = b.x1 - b.x0;
       if (kind === "clothes" && b.y1 > 1.2 && wide > 0.5) out.shirt.push(b);
       else if (kind === "clothes" && b.y1 > 0.85 && wide > 0.3) out.sarong.push(b);
-      else if (kind === "gear" && b.y0 > 1.4) out.head.push(b);
+      else if (b.y0 > 1.44 && wide < 0.25) out.head.push(b);
     }
   }
   return out;
@@ -72,11 +79,43 @@ export function tint(px, w, h, dye, motif, thread, at = [0, 0], full = [w, h]) {
   }
 }
 
+// Reshape the original stitched panels so skin weights, UV seams and dyes
+// stay attached through every pose.
+export function cuts(man, parts) {
+  const fit = fitting(man, false);
+  let previous, wrap;
+  return (shirt, head, dye) => {
+    if (head && !wrap) wrap = tengkolok(man, parts.head);
+    wrap?.(head, dye);
+    if (shirt === previous) return;
+    previous = shirt;
+    fit.cut(({ m, base, out }) => {
+      const loose = shirt && parts.shirt.some(b => b.mesh === m);
+      if (!loose) return;
+      const delta = new Float32Array(base.length);
+      for (const panel of parts.shirt) {
+        if (panel.mesh !== m) continue;
+        for (const i of panel.vertices) {
+          const j = 3*i, x = abs(base[j]), y = base[j+1];
+          const sleeve = ss(.18, .29, x), neck = ss(panel.y1, panel.y1-.1, y);
+          const hem = ss(panel.y0, panel.y0 + .13, y);
+          const ease = neck * (.018 * hem * (1 - sleeve) + .021 * sleeve * ss(panel.x1, panel.x1-.09, x));
+          delta[j] = out[j] * ease;
+          delta[j+1] = out[j+1] * ease * .45 - .005 * sleeve;
+          delta[j+2] = out[j+2] * ease;
+        }
+      }
+      return delta;
+    });
+  };
+}
+
 export function tailor(man) {
-  const cloth = man.mats.cloth, was = cloth.map, parts = pieces(man.meshes);
+  const cloth = man.mats.cloth, was = cloth.map, parts = pieces(man.meshes), cut = cuts(man, parts);
   let canvas = null, g = null, map = null, now = "";
   return {
     parts,
+    cut,
     dress(look) {
       const key = JSON.stringify(look);
       if (key === now || !was.image) return;

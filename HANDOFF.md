@@ -2,7 +2,7 @@
 
 ## Four KIV parts at once · started 31 December 2026
 
-Four Claude agents are building fights, sea, settings and look, and the split of `masjid.js` and `rooms.js`. “Four KIV parts at once” in INBOX.md lists the files each one owns. **Next:** merge each part, run `npm test`, push to main and record it in PROGRESS.md. Then split `fight.js`. Codex built the yard workouts. Next, verify garment fit and purchases in shop.js, dye.js and physique.js. Work that needs the owner is skipped: story, KL streets, trailer, Twin Towers, private repo and real device checks.
+Four Claude agents are building fights, sea, settings and look, and the split of `masjid.js` and `rooms.js`. “Four KIV parts at once” in INBOX.md lists the files each one owns. **Next:** merge each part, run `npm test`, push to main and record it in PROGRESS.md. Then split `fight.js`. Codex built the yard workouts and both clothing shapes. Check the two mats to the right of the steps and the new cut and fold options at Devi’s stall. Codex reviews the four parts as they land. Work that needs the owner is skipped: story, KL streets, trailer, Twin Towers, private repo and real device checks.
 
 ## Fun list · 30 December 2026
 

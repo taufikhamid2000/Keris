@@ -1,5 +1,11 @@
 # Decisions
 
+## Training and clothes · 31 December 2026
+
+Aiman has his own fitness record. The bike stays in the yard until the story opens the streets. The 1511 save pauses in 2026, so the existing 2026 marker also stores completed reps. New game clears both.
+
+Devi sells cuts separately from dyes. The baju uses the existing skinned shirt panels. The tengkolok follows the head bone and temporarily replaces only the previous wrap. Mak Som keeps her bun.
+
 ## Race your own best time · 30 December 2026
 
 The horse loops through Bunga Raya and the lancaran loops around two islands. Racing uses the existing steering and local save. The time gap compares positions along the saved run between the same gates. Boarding, regular trade and hired hunts keep their usual controls, and routine robber spawns wait while the ship race is running.

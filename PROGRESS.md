@@ -1,5 +1,9 @@
 # Progress
 
+## Devi’s new shapes · 31 December 2026
+
+Choose Shirt cut for a loose baju (18 pitis) or Headcloth fold for a tengkolok (16). Both are per ancestor. Checked purchases, save round trips, the four rigs and exact restoration at three build settings. The first render showed Som’s bun deforming. The separate headpiece fixed that. Check sleeve contact during combat and mounted poses in play.
+
 ## Yard workouts · 31 December 2026
 
 Aiman can tap or hold the action at the weights and stationary bike. Only finished movements count. The existing 2026 marker stores progress while normal saves are suspended. The fast workout case, touch smoke test, build and isolated equipment render passed.

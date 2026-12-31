@@ -30,7 +30,8 @@ export async function loadFight({ renderer, S, world, folk }) {
   const [mine, guardly] = await Promise.all([read("hero"), read("people/awang")]);
   const group = new THREE.Group(), see = [], style = document.createElement("style"), box = document.createElement("div"), red = document.createElement("div"), pips = document.createElement("div"), card = document.createElement("div"), threat = document.createElement("div");
   style.textContent = `#health{position:fixed;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));margin:auto;width:120px;height:6px;border-radius:3px;background:#0009;overflow:hidden;opacity:0;transition:opacity .4s;pointer-events:none}
-#health i{display:block;height:100%;background:#d9553f;transform-origin:left;transition:transform .2s}
+#health i{position:absolute;inset:0;background:#d9553f;transform-origin:left}
+#health i:first-child{background:#f4e6c8}
 #pain{position:fixed;inset:0;background:radial-gradient(ellipse at center,#5a0a0000 45%,#6a0d06cc);opacity:0;pointer-events:none}
 #pips{position:fixed;left:0;top:0;display:flex;gap:4px;opacity:0;transition:opacity .2s;pointer-events:none;filter:drop-shadow(0 1px 2px #000)}
 #pips i{width:9px;height:9px;transform:rotate(45deg);background:#f4e6c8;border:1px solid #1a1410}
@@ -50,7 +51,7 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
     o.id = id;
     document.body.append(o);
   }
-  box.append(document.createElement("i"));
+  box.innerHTML = "<i></i><i></i>";
   threat.innerHTML = "<i></i><i></i>";
   card.innerHTML = "<div><i></i><u></u></div><span></span>";
 
@@ -739,6 +740,13 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
     }
   };
 
+  let pale = 1, held = 0, was = 1;
+  const spend = (dt) => {
+    if (h.health < was - 0.01) held = 0.5;
+    was = h.health;
+    if ((held -= dt) < 0) pale -= dt * 0.7;
+    pale = max(pale, was);
+  };
   const v = new V3();
   const warn = (cam) => {
     const from = [false, false];
@@ -754,7 +762,8 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
   };
   const show = (cam) => {
     warn(cam);
-    const bar = box.firstElementChild;
+    const [strip, bar] = box.children;
+    strip.style.transform = `scaleX(${pale})`;
     box.style.opacity = +(h.health < 0.995 || h.mode === mode);
     bar.style.transform = `scaleX(${h.health})`;
     const shut = h.mode === mode && !!down && down.t > 0.5 && !down.sent && !!lost;
@@ -879,6 +888,7 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
       cam.updateMatrixWorld();
       shake *= Math.exp(-dt * 11);
     }
+    spend(dt);
     show(cam);
   };
   const api = { home: null, again, foes, strike, swap, spar, teacher, join, dismiss, engage: enter, read, get ready() {

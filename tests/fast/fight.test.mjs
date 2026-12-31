@@ -244,3 +244,21 @@ test('a swing from outside the picture is marked and heard on its side, and stil
   assert.ok(p.health < 1)
   assert.ok(![...marks].some(m => m.classList.contains('on')))
 })
+
+test('a pale strip shows what a blow cost, waits, then drains to the bar', async () => {
+  const {tick, p, him} = await spar(), [pale, bar] = [...document.querySelectorAll('#health')].at(-1).children
+  const wide = o => +o.style.transform.match(/[\d.]+/)[0]
+  him.cd = 99
+  p.health = 1
+  tick(0.1)
+  p.health = 0.7
+  tick(0.3)
+  assert.deepEqual([wide(pale), wide(bar)], [1, 0.7])
+  p.health = 0.5
+  tick(0.4)
+  assert.deepEqual([wide(pale), wide(bar)], [1, 0.5])
+  tick(0.4)
+  assert.ok(wide(pale) < 1 && wide(pale) > 0.5)
+  tick(1)
+  assert.equal(wide(pale), 0.5)
+})

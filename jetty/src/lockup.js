@@ -9,6 +9,7 @@ import { say } from "./words.js";
 const V3 = THREE.Vector3, { min, max, abs, hypot } = Math;
 const X = -3.2, Z = -41.5, HX = 1.15, HZ = 1.35, F = 0.28, Y = ground(X, Z), GUARD = [-5, -40.05];
 export const LOCKUP = { x: X, z: Z, y: Y, door: [X - HX - 0.95, Z + 0.1], cell: [X + 0.1, Y + F, Z], guard: GUARD };
+export const CREEP = { out: [X + HX + 0.75, Z + 0.45], in: [X + 0.3, Z + 0.3] };
 
 export function neighbour(folk, m, { who, x, z, y, a, name, lines }) {
   const circle = { x, z, r: 0.24, y0: y, y1: y + 1.6, person: true };
@@ -40,13 +41,18 @@ export async function loadLockup({ renderer, S, world, folk }) {
     to.add(o);
     return o;
   };
-  const poles = new GB(), trim = new GB(), straw = new GB(), cord = new GB(), top = (x) => Y + 2.95 - abs(x - X) * 0.52;
+  const poles = new GB(), trim = new GB(), straw = new GB(), cord = new GB(), logs = new GB(), top = (x) => Y + 2.95 - abs(x - X) * 0.52;
   const pole = (n, a, b, k, tint = [0.6, 0.54, 0.47], roll = 0) => pier.pole(poles, n, [X + a[0], Y + a[1], Z + a[2]], [X + b[0], Y + b[1], Z + b[2]], k, tint, roll);
   const H = 2.28, dark = [0.5, 0.45, 0.4];
   for (const x of [-HX, HX]) for (const z of [-HZ, HZ]) pole("p1", [x, -0.7, z], [x, H, z], 1.15, [0.66, 0.6, 0.53], x + z);
   for (let i = 0, y = 0.12; y < H - 0.05; y += 0.19, i++) {
     const t = i % 3 ? dark : [0.62, 0.55, 0.48];
-    pole("sq" + i % 2, [HX, y, -HZ - 0.16], [HX, y, HZ + 0.16], 0.92, t);
+    if (i > 3) pole("sq" + i % 2, [HX, y, -HZ - 0.16], [HX, y, HZ + 0.16], 0.92, t);
+    else {
+      pole("sq" + i % 2, [HX, y, -HZ - 0.16], [HX, y, 0.06], 0.92, t);
+      pole("sq" + i % 2, [HX, y, 0.84], [HX, y, HZ + 0.16], 0.92, t);
+      pier.pole(logs, "sq" + i % 2, [0, y - 0.4, -0.37], [0.012 * i, y - 0.4, 0.37], 0.92, [0.86, 0.74, 0.58]);
+    }
     for (const z of [-HZ, HZ]) pole("sq" + (i + 1) % 2, [-HX - 0.16, y + 0.09, z], [HX + 0.16, y + 0.09, z], 0.92, t);
   }
   for (const y of [0.16, 1.2, 2.16]) pole("sq0", [-HX, y, -HZ - 0.1], [-HX, y, HZ + 0.1], 0.95, [0.62, 0.55, 0.48]);
@@ -60,13 +66,24 @@ export async function loadLockup({ renderer, S, world, folk }) {
   }
   for (const s of [-1, 1]) thatch(straw, straw, pier, poles, { eave: [X + s * (HX + 0.55), top(X + HX + 0.55)], ridge: [X, top(X)], z0: Z - HZ - 0.45, z1: Z + HZ + 0.45, seed: 91 + s, lod: 0.45 });
   world.roofs.push({ x0: X - HX - 0.55, x1: X + HX + 0.55, z0: Z - HZ - 0.45, z1: Z + HZ + 0.45, h: top });
-  world.boxes.push({ x: X, z: Z, hx: HX + 0.12, hz: HZ + 0.12, a: 0, y0: Y - 0.4, y1: Y + 2.2 });
+  for (const s of [-1, 1]) {
+    world.boxes.push({ x: X + s * HX, z: Z, hx: 0.12, hz: HZ + 0.12, a: 0, y0: Y - 0.4, y1: Y + 2.2 });
+    world.boxes.push({ x: X, z: Z + s * HZ, hx: HX, hz: 0.12, a: 0, y0: Y - 0.4, y1: Y + 2.2 });
+  }
+  world.floors.push({ x0: X - HX, x1: X + HX, z0: Z - HZ, z1: Z + HZ, y: Y + F });
   const at = new V3(X - HX - 0.42, Y + 1.72, Z + HZ - 0.12);
   rope(cord, [[at.x, at.y + 0.7, at.z], [at.x, at.y + 0.4, at.z]], 0.009);
   const skins = Object.fromEntries(Object.entries(mats).map(([k, m]) => [k, own(m)]));
   add(poles.build(), skins.pole);
   add(trim.build(), skins.trim);
   add(straw.build(), skins.thatch);
+  const stuck = add(logs.build(), skins.pole);
+  (world.loose ??= {}).log = (k) => {
+    stuck.setMatrixAt(0, mat4([X + HX + 0.03 + k * 0.42, Y + 0.4 - k * 0.3, Z + 0.45], 0.05 + k * 0.3, 1, 0, -k * 1.1));
+    stuck.instanceMatrix.needsUpdate = true;
+  };
+  world.loose.log(0);
+  stuck.computeBoundingSphere();
   add(cord.build(), skins.rope, void 0, false);
   for (const { geo, mat } of lamp) add(geo, own(mat), mat4([at.x, at.y - 0.18, at.z], 0.4, 1.1), false);
   LAMPS.push({ p: at, glow: 1.1, power: 0, full: 0 });

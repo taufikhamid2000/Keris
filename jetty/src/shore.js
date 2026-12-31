@@ -203,6 +203,16 @@ export async function loadShore({ renderer, S, world }) {
     cloth.computeVertexNormals();
     big.cloth = [[cloth, big.m.clone().multiply(mat4([2.36, F + 1.95, 0.62], PI / 2)), [1.1, 0.42, 0.3]]];
     big.done();
+    const lid = new GB(), tail = new GB(), { size } = pier.planks.isl[0], [lx, ly, lz] = [big.x + 0.9, big.y + F, big.z - 1.88];
+    for (const i of [0, 1]) pier.plank(lid, i, mat4([0.4, 0.022, 0.115 + i * 0.226], 0, [0.8 / size.x, 1, 0.22 / size.z]), [1.35, 1.18, 0.9]);
+    rope(tail, [[0.72, 0.03, 0.4], [0.68, 0.1, 0.36], [0.6, 0.1, 0.36], [0.56, 0.03, 0.4], [0.56, -0.34, 0.4], [0.57, -0.6, 0.42]], 0.014);
+    const lids = [add(lid.build(), M.trim), add(tail.build(), M.rope, void 0, { late: true })];
+    (world.loose ??= {}).board = (k) => lids.forEach((o) => {
+      o.setMatrixAt(0, mat4([lx, ly, lz], 0, 1, 0, k * 1.2));
+      o.instanceMatrix.needsUpdate = true;
+    });
+    world.loose.board(0);
+    for (const o of lids) o.computeBoundingSphere();
     const y = big.y + F, at = (x, z) => [big.x + x, big.z + z];
     put("crate", ...at(-1.7, -2.35), { y, ry: 0.05, s: 1.15, c: [1, 0.8, 0.62] });
     put("jar", ...at(1.75, -2.3), { y, s: 2 });

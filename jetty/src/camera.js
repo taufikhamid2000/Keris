@@ -48,7 +48,7 @@ export function camera(p) {
     wet = p.feet < -0.2;
     low = under ? BED + 0.25 : wet ? WATER + 0.25 : 0.2;
     high = under ? WATER - 0.18 : 99;
-    const tall = p.action ? p.hero.bone.head.getWorldPosition(head).y - p.feet - 0.05 : TALL;
+    const tall = p.action || p.mode?.low ? p.hero.bone.head.getWorldPosition(head).y - p.feet - 0.05 : TALL;
     const goal = under ? max(low + 0.2, min(high - 0.15, p.feet + 1.4)) : max(wet ? WATER + 0.62 : -99, p.feet + max(0.75, min(TALL, tall)));
     eye = ease(eye, goal, k * (goal < eye ? 24 : 9));
     const at = (s, d) => [p.x + rx * s - cx * d, eye - cy * d, p.z + rz * s - cz * d];

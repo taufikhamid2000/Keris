@@ -5,6 +5,7 @@ import { face, icon } from "./icons.js";
 import { keyName } from "./keys.js";
 import { say } from "./words.js";
 import { flow } from "./current.js";
+import { WAYS } from "./lorong.js";
 import { WRECK } from "./wreck.js";
 const { abs, cos, hypot, max, min, PI, round, sin } = Math, X0 = -1000, Z0 = -1010, W = 2000, H = 1350;
 const ICON = { ship: "M1 14H23L19 21H5ZM4 4C7 5 10 5 12 4V12H4ZM13.5 6C15.5 6.6 17.5 6.6 19 6V12H13.5Z", horse: "M6 23L6 19C7 15 11 14 10 11L6 14L2 11L8 4L10 0L12 4C19 5 21 13 20 23Z", boat: "M1 14L23 14L18 21L6 21ZM11 1L11 12L4 12ZM13 4L20 12L13 12Z" }, INK = "#4a3422", PAPER = "#e6d4aa", SEA = "#b3c2b1", NASKH = '"Noto Naskh Arabic","Amiri","Scheherazade New","Traditional Arabic","Geeza Pro",serif', ROOF = "#8d4a2c";
@@ -227,6 +228,10 @@ export async function loadPeta({ world }) {
 #map .me svg{position:absolute;left:-17px;top:-17px;overflow:visible;filter:drop-shadow(0 1px 2px #0009)}
 #map .me b{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;background:#c8371f55;animation:ping 1.8s infinite}
 @keyframes ping{from{transform:scale(.4)}to{transform:scale(1.7);opacity:0}}
+#map .way i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#c8371f}
+#map .way b{position:absolute;left:7px;top:-.5em;display:none}
+#map .left b{left:auto;right:7px}
+#map.near .way b{display:inline}
 #map .do{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #map .do button{height:44px;padding:0 16px;border-radius:22px;border:1px solid #f4e6c8a0;background:#0c1114e8;color:#fff4de;font:600 14px system-ui;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #map .do button:active{background:#ffd79a;color:#181a1b}
@@ -285,6 +290,7 @@ body.now #chart{display:none!important}`;
     const a = sheet.getBoundingClientRect(), u = (cx - a.left) / a.width, v = (cy - a.top) / a.height;
     z = max(1, min(6, to));
     box.style.setProperty("--z", z);
+    box.classList.toggle("near", z >= 4);
     const b = sheet.getBoundingClientRect();
     pan(cx - b.left - u * b.width, cy - b.top - v * b.height);
   };
@@ -349,7 +355,7 @@ body.now #chart{display:none!important}`;
     if (h) h.tried.whistle++;
     h?.parts.find((p) => p.herd)?.whistle(h, cam);
   };
-  const show = () => {
+  const marks = {}, show = () => {
     const { herd } = h.parts.find((p) => p.herd) ?? {}, s = herd?.[0].steed ?? herd?.[0], b = h.parts.find((p) => p.boat)?.boat, k = h.parts.find((p) => p.kapal)?.kapal.b, far = (o) => o && hypot(o.x - h.x, o.z - h.z) > 30;
     place(me, max(X0 + 20, min(X0 + W - 20, h.x)), max(Z0 + 20, min(Z0 + H - 20, h.z)));
     me.lastChild.style.transform = `rotate(${PI - h.heading}rad)`;
@@ -359,6 +365,11 @@ body.now #chart{display:none!important}`;
     if (b) place(boat, b.x, b.z);
     ship.hidden = !far(k);
     if (k) place(ship, k.x, k.z);
+    for (const w of WAYS) if (!marks[w.id] && h.parts.find((p) => p.lorong)?.lorong.found.has(w.id)) {
+      const o = marks[w.id] = Object.assign(document.createElement("div"), { className: "tag way" + (w.id === "board" ? " left" : ""), innerHTML: `<i></i><b>${say(w.name)}</b>` });
+      place(o, ...w.at);
+      sheet.append(o);
+    }
     wreck.textContent = "✕ " + say(h.parts.find((p) => p.wreck)?.wreck.note ?? "A wreck");
   };
   const pads = () => {

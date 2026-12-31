@@ -48,7 +48,8 @@ const rungs = (hero, isUp) => {
 };
 
 const side = new V3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
-const swing = (b, a) => {
+export const swing = (p, b, a) => {
+  side.set(cos(p.turned), 0, -sin(p.turned));
   b.parent.getWorldQuaternion(qa);
   qb.setFromAxisAngle(side, a);
   b.quaternion.premultiply(qa).premultiply(qb).premultiply(qa.invert());
@@ -73,11 +74,10 @@ export const crouch = () => {
       p.hero.act("land", 0.6, null);
       const go = min(1, p.speed) * 0.4, { bone } = p.hero;
       if (go < 0.02) return;
-      side.set(cos(p.turned), 0, -sin(p.turned));
       for (const [s, n] of [[1, "l"], [-1, "r"]]) {
-        swing(bone["thigh_" + n], s * go * sin(gait));
+        swing(p, bone["thigh_" + n], s * go * sin(gait));
         bone["thigh_" + n].updateMatrixWorld(true);
-        swing(bone["calf_" + n], max(0, s * cos(gait)) * go);
+        swing(p, bone["calf_" + n], max(0, s * cos(gait)) * go);
       }
     }
   };

@@ -12,13 +12,23 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 First full pass · 31 December 2026 · tested on ab4b423 in software Chromium. Claim a bug by writing your name beside its number.
 
+**Third pass · tested on c69560a.** No crashes. Bugs 11 to 13 are fixed and checked again. New: 14.
+
+**14. Confusing · His own body can hide the float while he fishes.** The float going under is the cue to pull. At the jetty's fishing spot (0.72, 7.3) the camera settles behind him, and in two of four tries the line and float were behind his body. On a phone the button shows the same fish icon before and during a bite, because the words "Now! Pull!" are only drawn for keyboard and controller. Repeat: walk to the spot facing the water, or facing up the jetty, then Fish and Cast. Certain about the view. I read the missing words in `touch.js` and did not wait for a bite.
+
+**Third pass, works:** the ship race's ghost, the harbour master's hunt from taking it to the fight and the 40 pitis, a fire on board and putting it out with 9 buckets, losing a boarding fight and coming back to find the ship at Upeh, and the sampan rolling over, being righted and rowed again. Fishing at night has no glowing ring.
+
+**Capsizing is rare, for the owner to decide.** I ran the game's own formulas over 256 ways of steering for each case. Neither boat ever went over with an empty hold. With a full hold the sampan went over in 94 of 256 in the strongest wind and 4 of 256 in medium wind. The ship did so in 54 of 256 in the strongest wind, and in medium wind only when badly damaged. A player who never fills the hold will never see it. I forced both rolls to check the rest.
+
+**Still not covered:** a stone thrown into the water at night, captions together with a long tip, giving up a hunt and trying it again.
+
 **Second pass · tested on ff17228.** Bugs 1 to 10 are fixed and checked again. New: 11, 12 and 13.
 
-**11. Fixed by Claude, not checked again yet · Broken · Pak Damar stops offering lessons after a spar that drifts.** If the spar ends more than 6 m from his ring, he stands where he is. "Spar" and "Train your breath" are gone until the player walks 22 m away and comes back. It happened after three of five lessons, for example when he ended at (-26.2, -49.2). Repeat: learn a move while pushing him across the yard, then stand beside him. Waiting 28 seconds did not help. Cause: `lesson.js:145` sets his walk home to 0 when he is more than 6 m out, line 150 asks for less than 6 m, and line 146 only puts him back when the player is 22 m away. Certain.
+**11. Fixed in c69560a, checked again with five real lessons and three fought up to 6.6 m out, breath training included · Broken · Pak Damar stops offering lessons after a spar that drifts.** If the spar ends more than 6 m from his ring, he stands where he is. "Spar" and "Train your breath" are gone until the player walks 22 m away and comes back. It happened after three of five lessons, for example when he ended at (-26.2, -49.2). Repeat: learn a move while pushing him across the yard, then stand beside him. Waiting 28 seconds did not help. Cause: `lesson.js:145` sets his walk home to 0 when he is more than 6 m out, line 150 asks for less than 6 m, and line 146 only puts him back when the player is 22 m away. Certain.
 
-**12. Fixed by Claude, not checked again yet · Looks wrong · The "+6 pitis" reward covers a speech bubble on a phone.** After a thief is jailed, the seller's name and thanks sit under it at the top left. Repeat: 844 × 390 touch page, catch a thief, press Next until he is locked up, look at the seller. The reward is `#pitis` in `thief.js:32`. Seen once.
+**12. Fixed in c69560a, checked again after a real arrest · Looks wrong · The "+6 pitis" reward covers a speech bubble on a phone.** After a thief is jailed, the seller's name and thanks sit under it at the top left. Repeat: 844 × 390 touch page, catch a thief, press Next until he is locked up, look at the seller. The reward is `#pitis` in `thief.js:32`. Seen once.
 
-**13. Fixed by Claude, not checked again yet · Looks wrong · Crew speech lands on the place name.** When he moors, "Upeh harbour" and the crew's bubble draw over each other. Bot seeds 13 and 31 showed it, on a phone-sized screen. In a sea fight on a PC, "Helang Laut" also ran into a robber's bubble. Certain, and it lasts about 3 seconds.
+**13. Fixed in c69560a, checked again with four moorings · Looks wrong · Crew speech lands on the place name.** When he moors, "Upeh harbour" and the crew's bubble draw over each other. Bot seeds 13 and 31 showed it, on a phone-sized screen. In a sea fight on a PC, "Helang Laut" also ran into a robber's bubble. Certain, and it lasts about 3 seconds.
 
 **1. Fixed in 78007ba, checked again with 149 whistles in 64 swims and no error · Crash · The picture freezes for good after whistling for the horse while swimming.** Every later frame fails with "Cannot read properties of undefined (reading '0')". Repeat: swim off the beach west of the kampung, near x -52, z -18. Press T, then swim short bursts east and west along the shore while the horse comes. It froze on the 10th try, using real key events once he was in the water. A milder form of the same fault: swim at (-33, -17.5), whistle, let the horse arrive, whistle again. That throws once and nothing happens. An early version of the bot found it. Cause: `approach` in `siul.js` returns an empty path when the horse already stands on the nearest cell it can reach and he is 2.1 m or more away. `come` in `ride.js:573` keeps it and reads `c.path[0][0]` each frame. `call` at `ride.js:562` also assumes a first point. Certain.
 
@@ -49,7 +59,6 @@ First full pass · 31 December 2026 · tested on ab4b423 in software Chromium. C
 
 **Second pass, works:** all three shortcuts both ways, Muar's landing and sending for the ship, buying and selling, paid cargo handed over at sea, mooring at Upeh and Hilir with the button, a horse race with its ghost, a sea fight with sinking, boarding and loot, capsizing and righting, breath training, the wreck's chest and the way back out, catching a thief through to the lock-up, and learning all five moves. I moved him and the ships by script between the parts, so nobody has yet sailed or ridden these from start to finish.
 
-**Still not covered:** the ghost on the ship race, capsizing the sampan, being beaten while boarding, fires on board, the harbour master's hunts, throwing and fishing splashes at night, and captions together with a long tip.
 
 **For the owner to try by hand:** all sound and the echo, frame rate on the Deck and a phone, real touch and controller feel, whether two guards at once is fun, the Jawi and the Malay, and a full voyage.
 

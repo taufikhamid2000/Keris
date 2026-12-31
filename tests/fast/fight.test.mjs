@@ -224,3 +224,23 @@ test('Try again with Pak Damar starts the same bout over', async () => {
   assert.equal(p.mode.name, 'fight')
   assert.equal(fight.teacher.f, him)
 })
+
+test('a swing from outside the picture is marked and heard on its side, and still lands', async () => {
+  const {him, tick, p} = await spar(), marks = [...document.querySelectorAll('#threat')].at(-1).children
+  const from = (x, z) => {
+    Object.assign(him, {st:'wind', t:0, done:false, cued:false, cd:9})
+    Object.assign(him.b, {x:p.x + x, z:p.z + z, y:p.feet, yaw:Math.atan2(-x, -z)})
+    p.heard = []
+    p.health = 1
+    tick(0.1)
+    return [[...marks].map(m => m.classList.contains('on')), p.heard.filter(n => n.cue === 'threat').map(n => Math.sign(n.pan))]
+  }
+  assert.deepEqual(from(0, -1), [[false, false], []])
+  assert.deepEqual(from(-0.6, 4), [[true, false], [-1]])
+  assert.deepEqual(from(0.9, 0.9), [[false, false], []])
+  assert.deepEqual(from(4, 2.8), [[false, true], [1]])
+  Object.assign(him.b, {x:p.x + 0.9, z:p.z})
+  tick(0.8)
+  assert.ok(p.health < 1)
+  assert.ok(![...marks].some(m => m.classList.contains('on')))
+})

@@ -79,6 +79,8 @@ export const MS = {
   'Take her cargo': 'Ambil muatan',
   'Collect the reward': 'Ambil ganjaran',
   'For beating the sea robbers.': 'Sebab mengalahkan lanun.',
+  'Try the hunt again': 'Cuba buru lagi',
+  'Give up the hunt': 'Berhenti memburu',
   'Hunt sea robbers': 'Buru lanun',
   'Under way': 'Sedang dijalankan',
   'They hide behind %1. The gold mark on the dial points there.': 'Mereka bersembunyi di belakang %1. Tanda emas pada bulatan menunjuk ke situ.',

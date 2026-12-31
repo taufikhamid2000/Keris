@@ -164,3 +164,16 @@ test('the crew brings the ship when he is at a jetty without her', async () => {
   assert.equal(b.port, 'hilir')
   assert.ok(Math.hypot(b.x - PORTS[1].berth.x, b.z - PORTS[1].berth.z) < 0.01)
 })
+
+test('the lookout still calls shallow water right after the helmsman turns her back from the edge', async () => {
+  const {p, b, k, folk, tick} = await harbour()
+  k.moor(null)
+  Object.assign(b, {x:964.9, z:300, hd:-Math.PI / 2, speed:6})
+  k.take(p)
+  tick(0.3)
+  assert.ok(folk.said.some(s => /open strait/.test(s)), folk.said.join('|'))
+  folk.said.length = 0
+  Object.assign(b, {x:610, z:285, hd:0, speed:6})
+  tick(1)
+  assert.ok(folk.said.some(s => /Shallow water|Land ahead/.test(s)), folk.said.join('|'))
+})

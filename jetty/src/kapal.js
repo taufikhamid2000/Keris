@@ -36,7 +36,7 @@ export async function loadKapal({ renderer, S, world, folk }) {
   const group = new THREE.Group(), foam = wake(S, { wide: 2.7, life: 15, from: k.L * 0.4 }), root = new THREE.Matrix4();
   group.userData.own = true;
   const plank = gangplank(world, group), GZ = (k.gap[0] + k.gap[1]) / 2, shore = new V3(), rail = new V3();
-  let h = null, self = null, hull = null, yard = null, pool = null, called = false, ready = false, clock = 0, phase = 0, rowing = 0, w = 0, solids = [], look = 0, wind = { to: 0, force: 0.8 }, slide = null, eye = 0, bumped = -9, warned = -9, spray = 0, flapped = 0, creak = 3, told = 0, stopping = false, quick = { ...PACE, nimble: 1, haul: 1 }, ropes = null, tied = 0, struck = -9, jolt = 0, was = false, greeted = -999, wrong = -99, ahead = 0;
+  let h = null, self = null, hull = null, yard = null, pool = null, called = false, ready = false, clock = 0, phase = 0, rowing = 0, w = 0, solids = [], look = 0, wind = { to: 0, force: 0.8 }, slide = null, eye = 0, bumped = -9, warned = -99, shoal = -99, spray = 0, flapped = 0, creak = 3, told = 0, stopping = false, quick = { ...PACE, nimble: 1, haul: 1 }, ropes = null, tied = 0, struck = -9, jolt = 0, was = false, greeted = -999, wrong = -99, ahead = 0;
   const hear = (n) => h.heard?.push(n), part = (n) => h.parts.find((p) => p[n]);
   const men = CREW.map((o) => {
     const circle = { x: 0, z: 0, r: 0.24, y0: -1000, y1: -1000, person: true, mine: true };
@@ -147,17 +147,17 @@ export async function loadKapal({ renderer, S, world, folk }) {
       if (abs(v) < abs(b.speed)) b.speed = sign(b.speed) * max(0, abs(v)) * (r.ground > 0.012 ? 0.93 : 0.97);
       if (abs(was.speed) > 1.6) bump(min(1, abs(was.speed) / 7), r.ground > r.hit);
     }
-    if (r.edge && clock - warned > 30) warned = clock, call("mudi", "Past here is the open strait, days of it. Turn her round.", 4);
+    if (r.edge && clock - warned > 30 && clock - shoal > 4) warned = clock, call("mudi", "Past here is the open strait, days of it. Turn her round.", 4);
     if (r.edge) b.speed *= 0.97;
     nudge();
   };
   const warn = () => {
-    if (b.speed < 3 || clock - warned < 14) return;
+    if (b.speed < 3 || clock - shoal < 14) return;
     const a = heading(b.hd), t = 9 + b.speed * 3.4;
     for (const d of [f.H + 6, f.H + 14, f.H + t]) for (const o of [0, -0.12, 0.12]) {
       const x = b.x + sin(a + o) * d, z = b.z + cos(a + o) * d;
       if (WATER - height(x, z, false) > 1.35) continue;
-      warned = clock;
+      shoal = clock;
       return call("batu", ["Shallow water ahead!", "Land ahead! Turn, turn!"][told++ % 2], 2.6);
     }
   };

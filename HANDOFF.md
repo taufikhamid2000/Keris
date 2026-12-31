@@ -6,7 +6,7 @@ New features are on hold at the owner's request. A tester session plays the game
 
 **Travel, at the owner's request:** the way from 1511 to 2026 is now the keris in the kampung house (`pusaka.js`). Skip and the 2026 shortcuts are gone. **Next:** the owner confirms that house is the safe house they meant.
 
-**Where the list stands:** 17 bugs in INBOX.md, all fixed. 1 to 14 are checked again by the tester, and so is the keris trip. 15 to 17 wait for the tester. **Next:** the owner decides whether to end the hold on new features.
+**Where the list stands:** 18 bugs in INBOX.md, all fixed. 1 to 17 are checked again by the tester. 18, the fishing camera, was checked by the lead only. **Next:** the owner decides whether to end the hold on new features. Taufik's muscles and shadow in 2026 are first in line.
 
 **Waiting until the list is short:** Taufik's muscles and shadow in 2026.
 

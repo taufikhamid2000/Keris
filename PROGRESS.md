@@ -9,7 +9,7 @@
 
 ## Seeing the float · 31 December 2026
 
-- While he fishes, the camera settles to one side so his body does not hide the line. It waits until the player has stopped looking around.
+- While he fishes, the camera settles to one side so his body does not hide the line. If the player moves the view while waiting, it stays there until the next cast.
 - Phones now show "Pull when the float goes under" and "Now! Pull!".
 - Checked with real bites in software Chromium at the first jetty spot, starting from four directions. The other three spots and real devices were not looked at. All suites passed.
 

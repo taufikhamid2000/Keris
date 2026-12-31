@@ -327,7 +327,7 @@ export async function loadFishing({ S, world, folk }) {
     if (h.mode === mode) {
       h.acts = [];
       h.offer = state === "ready" ? { text: say("Cast the line"), label: "Cast", go: cast } : state === "wait" ? { text: say(bite > 0 ? "Now! Pull!" : "Pull when the float goes under"), label: "Pull", tip: true, go: strike } : state === "fight" ? { text: say(run ? "It runs! Let go!" : "Hold to pull it in"), label: "Hold to pull", hold: true, go() {} } : null;
-      if (dt > 0) h.yaw += wrap(spot.face + PI + spot.side - h.yaw) * min(1, dt * 2.6) * (["take", "cast", "land"].includes(state) || h.looked > 1.5 && state !== "show" ? 1 : 0);
+      if (dt > 0) h.yaw += wrap(spot.face + PI + spot.side - h.yaw) * min(1, dt * 2.6) * (["take", "cast", "land"].includes(state) || h.looked > t - 0.1 && state !== "show" ? 1 : 0);
       return;
     }
     if (h.mode || h.action || !hands) return;

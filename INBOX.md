@@ -18,7 +18,7 @@ First full pass · 31 December 2026 · tested on ab4b423 in software Chromium. C
 
 **Fifth pass · fishing spots and a new game, tested on 777024b.** No crashes and no page errors. New: 18.
 
-**18. Confusing, for the owner · While he waits for a bite, the camera swings back about two seconds after the player stops looking around.** It never fights the player while he is moving the view: a full 1.2 radian turn went through. But he cannot leave the view on something else, because it returns to the float by itself. Repeat: Fish, Cast, look left, then let go. Certain. It may be wanted, because it keeps the float in view.
+**18. Fixed by Claude, not checked again yet · Confusing, for the owner · While he waits for a bite, the camera swings back about two seconds after the player stops looking around.** It never fights the player while he is moving the view: a full 1.2 radian turn went through. But he cannot leave the view on something else, because it returns to the float by itself. Repeat: Fish, Cast, look left, then let go. Certain. It may be wanted, because it keeps the float in view.
 
 **Works:** fishing at the other two jetty spots and the river spot, from two starting directions each, with the line in view and the words shown on a phone. The offer to fish is missing while his hands are full. A new game with keyboard events: Tok's room, the cloth, the keris, the jetty, the kampung, the palace road, the bridge and into Upeh. The hints came in a sensible order: look, run, map, then the way back to 2026. I turned him towards each place by script, so this does not show whether a new player knows where to go. Nothing in 1511 suggests a first thing to do except "Pick up the stone".
 

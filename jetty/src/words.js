@@ -1,3 +1,4 @@
+import { keyName } from './keys.js'
 export const MS = {
   'Bunga Raya circuit': 'Litar Bunga Raya',
   'Island circuit': 'Litar Pulau',
@@ -325,6 +326,17 @@ export const MS = {
   'On': 'Hidup',
   'Look speed': 'Laju pandangan',
   'Invert look': 'Pandangan terbalik',
+  'Change keys': 'Tukar kekunci',
+  'Walk forward': 'Jalan ke depan',
+  'Walk back': 'Jalan ke belakang',
+  'Walk left': 'Jalan ke kiri',
+  'Walk right': 'Jalan ke kanan',
+  'Press a key': 'Tekan kekunci',
+  'Put the usual keys back': 'Guna semula kekunci asal',
+  'Choose an action, then press its new key.': 'Pilih tindakan, kemudian tekan kekunci baharunya.',
+  'Press the new key. Esc cancels.': 'Tekan kekunci baharu. Esc untuk batal.',
+  'That key can’t be used. Press another.': 'Kekunci itu tidak boleh digunakan. Tekan yang lain.',
+  '%1 moved to %2.': '%1 kini di %2.',
   'Text size': 'Saiz tulisan',
   'Normal': 'Biasa',
   'Large': 'Besar',
@@ -1167,7 +1179,9 @@ const pick = () => {
   return String(navigator.language ?? '').toLowerCase().startsWith('ms') ? 'ms' : 'en'
 }
 export const lang = pick()
-export const say = (s) => lang === 'ms' ? MS[s] ?? s : s
+const TAUGHT = new Set(['Drop down. C to crouch', 'W S row · A D turn · Shift harder', 'W A S D ride · Shift gallop · Space hop', 'W A S D ride · Shift faster', 'C dives, Space comes up or climbs out, Shift swims faster'])
+const plain = (s) => lang === 'ms' ? MS[s] ?? s : s
+export const say = (s) => TAUGHT.has(s) ? plain(s).replace(/Bar ruang|Space|Shift|\b[WASDC]\b/g, (k) => plain(keyName({ Shift: 'ShiftLeft', 'Bar ruang': 'Space' }[k] ?? k))) : plain(s)
 export function translate(root) {
   document.documentElement.lang = lang
   for (const e of root.querySelectorAll('[data-say]')) e.textContent = say(e.textContent.trim())

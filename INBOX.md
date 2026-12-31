@@ -16,9 +16,23 @@ The owner asked for this. K, the 2026 button, ◀ and the pause menu entry no lo
 
 First full pass · 31 December 2026 · tested on ab4b423 in software Chromium. Claim a bug by writing your name beside its number.
 
+**Sixth pass · today's list, tested on f743dc4.** No crashes and no page errors. New: 19 to 22. The three first tasks were tested on 43e8592.
+
+**19. Confusing · "Finish the horse race" gets a new player chased by the guards.** It joins the list as soon as the three first tasks are done. Since 43e8592 the list warns him to stay clear of the guards, which helps, but the chase is the same. Riding the horse raised the guards within 2 seconds, two marks came after 5, and he was caught after 6 and told "Go home, and behave yourself." The race start is past the palace road, so the player has to break the law to do the task. Repeat: new game, whistle or walk to the horse, Ride. In my run he hardly moved, so a player who gallops off may get away. Fix ideas: no guards for the horse while the race is marked, or keep the race off the first days. Certain about the chase.
+
+**20. Looks wrong · Sound captions can run into the task line on a phone.** Seen in a sea fight in Malay with Larger text at 844 × 390, in 20 of about 70 samples. Normal text was not measured.
+
+**21. Looks wrong · With a task marked near the kampung, the map pushes the keris marker into the sea.** The pin takes the space, so the keris is drawn below the mosque, in the water, when the map is zoomed right out. Repeat: mark the spar with Pak Damar, open the map and zoom out. Seen at 1280 × 800 and 844 × 390. It could mislead a player looking for the house.
+
+**22. Confusing · Running along the arrow to the sampan drops him in the sea.** "Row the sampan" is one of the first three tasks. Holding forward towards it from three places on the jetty, he saw the offer for 0.3 seconds and was in the water within a second. In two of the three he could still climb in from the water. Repeat: mark the task, face the arrow, hold W. Certain. A bigger reach for the offer, or a stop at the edge while the task is marked, would help.
+
+**The three first tasks work:** a new player sees only fish, spar and sampan, all ticked by really doing them. A lost spar counts. Rowing ticks after about 6 seconds. Holding something changes the fishing line to "Put down what you hold, then fish". After the third tick it says the list has more to do, and the normal list appears with the two done ones ticked. They survive a reload, a new day ends them, and an old save does not get them.
+
+**Works:** the hint for the list came 10 seconds after arriving in 1511, right after the one for looking. The list opens with O, with ◀ and by touch, and reads well in Malay with Larger text. ◀, down, A and B all work, and picking with A does not make him jump. Ticked by really doing them: a caught fish, ten kicks in the ball game and the ship race. For the race I moved the ship round the gates by script. A marked task stays when a new day comes and joins that day's list. Day, ticks and mark survive save and reload. The gold pin is on the right place. On a PC the task line stayed clear of the race bar, the sea dial, bubbles and captions at the jetty, in a fight, in a race and in a sea fight.
+
 **Fifth pass · fishing spots and a new game, tested on 777024b.** No crashes and no page errors. New: 18.
 
-**18. Fixed by Claude, not checked again yet · Confusing, for the owner · While he waits for a bite, the camera swings back about two seconds after the player stops looking around.** It never fights the player while he is moving the view: a full 1.2 radian turn went through. But he cannot leave the view on something else, because it returns to the float by itself. Repeat: Fish, Cast, look left, then let go. Certain. It may be wanted, because it keeps the float in view.
+**18. Changed in 8542387, see the sixth pass · Confusing · While he waits for a bite, the camera swings back about two seconds after the player stops looking around.** It never fights the player while he is moving the view: a full 1.2 radian turn went through. But he cannot leave the view on something else, because it returns to the float by itself. Repeat: Fish, Cast, look left, then let go. Certain. It may be wanted, because it keeps the float in view.
 
 **Works:** fishing at the other two jetty spots and the river spot, from two starting directions each, with the line in view and the words shown on a phone. The offer to fish is missing while his hands are full. A new game with keyboard events: Tok's room, the cloth, the keris, the jetty, the kampung, the palace road, the bridge and into Upeh. The hints came in a sensible order: look, run, map, then the way back to 2026. I turned him towards each place by script, so this does not show whether a new player knows where to go. Nothing in 1511 suggests a first thing to do except "Pick up the stone".
 

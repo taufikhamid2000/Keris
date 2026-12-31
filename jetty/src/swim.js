@@ -339,8 +339,7 @@ export async function loadSwim({ S, world }) {
     if (wet) below.move(cam.position.x, cam.position.z);
     tell = max(0, tell - dt);
     if (!on) return bar(1, "");
-    const pad = [...navigator.getGamepads?.() ?? []].some((g) => g?.mapping === "standard");
-    bar(s.breath / SWIM.breath, !tell || matchMedia("(pointer:coarse)").matches ? "" : say(pad ? "B dives, A comes up or climbs out" : "C dives, Space comes up or climbs out, Shift swims faster"));
+    bar(s.breath / SWIM.breath, !tell || matchMedia("(pointer:coarse)").matches ? "" : say("C dives, Space comes up or climbs out, Shift swims faster"));
     if (s.down) {
       out = null;
       p.offer = { text: say("Swim up"), label: "Surface", go: () => s && (s.down = false) };

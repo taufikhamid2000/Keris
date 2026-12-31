@@ -4,6 +4,7 @@ import { remap } from "./keys.js";
 import { Motion } from "./parkour.js";
 import { taste } from "./taste.js";
 import { touch } from "./touch.js";
+import { teach } from "./words.js";
 const { sin, cos, min, max, abs, PI } = Math, WALK = 2.32, RUN = 4.3, SPRINT = 6.5, LASTS = 6, BACK = 9;
 remap();
 class Player extends Motion {
@@ -127,6 +128,7 @@ class Player extends Motion {
       if (hit(10)) this.latched = !this.latched;
       if (ax(0) || ax(1) || held.some(Boolean)) this.padded = true;
     }
+    teach.pad = this.padded;
     x += this.stickX;
     z += this.stickZ;
     const push = min(1, Math.hypot(x, z)), going = push > 0.02, up = this.fresh.has("Space") || hit(0), down = this.fresh.has("KeyC") || hit(1);

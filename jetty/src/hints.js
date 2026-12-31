@@ -9,7 +9,7 @@ const HINTS = [
   { id: "look", at: (h) => !h.mode || h.away, done: (h) => h.tried.look > 0.7, line: "to look around", with: { keys: () => key("Mouse"), pad: () => key("Right stick"), touch: () => key("Drag on the right") } },
   { id: "go", at: (h) => !h.mode || h.away, done: (h) => h.tried.go > 1.2, line: "to walk", with: { keys: () => cap("KeyW KeyA KeyS KeyD"), pad: () => key("Left stick"), touch: () => key("Drag on the left") } },
   { id: "act", at: (h) => !!h.offer, done: (h) => h.tried.act > 0, line: "to do what it says", with: { keys: () => cap("KeyE"), pad: () => key("X"), touch: () => key("Tap the gold button") } },
-  { id: "sprint", at: (h) => out(h) && !h.mode && h.tried.go > 4, done: (h) => h.tried.sprint > 0.6, line: "to run faster", with: { keys: () => cap("ShiftLeft"), pad: () => key("R2"), touch: () => face("Sprint") } },
+  { id: "sprint", at: (h) => out(h) && !h.mode && h.tried.go > 4, done: (h) => h.tried.sprint > 0.6, line: "to run faster", with: { keys: () => cap("ShiftLeft"), pad: () => key("R2, or click L3"), touch: () => face("Sprint") } },
   { id: "up", at: (h) => out(h) && !h.mode && h.tried.go > 9, done: (h) => h.tried.up > 0, line: "to jump, or to climb a wall in front of you", with: { keys: () => cap("Space"), pad: () => key("A"), touch: () => face("Jump") } },
   { id: "strike", at: (h) => on(h, "fight"), done: (h) => h.tried.hits > 2, line: "to strike. Dodge or block when he swings.", with: { keys: () => cap("KeyJ"), pad: () => key("Y"), touch: () => face("Strike") } },
   { id: "sail", at: (h) => (on(h, "row") || on(h, "helm")) && !h.sailing, done: (h) => h.tried.sail > 0, line: "to raise the sail and let the wind work", with: { keys: () => cap("KeyF"), pad: () => key("Y"), touch: () => face("Raise the sail") } },

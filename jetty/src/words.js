@@ -1,5 +1,12 @@
 import { keyName } from './keys.js'
 export const MS = {
+  'Drop down. B to crouch': 'Turun ke bawah. B untuk mencangkung',
+  'Left stick rows and turns · R2 or L3 harder': 'Kayu kiri untuk kayuh dan belok · R2 atau L3 laju',
+  'Left stick rides · R2 gallop · A hop': 'Kayu kiri untuk tunggang · R2 pecut · A lompat',
+  'Left stick rides · R2 faster': 'Kayu kiri untuk tunggang · R2 lebih laju',
+  'B lets him go': 'B untuk lepaskan dia',
+  'R2, or click L3': 'R2, atau tekan L3',
+  'Keep running until you stop': 'Terus berlari sampai kau berhenti',
   'Read at the book stand': 'Baca di rehal',
   'Pray': 'Solat',
   'Horse saddle': 'Pelana kuda',
@@ -1339,9 +1346,17 @@ const pick = () => {
   return String(navigator.language ?? '').toLowerCase().startsWith('ms') ? 'ms' : 'en'
 }
 export const lang = pick()
-const TAUGHT = new Set(['Drop down. C to crouch', 'W S row · A D turn · Shift harder', 'W A S D ride · Shift gallop · Space hop', 'W A S D ride · Shift faster', 'C dives, Space comes up or climbs out, Shift swims faster'])
+const TAUGHT = new Map([
+  ['Drop down. C to crouch', 'Drop down. B to crouch'],
+  ['W S row · A D turn · Shift harder', 'Left stick rows and turns · R2 or L3 harder'],
+  ['W A S D ride · Shift gallop · Space hop', 'Left stick rides · R2 gallop · A hop'],
+  ['W A S D ride · Shift faster', 'Left stick rides · R2 faster'],
+  ['C dives, Space comes up or climbs out, Shift swims faster', 'B dives, A comes up or climbs out'],
+  ['C lets him go', 'B lets him go']
+])
+export const teach = { pad: false }
 const plain = (s) => lang === 'ms' ? MS[s] ?? s : s
-export const say = (s) => TAUGHT.has(s) ? plain(s).replace(/Bar ruang|Space|Shift|\b[WASDC]\b/g, (k) => plain(keyName({ Shift: 'ShiftLeft', 'Bar ruang': 'Space' }[k] ?? k))) : plain(s)
+export const say = (s) => TAUGHT.has(s) && teach.pad ? plain(TAUGHT.get(s)) : TAUGHT.has(s) ? plain(s).replace(/Bar ruang|Space|Shift|\b[WASDC]\b/g, (k) => plain(keyName({ Shift: 'ShiftLeft', 'Bar ruang': 'Space' }[k] ?? k))) : plain(s)
 export function translate(root) {
   document.documentElement.lang = lang
   for (const e of root.querySelectorAll('[data-say]')) e.textContent = say(e.textContent.trim())

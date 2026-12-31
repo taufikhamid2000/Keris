@@ -1,5 +1,11 @@
 # Progress
 
+## Controller tips · 31 December 2026
+
+- The owner saw WASD on the Steam Deck, which runs Windows. The riding, rowing, crouch, dive and lock-up tips always named keys. They now follow the last input used (`teach` in `words.js`), and the controls list names L3 to keep running.
+- Prompts change to controller names once the browser reports a standard pad and he uses it. If Steam's desktop layout turns the Deck's buttons into keys, the game cannot tell, so it shows keys.
+- Checked with `tests/fast/teach.test.mjs` and all suites. Not tried on the Deck.
+
 ## Fire, pairings, capsizing, Camar and Muar · 31 December 2026
 
 - **Fire** (`fire.js`): hits can light a sail, wind feeds it and carries sparks to a ship downwind. Lower the sail or throw water. Fire alone never sinks anyone.

@@ -8,6 +8,7 @@ import { file } from "./load.js";
 import { patch } from "./shading.js";
 import { WATER } from "./swim.js";
 import { puppet } from "./tackle.js";
+import { taste } from "./taste.js";
 import { say } from "./words.js";
 import { mix, ss, wrap } from "./sums.js";
 const { sin, cos, min, max, hypot, random, PI } = Math, V3 = THREE.Vector3;
@@ -24,6 +25,7 @@ const LIFTED = { ...HOLD, turn: -8, lean: 0, R: [-0.16, 1.12, 0.26], L: [0.12, 1
 const blend = (a, b, k) => Object.fromEntries(Object.keys(a).map((n) => [n, Array.isArray(a[n]) ? a[n].map((v, i) => v + ((b[n] ?? a[n])[i] - v) * k) : a[n] + ((b[n] ?? a[n]) - a[n]) * k]));
 
 export const buzz = (ms, force = 0.5) => {
+  if (!taste.buzz) return;
   try {
     navigator.vibrate?.(ms);
     for (const g of navigator.getGamepads?.() ?? []) g?.vibrationActuator?.playEffect?.("dual-rumble", { duration: ms, strongMagnitude: force, weakMagnitude: force });

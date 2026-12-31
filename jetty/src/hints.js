@@ -29,6 +29,7 @@ const SHOW = 11, REST = 5, TIMES = 2;
 export function hints(h, all = HINTS) {
   const box = document.createElement("div"), done = new Set((read("hinted") ?? "").split(",").filter(Boolean)), seen = {};
   box.id = "hint";
+  box.setAttribute("role", "status");
   document.body.append(box);
   let now = null, t = 0, rest = 2, was = "";
   Object.assign(h.tried, { hits: 0, dry: 0, rode: 0, home: 0 });

@@ -2,11 +2,14 @@ import { palace } from "./istana.js";
 import { primaryActions } from "./actions.js";
 import { face } from "./icons.js";
 import { keyName } from "./keys.js";
+import { latch } from "./latch.js";
+import { taste } from "./taste.js";
 import { say } from "./words.js";
 const { hypot, min, max } = Math, $ = (id) => document.getElementById(id), REACH = 52;
 
 export function touch(p, canvas) {
   const stick = $("stick"), knob = stick.firstElementChild, more = $("more"), low = $("low"), bar = $("energy"), hint = $("keys"), coarse = matchMedia("(pointer:coarse)");
+  const stay = latch(p);
   let held = false, sunk = "", thumb = null, bx = 0, by = 0, shown = "", tips = "", list = [];
   const rest = () => {
     thumb = null;
@@ -97,6 +100,8 @@ export function touch(p, canvas) {
   };
   let previous;
   const draw = () => {
+    stay.step();
+    if (p.grip && taste.tap && !p.offer?.hold) p.grip = false;
     const actions = primaryActions(p.mode);
     if (actions !== previous) {
       previous = actions;
@@ -122,14 +127,14 @@ export function touch(p, canvas) {
         const b = document.createElement("button");
         face(b, label);
         if (offer && !i) b.classList.add("main");
-        let hold = null;
+        let hold = null, kept = false;
         button(b, () => {
           hold = list[i]?.hold;
           if (typeof hold === "string") p.press(hold);
-          else p.grip = !!hold;
+          else kept = p.grip && !!taste.tap, p.grip = !!hold && !kept;
           if (list[i]) p.tried.act++, list[i].go();
         }, () => {
-          p.grip = false;
+          if (!taste.tap || kept || typeof hold === "string") p.grip = false;
           if (typeof hold === "string") p.release(hold);
         });
         return b;
@@ -141,7 +146,8 @@ export function touch(p, canvas) {
     bar.classList.toggle("tired", p.spent);
     bar.firstElementChild.style.transform = `scaleX(${p.energy})`;
     dash.classList.toggle("on", !!p.sprinting);
+    [...more.children].forEach((b, i) => b.classList.toggle("on", !!taste.tap && (list[i]?.hold === "Block" ? stay.on("Block") : !!list[i]?.hold && !!p.grip)));
     dash.classList.toggle("wait", actions.dash === "Fire" && p.mode.loaded === false);
   };
-  return { draw, steers: (e) => e.pointerId === thumb };
+  return { draw, stay, steers: (e) => e.pointerId === thumb };
 }

@@ -1,8 +1,9 @@
 import { Vector3 } from "three";
+import { captions } from "./captions.js";
 import { palace } from "./istana.js";
 import { bank, CX, CZ, shoreline, TOP, WATER } from "./map.js";
 import { G } from "./shading.js";
-import { heard as louder, hush, loud } from "./taste.js";
+import { around, heard as louder, hush, loud } from "./taste.js";
 const { min, max, abs, exp, hypot, random } = Math, VOLUME = 0.8, ECHO = 0.18;
 const RINGS = new Set(["hit", "hard", "cut", "chop", "pound", "block", "lock", "hurt", "fall", "smack", "knock"]);
 const inPalace = (p) => abs(p.x - CX) < 33 && p.z - CZ < 9 && p.feet > TOP + 2.6 && (p.feet < TOP + 6 || palace.loft(p));
@@ -12,14 +13,15 @@ const between = (a, b) => a + random() * (b - a);
 
 export function sound(p) {
   p.heard = [];
-  let ctx, out, echo, level, rings = false, veil, tide, surf = 2, damp = 1, asked = 0, coast = -9, deep = false, hiss, last, before = 0, top = 0, lap = 1, groan = 5;
+  const caption = captions();
+  let ctx, out, air, bus, echo, level, rings = false, veil, tide, surf = 2, damp = 1, asked = 0, coast = -9, deep = false, hiss, last, before = 0, top = 0, lap = 1, groan = 5;
   const foot = new Vector3(), feet = ["l", "r"].map((s) => ({ bone: p.hero.bone["foot_" + s], pan: s === "l" ? -0.12 : 0.12, up: false }));
   const swell = (g, t, attack, len, gain) => {
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(gain, t + attack);
     g.gain.exponentialRampToValueAtTime(1e-4, t + len);
   };
-  const place = (node, pan, to = out) => {
+  const place = (node, pan, to = bus) => {
     const s = ctx.createStereoPanner();
     s.pan.value = pan;
     node.connect(s).connect(to);
@@ -216,7 +218,7 @@ export function sound(p) {
         s.buffer = hiss;
         s.loop = true;
         n.g.gain.value = 0;
-        s.connect(b).connect(n.g).connect(out);
+        s.connect(b).connect(n.g).connect(air);
         s.start(0, random() * 3);
       }
       n.g.gain.setTargetAtTime(k * gain * (0.8 + 0.2 * Math.sin(ctx.currentTime * 2.3)), ctx.currentTime, 0.15);
@@ -229,7 +231,11 @@ export function sound(p) {
     if (!ctx) {
       ctx = new AudioContext();
       out = ctx.createGain();
+      bus = out;
       out.gain.value = VOLUME * loud();
+      air = ctx.createGain();
+      air.gain.value = around();
+      air.connect(out);
       veil = band(20000, 0.5, "lowpass");
       out.connect(veil).connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
       echo = ctx.createDelay(0.1);
@@ -242,7 +248,7 @@ export function sound(p) {
       echo.connect(wall).connect(level).connect(out);
       wall.connect(again).connect(fade).connect(echo);
       tide = ctx.createGain();
-      tide.connect(out);
+      tide.connect(air);
       hiss = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
       hiss.getChannelData(0).forEach((_, i, a) => a[i] = random() * 2 - 1);
       sea(210, 0.6, 0.12, 0.11, -0.4);
@@ -259,10 +265,14 @@ export function sound(p) {
     if (e.code !== "KeyM" || e.repeat) return;
     hush();
   });
-  louder.add(() => out?.gain.setTargetAtTime(p.away ? 0 : VOLUME * loud(), ctx.currentTime, 0.04));
+  louder.add(() => {
+    out?.gain.setTargetAtTime(p.away ? 0 : VOLUME * loud(), ctx.currentTime, 0.04);
+    air?.gain.setTargetAtTime(around(), ctx.currentTime, 0.04);
+  });
   let gone = false;
   return (dt) => {
     const news = p.heard.splice(0);
+    caption(news, dt);
     if (ctx?.state !== "running" || !loud()) return;
     if (gone !== !!p.away) out.gain.setTargetAtTime((gone = !!p.away) ? 0 : VOLUME * loud(), ctx.currentTime, gone ? 0.12 : 0.7);
     if (gone) return;
@@ -296,6 +306,7 @@ export function sound(p) {
       }
     }
     rings = false;
+    bus = air;
     if ((asked -= dt) < 0) {
       asked = 0.4;
       coast = shoreline(p.x, p.z);
@@ -318,5 +329,6 @@ export function sound(p) {
       groan = between(6, 15);
       creak(between(0.02, 0.045), 0, between(-0.9, 0.9));
     }
+    bus = out;
   };
 }

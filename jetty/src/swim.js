@@ -249,7 +249,7 @@ export async function loadSwim({ S, world }) {
       return p.advance(dt, 0, 0, false, null);
     }
     const push = min(1, hypot(x, z)), along = hypot(dx, dz) || 1, speed = swimSpeed(s, run) * push, head = s.down && z > 0 ? p.pitch : 0;
-    const held = p.keys.has("KeyC") || navigator.getGamepads?.()?.find?.((g) => g?.mapping === "standard")?.buttons[1]?.pressed;
+    const held = p.keys.has("KeyC") || !!p.pads[1];
     const k = min(1, dt * 3.2);
     s.vx += (dx / along * speed * cos(head) - s.vx) * k;
     s.vz += (dz / along * speed * cos(head) - s.vz) * k;

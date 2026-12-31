@@ -41,7 +41,7 @@ export function panel({ nav, hero, on, back, start, seen, scrolls, chosen }) {
       b.append(Object.assign(document.createElement("span"), { textContent: say(o.label) }));
       const value = o.value && Object.assign(document.createElement("em"), { textContent: o.value });
       const note = (text) => text !== undefined && b.append(Object.assign(document.createElement("small"), { textContent: text }));
-      if (o.turn) note(o.less), b.insertAdjacentHTML("beforeend", "<i>‹</i>"), b.append(value), b.insertAdjacentHTML("beforeend", "<i>›</i>"), note(o.more);
+      if (o.turn) note(o.less), b.insertAdjacentHTML("beforeend", `<i aria-hidden="true">‹</i>`), b.append(value), b.insertAdjacentHTML("beforeend", `<i aria-hidden="true">›</i>`), note(o.more);
       else if (value) b.append(value);
       b.onclick = (e) => {
         at = i;

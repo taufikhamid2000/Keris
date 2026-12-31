@@ -376,3 +376,58 @@ test('blocks in a lesson or on a boarded ship do not wake the ancestor', async (
   assert.equal(him.st, 'dizzy')
   assert.equal(fight.state.clean, 0)
 })
+
+test('each weapon has its own answer, told once', async () => {
+  const {fight, tick, p, part} = await mugged(), [one, two] = fight.foes, told = []
+  p.tell = line => told.push(line)
+  two.on = false
+  two.cd = 1e9
+  const face = (weapon, far = 1.6) => {
+    Object.assign(one, {weapon, st:'near', cd:99, wary:0, hp:one.full, more:weapon === 'fist'})
+    Object.assign(p, {health:1, energy:1, spent:false})
+    tick(1.2, () => { one.st = 'near'; one.cd = 99 })
+    Object.assign(one, {st:'wind', t:0, done:false, more:weapon === 'fist'})
+    Object.assign(one.b, {x:p.x + Math.sin(p.heading) * far, z:p.z + Math.cos(p.heading) * far, y:p.feet, yaw:p.heading + Math.PI})
+  }
+  Object.assign(one, {weapon:'spear', cd:99})
+  tick(5)
+  face('spear')
+  tick(0.31)
+  const side = p.heading + Math.PI / 2
+  p.x += Math.sin(side)
+  p.z += Math.cos(side)
+  tick(0.4)
+  assert.equal(p.health, 1, 'a spear misses a step to the side')
+  face('spear')
+  tick(0.7)
+  assert.ok(p.health < 1, 'and finds him if he stands still')
+
+  face('fist', 1)
+  tick(1.5)
+  assert.ok(p.health < 0.8, 'both fists land')
+  face('fist', 1)
+  tick(0.35)
+  p.press('KeyL')
+  tick(0.3)
+  p.release('KeyL')
+  assert.equal(one.st, 'dizzy')
+  tick(0.8)
+  assert.equal(p.health, 1, 'a timed block stops the second')
+
+  face('parang', 4)
+  one.b.x += 3
+  tick(1.1)
+  assert.equal(one.st, 'open')
+  assert.ok([...document.querySelectorAll('#pips')].at(-1).classList.contains('open'))
+  Object.assign(one.b, {x:p.x + Math.sin(p.heading), z:p.z + Math.cos(p.heading)})
+  one.wary = 1
+  const full = one.hp
+  fight.strike()
+  tick(0.25)
+  assert.ok(one.hp <= full - 2, 'he cannot ward while he recovers')
+  face('parang')
+  tick(1.1)
+  assert.notEqual(one.st, 'open')
+  assert.deepEqual(told.map(line => line.match(/spear|parang/)[0]), ['spear', 'parang'])
+  assert.deepEqual(Object.keys(part.keep().fight.met).sort(), ['fist', 'parang', 'spear'])
+})

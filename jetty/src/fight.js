@@ -14,11 +14,12 @@ import { say } from "./words.js";
 import { wrap } from "./sums.js";
 const { sin, cos, min, max, abs, hypot, atan2, random, floor, PI } = Math, V3 = THREE.Vector3;
 const any = (l) => l[floor(random() * l.length)];
-const PARRY = 0.26, ENOUGH = 0.08, BARELY = 0.04, ROLL = 0.36, BLOCKS = 3, CALLED = 10, ENDING = 2, SEE = 4.6, PACE = 2.1, RING = { x: -24.3, z: -54.6, r: 2.7 };
+const PARRY = 0.26, ENOUGH = 0.08, BARELY = 0.04, ROLL = 0.36, BLOCKS = 3, CALLED = 10, ENDING = 2, LINE = 0.75, AGAIN = 0.2, OPEN = 0.9, SEE = 4.6, PACE = 2.1, RING = { x: -24.3, z: -54.6, r: 2.7 };
 const CHAIN = ["punch", "elbow", "kick"], EDGE = ["slash", "stab", "slash"];
 const SWINGS = { spear: "thrust", fist: "cross", parang: "chop" }, HARM = { thrust: 0.2, chop: 0.16, cross: 0.13 };
 const TAUNTS = ["Lay down your hands!", "You dare raise your hand to the Sultan’s men?", "Hold him! Don’t let him dance!"], BEATEN = ["Enough! Enough!", "He fights like the wind."];
 const TOLL = ["You there. Five pitis, and you walk on.", "This path belongs to us tonight. Five pitis."], GREED = ["Wrong answer.", "Then we take it ourselves."], ROUTED = ["Run! He knows silat!", "Not worth five pitis!"], THUGS = [{ who: "rempah", cloth: [0.42, 0.3, 0.24], skin: [0.84, 0.76, 0.7], name: "Dock thug" }, { who: "beras", cloth: [0.3, 0.34, 0.36], skin: [0.74, 0.66, 0.6], name: "Dock thug" }];
+const ANSWERS = { spear: "A spear. Step sideways, out of its line.", fist: "Fists come in pairs. Block just before the first one lands.", parang: "A parang swings wide. Let it pass, then strike." };
 const LESSONS = [
   { start: "Good. Strike me. Three in a row, without stopping to admire them.", win: "Not bad. Now you may learn to take an arm. Block just before I hit you, then strike.", skill: "New: block at the last moment, then strike to throw him" },
   { start: "Again. Wait for me this time. Let me come to you.", win: "Better. Here is the sweep. Hold your guard and strike low.", skill: "New: strike while blocking to sweep his legs" },
@@ -39,7 +40,8 @@ export async function loadFight({ renderer, S, world, folk }) {
 #pain{position:fixed;inset:0;background:radial-gradient(ellipse at center,#5a0a0000 45%,#6a0d06cc);opacity:0;pointer-events:none}
 #pips{position:fixed;left:0;top:0;display:flex;gap:4px;opacity:0;transition:opacity .2s;pointer-events:none;filter:drop-shadow(0 1px 2px #000)}
 #pips i{width:9px;height:9px;transform:rotate(45deg);background:#f4e6c8;border:1px solid #1a1410}
-#pips i.off{background:#0007}
+#pips.open i{background:#ffc02e;box-shadow:0 0 8px 2px #ffc02e}
+#pips i.off,#pips.open i.off{background:#0007;box-shadow:none}
 #close{position:fixed;left:0;right:0;bottom:calc(74px + env(safe-area-inset-bottom));margin:auto;box-sizing:border-box;width:min(340px,72vw);padding:12px 18px;border-radius:12px;background:#080c0ecc;color:#f4ead6;text-align:center;font-size:16px;opacity:0;transition:opacity .25s;pointer-events:none}
 #close.on{opacity:1}
 #close div{position:relative;height:9px;margin:2px 0 9px;border-radius:5px;background:#26323a}
@@ -67,7 +69,7 @@ body.now #spirit,body.now #threat,body.now #health,body.now #pips,body.now #clos
   spirit.innerHTML = "<span></span><div><i></i></div>";
   card.innerHTML = "<div><i></i><u></u></div><span></span>";
 
-  let h = null, self = null, belt = null, nav = null, law = null, clock = 0, act = null, next = null, chain = 0, chained = 0, w = 0, target = null, dodge = null, hurt = null, down = null, since = -9, guarding = false, freeze = 0, shake = 0, quiet = 0, idle = 0, looked = 0, yawed = 0, drawnAt = -9, breath = 0, wide = 0, skill = 0, step = 0, opening = null, lost = null, woken = false, best = {}, saved = false, safe = 0, clean = 0, power = 0;
+  let h = null, self = null, belt = null, nav = null, law = null, clock = 0, act = null, next = null, chain = 0, chained = 0, w = 0, target = null, dodge = null, hurt = null, down = null, since = -9, guarding = false, freeze = 0, shake = 0, quiet = 0, idle = 0, looked = 0, yawed = 0, drawnAt = -9, breath = 0, wide = 0, skill = 0, step = 0, opening = null, lost = null, woken = false, best = {}, saved = false, safe = 0, clean = 0, power = 0, met = {}, taught = -9;
   const foes = [];
   try {
     skill = +localStorage.getItem("keris-silat") || 0;
@@ -112,7 +114,7 @@ body.now #spirit,body.now #threat,body.now #health,body.now #pips,body.now #clos
   };
   const strikes = (f, m, dx, dz, d) => {
     if (f.down || f.st === "rise") return;
-    if (f.st !== "dizzy" && f.st !== "wind" && !m.trip && random() < f.wary + (f.taken > 1 ? 0.25 : 0)) {
+    if (!/^(dizzy|wind|open)$/.test(f.st) && !m.trip && random() < f.wary + (f.taken > 1 ? 0.25 : 0)) {
       f.st = "ward";
       f.t = 0;
       f.taken = 0;
@@ -121,9 +123,9 @@ body.now #spirit,body.now #threat,body.now #health,body.now #pips,body.now #clos
       freeze = 0.05;
       return hear("block");
     }
-    const lethal = armed() && !f.friendly, hit = m.hurt + (h.force ?? 0) + (f.st === "dizzy" ? 1 : 0) + (world.holder === "damar" ? 1 : 0);
+    const lethal = armed() && !f.friendly, hit = m.hurt + (h.force ?? 0) + (/^(dizzy|open)$/.test(f.st) ? 1 : 0) + (world.holder === "damar" ? 1 : 0);
     f.hp -= hit;
-    const firm = f.st === "wind" && f.t > 0.14 && !m.push && !m.trip && f.hp > 0;
+    const firm = f.st === "wind" && !f.done && f.t > 0.14 && !m.push && !m.trip && f.hp > 0;
     if (!firm) f.st = "hurt", f.t = 0;
     f.taken = clock - (f.hitAt ?? -9) < 1.4 ? (f.taken ?? 0) + 1 : 1;
     f.hitAt = clock;
@@ -262,7 +264,7 @@ body.now #spirit,body.now #threat,body.now #health,body.now #pips,body.now #clos
     hear("swing");
   };
   const pain = (f, m) => {
-    if (dodge && dodge.t < 0.34 || down || safe > 0) return hear("swing");
+    if (dodge && dodge.t < 0.34 || down || safe > 0) return hear("swing"), false;
     const dx = h.x - f.b.x, dz = h.z - f.b.z, d = hypot(dx, dz) || 1;
     if (guarding && !act && -(sin(h.heading) * dx + cos(h.heading) * dz) / d > 0.1) {
       if (clock - since < PARRY) {
@@ -274,14 +276,14 @@ body.now #spirit,body.now #threat,body.now #health,body.now #pips,body.now #clos
         h.energy = min(1, h.energy + 0.15);
         h.train?.("lock", "focus", 0.4);
         hear("lock");
-        if (real(f) && !power && clean < BLOCKS && ++clean === BLOCKS) h.tell?.("The keris is warm. The ancestor will come if you call.", 4, true);
-        return;
+        if (real(f) && !power && clean < BLOCKS && ++clean === BLOCKS) h.tell?.("The keris is warm. The ancestor will come if you call.", 4);
+        return true;
       }
       h.energy = max(0, h.energy - 0.12);
       shake = 0.015;
       hear("block");
       push = { x: dx / d, z: dz / d, v: 1.3 };
-      if (h.energy > 0) return;
+      if (h.energy > 0) return true;
       h.spent = true;
     }
     const cost = HARM[m.name];
@@ -302,6 +304,7 @@ body.now #spirit,body.now #threat,body.now #health,body.now #pips,body.now #clos
     });
     hear("hurt");
     if (h.health <= 0 || f.friendly && h.health <= 0.121) drop(f);
+    return true;
   };
   let push = null;
   const drop = (f) => {
@@ -453,7 +456,7 @@ body.now #spirit,body.now #threat,body.now #health,body.now #pips,body.now #clos
   };
   const bystanders = () => folk.list.filter((p) => p.m?.group.visible && p.circle && hypot(p.x - h.x, p.z - h.z) < 2 && !foes.some((f) => f.b === p)).map((b) => ({ b, on: true, innocent: true }));
 
-  const wind = (f, t = 0) => Object.assign(f, { st: "wind", t, done: false, cued: false });
+  const wind = (f, t = 0, more = f.weapon === "fist" && !f.friendly) => Object.assign(f, { st: "wind", t, more, done: false, cued: false });
   const brain = (f, dt) => {
     const { b } = f, dx = h.x - b.x, dz = h.z - b.z, d = hypot(dx, dz) || 1, a = atan2(dx, dz), d0 = freeze > 0 ? 0 : dt;
     f.t += d0;
@@ -485,7 +488,12 @@ body.now #spirit,body.now #threat,body.now #health,body.now #pips,body.now #clos
       if (f.t > 1.2) f.st = "near";
       return;
     }
-    if (f.st !== "wind" || f.t < 0.3) b.yaw += wrap(a - b.yaw) * min(1, dt * 7);
+    const m = MOVES[SWINGS[f.weapon]], spear = f.weapon === "spear";
+    if (f.st === "open") {
+      if (f.t > OPEN) f.st = "near", f.cd = 0.4;
+      return;
+    }
+    if (f.st !== "wind" || f.t < 0.3) b.yaw += wrap(a - b.yaw) * min(1, dt * (spear ? 14 : 7));
     if (f.st === "ward") {
       if (f.t > 0.2) !power && d < MOVES[SWINGS[f.weapon]].reach + 0.35 && !down ? wind(f, 0.16) : f.st = "near";
       return;
@@ -498,16 +506,21 @@ body.now #spirit,body.now #threat,body.now #health,body.now #pips,body.now #clos
       if (f.t > (f.held ? 1.6 : 1.1)) f.st = "near", f.held = false, f.cd = 0.5;
       return;
     }
-    const m = MOVES[SWINGS[f.weapon]];
     if (f.st === "wind") {
-      if (f.t < m.hit && f.t > m.hit - 0.16 && d > 0.95) walk(f, dx / d * m.lunge * d0 / 0.16, dz / d * m.lunge * d0 / 0.16);
+      if (f.t < m.hit && f.t > m.hit - 0.16 && d > 0.95) {
+        const go = m.lunge * d0 / 0.16;
+        spear ? walk(f, sin(b.yaw) * go, cos(b.yaw) * go) : walk(f, dx / d * go, dz / d * go);
+      }
       if (!f.done && f.t >= m.hit) {
         f.done = true;
         hear("swing");
-        const e = hypot(h.x - b.x, h.z - b.z), on = (sin(b.yaw) * (h.x - b.x) + cos(b.yaw) * (h.z - b.z)) / (e || 1);
-        if (e < m.reach && on > 0.8 && abs(h.feet - b.y) < 0.9 && h.mode === mode) pain(f, { name: SWINGS[f.weapon] });
+        const e = hypot(h.x - b.x, h.z - b.z), on = sin(b.yaw) * (h.x - b.x) + cos(b.yaw) * (h.z - b.z), off = abs(cos(b.yaw) * (h.x - b.x) - sin(b.yaw) * (h.z - b.z));
+        f.missed = !(e < m.reach && (spear ? on > 0 && off < LINE : on > 0.8 * e) && abs(h.feet - b.y) < 0.9 && h.mode === mode && pain(f, { name: SWINGS[f.weapon] }));
       }
-      if (f.t > m.seconds) f.st = "near", f.cd = (f.rush ?? 0.9) * (0.6 + random());
+      if (f.t < m.seconds) return;
+      if (f.weapon === "parang" && f.missed) f.st = "open", f.t = 0;
+      else if (f.more && !down && !power && d < m.reach + 0.5) wind(f, AGAIN, false);
+      else f.st = "near", f.cd = (f.rush ?? 0.9) * (0.6 + random());
       return;
     }
     const busy = foes.some((o) => o !== f && o.on && o.st === "wind"), away = power > 0 && !f.friendly, mine = f.cd < 0 && !busy && !down && !away && h.mode === mode, reach = m.reach - 0.25, ring = away ? 4.2 : mine ? reach : f.weapon === "spear" ? 2.5 : 2.15;
@@ -527,6 +540,7 @@ body.now #spirit,body.now #threat,body.now #health,body.now #pips,body.now #clos
     if (f.st === "wind") k = play(m.keys, f.t);
     if (f.st === "hurt") k = play(HURT, f.t);
     if (f.st === "ward") k = BLOCK;
+    if (f.st === "open") k = mix(play(MOVES.chop.keys, 0.68), DIZZY[0][1], 0.3);
     if (f.st === "dizzy") k = play(DIZZY, f.t % 1.2);
     if (f.st === "thrown") k = play([[0, DIZZY[0][1]], [0.3, { ...DIZZY[1][1], lean: 40, bend: 30, hip: [0.7, 0.1, 0] }], [0.5, FALL[1][1], "in"]], f.t);
     if (f.st === "fall") k = play(FALL, f.t);
@@ -833,6 +847,7 @@ body.now #spirit,body.now #threat,body.now #health,body.now #pips,body.now #clos
     }
     const f = h.mode === mode && !down && target?.on && !target.down ? target : null;
     pips.style.opacity = +!!f;
+    pips.classList.toggle("open", !!f && /^(dizzy|open)$/.test(f.st));
     if (!f) return;
     const n = min(6, f.full);
     if (pips.children.length !== n) pips.innerHTML = "<i></i>".repeat(n);
@@ -922,6 +937,7 @@ body.now #spirit,body.now #threat,body.now #health,body.now #pips,body.now #clos
     if (lively && down) ask();
     else if (lively) {
       target = act ? target : nearest(SEE) ?? (target?.down ? null : target);
+      if (target && !target.friendly && !met[target.weapon] && clock - taught > 5) met[target.weapon] = 1, taught = clock, h.tell?.(ANSWERS[target.weapon], 4.5);
       const acts = [{ label: say("Strike"), key: "J", go: strike }, { label: say("Block"), key: "L", hold: "Block", go() {} }, { label: say(armed() ? "Sheathe the keris" : "Draw the keris"), key: "Z", go: swap }];
       if (clean >= BLOCKS && !power && foes.some(real)) acts.push({ label: "Call the ancestor", key: "G", go: summon });
       h.acts = acts;
@@ -968,8 +984,8 @@ body.now #spirit,body.now #threat,body.now #health,body.now #pips,body.now #clos
   }, thugs: () => gangT = 0, get w() {
     return w;
   } };
-  return { groups: [group], see, update, fight: api, keep: () => ({ fight: { woken, best } }), recall({ fight: s }) {
-    if (s) woken = !!s.woken, best = { ...s.best };
+  return { groups: [group], see, update, fight: api, keep: () => ({ fight: { woken, best, met } }), recall({ fight: s }) {
+    if (s) woken = !!s.woken, best = { ...s.best }, met = { ...s.met };
   } };
 }
 

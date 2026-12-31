@@ -13,11 +13,20 @@ export const START = {
 const NAMES = { strength: "Strength", stamina: "Stamina", focus: "Focus" }, LIMIT = 2.5, LEAN = new Set(["fish", "kembung", "siakap", "todak", "pari"]);
 const lose = (days) => days < 4 ? 0 : days < 8 ? 0.01 : days < 15 ? 0.02 : 0.03;
 
+export function mobility({ muscle, fat, strength, practice = 0 }) {
+  const load = max(0, fat - 12) + muscle * .42;
+  const power = strength + practice * .8;
+  const lift = min(1, max(0, (power + 20 - load) / 90));
+  const effort = max(.9, min(1.35, 1 + (load - power * .55) / 250));
+  return { pace: 1 + .085 * lift, jump: 1 + .055 * lift, effort };
+}
+
 export function body(start) {
-  const b = { ...start, peak: { strength: start.strength, stamina: start.stamina }, idle: { strength: 0, stamina: 0 }, done: {}, lean: 0 };
+  const b = { practice: 0, ...start, peak: { strength: start.strength, stamina: start.stamina }, idle: { strength: 0, stamina: 0 }, done: {}, lean: 0 };
   return Object.assign(b, {
     train(kind, what, amount) {
       const done = b.done[kind] ?? 0, back = b[what] < b.peak[what] ? 2 : 1, gain = amount * back * (1 - b[what] / 105) / (1 + (done / LIMIT) ** 2) * (what === "strength" && b.lean > 0 ? 1.5 : 1);
+      if (kind === "climb") b.practice = min(100, b.practice + gain * 3);
       b.done[kind] = done + amount;
       b[what] = min(100, b[what] + gain);
       b.idle[what] = 0;
@@ -75,9 +84,13 @@ export async function loadFit({ world }) {
     if (m === "swim" && h.speed > 0.3) train("swim", "stamina", dt * 0.014), train("swim2", "strength", dt * 0.005);
     if (m === "row" && moving) train("row", "strength", dt * 0.012), train("row2", "stamina", dt * 0.006);
     if (m === "raga") train("raga", "stamina", dt * 0.01);
+    if (m === "read" || m === "pray") {
+      train(m, "focus", dt * .045);
+      if (m === "pray") last[who() + "focus"] = floor(mind.focus);
+    }
     if (m === "sit") train("sit", "focus", dt * 0.03);
     if (m === "fish") train("fish", "focus", dt * 0.012);
-    if (a !== was.a && /^(pull|climb|scale|hang|catch)$/.test(a ?? "")) train("climb", "strength", 0.09);
+    if (a !== was.a && /^(pull|climb|scale|hang|catch|vault|leap)$/.test(a ?? "")) train("climb", "strength", 0.09);
     if (h.tried.hits > (was.hits ?? h.tried.hits) && m === "fight") train("fight", "strength", 0.05 * (h.tried.hits - was.hits));
     was = { a, hits: h.tried.hits };
   };
@@ -110,7 +123,8 @@ export async function loadFit({ world }) {
         hour = time;
       }
       if (dt > 0) watch(dt);
-      h.tire = max(0.35, 1.3 - 0.0115 * b.stamina) * (1 + max(0, b.fat - 25) * 0.004);
+      h.mobility = mobility(b);
+      h.tire = max(0.35, 1.3 - 0.0115 * b.stamina) * h.mobility.effort;
       h.force = max(-0.3, (b.strength - 22) / 60);
       h.guarded = min(1.05, 1.09 - 0.004 * b.strength);
       if (on && (h.away || h.mode && !/^(fight|ride)$/.test(h.mode.name) || calm <= 0)) on = false;

@@ -288,7 +288,7 @@ export class Motion {
   }
   jump(run, speed) {
     const h = this.heading;
-    this.launch(run ? "leap" : "jump", sin(h) * speed, cos(h) * speed, run ? 4.5 : 3.7, { leapt: true });
+    this.launch(run ? "leap" : "jump", sin(h) * speed, cos(h) * speed, (run ? 4.5 : 3.7) * (this.mobility?.jump ?? 1), { leapt: true });
   }
   hangDown(a) {
     const from = this.here(), d = this.lip(from, a);
@@ -587,16 +587,18 @@ export class Motion {
     const fell = m.high - f, sea = this.sea, to = this.here();
     if (sea && f < sea.level - 0.12) sea.splash(this, fell);
     this.speeds = [m.vx, m.vz];
+    const impact = this.mobility?.effort ?? 1;
     if (fell > 2.2 && want > 1.5) {
       const end = point(to, max(1, min(1.8, want * 0.4)));
       end.y = a.floor(end.x, end.z, f + 0.2);
       const roll = move("roll", to, end);
+      roll.seconds *= impact;
       if (abs(end.y - f) < 0.3 && [0.25, 0.5, 0.75, 1].every(p => {
         const q = path(roll, p);
         return !a.body(q.x, q.z, q.y, undefined, UP) && abs(a.floor(q.x, q.z, q.y) - q.y) < 0.15;
       })) return this.settle(roll);
     }
-    this.settle({ ...move("land", to), seconds: fell > 4 ? 0.42 : fell > 1.2 ? 0.26 : 0.16 });
+    this.settle({ ...move("land", to), seconds: (fell > 4 ? 0.42 : fell > 1.2 ? 0.26 : 0.16) * impact });
   }
   settle(m) {
     this.play([m]);

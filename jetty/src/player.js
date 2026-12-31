@@ -159,7 +159,8 @@ class Player extends Motion {
       const v = dt * speed / max(1, Math.hypot(x, z));
       return [(cos(this.yaw) * x - sin(this.yaw) * z) * v, (-sin(this.yaw) * x - cos(this.yaw) * z) * v];
     };
-    const [dx, dz] = aim(sprint ? SPRINT / push : run ? RUN / push : WALK * min(1 / push, 1.5) || 0);
+    const pace = this.mode ? 1 : this.mobility?.pace ?? 1;
+    const [dx, dz] = aim(sprint ? SPRINT * pace / push : run ? RUN * pace / push : WALK * min(1 / push, 1.5) || 0);
     const input = { x, z, dx, dz, run, up, down };
     if (!this.mode && !this.action && dt > 0) for (const p of this.parts) if (this.mode = p.enter?.(this, input) ?? null) break;
     if (this.mode) {

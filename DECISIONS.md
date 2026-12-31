@@ -1,5 +1,9 @@
 # Decisions
 
+## Movement and Focus · 31 December 2026
+
+Keep the original run and jump as the minimum. Strength and parkour practice offset body load. Additional load costs stamina and lengthens landing recovery. The rear mat and two spare book stands use the masjid’s existing poses. Walking away always ends the activity. Prayer has no grading or gain message.
+
 ## Training and clothes · 31 December 2026
 
 Aiman has his own fitness record. The bike stays in the yard until the story opens the streets. The 1511 save pauses in 2026, so the existing 2026 marker also stores completed reps. New game clears both.

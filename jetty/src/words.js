@@ -1,5 +1,7 @@
 import { keyName } from './keys.js'
 export const MS = {
+  'Read at the book stand': 'Baca di rehal',
+  'Pray': 'Solat',
   'Lift weights': 'Angkat berat',
   'Pedal': 'Kayuh',
   'Shirt cut': 'Potongan baju',

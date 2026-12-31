@@ -3,11 +3,51 @@ import { air } from "./hours.js";
 import { GB, mat4 } from "./kit.js";
 import { loadHero } from "./hero.js";
 import { devout, drumming, LENGTH, prayer, still, sweeping, walking } from "./devout.js";
-import { BX, BZ, level, LV, many, out } from "./mason.js";
+import { BX, BZ, F, into, level, LV, many, out } from "./mason.js";
 import { say } from "./words.js";
 import { loud } from "./taste.js";
 import { mix, ss } from "./sums.js";
 const { min, max, abs, sin, cos, hypot, atan2, PI } = Math, V3 = THREE.Vector3;
+
+export function quietTime(h) {
+  if (h.mode?.quiet) {
+    h.offer = { text: say("Stand up"), label: "Stand up", first: true, go: h.mode.leave };
+    return;
+  }
+  if (h.mode || h.action || h.offer || !h.hero || h.hero.belt?.drawn || abs(h.feet - LV - F) > .18) return;
+  const [x,z] = into(h.x, h.z);
+  const book = [[-5.6,1.2],[5.7,3.4]].find(([u,v]) => hypot(u-x,v-z) < 1.15);
+  const mat = abs(x) < 4.3 && abs(z - 2.45) < .53;
+  if (!book && !mat) return;
+  const label = book ? "Read" : "Pray";
+  h.offer = { text: say(book ? "Read at the book stand" : "Pray"), label, go() {
+    if (h.mode || h.action) return;
+    const { group, bone } = h.hero, set = devout(group, bone);
+    const rest = Object.values(bone).map(b => [b, b.quaternion.clone()]), hip = bone.pelvis.position.clone();
+    const facing = book ? atan2(book[1]-z, x-book[0]) : -PI/2;
+    let elapsed = 0;
+    const mode = {
+      quiet: true, name: book ? "read" : "pray",
+      leave() {
+        if (h.mode !== mode) return;
+        h.mode = null;
+        for (const [b,q] of rest) b.quaternion.copy(q);
+        bone.pelvis.position.copy(hip);
+        h.hero.move(0, 0);
+      },
+      step(_, input, dt) {
+        elapsed += dt;
+        if (input.up || input.down || hypot(input.x,input.z) > .25 || !book && elapsed >= LENGTH) mode.leave();
+        return 0;
+      },
+      pose(_, dt) {
+        set(book ? still("read") : prayer(elapsed), dt);
+      }
+    };
+    h.heading = h.turned = facing;
+    h.mode = mode;
+  }};
+}
 
 export const PEOPLE = [
   { who: "awang", tone: [0.86, 0.78, 0.72], cloth: [3.2, 3.9, 4.6], at: [-3.3, -5.2], face: 0.5, pose: "read", via: [[-1.4, -3.4], [0, -4]], row: [0, -7.05], name: "Imam Yusuf", lines: ["Welcome. Come in, there is room for everyone.", "Four great posts carry the roof. They were floated down the river from the forest.", "When the beduk sounds, we stand together. You may sit and watch, if you like."] },
@@ -210,6 +250,7 @@ export async function jemaah({ renderer, world, folk, outer, see }, b) {
   return {
     men,
     step(hero, near, dt) {
+      if (near || hero.mode?.quiet) quietTime(hero);
       now.met ||= near;
       if (now.met) now.clock += dt;
       if (now.state === "wait" && now.clock > (now.done ? 330 : 25)) {

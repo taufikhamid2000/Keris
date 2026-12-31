@@ -1,5 +1,9 @@
 # Progress
 
+## Movement and Focus · 31 December 2026
+
+Checked the jetty gap at 101 mobility settings. A longer jump changes how far he must walk back to step off. The tests check landing and footing. Reading at the two stands and prayer on the rear mat train Focus. Check contact between the hands and loose sleeves on larger builds.
+
 ## Sea · 31 December 2026
 
 - **Ship review:** all five of Codex's points are handled. The clerk offers a lost hunt again or lets him give it up, cargo stops at a full hold, the carpenter mends under way, and the shallow-water warning comes first. The simulated reward curve was left alone.

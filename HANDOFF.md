@@ -2,7 +2,7 @@
 
 ## Four KIV parts at once · started 31 December 2026
 
-Four Claude agents are building fights, sea, settings and look, and the split of `masjid.js` and `rooms.js`. “Four KIV parts at once” in INBOX.md lists the files each one owns. **Next:** merge each part, run `npm test`, push to main and record it in PROGRESS.md. Then split `fight.js`. The two briefs for Claude at the top of INBOX.md are ready after the four parts land. Work that needs the owner is skipped: story, KL streets, trailer, Twin Towers, private repo and real device checks.
+Four Claude agents are building fights, sea, settings and look, and the split of `masjid.js` and `rooms.js`. “Four KIV parts at once” in INBOX.md lists the files each one owns. **Next:** merge each part, run `npm test`, push to main and record it in PROGRESS.md. Then split `fight.js`. Codex is building the gym and cycling, then the clothing shapes, from its own briefs in INBOX.md. The two briefs for Claude at the top of INBOX.md are ready after the four parts land. Work that needs the owner is skipped: story, KL streets, trailer, Twin Towers, private repo and real device checks.
 
 ## Fun list · 30 December 2026
 

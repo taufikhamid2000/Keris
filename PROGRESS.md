@@ -1,5 +1,14 @@
 # Progress
 
+## Accessibility · 31 December 2026
+
+- Checked against the basic and intermediate lists at [Game Accessibility Guidelines](https://gameaccessibilityguidelines.com).
+- **New settings:** sound captions (`captions.js`, off by default), background sound volume, tap instead of hold (`latch.js`), and vibration on touch or controller. Camera shake starts off when the device asks for less motion.
+- **Right by default:** darker backing behind text, shapes as well as colour on the sea dial and in fights, bigger touch buttons, and labels for screen readers.
+- Give an important new sound a line in `SAID` in `captions.js`.
+- After merging with Codex's movement and appearance work, all suites passed and the game reached its menu without errors. Tap mode on touch, the bigger fight pips, a real screen reader and real devices are untested. Captions sit over the hero on a phone in landscape. The Malay needs a native check.
+- **For the owner:** difficulty or game speed options, a field of view setting, auto-walk, a contact for feedback, and whether captions start on.
+
 ## Devi’s saddles, hair and face · 31 December 2026
 
 Rolled leather and high backs attach to the spine of the horse or elephant. The seat and stirrup anchors stay put. Hair follows the head, and cheek and jaw changes use the same original vertices as physique and clothing. Checked cancellation, payment, switching ancestors, restoration, both animal rigs and isolated Chromium renders. Try the preview next to walls and check the braid under each headcloth on a phone.

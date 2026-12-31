@@ -1,4 +1,6 @@
 export const MS = {
+  'Lift weights': 'Angkat berat',
+  'Pedal': 'Kayuh',
   'Bunga Raya circuit': 'Litar Bunga Raya',
   'Island circuit': 'Litar Pulau',
   'Start race': 'Mula berlumba',

@@ -1,3 +1,4 @@
+import { equipment } from "./workout.js";
 import * as THREE from "three";
 import { DOORS, LOW, ROOMS, SHELL, STEPS, YARD } from "./denah.js";
 import { GB, mat4 } from "./kit.js";
@@ -477,5 +478,5 @@ export function buildYard({ planks, paint, layer, windows, glow, chair }) {
       }
     }
   }), 1.15, { x: 182 });
-  return { root, doors, rain: time, own };
+  return { gym: equipment(root), root, doors, rain: time, own };
 }

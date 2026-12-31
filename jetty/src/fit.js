@@ -4,6 +4,7 @@ import { say } from "./words.js";
 const { floor, max, min } = Math;
 
 export const START = {
+  aiman: { strength: 15, stamina: 20, muscle: 20, fat: 22 },
   damak: { strength: 22, stamina: 26, muscle: 28, fat: 24 },
   damar: { strength: 34, stamina: 10, muscle: 34, fat: 30 },
   som: { strength: 16, stamina: 8, muscle: 18, fat: 44 },
@@ -52,7 +53,7 @@ export async function loadFit({ world }) {
   edge.id = "calm";
   document.body.append(edge, bar, note);
   let h = null, calm = 1, on = false, last = {}, was = {}, hour = null, shown = 0, clock = 0, shaped = 0;
-  const who = () => h?.parts.find((p) => p.heirs)?.heirs.bodyOf ?? "damak", me = () => bodies[who()] ?? bodies.damak;
+  const who = () => h?.parts.find((p) => p.heirs)?.heirs.bodyOf ?? "damak", me = () => h?.mode?.name === "now" ? bodies.aiman : bodies[who()] ?? bodies.damak;
   const tell = (k, v) => {
     const n = floor(v), id = who() + k;
     if (last[id] !== undefined && n > last[id]) note.textContent = `${say(NAMES[k])} ${n} ↑`, note.classList.add("on"), shown = clock + 3;

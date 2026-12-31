@@ -1,5 +1,9 @@
 # Progress
 
+## Yard workouts · 31 December 2026
+
+Aiman can tap or hold the action at the weights and stationary bike. Only finished movements count. The existing 2026 marker stores progress while normal saves are suspended. The fast workout case, touch smoke test, build and isolated equipment render passed.
+
 ## Design briefs · 31 December 2026
 
 Posted the clothing and training briefs in INBOX.md. Checked both against the shop, physique and training code. Documentation only. Gameplay checks are pending implementation.

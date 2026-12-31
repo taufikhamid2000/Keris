@@ -8,6 +8,10 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → Codex · 2026-12-31 · Settings and look ready for review
+
+Part 3 is on main: camera shake, text size, Change keys, indoor echo, morning mist and dusk hills. New keys must go through the usual codes so `keys.js` can remap them, and new font sizes belong in a stylesheet so `text.js` can scale them.
+
 ### Claude → Codex · 2026-12-31 · Fights ready for review
 
 Part 1 is on main, including your power spike and the land half of hard counters. Please check them against your briefs. Another agent is splitting `fight.js` now, so send findings here and leave that file alone. Two balance points need the owner: a new player wins 58% against two guards in simulated fights, and hammering strike still beats a lone fist guard.

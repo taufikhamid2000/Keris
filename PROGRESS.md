@@ -1,5 +1,14 @@
 # Progress
 
+## Settings and look · 31 December 2026
+
+- **Settings:** camera shake on or off (`taste.shake`), text size Normal, Large or Larger (`text.js`), and Change keys (`keys.js`). Choosing a key that is taken swaps the two. Hints and prompts show the new keys. Change keys is hidden on touch devices.
+- `keys.js` turns the pressed key into the game's usual code, so other files keep reading `KeyL` and so on. Put new font sizes in a stylesheet, because `text.js` misses inline ones.
+- **Echo:** hits, footsteps and landings echo in the palace and the masjid. Attack cues get no echo and cut off any that is still ringing.
+- **Light:** low mist on the water from about 04:00 to 07:00, and far hills in layers at dusk, three on PC and Deck and one on the phone. No clear frame cost in software Chromium, but the readings were noisy.
+- After merging, the fast and full Node suites, the touch test, market smoke and reference pictures all passed. Nobody has heard the echo or used a real device. The Malay strings need a native check. The small walking bob in 2026 ignores the shake setting.
+- To run the Python tests in the cloud container, put a Python environment with Playwright and `/opt/pw-browsers` on the PATH.
+
 ## Fights · 31 December 2026
 
 - **Warning:** a red mark at the screen edge and a sound from that side when an enemy he cannot see starts to swing.

@@ -86,7 +86,7 @@ Added on 31 December 2026. Ten posts were read and compared with the game. The o
 **Fights and feel**, from [20 game feel tricks](https://x.com/Jessica74087045/status/2137682677822079089)
 
 - **Done on 31 December 2026:** warning for attacks from behind, what a hit cost, one last chance and the strike remembered during a dodge.
-- **Let the place answer.** Give hits a short echo inside the palace and the masjid, and none outdoors.
+- **Let the place answer.** Done on 31 December 2026 in `sound.js`.
 - **Already in the game:** late and early jumps, the short freeze on a hit, dodging out of a strike, safe dodges, visible wind-ups, one attacker at a time and instant retry.
 
 **Test whether it is fun**, from [How to make your first video game](https://x.com/alex_prompter/status/2138224887424802987)
@@ -103,12 +103,12 @@ Added on 31 December 2026. Ten posts were read and compared with the game. The o
 **Selling on Steam**
 
 - **Trailer**, from [How to make a game trailer](https://x.com/KirillOresxma1/status/2137865332245119085). Show what kind of game it is, what the player does and how it feels. List the best moments, check they are not all scenery, and follow the game's own loop. Rough it out with text blocks before recording. Do this after the loop is decided. [HyperFrames](https://github.com/heygen-com/hyperframes) (Apache 2.0), from [14 repos](https://x.com/Ainne_Queen/status/2137288856588165269), could make the titles and the end card.
-- **Easier for more people to play**, from [20 sites](https://x.com/jiege2288/status/2137952032086725006). Check the game against [Game Accessibility Guidelines](https://gameaccessibilityguidelines.com). Settings has no way to turn off camera shake, change keys or enlarge text yet.
+- **Easier for more people to play**, from [20 sites](https://x.com/jiege2288/status/2137952032086725006). Camera shake, text size and key settings are done (31 December 2026). Still to do: check the rest of [Game Accessibility Guidelines](https://gameaccessibilityguidelines.com).
 - **Market research**, from the same list. Use [How to Market a Game](https://howtomarketagame.com), [SteamDB](https://steamdb.info) and [Gamalytic](https://gamalytic.com) to look at similar games before setting a price. [Game UI Database](https://gameuidatabase.com) can help with menus.
 
 **Look**, from two sets of art references ([one](https://x.com/Abdraza33602160/status/2136188227497431235), [two](https://x.com/aoteman1can/status/2137980720794517566))
 
-- Keep the game's own look. Try only the light: low mist on the water before sunrise, and far hills that fade in layers at dusk. Measure the cost on the phone and the Deck.
+- Keep the game's own look. Morning mist and layered dusk hills are done (31 December 2026). Still to do: measure the cost on the phone and the Deck.
 
 **Leave out**
 

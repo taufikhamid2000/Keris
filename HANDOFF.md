@@ -1,5 +1,9 @@
 # Keris Lab handoff
 
+## Second KIV batch · started 31 December 2026
+
+The owner asked for the rest of KIV that does not need them. The top note in INBOX.md lists who builds what and which files each owns. Codex reviews the first batch, then builds body and Focus, then saddle, hair and face. Claude agents build the choice of moves, the sea pieces, secrets and writing, and accessibility. **Next:** Claude merges each agent's part, runs every suite, pushes to main and records it in PROGRESS.md.
+
 ## KIV work that did not need the owner · done on 31 December 2026
 
 All four Claude parts and Codex's yard workouts and clothing shapes are on main. The top of PROGRESS.md describes each. **Next:** Codex reviews the four parts, and the owner plays and says what feels wrong. The questions for the owner are two guards at once, the reward for a great voyage, the echo, and the frame rate at dawn and dusk. The storyline is being discussed in its own session, which writes STORY.md. Story, KL streets, trailer, Twin Towers, private repo and real device checks wait for the owner.

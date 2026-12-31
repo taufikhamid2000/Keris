@@ -128,8 +128,8 @@ export async function arena() {
 }
 
 const all = ['throw', 'counter', 'sweep', 'stop', 'disarm']
-const SETS = [['new', []], ['new', ['throw']], ['sweeper', ['sweep']], ['dodger', []], ['dodger', ['counter']], ['stopper', []], ['stopper', ['stop']], ['drawn', []], ['drawn', ['disarm']], ['new', all], ['perfect', []], ['perfect', all], ['masher', all], ['sweeps', all], ['dodges', all], ['taps', all]]
-const LESSONS = [['throw', 'new'], ['counter', 'dodger'], ['sweep', 'sweeper'], ['stop', 'stopper'], ['disarm', 'drawn']]
+const SETS = [['new', []], ['new', ['throw']], ['sweeper', ['sweep']], ['dodger', []], ['dodger', ['counter']], ['stopper', []], ['stopper', ['stop']], ['new', ['disarm']], ['drawn', []], ['drawn', ['disarm']], ['new', all], ['perfect', []], ['perfect', all], ['masher', all], ['sweeps', all], ['dodges', all], ['taps', all]]
+const LESSONS = [['throw', 'new'], ['counter', 'dodger'], ['sweep', 'sweeper'], ['stop', 'stopper'], ['disarm', 'new']]
 const plain = ['perfect', 'new', 'masher'].map(player => [player])
 
 export async function table(fights = 60, sets = plain, foes = FOES) {

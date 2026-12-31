@@ -797,7 +797,7 @@ export const MS = {
   'Stop kick': 'Tendangan penahan',
   'Strike once, early in his swing, to stop it.': 'Pukul sekali di awal ayunannya untuk menahannya.',
   'Disarm': 'Lucut senjata',
-  'Keris drawn: block just in time, then strike.': 'Hunus keris, tangkis tepat pada masanya, lalu pukul.',
+  'Block just in time, then strike. His weapon drops.': 'Tangkis tepat pada masanya, lalu pukul. Senjatanya jatuh.',
   'That is it. Again.': 'Begitulah. Sekali lagi.',
   'Not bad. Your feet were listening.': 'Boleh tahan. Kakimu sudah mula mendengar.',
   'Better. Now do it without thinking.': 'Lebih baik. Sekarang buat tanpa berfikir.',

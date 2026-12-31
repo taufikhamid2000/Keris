@@ -57,11 +57,12 @@ export const MOVES = {
     [0.52, pose({ turn: 108, twist: 26, lean: 38, bend: 16, hip: [0.52, 0.02, 0], L: [0.5, 0.52, 0.02], Lh: [0.5, -0.8, 0, 0, -0.4, -0.8, 1], R: [0.36, 0.56, 0.42], Rh: [0.7, -0.6, 0.3, 0.2, -0.8, -0.4, 0.6], r: [0.16, 0.08, 0.42, 0, 60] })],
     [0.74, pose({ turn: 90, twist: 14, lean: 26, bend: 10, hip: [0.58, 0, 0], L: [0.44, 0.7, 0.12], R: [0.24, 0.74, 0.42], r: [0.12, 0.08, 0.36, 0, 50] })], [1.05, GUARD]] }
 };
+const [, [, grip], [, twist]] = MOVES.throw.keys;
 const quick = (keys, k) => keys.map(([t, ...rest]) => [t * k, ...rest]);
 Object.assign(MOVES, {
   counter: { ...MOVES.elbow, hurt: 2, push: 0.6, lunge: 1.2, sure: true },
   stop: { ...MOVES.kick, seconds: 0.48, hit: 0.176, hurt: 1, push: 0.9, lunge: 0.7, keys: quick(MOVES.kick.keys, 0.8) },
-  disarm: { ...MOVES.slash }
+  disarm: { seconds: 0.5, hit: 0.22, reach: 1.5, hurt: 1, lunge: 0.6, keys: [[0, GUARD], [0.1, grip, "snap"], [0.22, twist, "in"], [0.3, twist], [0.5, GUARD]] }
 });
 const shield = { L: [0.13, 1.4, 0.38], Lh: [-0.25, 0.95, 0.15, -0.5, 0, 0.85, 0.6], Le: [0.5, -0.8, 0.2], R: [-0.07, 1.2, 0.32], Rh: [0.35, 0.9, 0.2, 0.4, -0.1, 0.9, 0.6], hip: [0.7, -0.08, 0], lean: 5, bend: 14, head: 6 };
 export const BLOCK = pose(shield), BLOCKD = pose({ ...shield, R: [-0.02, 1.26, 0.42], Rh: [0.75, 0.6, 0.2, 0.1, -0.2, 0.95, 0.96] }, DRAWN);

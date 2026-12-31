@@ -9,9 +9,9 @@ const { sin, cos, min, max, atan2, hypot, PI } = Math;
 const ROLL = 0.36, RESTED = 0.4, PACE = 2.1, CHAIN = ["punch", "elbow", "kick"], EDGE = ["slash", "stab", "slash"];
 const base = (s) => armed(s) ? DRAWN : GUARD;
 
-function begin(s, name) {
+function begin(s, name, m = MOVES[name]) {
   const { h } = s;
-  s.act = { name, m: MOVES[name], t: 0, hit: false, tired: h.spent };
+  s.act = { name, m, t: 0, hit: false, tired: h.spent };
   h.energy = max(0, h.energy - 0.045);
   h.winded = 0.7;
   if (!h.energy) h.spent = true;
@@ -22,15 +22,16 @@ function begin(s, name) {
 function fire(s, fresh) {
   const { h } = s, f = nearest(s, 3.2), d = f ? hypot(f.b.x - h.x, f.b.z - h.z) : 9, held = f?.st === "dizzy" && f.held && d < 1.9;
   s.target = f ?? s.target;
-  if (held && !armed(s) && knows(s, "throw")) {
+  const throws = !armed(s) && knows(s, "throw");
+  if (held && knows(s, "disarm") && (s.lesson === "disarm" || !f.bare && !(throws && f.weapon === "fist"))) {
+    f.held = false;
+    return begin(s, "disarm", armed(s) ? MOVES.slash : MOVES.disarm);
+  }
+  if (held && throws) {
     f.held = false;
     f.st = "thrown";
     f.t = 0;
     return begin(s, "throw");
-  }
-  if (held && armed(s) && !f.bare && knows(s, "disarm")) {
-    f.held = false;
-    return begin(s, "disarm");
   }
   if (s.guarding && knows(s, "sweep") && !armed(s)) return begin(s, "sweep");
   if (s.clock - s.slipped < 0.7 && d < 2.3 && knows(s, "counter")) {

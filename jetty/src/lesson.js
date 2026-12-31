@@ -1,10 +1,9 @@
 import * as THREE from "three";
 import { enter } from "./bout.js";
-import { armed, foe, remove } from "./foes.js";
+import { foe, remove } from "./foes.js";
 import { air } from "./hours.js";
 import { GB, mat4, rope, sag, wrap as wound } from "./kit.js";
 import { ground } from "./land.js";
-import { swap } from "./moves.js";
 import { aside, panel } from "./panel.js";
 import { wrap } from "./sums.js";
 import { say } from "./words.js";
@@ -17,7 +16,7 @@ export const MOVES = {
   counter: { name: "Counter", line: "Dodge his blow, then strike. He cannot block it." },
   sweep: { name: "Leg sweep", line: "Strike while you block. It knocks him down." },
   stop: { name: "Stop kick", line: "Strike once, early in his swing, to stop it." },
-  disarm: { name: "Disarm", line: "Keris drawn: block just in time, then strike." }
+  disarm: { name: "Disarm", line: "Block just in time, then strike. His weapon drops." }
 };
 const BOLD = { rush: 0.75, wary: -0.08 }, SHY = { rush: 1, wary: 0.06 };
 
@@ -100,7 +99,6 @@ export function spar(s, move = null) {
   s.foes.push(f);
   s.target = f;
   enter(s);
-  if (move === "disarm" && !armed(s)) swap(s);
   s.folk.hail(b.name, say(STARTS[move ? min(1, s.skill) : 2]), 4.2, b);
   if (move) h.tell?.(MOVES[move].line, 8);
 }

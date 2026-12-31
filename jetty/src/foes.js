@@ -80,11 +80,13 @@ export function disarm(s, f) {
   const o = tool(f), { b } = f;
   f.bare = f.weapon;
   f.weapon = "fist";
+  for (const o of s.foes) if (o !== f) o.cd = max(o.cd, 2.5);
   if (!o) return;
   f.lost = { o, home: o.parent, at: o.position.clone(), way: o.quaternion.clone() };
   s.group.attach(o);
   o.position.set(b.x + cos(b.yaw) * 0.7, b.y + 0.04, b.z - sin(b.yaw) * 0.7);
   o.quaternion.setFromEuler(new THREE.Euler(PI / 2, 0, 0.7 - b.yaw));
+  Object.assign(f.lost, { spot: o.position.clone(), turn: o.quaternion.clone() });
 }
 
 export function rearm(f) {

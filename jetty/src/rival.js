@@ -63,7 +63,7 @@ function swinging(s, f, m, { dx, dz, d }, d0) {
   if (f.t < m.seconds) return;
   if (f.weapon === "parang" && f.missed) f.st = "open", f.t = 0;
   else if (f.more && !s.down && !s.power && d < m.reach + 0.5) wind(f, AGAIN, false);
-  else f.st = "near", f.cd = (f.rush ?? (f.bare ? 1.6 : 0.9)) * (0.6 + random());
+  else f.st = "near", f.cd = (f.rush ?? (f.bare ? 2.2 : 0.9)) * (0.6 + random());
 }
 
 function prowl(s, f, m, { dx, dz, d }, dt) {
@@ -108,7 +108,12 @@ export function body(s, f, dt) {
 
 export function shaft(f) {
   const { spear, m, group } = f.g;
-  if (!spear || f.bare) return;
+  if (!spear) return;
+  if (f.bare) {
+    spear.position.copy(f.lost.spot);
+    spear.quaternion.copy(f.lost.turn);
+    return;
+  }
   if (f.down) {
     spear.position.set(0.55, 0.03, -0.9);
     spear.rotation.set(PI / 2 - 0.02, 0, 0.35);

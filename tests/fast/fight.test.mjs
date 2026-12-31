@@ -526,21 +526,23 @@ test('one early strike stops his swing, a late or hammered one does not', async 
   }
 })
 
-test('with the keris a timed block takes his weapon until the fight is over', async () => {
-  const {fight, tick, p} = await mugged(), [one, two] = fight.foes
-  fight.moves = ['disarm']
-  Object.assign(two, {on:false, cd:1e9})
-  one.weapon = 'spear'
-  fight.swap()
-  parry(one, p, tick)
-  fight.strike()
-  assert.equal(fight.state.act, 'disarm')
-  tick(0.3)
-  assert.deepEqual([one.weapon, one.bare], ['fist', 'spear'])
-  Object.assign(one, {hp:3, st:'near', cd:0})
-  assert.ok(tick(20, () => { p.health = Math.min(p.health, 0.05); return fight.state.down }))
-  fight.again()
-  assert.deepEqual([one.weapon, one.bare], ['spear', null])
+test('a timed block takes his weapon until the fight is over, with or without the keris', async () => {
+  for (const keris of [false, true]) {
+    const {fight, tick, p} = await mugged(), [one, two] = fight.foes
+    fight.moves = ['throw', 'disarm']
+    Object.assign(two, {on:false, cd:1e9})
+    one.weapon = 'spear'
+    if (keris) fight.swap()
+    parry(one, p, tick)
+    fight.strike()
+    assert.equal(fight.state.act, 'disarm')
+    tick(0.3)
+    assert.deepEqual([one.weapon, one.bare], ['fist', 'spear'])
+    Object.assign(one, {hp:3, st:'near', cd:0})
+    assert.ok(tick(20, () => { p.health = Math.min(p.health, 0.05); return fight.state.down }))
+    fight.again()
+    assert.deepEqual([one.weapon, one.bare], ['spear', null])
+  }
 })
 
 test('a man thrown into his friends breaks their swings', async () => {

@@ -20,7 +20,7 @@ function fell(s, f, out) {
 
 function strikes(s, f, m, dx, dz, d) {
   if (f.down || f.st === "rise") return;
-  if (!/^(dizzy|wind|open)$/.test(f.st) && !m.trip && !m.sure && random() < f.wary * (f.bare ? 0.5 : 1) + (f.taken > 1 ? 0.25 : 0)) {
+  if (!/^(dizzy|wind|open)$/.test(f.st) && !m.trip && !m.sure && random() < f.wary * (f.bare ? 0.3 : 1) + (f.taken > 1 ? 0.25 : 0)) {
     f.st = "ward";
     f.t = 0;
     f.taken = 0;
@@ -103,7 +103,7 @@ function lose(s, f) {
 
 export function pain(s, f, m) {
   const { h } = s;
-  if (s.dodge && s.dodge.t < 0.34 || s.down || s.safe > 0) return hear(s, "swing"), false;
+  if (s.dodge && s.dodge.t < 0.34 || s.act?.name === "throw" || s.down || s.safe > 0) return hear(s, "swing"), false;
   const dx = h.x - f.b.x, dz = h.z - f.b.z, d = hypot(dx, dz) || 1;
   if (s.guarding && !s.act && -(sin(h.heading) * dx + cos(h.heading) * dz) / d > 0.1) {
     if (s.clock - s.since < PARRY) {

@@ -37,6 +37,45 @@ const PLAYERS = {
     hold(p, false)
     if ((me.wait = (me.wait ?? 0.5) - STEP) < 0) me.wait = 0.3 + Math.random() * 0.6, fight.strike()
   },
+  sweeper(o) {
+    const {p, fight, me} = o, blow = near(p, fight.foes).find(f => f.st === 'wind')
+    if (blow || p.energy < 0.3 || me.sweep === undefined && Math.random() < 0.985) return me.sweep = undefined, PLAYERS.new(o)
+    hold(p, true)
+    if ((me.sweep = (me.sweep ?? 0.15) - STEP) < 0) me.sweep = undefined, fight.strike()
+  },
+  dodger(o) {
+    const {p, fight, me} = o, blow = near(p, fight.foes).find(f => f.st === 'wind' && !f.done)
+    if (blow && me.duck !== blow) me.at2 = 0.2 + Math.random() * 0.2
+    me.duck = blow
+    if (blow) {
+      hold(p, false)
+      if (blow.t > me.at2 && !fight.state.act) p.press('Space'), p.release('Space'), me.at2 = 9, me.wait = 0.35
+      return
+    }
+    PLAYERS.new(o)
+  },
+  stopper(o) {
+    const {p, fight, me} = o, blow = near(p, fight.foes).find(f => f.st === 'wind' && !f.done)
+    if (blow && me.seen !== blow) me.at3 = 0.18 + Math.random() * 0.2
+    me.seen = blow
+    if (blow && !me.kicked && blow.t > me.at3) return me.kicked = true, me.wait = 0.4, hold(p, false), fight.strike()
+    if (!blow) me.kicked = false
+    if (!blow || me.kicked) PLAYERS.new(o)
+  },
+  drawn(o) {
+    if (!o.fight.state.armed) o.fight.swap()
+    PLAYERS.new(o)
+  },
+  sweeps({p, fight, me}) {
+    hold(p, true)
+    if ((me.wait = (me.wait ?? 0) - STEP) < 0) me.wait = 0.12, fight.strike()
+  },
+  dodges({p, fight, me}) {
+    if ((me.wait = (me.wait ?? 0) - STEP) < 0) me.wait = 0.2, (me.odd = !me.odd) ? (p.press('Space'), p.release('Space')) : fight.strike()
+  },
+  taps({fight, me}) {
+    if ((me.wait = (me.wait ?? 0) - STEP) < 0) me.wait = 0.42, fight.strike()
+  },
   masher({fight, me}) {
     if ((me.wait = (me.wait ?? 0) - STEP) < 0) me.wait = 0.12, fight.strike()
   },
@@ -59,7 +98,7 @@ export async function arena() {
     p.acts = []
     part.update(p, cam, STEP)
   }
-  return (foes, player, n, each) => {
+  return (foes, player, n, each, moves) => {
     seed(n * 7919 + 1)
     fight.reset()
     fight.dismiss()
@@ -72,7 +111,8 @@ export async function arena() {
     p.health = 1
     const lesson = typeof foes === 'number', list = lesson ? [] : foes.map((o, i) => fight.join(Object.assign(men[i], {b:{...men[i].b, x:p.x + 2.4 * Math.sin(i * 1.1 + 2.6), z:p.z + 2.4 * Math.cos(i * 1.1 + 2.6), y:0, yaw:0}}), {...o}))
     fight.skill = lesson ? foes : 0
-    if (lesson) fight.spar(), list.push(fight.teacher.f)
+    if (moves) fight.moves = moves
+    if (lesson) fight.spar(moves?.lesson), list.push(fight.teacher.f)
     else fight.engage()
     const me = {}
     for (let t = 0; t < LIMIT; t += STEP) {
@@ -87,18 +127,32 @@ export async function arena() {
   }
 }
 
-export async function table(fights = 60) {
+const all = ['throw', 'counter', 'sweep', 'stop', 'disarm']
+const SETS = [['new', []], ['new', ['throw']], ['sweeper', ['sweep']], ['dodger', []], ['dodger', ['counter']], ['stopper', []], ['stopper', ['stop']], ['new', ['disarm']], ['drawn', []], ['drawn', ['disarm']], ['new', all], ['perfect', []], ['perfect', all], ['masher', all], ['sweeps', all], ['dodges', all], ['taps', all]]
+const LESSONS = [['throw', 'new'], ['counter', 'dodger'], ['sweep', 'sweeper'], ['stop', 'stopper'], ['disarm', 'new']]
+const plain = ['perfect', 'new', 'masher'].map(player => [player])
+
+export async function table(fights = 60, sets = plain, foes = FOES) {
   const play = await arena(), rows = []
-  for (const [name, foes] of Object.entries(FOES)) for (const player of Object.keys(PLAYERS)) {
-    const all = Array.from({length:fights}, (_, n) => play(foes, player, n + 1)), won = all.filter(r => r.won), mean = (l, k) => l.length ? l.reduce((a, r) => a + r[k], 0) / l.length : 0
-    rows.push({name, player, wins:Math.round(won.length / fights * 100), seconds:+mean(all, 't').toFixed(1), health:Math.round(mean(won, 'health') * 100)})
+  for (const [name, them] of Object.entries(foes)) for (const [player, moves] of sets) {
+    const all = Array.from({length:fights}, (_, n) => play(them, player, n + 1, null, moves)), won = all.filter(r => r.won), mean = (l, k) => l.length ? l.reduce((a, r) => a + r[k], 0) / l.length : 0
+    rows.push({name, player, moves, wins:Math.round(won.length / fights * 100), seconds:+mean(all, 't').toFixed(1), health:Math.round(mean(won, 'health') * 100)})
   }
   return rows
 }
+const told = r => `${r.wins}% ${r.seconds}s, ${r.health}% left`.padEnd(22)
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const rows = await table(+process.argv[2] || 60)
-  console.log('Opponent'.padEnd(27) + Object.keys(PLAYERS).map(n => n.padEnd(22)).join(''))
-  for (const name of Object.keys(FOES)) console.log(name.padEnd(27) + rows.filter(r => r.name === name).map(r => `${r.wins}% ${r.seconds}s, ${r.health}% left`.padEnd(22)).join(''))
+  const fights = +process.argv[2] || 60
+  if (process.argv[3] === 'moves') {
+    const names = Object.keys(FOES).filter(n => typeof FOES[n] !== 'number' && n !== 'Guard, fists'), rows = await table(fights, SETS, Object.fromEntries(names.map(n => [n, FOES[n]])))
+    console.log(' '.repeat(18) + names.map(n => n.slice(0, 21).padEnd(22)).join(''))
+    for (const [player, moves] of SETS) console.log(`${player} ${moves.length > 1 ? 'all' : moves[0] ?? '-'}`.padEnd(18) + rows.filter(r => r.player === player && r.moves === moves).map(told).join(''))
+    for (const [lesson, player] of LESSONS) console.log(`lesson ${lesson}`.padEnd(18) + (await table(fights, [[player, Object.assign([], {lesson})], ['new', Object.assign([], {lesson})]], {0:0, 1:1, 2:2, 3:3})).map(told).join(''))
+    process.exit()
+  }
+  const rows = await table(fights)
+  console.log('Opponent'.padEnd(27) + plain.map(([n]) => n.padEnd(22)).join(''))
+  for (const name of Object.keys(FOES)) console.log(name.padEnd(27) + rows.filter(r => r.name === name).map(told).join(''))
   process.exit()
 }

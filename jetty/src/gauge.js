@@ -27,6 +27,9 @@ const CSS = `#health{position:fixed;left:0;right:0;bottom:calc(20px + env(safe-a
 #spirit.ending{color:#ff8a6a;animation:ending .4s infinite alternate}
 #spirit.ending i{background:#ff5a3c}
 @keyframes ending{to{opacity:.45}}
+#moves h1{margin-left:16px}
+#moves nav button{flex-wrap:wrap;gap:0 6px}
+#moves em{flex-basis:100%;text-align:left}
 body.now #spirit,body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #health{display:none}`;
 
 export function gauges() {

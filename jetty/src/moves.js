@@ -1,17 +1,17 @@
 import { land } from "./blows.js";
 import { enter, leave } from "./bout.js";
-import { armed, hear, known, nearest } from "./foes.js";
+import { armed, hear, knows, nearest } from "./foes.js";
 import { finish } from "./lesson.js";
 import { BLOCK, BLOCKD, DRAWN, FALL, GUARD, HURT, MOVES, RISE, mix, play, sway } from "./silat.js";
 import { wrap } from "./sums.js";
 import { say } from "./words.js";
 const { sin, cos, min, max, atan2, hypot, PI } = Math;
-const ROLL = 0.36, PACE = 2.1, CHAIN = ["punch", "elbow", "kick"], EDGE = ["slash", "stab", "slash"];
+const ROLL = 0.36, RESTED = 0.4, PACE = 2.1, CHAIN = ["punch", "elbow", "kick"], EDGE = ["slash", "stab", "slash"];
 const base = (s) => armed(s) ? DRAWN : GUARD;
 
-function begin(s, name) {
+function begin(s, name, m = MOVES[name]) {
   const { h } = s;
-  s.act = { name, m: MOVES[name], t: 0, hit: false, tired: h.spent };
+  s.act = { name, m, t: 0, hit: false, tired: h.spent };
   h.energy = max(0, h.energy - 0.045);
   h.winded = 0.7;
   if (!h.energy) h.spent = true;
@@ -19,16 +19,26 @@ function begin(s, name) {
   s.idle = 0;
 }
 
-function fire(s) {
-  const { h } = s, f = nearest(s, 3.2);
+function fire(s, fresh) {
+  const { h } = s, f = nearest(s, 3.2), d = f ? hypot(f.b.x - h.x, f.b.z - h.z) : 9, held = f?.st === "dizzy" && f.held && d < 1.9;
   s.target = f ?? s.target;
-  if (f && f.st === "dizzy" && !armed(s) && known(s) > 0 && hypot(f.b.x - h.x, f.b.z - h.z) < 1.9 && f.held) {
+  const throws = !armed(s) && knows(s, "throw");
+  if (held && knows(s, "disarm") && (s.lesson === "disarm" || !f.bare && !(throws && f.weapon === "fist"))) {
+    f.held = false;
+    return begin(s, "disarm", armed(s) ? MOVES.slash : MOVES.disarm);
+  }
+  if (held && throws) {
     f.held = false;
     f.st = "thrown";
     f.t = 0;
     return begin(s, "throw");
   }
-  if (s.guarding && known(s) > 1 && !armed(s)) return begin(s, "sweep");
+  if (s.guarding && knows(s, "sweep") && !armed(s)) return begin(s, "sweep");
+  if (s.clock - s.slipped < 0.7 && d < 2.3 && knows(s, "counter")) {
+    s.slipped = -9;
+    return begin(s, "counter");
+  }
+  if (fresh && f?.st === "wind" && !f.done && !f.counter && d < 2.2 && knows(s, "stop")) return begin(s, "stop");
   if (s.clock - s.chained > 0.95) s.chain = 0;
   begin(s, (armed(s) ? EDGE : CHAIN)[s.chain % 3]);
   s.chain++;
@@ -37,6 +47,7 @@ function fire(s) {
 export function strike(s) {
   const { h } = s;
   if (!h || s.clock - s.struck < 0.06) return;
+  const fresh = s.clock - s.struck > RESTED;
   s.struck = s.clock;
   h.tried.hits++;
   if (s.down || s.hurt && s.hurt.t < 0.2 || !enter(s)) return;
@@ -45,7 +56,7 @@ export function strike(s) {
     s.next = true;
     return;
   }
-  fire(s);
+  fire(s, fresh);
 }
 
 function roll(s, dx, dz) {
@@ -57,6 +68,7 @@ function roll(s, dx, dz) {
   h.winded = 0.7;
   if (!h.energy) h.spent = true;
   s.act = s.next = null;
+  s.rolled = s.clock;
   hear(s, "swing");
 }
 
@@ -171,6 +183,7 @@ export const stance = (s) => ({
     s.step += (v - s.step) * min(1, dt * 12);
     let k = s.guarding ? armed(s) ? BLOCKD : BLOCK : sway(base(s), s.breath, s.step);
     if (s.act) k = play(s.act.m.keys, s.act.t);
+    if (armed(s) && /^(stop|counter)$/.test(s.act?.name)) k = { ...k, R: DRAWN.R, Rh: DRAWN.Rh, Re: DRAWN.Re };
     if (s.dodge) k = mix(k, { ...base(s), hip: [0.6, 0, 0], lean: 20 * (s.dodge.x * sin(s.h.heading) + s.dodge.z * cos(s.h.heading)), tilt: 16 * (s.dodge.x * cos(s.h.heading) - s.dodge.z * sin(s.h.heading)) * -1, bend: 18 }, sin(min(1, s.dodge.t / ROLL) * PI));
     if (s.hurt) k = play(HURT, s.hurt.t);
     if (s.down) k = s.down.f.friendly && s.down.t > 2.4 ? play(RISE, s.down.t - 2.4) : play(FALL, s.down.t);

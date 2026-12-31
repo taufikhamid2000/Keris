@@ -1,10 +1,11 @@
+import * as THREE from "three";
 import { beyond } from "./map.js";
 import { gap } from "./parkour.js";
 import { say } from "./words.js";
 const { sin, cos, max, abs, hypot, random, floor, PI } = Math;
 export const MEN = { guard: { hp: 5, full: 5, wary: 0.65 }, thug: { hp: 4, full: 4, wary: 0.2 } };
 export const any = (l) => l[floor(random() * l.length)];
-export const known = (s) => s.world.holder === "damar" ? 3 : s.skill;
+export const knows = (s, move) => s.world.holder === "damar" || s.lesson === move || s.moves.includes(move);
 export const armed = (s) => !!s.belt?.drawn;
 export const hear = (s, n) => s.h.heard?.push(n);
 
@@ -69,9 +70,41 @@ export function left(s) {
   return full ? all.reduce((a, f) => a + max(0, f.hp), 0) / full : 1;
 }
 
+function tool(f) {
+  let o = f.g?.spear;
+  if (!o) f.man?.bone.hand_r?.traverse((n) => n.isMesh && (o ??= n));
+  return o;
+}
+
+export function disarm(s, f) {
+  const o = tool(f), { b } = f;
+  f.bare = f.weapon;
+  f.weapon = "fist";
+  for (const o of s.foes) if (o !== f) o.cd = max(o.cd, 2.5);
+  if (!o) return;
+  f.lost = { o, home: o.parent, at: o.position.clone(), way: o.quaternion.clone() };
+  s.group.attach(o);
+  o.position.set(b.x + cos(b.yaw) * 0.7, b.y + 0.04, b.z - sin(b.yaw) * 0.7);
+  o.quaternion.setFromEuler(new THREE.Euler(PI / 2, 0, 0.7 - b.yaw));
+  Object.assign(f.lost, { spot: o.position.clone(), turn: o.quaternion.clone() });
+}
+
+export function rearm(f) {
+  if (!f.bare) return;
+  f.weapon = f.bare;
+  f.bare = null;
+  if (!f.lost) return;
+  const { o, home, at, way } = f.lost;
+  home.add(o);
+  o.position.copy(at);
+  o.quaternion.copy(way);
+  f.lost = null;
+}
+
 export function remove(s, f) {
   const { foes } = s, i = foes.indexOf(f);
   if (i >= 0) foes.splice(i, 1);
+  rearm(f);
   if (f.g) {
     f.puppet.release();
     if (f.g.spear) f.g.spear.quaternion.identity();

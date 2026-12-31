@@ -8,7 +8,7 @@ const { sin, cos, min, max, abs, hypot, atan2, random, PI } = Math, V3 = THREE.V
 const LINE = 0.75, AGAIN = 0.2, OPEN = 0.9, SWINGS = { spear: "thrust", fist: "cross", parang: "chop" };
 const tip = new V3(), butt = new V3(), dir = new V3(), UP = new V3(0, 1, 0);
 
-const wind = (f, t = 0, more = f.weapon === "fist" && !f.friendly) => Object.assign(f, { st: "wind", t, more, done: false, cued: false, counter: f.st === "ward" });
+const wind = (f, t = 0, more = f.weapon === "fist" && !f.friendly && !f.bare) => Object.assign(f, { st: "wind", t, more, done: false, cued: false, counter: f.st === "ward" });
 
 function drift(s, f, d0) {
   if (!f.vx && !f.vz) return;
@@ -58,11 +58,12 @@ function swinging(s, f, m, { dx, dz, d }, d0) {
     hear(s, "swing");
     const e = hypot(h.x - b.x, h.z - b.z), on = sin(b.yaw) * (h.x - b.x) + cos(b.yaw) * (h.z - b.z), off = abs(cos(b.yaw) * (h.x - b.x) - sin(b.yaw) * (h.z - b.z));
     f.missed = !(e < m.reach && (spear ? on > 0 && off < LINE : on > 0.8 * e) && abs(h.feet - b.y) < 0.9 && h.mode === s.mode && pain(s, f, { name: SWINGS[f.weapon] }));
+    if (f.missed && s.clock - s.rolled < 0.6 && e < m.reach + 1.3) s.slipped = s.clock;
   }
   if (f.t < m.seconds) return;
   if (f.weapon === "parang" && f.missed) f.st = "open", f.t = 0;
   else if (f.more && !s.down && !s.power && d < m.reach + 0.5) wind(f, AGAIN, false);
-  else f.st = "near", f.cd = (f.rush ?? 0.9) * (0.6 + random());
+  else f.st = "near", f.cd = (f.rush ?? (f.bare ? 2.2 : 0.9)) * (0.6 + random());
 }
 
 function prowl(s, f, m, { dx, dz, d }, dt) {
@@ -108,6 +109,11 @@ export function body(s, f, dt) {
 export function shaft(f) {
   const { spear, m, group } = f.g;
   if (!spear) return;
+  if (f.bare) {
+    spear.position.copy(f.lost.spot);
+    spear.quaternion.copy(f.lost.turn);
+    return;
+  }
   if (f.down) {
     spear.position.set(0.55, 0.03, -0.9);
     spear.rotation.set(PI / 2 - 0.02, 0, 0.35);

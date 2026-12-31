@@ -1,5 +1,10 @@
 # Progress
 
+## A catch is saved at once · 31 December 2026
+
+- The game now saves while he fishes and right after a catch, so closing it early keeps the fish and the tick. A saved fish also keeps its weight, so it sells for the same price after loading.
+- Checked with a real catch and two reloads in software Chromium. All suites passed.
+
 ## Fixes to Today's list · 31 December 2026
 
 - **Sampan:** "Row" is offered from further away, the arrow points to the deck beside it, and while the task is marked he cannot run off that edge (`edge` in `today.js`). From five places, walking and running, the old build dropped him in the sea six times out of ten and the new one never did. The edge opens again after the task.

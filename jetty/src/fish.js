@@ -123,11 +123,13 @@ export async function loadFishing({ S, world, folk }) {
   const quit = () => {
     if (rod) rod.userData.home();
     floater.visible = thread.visible = false;
+    const landed = item;
     if (item) hands.give(item), item = null;
     self.release();
     if (h.mode === mode) h.mode = null;
     state = "off";
     rod = spot = null;
+    if (landed) h.saveRace?.();
   };
   const strike = () => {
     if (state === "wait") {
@@ -362,7 +364,9 @@ export async function loadFishing({ S, world, folk }) {
     } };
   };
   const abs0 = Math.abs;
-  return { groups: [group, spray], see: [...group.children, spray], update, fishing: { get state() {
+  return { groups: [group, spray], see: [...group.children, spray], update, fishing: { get landed() {
+      return item;
+    }, get state() {
     return { state, bite, p: +p.toFixed(2), q: +q.toFixed(2), run, fish: fish?.kind, kati: fish?.kati, caught, at: end.toArray().map((n) => +n.toFixed(2)) };
   }, strike, cast, spots: SPOTS } };
 }

@@ -19,18 +19,18 @@ export function keeper({ hero, world, off = false }) {
   let clock = 0, on = !off;
   const calm = () => {
     const m = hero.mode?.name;
-    return !hero.away && !hero.action && (!m || m === "row" || m === "helm" || m === "ride" || m === "sit") && !(part("nav")?.level > 0) && !(hero.health < 0.3) && hero.feet > -1.4;
+    return !hero.away && !hero.action && (!m || m === "row" || m === "helm" || m === "ride" || m === "sit" || m === "fish") && !(part("nav")?.level > 0) && !(hero.health < 0.3) && hero.feet > -1.4;
   };
   const pack = () => {
     const horse = part("herd")?.herd.map((h) => {
       const s = h.steed ?? h;
       return [near(s.x), near(s.z), near(s.yaw)];
-    }), boat = part("boat")?.boat, held = part("hands")?.hands.held, { heirs } = part("heirs") ?? {}, damak = heirs && heirs.holder !== "damak" ? heirs.person("damak") : null;
+    }), boat = part("boat")?.boat, held = part("fishing")?.fishing.landed ?? part("hands")?.hands.held, { heirs } = part("heirs") ?? {}, damak = heirs && heirs.holder !== "damak" ? heirs.person("damak") : null;
     return {
       v: 1, x: near(hero.x), y: near(hero.feet), z: near(hero.z), yaw: near(hero.yaw), facing: near(hero.heading), mode: ["row", "ride"].includes(hero.mode?.name) ? hero.mode.name : null,
       energy: near(hero.energy), health: near(sound(hero.health, 1)), pitis: world.pitis, trust: near(world.trust ?? 0),
       time: near(part("cycle")?.cycle.time ?? 19), who: heirs?.holder, damak: damak && [near(damak.x), near(damak.y), near(damak.z)],
-      held: held && { kind: held.kind, done: near(held.done ?? 0) }, horse, boat: boat && [near(boat.x), near(boat.z), near(boat.hd)],
+      held: held && { kind: held.kind, done: near(held.done ?? 0), ...held.kati && { kati: near(held.kati), size: near(held.size ?? 1) } }, horse, boat: boat && [near(boat.x), near(boat.z), near(boat.hd)],
       did: [...hero.did ?? []], mused: [...hero.mused ?? []], more: Object.assign({}, ...hero.parts.map((p) => p.keep?.()))
     };
   };
@@ -62,7 +62,7 @@ export function keeper({ hero, world, off = false }) {
     Object.assign(world, { pitis: sound(s.pitis, 10), trust: sound(s.trust, 0) });
     for (const i of s.mused ?? []) hero.mused?.add(i);
     part("cycle")?.cycle.set(sound(s.time, 19) % 24);
-    if (s.held && hands) hands.give(hands.make(s.held.kind, x, y, z, { done: s.held.done }));
+    if (s.held && hands) hands.give(hands.make(s.held.kind, x, y, z, { done: s.held.done, ...s.held.kati > 0 && { kati: s.held.kati, size: sound(s.held.size, 1) } }));
     if (s.who && s.who !== "damak") part("heirs")?.heirs.be(s.who, { x: s.damak?.[0] ?? 0, y: s.damak?.[1] ?? 0, z: s.damak?.[2] ?? 5.2 });
     for (const p of hero.parts) p.recall?.(s.more ?? {});
     if (s.mode === "row" && b) b.aboard(hero);

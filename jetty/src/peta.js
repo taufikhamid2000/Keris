@@ -3,6 +3,7 @@ import { BRIDGE, FOOTBRIDGE, HOUSES } from "./plan.js";
 import { bank, chance, FIELDS, HILLS, ISLES, jungle, noise, PLACES, plotAt, RIVER, ROADS, SHORE, shoreline } from "./map.js";
 import { face, icon } from "./icons.js";
 import { say } from "./words.js";
+import { WRECK } from "./wreck.js";
 const { abs, cos, hypot, max, min, PI, round, sin } = Math, X0 = -1000, Z0 = -1010, W = 2000, H = 1350;
 const ICON = { ship: "M1 14H23L19 21H5ZM4 4C7 5 10 5 12 4V12H4ZM13.5 6C15.5 6.6 17.5 6.6 19 6V12H13.5Z", horse: "M6 23L6 19C7 15 11 14 10 11L6 14L2 11L8 4L10 0L12 4C19 5 21 13 20 23Z", boat: "M1 14L23 14L18 21L6 21ZM11 1L11 12L4 12ZM13 4L20 12L13 12Z" }, INK = "#4a3422", PAPER = "#e6d4aa", SEA = "#b3c2b1", NASKH = '"Noto Naskh Arabic","Amiri","Scheherazade New","Traditional Arabic","Geeza Pro",serif', ROOF = "#8d4a2c";
 const TAGS = [["The jetty", 32, 36, 0], ["The kampung", 40, -46, 0], ["The mosque", -58, 24, 1], ["The palace", -10, -196, 0.5], ["Melaka River", 6, -452, 0.5], ["Upeh", -330, -196, 0.5], ["Bunga Raya", -68, -300, 0], ["The rice fields", 163, -626, 0.5], ["Bukit Cina", 446, -742, 0.5], ["Hilir", 392, -112, 0.5], ["The jungle", -62, -962, 0.5]];
@@ -246,7 +247,9 @@ body.now #chart{display:none!important}`;
     place(o, x, z);
     sheet.append(o);
   }
-  sheet.append(boat, ship, horse, me);
+  const wreck = Object.assign(document.createElement("div"), { className: "tag" });
+  sheet.append(wreck, boat, ship, horse, me);
+  place(wreck, WRECK.x, WRECK.z);
   const press = (key, name, go) => {
     const b = document.createElement("button");
     const i = icon(name);
@@ -344,6 +347,7 @@ body.now #chart{display:none!important}`;
     if (b) place(boat, b.x, b.z);
     ship.hidden = !far(k);
     if (k) place(ship, k.x, k.z);
+    wreck.textContent = "✕ " + say(h.parts.find((p) => p.wreck)?.wreck.note ?? "A wreck");
   };
   const pads = () => {
     if (!on) return;

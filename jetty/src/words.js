@@ -842,6 +842,7 @@ export const MS = {
   'Eat': 'Makan',
   'Drink': 'Minum',
   'Put down': 'Letak',
+  'Put down, or call the ancestor': 'Letak, atau seru moyang',
   'Drink some water': 'Minum air',
   'stone': 'batu',
   'coconut': 'kelapa',

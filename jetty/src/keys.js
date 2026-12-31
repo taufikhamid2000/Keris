@@ -3,7 +3,6 @@ const NAMES = { Escape: "Esc", ShiftLeft: "Shift", CapsLock: "Caps Lock", ArrowU
 const fair = (code) => typeof code === "string" && !!code && !/^(Escape|F\d+|Control|Alt|Meta|OS|Context|Print|Unidentified)/.test(code);
 const one = (code) => code === "ShiftRight" ? "ShiftLeft" : code;
 
-// Always a swap, so every action keeps exactly one key. `mine` goes from the game's code to the key, `back` the other way.
 let mine = {}, back = {};
 const settle = (map) => {
   mine = Object.fromEntries(Object.entries(map).filter(([a, b]) => a !== b));
@@ -31,7 +30,6 @@ export function usual() {
   settle({});
   keep("keys", null);
 }
-// Must listen before anything else does, so the whole game only ever sees its own codes.
 export function remap() {
   for (const type of ["keydown", "keyup"]) addEventListener(type, (e) => {
     const raw = one(e.code), code = back[raw] ?? raw;

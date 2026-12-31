@@ -24,6 +24,7 @@ const G = {
   uLite: { value: 0 },
   uZero: { value: 0 },
   uClear: { value: 0 },
+  uMist: { value: 0 },
   uWick: { value: 1 },
   uSky: { value: null },
   uSkyOn: { value: 0 },
@@ -241,6 +242,11 @@ vec3 senja(vec3 d, vec3 t){ float s=max(dot(d,uSunDir),0.), L=dot(t,vec3(.3,.6,.
  vec3 lit=mix(vec3(.84,.37,.31),vec3(3.3,1.42,.42),pow(s,2.2)), dark=mix(vec3(.17,.14,.25),vec3(.46,.19,.17),s);
  c=mix(c,mix(dark,lit,smoothstep(.2,1.5,L)),k*.9); return c+vec3(52.,25.,8.)*smoothstep(.99965,.99985,dot(d,uSunDir)); }
 `;
+const RIDGES = (n) => `
+vec3 ridges(vec3 d, vec3 c){ float az=atan(d.x,-d.z), land=smoothstep(1.7,1.05,abs(az)); if(land<=0.||d.y>.2) return c;
+ vec3 haze=fogTint(normalize(vec3(d.x,.02,d.z)))*vec3(.84,.8,.9), dim=haze*vec3(.36,.35,.58);
+ for(int i=0;i<${n};i++){ float k=float(i), h=land*(.118-.026*k)*(.34+.9*textureLod(uNoise,vec2(az*(.3+.11*k)+.23*k,.17+.31*k),2.).r), e=.0012;
+  c=mix(c,mix(haze,dim,(.24+.2*k)*(.5+.5*smoothstep(0.,h,d.y))),smoothstep(h+e,h-e,d.y)*(.8+.1*k)); } return c; }`;
 const GLINT = `uniform sampler2D uFoam,uWaterF; varying vec2 vCrest; uniform float uDusk; vec3 seaN=vec3(0.), seaU=vec3(0.); float seaK=0., seaW=200.;${INHULL}${HEAVE}${SLOPE}${ROLL((uv) => `texture2D(uNoise,${uv})`)}
 void RE_Direct_Sea(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight){
   RE_Direct_Physical(directLight,geometryPosition,seaU,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
@@ -354,6 +360,7 @@ class Mirror {
 }
 export {
   DUSK,
+  RIDGES,
   INHULL,
   COMMON,
   G,

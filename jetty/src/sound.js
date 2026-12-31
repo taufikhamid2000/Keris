@@ -271,9 +271,9 @@ export function sound(p) {
     }
     const inside = indoors(p);
     for (const n of news) {
-      rings = inside && RINGS.has(n);
+      rings = inside && RINGS.has(n.cue ?? n);
       if (inside && !rings) hold();
-      heard[n]?.();
+      heard[n.cue ?? n]?.(n.pan);
     }
     rings = inside;
     blow(p.rush);

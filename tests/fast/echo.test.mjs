@@ -42,7 +42,9 @@ test('a hit rings indoors and stays dry outdoors', () => {
   assert.ok(heard(mosque, 'hurt') > 0)
 })
 
-test('a swing gets no echo and hushes the one still ringing', () => {
-  assert.equal(heard(hall, 'swing'), 0)
-  assert.ok(levels.some(([, v]) => v === 0))
+test('a warning gets no echo and hushes the one still ringing', () => {
+  for (const cue of ['swing', {cue:'threat', pan:0.85}]) {
+    assert.equal(heard(hall, cue), 0)
+    assert.ok(levels.some(([, v]) => v === 0))
+  }
 })

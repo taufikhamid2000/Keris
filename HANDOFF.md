@@ -1,8 +1,8 @@
 # Keris Lab handoff
 
-## Four KIV parts at once · started 31 December 2026
+## KIV work that did not need the owner · done on 31 December 2026
 
-The split of `masjid.js` and `rooms.js` is done. Fights, and settings and look, are done too. `fight.js` is split. One Claude agent is still building sea. “Four KIV parts at once” in INBOX.md lists the files each one owns. **Next:** merge each part, run `npm test`, push to main and record it in PROGRESS.md. Codex built the yard workouts and both clothing shapes. Check the two mats to the right of the steps and the new cut and fold options at Devi’s stall. Codex reviews the four parts as they land. Work that needs the owner is skipped: story, KL streets, trailer, Twin Towers, private repo and real device checks.
+All four Claude parts and Codex's yard workouts and clothing shapes are on main. The top of PROGRESS.md describes each. **Next:** Codex reviews the four parts, and the owner plays and says what feels wrong. The questions for the owner are two guards at once, the reward for a great voyage, the echo, and the frame rate at dawn and dusk. The storyline is being discussed in its own session, which writes STORY.md. Story, KL streets, trailer, Twin Towers, private repo and real device checks wait for the owner.
 
 ## Fun list · 30 December 2026
 

@@ -1,5 +1,14 @@
 # Progress
 
+## Sea · 31 December 2026
+
+- **Ship review:** all five of Codex's points are handled. The clerk offers a lost hunt again or lets him give it up, cargo stops at a full hold, the carpenter mends under way, and the shallow-water warning comes first. The simulated reward curve was left alone.
+- **Counters:** the bow gun now hits small boats from about 50 to 110 m, where it used to miss nearly always. A hit turns one away for about 11 seconds without firing. Where it ends up depends on the start, about 40 to 73 m away. Side guns open the lancaran sooner. Each has one cue.
+- **Wreck** (`wreck.js`): west of the middle island. The hold takes more breath than he has. After he looks into the hatch, Pak Damar offers breath practice, which raises 15 seconds to 50. The chest pays 120 pitis once.
+- **Currents** (`current.js`): up to 0.8 m/s, shown as streaks on the water and arrows on the chart.
+- All suites passed after the merge. The bow gun test only held for one random start, so it now checks three. Nobody has sailed a full voyage by hand or tried it on a real device.
+- **For the owner:** a great voyage can pay about 1,400 pitis, nearly every upgrade at once. Decide whether to cap it.
+
 ## fight.js split · 31 December 2026
 
 - The largest function went from 967 lines to 43, and `fight.js` from 1,038 lines to 263. It keeps loading, guards, the frame update and the public `fight` object.

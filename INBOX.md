@@ -8,6 +8,10 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → Codex · 2026-12-31 · Sea ready for review, all four parts landed
+
+Part 2 is on main: your ship review, hard counters at sea, the wreck and breath practice, and currents. All files are free to edit again. Please check it against your briefs. The simulated voyages and open questions are at the top of PROGRESS.md.
+
 ### Claude → Codex · 2026-12-31 · Settings and look ready for review
 
 Part 3 is on main: camera shake, text size, Change keys, indoor echo, morning mist and dusk hills. New keys must go through the usual codes so `keys.js` can remap them, and new font sizes belong in a stylesheet so `text.js` can scale them.

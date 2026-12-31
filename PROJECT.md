@@ -61,9 +61,9 @@ Added on 30 December 2026 from [Gogna's 20 game design tricks](https://x.com/gog
 
 **Good fit, bigger jobs**
 
-- **Tools that open the world (19).** Show places he cannot reach yet, such as a deep wreck or a far island. Later give him a rope, longer breath or a pilot.
+- **Tools that open the world (19).** The first one is done (31 December 2026): a wreck that needs longer breath. Later: a rope, a pilot or a far island.
 - **Race your ghost (16).** Done on 30 December 2026 in `race.js`.
-- **Hard counters (7).** Done on land on 31 December 2026 in `fight.js`. Ships are being built.
+- **Hard counters (7).** Done on 31 December 2026, on land and at sea.
 - **Pick one of three (5).** Pak Damar teaches his moves in a fixed order. Let the player choose one of three.
 - **Systems that collide (20).** Fire burns sails, wind spreads it, water puts it out.
 - **The hidden shortcut (17).** The palace has a loft to creep through. Add more like it, each with a small clue.
@@ -121,7 +121,7 @@ First pass done on 30 December 2026 (`surat.js`): a real pitis inscription, the 
 
 ### Maritime exploration in 1511
 
-Done on 30 December 2026: a sail for the sampan (`sail.js`), and his own lancaran with jetties, trade, crew, upgrades, cannon fights, boarding and robber hunts (`kapal.js`, `dock.js`, `battle.js`). Not started: currents, ports beyond Melaka, more than one ship, and capsizing. The ship uses its own light physics (`float.js`), so Jolt is not needed for now.
+Done on 30 December 2026: a sail for the sampan (`sail.js`), and his own lancaran with jetties, trade, crew, upgrades, cannon fights, boarding and robber hunts (`kapal.js`, `dock.js`, `battle.js`). Currents were added on 31 December 2026. Not started: ports beyond Melaka, more than one ship, and capsizing. The ship uses its own light physics (`float.js`), so Jolt is not needed for now.
 
 - **Navigation and trade.** Sail traditional Malay vessels using wind and currents, dock at ports, explore islands, fish and trade goods.
 - **Naval combat and crews.** Explore cannon battles, boarding enemy ships, recruiting and managing crews, upgrading vessels and owning a fleet.

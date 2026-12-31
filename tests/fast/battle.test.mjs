@@ -323,21 +323,24 @@ const facing = (g, o, a, d) => {
   battle.fire()
 }
 
-test('one hit from the bow gun sends a small boat off, and it stays off for a while', async () => {
-  const g = await sea(3), {battle, tick} = g
-  battle.spawn(['perahu'], -60, 250)
-  const [o] = battle.pack
-  tick(0.1)
-  Object.assign(o, {hp:9, full:9, st:'aim'})
-  facing(g, o, 0, 50)
-  assert.equal(battle.sight.s, 0)
-  assert.ok(tick(2, () => o.hp < 9), 'the ball hits')
-  assert.equal(o.st, 'shy')
-  let shots = 0
-  tick(9, () => { shots += battle.guns.live.some(l => l.own === o); return false })
-  assert.equal(shots, 0)
-  assert.ok(o.d > 65, 'it is ' + o.d + ' m away')
-  assert.ok(tick(6, () => o.st !== 'shy'), 'and then it tries again')
+test('one hit from the bow gun turns a small boat away without a shot, whatever the start', async () => {
+  for (const start of [2, 3, 5]) {
+    const g = await sea(start), {battle, tick} = g
+    battle.spawn(['perahu'], -60, 250)
+    const [o] = battle.pack
+    tick(0.1)
+    Object.assign(o, {hp:9, full:9, st:'aim'})
+    facing(g, o, 0, 50)
+    assert.equal(battle.sight.s, 0)
+    assert.ok(tick(2, () => o.hp < 9), 'the ball hits')
+    assert.equal(o.st, 'shy')
+    let shots = 0, near = o.d
+    tick(9, () => { near = Math.min(near, o.d); shots += battle.guns.live.some(l => l.own === o); return o.st !== 'shy' })
+    assert.equal(o.st, 'shy')
+    assert.equal(shots, 0)
+    assert.ok(o.d > near + 8, `start ${start}: ${o.d} m away after ${near} m`)
+    assert.ok(tick(6, () => o.st !== 'shy'), 'and then it tries again')
+  }
 })
 
 test('broadsides open the lancaran for boarding much sooner than the bow gun', async () => {

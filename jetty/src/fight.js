@@ -13,7 +13,7 @@ import { say } from "./words.js";
 import { wrap } from "./sums.js";
 const { sin, cos, min, max, abs, hypot, atan2, random, floor, PI } = Math, V3 = THREE.Vector3;
 const any = (l) => l[floor(random() * l.length)];
-const PARRY = 0.26, SEE = 4.6, PACE = 2.1, RING = { x: -24.3, z: -54.6, r: 2.7 };
+const PARRY = 0.26, ENOUGH = 0.08, BARELY = 0.04, SEE = 4.6, PACE = 2.1, RING = { x: -24.3, z: -54.6, r: 2.7 };
 const CHAIN = ["punch", "elbow", "kick"], EDGE = ["slash", "stab", "slash"];
 const SWINGS = { spear: "thrust", fist: "cross", parang: "chop" }, HARM = { thrust: 0.2, chop: 0.16, cross: 0.13 };
 const TAUNTS = ["Lay down your hands!", "You dare raise your hand to the Sultan’s men?", "Hold him! Don’t let him dance!"], BEATEN = ["Enough! Enough!", "He fights like the wind."];
@@ -32,6 +32,7 @@ export async function loadFight({ renderer, S, world, folk }) {
   style.textContent = `#health{position:fixed;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));margin:auto;width:120px;height:6px;border-radius:3px;background:#0009;overflow:hidden;opacity:0;transition:opacity .4s;pointer-events:none}
 #health i{position:absolute;inset:0;background:#d9553f;transform-origin:left}
 #health i:first-child{background:#f4e6c8}
+#health.last{box-shadow:0 0 0 2px #ffd79a,0 0 12px 3px #ffd79a}
 #pain{position:fixed;inset:0;background:radial-gradient(ellipse at center,#5a0a0000 45%,#6a0d06cc);opacity:0;pointer-events:none}
 #pips{position:fixed;left:0;top:0;display:flex;gap:4px;opacity:0;transition:opacity .2s;pointer-events:none;filter:drop-shadow(0 1px 2px #000)}
 #pips i{width:9px;height:9px;transform:rotate(45deg);background:#f4e6c8;border:1px solid #1a1410}
@@ -55,7 +56,7 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
   threat.innerHTML = "<i></i><i></i>";
   card.innerHTML = "<div><i></i><u></u></div><span></span>";
 
-  let h = null, self = null, belt = null, nav = null, law = null, clock = 0, act = null, next = null, chain = 0, chained = 0, w = 0, target = null, dodge = null, hurt = null, down = null, since = -9, guarding = false, freeze = 0, shake = 0, quiet = 0, idle = 0, looked = 0, yawed = 0, drawnAt = -9, breath = 0, wide = 0, skill = 0, step = 0, opening = null, lost = null, woken = false, best = {};
+  let h = null, self = null, belt = null, nav = null, law = null, clock = 0, act = null, next = null, chain = 0, chained = 0, w = 0, target = null, dodge = null, hurt = null, down = null, since = -9, guarding = false, freeze = 0, shake = 0, quiet = 0, idle = 0, looked = 0, yawed = 0, drawnAt = -9, breath = 0, wide = 0, skill = 0, step = 0, opening = null, lost = null, woken = false, best = {}, saved = false, safe = 0;
   const foes = [];
   try {
     skill = +localStorage.getItem("keris-silat") || 0;
@@ -168,9 +169,9 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
     const { x, z, feet, heading, yaw, health, calm } = opening, m = mind();
     h.glare?.(1, 0, true);
     down = act = next = dodge = hurt = push = last = null;
-    guarding = false;
+    guarding = saved = false;
     chain = idle = 0;
-    freeze = 0;
+    freeze = safe = 0;
     Object.assign(h, { x, z, feet, heading, turned: heading, yaw, health, energy: 1, spent: false, winded: 0, stale: 0 });
     if (m) m.slow && m.still(), m.calm = max(calm, 0.5);
     for (const [f, at] of opening.foes) if (foes.includes(f)) {
@@ -234,7 +235,7 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
     hear("swing");
   };
   const pain = (f, m) => {
-    if (dodge && dodge.t < 0.34 || down) return hear("swing");
+    if (dodge && dodge.t < 0.34 || down || safe > 0) return hear("swing");
     const dx = h.x - f.b.x, dz = h.z - f.b.z, d = hypot(dx, dz) || 1;
     if (guarding && !act && -(sin(h.heading) * dx + cos(h.heading) * dz) / d > 0.1) {
       if (clock - since < PARRY) {
@@ -256,7 +257,9 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
       h.spent = true;
     }
     const cost = HARM[m.name];
-    h.health = max(f.friendly ? 0.12 : 0, h.health - cost * (h.guarded ?? 1) * (f.soft ?? 1) * (world.holder === "damar" ? 0.55 : 1));
+    const before = h.health;
+    h.health = max(f.friendly ? 0.12 : 0, before - cost * (h.guarded ?? 1) * (f.soft ?? 1) * (world.holder === "damar" ? 0.55 : 1));
+    if (h.health <= 0 && before > ENOUGH && !saved) saved = true, safe = 1.2, h.health = BARELY;
     hurt = { t: 0 };
     act = next = null;
     guarding = false;
@@ -763,6 +766,7 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
   const show = (cam) => {
     warn(cam);
     const [strip, bar] = box.children;
+    box.classList.toggle("last", safe > 0);
     strip.style.transform = `scaleX(${pale})`;
     box.style.opacity = +(h.health < 0.995 || h.mode === mode);
     bar.style.transform = `scaleX(${h.health})`;
@@ -824,6 +828,7 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
     if (!h) start(hero);
     clock += dt;
     freeze = max(0, freeze - dt);
+    safe = max(0, safe - dt);
     if (h.mode !== mode) {
       if (w) self.release();
       w = 0;
@@ -832,6 +837,7 @@ body.now #threat,body.now #health,body.now #pips,body.now #close,body.clean #hea
       if (bout && (h.mode || hypot(h.x - RING.x, h.z - RING.z) > 9)) finish(false);
     }
     const hunted = law && law.hunted, lively = h.mode === mode;
+    if (!lively && !hunted && !foes.some((f) => f.on && !f.down)) saved = false;
     if (law) for (const g of law.guards) {
       const d = hypot(g.x - h.x, g.z - h.z), f = foes.find((o) => o.g === g);
       if (!f && lively && !bout && (hunted && g.brain.state === "alert" && d < SEE || d < 1.7 && act) && abs(g.y - h.feet) < 0.8 && !(clock < g.cooled)) {

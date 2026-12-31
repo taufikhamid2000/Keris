@@ -262,3 +262,28 @@ test('a pale strip shows what a blow cost, waits, then drains to the bar', async
   tick(1)
   assert.equal(wide(pale), 0.5)
 })
+
+test('once a fight a last blow leaves him barely standing, and a new try gives the chance back', async () => {
+  const {fight, tick, p} = await mugged(), [one, two] = fight.foes
+  const blow = health => {
+    Object.assign(two, {st:'near', cd:99})
+    Object.assign(two.b, {x:p.x + 5, z:p.z})
+    p.health = health
+    swing(one, p)
+    tick(0.52)
+    return p.health
+  }
+  assert.ok(blow(0.1) > 0, 'he keeps his feet')
+  const left = p.health
+  assert.equal(blow(left), left, 'and gets a moment of safety')
+  tick(1)
+  blow(0.1)
+  assert.ok(fight.state.down, 'only once')
+  fight.again()
+  assert.ok(blow(0.1) > 0)
+  tick(1.3)
+  blow(0.05)
+  fight.again()
+  blow(0.05)
+  assert.ok(fight.state.down, 'he needs enough health before it')
+})

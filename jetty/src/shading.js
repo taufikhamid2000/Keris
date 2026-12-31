@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { HEAVE, ROLL, SLOPE } from "./swell.js";
 const NL = 12;
+const MOOR = 6;
 const G = {
   uTime: { value: 0 },
   uNoise: { value: null },
@@ -35,6 +36,8 @@ const G = {
   uFoam: { value: null },
   uWaterF: { value: null },
   uHull: { value: new THREE.Vector4(1e6, 0, 1, 0) },
+  uMoor: { value: Array.from({ length: MOOR }, () => new THREE.Vector4(1e6, 0, 1, 0)) },
+  uMoorS: { value: Array.from({ length: MOOR }, () => new THREE.Vector2(1, 1)) },
   uBedA: { value: null },
   uBedB: { value: null },
   uBedC: { value: null },
@@ -233,7 +236,8 @@ void RE_Direct_Leaf(const in IncidentLight directLight, const in vec3 geometryPo
 #undef RE_Direct
 #define RE_Direct RE_Direct_Leaf
 `;
-const INHULL = `uniform vec4 uHull; bool inHull(vec2 p){ vec2 d=p-uHull.xy, q=vec2(d.x*uHull.z-d.y*uHull.w,d.x*uHull.w+d.y*uHull.z); float s=abs(q.y)/2.14; return s<1.&&abs(q.x)<.53*(1.-pow(s,2.35)); }`;
+const INHULL = `uniform vec4 uHull, uMoor[${MOOR}]; uniform vec2 uMoorS[${MOOR}]; bool moored(vec2 p){ for(int i=0;i<${MOOR};i++){ vec2 d=p-uMoor[i].xy; if(abs(d.x)+abs(d.y)>9.) continue; vec2 q=vec2(d.x*uMoor[i].z-d.y*uMoor[i].w,d.x*uMoor[i].w+d.y*uMoor[i].z); float s=abs(q.y)/uMoorS[i].y; if(s<1.&&abs(q.x)<uMoorS[i].x*(1.-pow(s,2.4))) return true; } return false; }
+bool inHull(vec2 p){ if(moored(p)) return true; vec2 d=p-uHull.xy, q=vec2(d.x*uHull.z-d.y*uHull.w,d.x*uHull.w+d.y*uHull.z); float s=abs(q.y)/2.14; return s<1.&&abs(q.x)<.53*(1.-pow(s,2.35)); }`;
 const DUSK = `
 vec3 senja(vec3 d, vec3 t){ float s=max(dot(d,uSunDir),0.), L=dot(t,vec3(.3,.6,.1)); vec2 u=vec2(atan(d.x,-d.z)/6.28318+uSkyT,acos(clamp(max(d.y,.004),-1.,1.))/3.14159/.5195); vec3 m=vec3(0.);
  for(int i=0;i<8;i++){ float a=float(i)*.7854, r=i%2==0?.0022:.0046; m+=textureLod(uSky,u+vec2(cos(a)*.6,sin(a)*1.4)*r,0.).rgb; } m=pow(m*.125,vec3(2.2)); m=m/(1.-m*.985);

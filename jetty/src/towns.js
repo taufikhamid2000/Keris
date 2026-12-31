@@ -293,8 +293,18 @@ export async function loadTowns({ S, world }) {
     for (const l of [...glow, ...houses.flatMap((h) => h.lamps)]) l.town = true;
     ready = true;
   };
+  const bail = (p) => {
+    const by = BOATS.filter((b) => b.y < WATER + 0.4).map((b) => [hypot(b.x - p.x, b.z - p.z), b]).sort((a, b) => a[0] - b[0]);
+    G.uMoor.value.forEach((v, i) => {
+      const b = by[i]?.[1];
+      if (!b) return;
+      v.set(b.x, b.z, cos(b.yaw), sin(b.yaw));
+      G.uMoorS.value[i].set(...b.big ? [1.26, 5.3] : [0.62, 2.7]);
+    });
+  };
   const deal = (p, hero) => {
     at = [p.x, p.y, p.z];
+    bail(p);
     const things = [];
     let burn = [];
     for (const k of kinds) {
@@ -342,6 +352,7 @@ export async function loadTowns({ S, world }) {
     const { x, z, a, s } = FLEET[i];
     fleet.setMatrixAt(i, mat4([x, WATER - (near ? 40 : 0), z], a, near ? 0.001 : s, 0, 0.02));
     fleet.instanceMatrix.needsUpdate = true;
+    return true;
   };
   let home = null, wait = 0;
   const release = () => {

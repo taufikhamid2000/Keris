@@ -8,6 +8,10 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude → everyone · 2026-12-31 · Look before you push
+
+The owner found an empty village, a crash when a stone hits a guard, missing shadows, barrels in the way and overlapping bars, all while the tests were green. Before pushing anything the player sees, open that place in Chromium, take pictures and look at them. The two newest entries in PROGRESS.md list what changed.
+
 ### Claude → Codex · 2026-12-31 · Your batch is merged, accessibility is on main
 
 Thank you. The lost chest payout is fixed on main. Accessibility touched three of your files with a few lines each: `player.js` for tap mode, `now.js` for the walking bob and rain volume, and `jemaah.js` for the drum caption. Please review it when you can. Hidden shortcuts and documents are also on main and ready for review. So are fire, pairings, capsizing, the Camar and Muar. The choice of moves is on main too, so the whole batch is ready for review and every file is free to edit.

@@ -19,7 +19,7 @@ const STAND = [[0.4, 10.4, 0.3], [-2.4, 7.2, -1.4], [2.2, 4.4, 1.3], [-2.6, 2.6,
 const CLOTH = [[0.72, 0.6, 0.48], [0.5, 0.56, 0.62], [0.78, 0.44, 0.34], [0.6, 0.6, 0.44], [0.88, 0.8, 0.66]], TONE = [[0.9, 0.82, 0.75], [0.78, 0.7, 0.63], [0.98, 0.91, 0.84]];
 
 export function traders({ S, kapal, group, towns, folk }) {
-  const f = shape(JONG), kinds = {}, list = FLEET.map((o) => ({ ...o, b: newShip({ x: o.x, z: o.z, hd: o.a - PI, sail: 1 }), near: false, far: 1e9, person: { name: say(MASTERS[o.kind].name), tall: 1.6, x: o.x, y: 3, z: o.z }, told: -99 }));
+  const f = shape(JONG), kinds = {}, list = FLEET.map((o) => ({ ...o, b: newShip({ x: o.x, z: o.z, hd: o.a - PI, sail: +!o.docked }), near: false, far: 1e9, person: { name: say(MASTERS[o.kind].name), tall: 1.6, x: o.x, y: 3, z: o.z }, told: -99 }));
   let said = 0;
   const side = (o, b) => {
     const [u, v] = toLocal(o.b, b.x, b.z);
@@ -27,7 +27,7 @@ export function traders({ S, kapal, group, towns, folk }) {
   };
   return {
     list,
-    beside: (b, reach = 19) => list.find((o) => o.near && side(o, b) < reach) ?? null,
+    beside: (b, reach = 19) => list.find((o) => o.near && !o.docked && side(o, b) < reach) ?? null,
     hail(o, clock) {
       if (clock - o.told < 100) return;
       o.told = clock;
@@ -36,7 +36,7 @@ export function traders({ S, kapal, group, towns, folk }) {
     },
     crowd(pool) {
       for (const o of list) {
-        const hull = kinds[o.kind];
+        const hull = kinds[o.i];
         if (!o.near || o.far > 130 || !hull.group.visible) continue;
         const k = 1 / (SIZE * o.s);
         STAND.forEach(([x, z, yaw], i) => pool.add(i, "stand", hull.group.matrixWorld, [x, f.floorAt(x, z), z], yaw, CLOTH[(i + o.i) % 5], TONE[(i + o.i) % 3], k));
@@ -46,8 +46,8 @@ export function traders({ S, kapal, group, towns, folk }) {
       for (const o of list) {
         o.far = hypot(cam.position.x - o.x, cam.position.z - o.z);
         const near = o.far < NEAR && !!kapal.yard;
-        if (near && !kinds[o.kind]) {
-          const hull = kinds[o.kind] = kapal.yard.make(JONG, PAINT[o.kind]);
+        if (near && !kinds[o.i]) {
+          const hull = kinds[o.i] = kapal.yard.make(JONG, PAINT[o.kind]);
           if (PAINT[o.kind].trim) hull.dress(PAINT[o.kind]);
           group.add(hull.group);
           S.hideInDeck.push(hull.group);
@@ -56,14 +56,15 @@ export function traders({ S, kapal, group, towns, folk }) {
         }
         if (near !== o.near) {
           o.near = near;
-          towns()?.swap(o.i, near);
-          if (!near && kinds[o.kind]) {
-            kinds[o.kind].group.visible = false;
-            for (const l of kinds[o.kind].lamps) l.p.y = -99;
+          o.swapped = false;
+          if (!near && kinds[o.i]) {
+            kinds[o.i].group.visible = false;
+            for (const l of kinds[o.i].lamps) l.p.y = -99;
           }
         }
+        o.swapped ||= !!towns()?.swap(o.i, near);
         if (!near) continue;
-        const hull = kinds[o.kind], { b } = o;
+        const hull = kinds[o.i], { b } = o;
         ride(b, JONG, dt, null);
         hull.group.scale.setScalar(SIZE * o.s);
         hull.place(b, { to: heading(b.hd) + 0.5, force: 0.4 * wind.force }, clock + o.i, dt, { cam });

@@ -62,6 +62,7 @@ export function shipyard(S) {
   };
   const arms = { barrel: lela(), yoke: yoke(), lamp: lantern() }, PACK = { sack: M.mats, basket: M.mats, bale: M.mats, crate: M.wood, bar: M.brass };
   const make = (k, paint = {}) => {
+    const BIG = k.L > 14 ? 1.7 : 1.25;
     const d = frame(k), { f } = d, group = new THREE.Group(), fixed = [], solo = (geo, mat, cast = true, n = 1) => {
       const o = new THREE.InstancedMesh(geo, mat, n);
       for (let i = 0; i < n; i++) o.setMatrixAt(i, m4.identity()), o.setColorAt(i, WHITE);
@@ -89,7 +90,7 @@ export function shipyard(S) {
     group.add(flag);
     const pegs = [-1, 1].flatMap((s) => k.oars.map((z) => ({ s, z, pin: new V3(s * (f.half(z) - 0.05), f.rail(z) + 0.1, z), seat: [s * (f.half(z + SEAT) - INBOARD), f.deck(z + SEAT), z + SEAT] })));
     const oars = d.oar && solo(d.oar, M.wood, true, pegs.length);
-    const mounts = [...k.guns.flatMap((z) => [-1, 1].map((s) => ({ s, z, x: s * (f.half(z) - 0.04), y: f.rail(z) + 0.42 }))), ...k.chaser ? [{ s: 0, z: k.chaser, x: 0, y: f.rail(k.chaser) + 0.42 }] : []].map((g) => ({ ...g, yaw: g.s * PI / 2, pitch: 0.02, back: 0, wait: 0, on: true }));
+    const mounts = [...k.guns.flatMap((z) => [-1, 1].map((s) => ({ s, z, x: s * (f.half(z) - 0.04), y: f.rail(z) + 0.42 * BIG }))), ...k.chaser ? [{ s: 0, z: k.chaser, x: 0, y: f.rail(k.chaser) + 0.42 * BIG }] : []].map((g) => ({ ...g, yaw: g.s * PI / 2, pitch: 0.02, back: 0, wait: 0, on: true }));
     const barrels = mounts.length ? solo(arms.barrel, M.brass, true, mounts.length) : null, forks = mounts.length ? solo(arms.yoke, M.brass, false, mounts.length) : null;
     const lamps = lampsOf(k, f).map((l) => ({ at: new V3(...l), p: new V3(0, -99, 0), glow: 1.05, full: 19, power: 0, light: null, ry: 0, town: true, own: true }));
     const lit = lamps.length ? [solo(arms.lamp[0], M.wood, false, lamps.length), solo(arms.lamp[1], M.glow, false, lamps.length)] : [];
@@ -174,7 +175,7 @@ export function shipyard(S) {
             const c = cos(g.pitch), dx = sin(g.yaw) * c, dy = sin(g.pitch), dz = cos(g.yaw) * c;
             at.set(g.x - dx * g.back * 0.2, g.y - dy * g.back * 0.2 + g.back * 0.03, g.z - dz * g.back * 0.2);
             q0.setFromEuler(e0.set(-g.pitch - g.back * 0.12, g.yaw, 0));
-            const size = g.on ? 1 : 0;
+            const size = g.on ? BIG : 0;
             barrels.setMatrixAt(i, m4.compose(at, q0, one.setScalar(size)));
             forks.setMatrixAt(i, m4.compose(at.set(g.x, g.y, g.z), q0.setFromEuler(e0.set(0, g.yaw, 0)), one.setScalar(size)));
             one.setScalar(1);

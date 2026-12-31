@@ -1,5 +1,16 @@
 # Progress
 
+## Shadows, boats and ships · 31 December 2026
+
+- **House shadows:** the shore part shrank the sun's shadow box, so every house shadow vanished until he had walked ten metres. `hours.js` now restores the box, follows him in 4 m steps and moves in whole texels, so edges do not crawl.
+- **Small boats** no longer have the sea inside them. `uMoor` in `shading.js` covers the six moored boats nearest to him.
+- **Cannons** on the player's ships and the robbers' ships are 1.25 to 1.7 times bigger, because nobody could see them.
+- **Docked traders:** one ship lies at Upeh and one at Hilir, with `docked` in `berths.js`. They stay there and cannot be traded with from the sea. Trader ships do not sail in and out yet.
+- **Double ships:** a near ship no longer has its rough far model drawn inside it.
+- Nakhoda Idris now says that Deraman in Upeh has a ship with no captain.
+- Checked in pictures from software Chromium and with all suites. Not tried on real devices.
+- **For the owner:** 2026 is in first person, because Aiman has no body in modern clothes yet. Say if you want one built for a third-person view.
+
 ## The owner's list after playing · 31 December 2026
 
 - **Crash fixed:** a stone that hit a guard stopped the game, because the guard had no name for his speech bubble. One such error can no longer stop the frame loop.

@@ -71,3 +71,20 @@ test('mist lies low before sunrise, burns off after it and never thins the dive'
   mist(0)
   assert.deepEqual(air.uFogP.toArray().slice(0, 3), [x, y, z])
 })
+
+test('the sun keeps its wide shadow box after the shore shrinks it, and moves in whole texels', async () => {
+  const {loadHours, hour, steady} = await import('../../jetty/src/hours.js')
+  const {DirectionalLight, Scene, Vector3} = await import('three')
+  const sun = new DirectionalLight(), S = {sun, scene:new Scene(), leaves:[]}
+  hour('day')
+  const part = loadHours({S}), hero = {x:-300, z:-96, feet:1}
+  part.update(hero)
+  const {right, far} = sun.shadow.camera
+  assert.ok(far > sun.position.distanceTo(sun.target.position) + 20)
+  Object.assign(sun.shadow.camera, {left:-17, right:17, top:17, bottom:-17, far:45})
+  part.update(hero)
+  assert.deepEqual([sun.shadow.camera.right, sun.shadow.camera.far], [right, far])
+  const way = new Vector3(0.4, 0.74, 0.54).normalize(), a = steady(new Vector3(3.2, 1, 7.7), way, 0.03).clone(), b = steady(new Vector3(9.9, 1, 2.1), way, 0.03).clone()
+  const side = new Vector3().crossVectors(new Vector3(0, 1, 0), way).normalize(), steps = b.sub(a).dot(side) / 0.03
+  assert.ok(Math.abs(steps - Math.round(steps)) < 1e-6)
+})

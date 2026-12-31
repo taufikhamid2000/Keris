@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { photo, unzip } from "./load.js";
 import { G } from "./shading.js";
 import { ss as S2 } from "./sums.js";
-const { sin, cos, atan2, min, max, floor, hypot, PI } = Math;
+const { sin, cos, atan2, min, max, floor, hypot, round, PI } = Math;
 const HOURS = {
   evening: { uFogC: [0.4, 0.495, 0.515], uFogE: [0.046, 0.074, 0.088], uFogT: [0.12, 0.168, 0.19], uFogL: [0.04, 0.06, 0.068], uFogP: [0.025, 0.034, 1.5, -1.45], tint: [0.72, 0.86, 1], sun: 1, sky: 0.26, lamp: 1, deep: 1 },
   night: { uFogC: [0.085, 0.12, 0.175], uFogE: [0.009, 0.016, 0.027], uFogT: [0.015, 0.025, 0.043], uFogL: [0.007, 0.012, 0.018], uFogP: [0.021, 0.028, 1.5, -1.45], tint: [0.5, 0.68, 1], sun: 0.32, sky: 0.075, lamp: 1.15, deep: 0.35 },
@@ -11,7 +11,7 @@ const HOURS = {
   sunset: { uFogC: [1.5, 0.6, 0.15], uFogE: [0.44, 0.28, 0.33], uFogT: [0.11, 0.14, 0.3], uFogL: [0.27, 0.17, 0.14], uFogP: [0.0009, 0.0012, 1.5, -1.45], tint: [1, 0.55, 0.24], sun: 13, sky: 1, lamp: 0.5, deep: 1.9, clear: 1, reach: 2.6, dusk: 1, aim: [-0.55, 0.125, 0.83], glow: [-0.55, 0.05, 0.83] }
 };
 const AIM = [0.4, 0.74, 0.54], GLOW = [0.1, 0.12, -1];
-const FOG = ["uFogC", "uFogE", "uFogT", "uFogL", "uFogP"], SUN = new THREE.Vector3(0.4, 0.74, 0.54).normalize(), sunAt = SUN.clone(), WIDE = 28, BOUNCE = [0.4, 0.31, 0.2];
+const FOG = ["uFogC", "uFogE", "uFogT", "uFogL", "uFogP"], SUN = new THREE.Vector3(0.4, 0.74, 0.54).normalize(), sunAt = SUN.clone(), WIDE = 34, FAR = 110, STEP = 4, BOUNCE = [0.4, 0.31, 0.2];
 const TURN = 0.5947 - atan2(SUN.x, -SUN.z) / (2 * PI);
 export const air = { name: "evening", to: "evening", from: null, part: 1, turn: 0, clear: 0, reach: 1, ...Object.fromEntries(FOG.map((k) => [k, k === "uFogP" ? new THREE.Vector4() : new THREE.Color()])) };
 G.uSkyT.value = TURN;
@@ -84,8 +84,16 @@ export function mist(k, sunk) {
   if (!sunk) G.uFogP.value.copy(air.uFogP);
 }
 
+const east = new THREE.Vector3(), north = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), spot = new THREE.Vector3();
+export function steady(at, sun, texel) {
+  east.crossVectors(up, sun).normalize();
+  north.crossVectors(sun, east);
+  const a = at.dot(east), b = at.dot(north);
+  return spot.copy(at).addScaledVector(east, round(a / texel) * texel - a).addScaledVector(north, round(b / texel) * texel - b);
+}
+
 export function loadHours({ S }) {
-  const { sun, scene } = S, soft = scene.environment, spun = scene.environmentRotation.y, mid = new THREE.Vector3(0, 1e6, 0), cast = new THREE.Vector3();
+  const { sun, scene } = S, soft = scene.environment, spun = scene.environmentRotation.y, at = new THREE.Vector3(0, 1e6, 0), mid = new THREE.Vector3(), cast = new THREE.Vector3();
   let bright = false, seen = 0;
   return {
     hours: { get name() {
@@ -105,7 +113,7 @@ export function loadHours({ S }) {
         bright = !!air.clear;
         for (const o of S.leaves) o.castShadow = bright;
         if (!bright) S.seat?.();
-        mid.y = 1e6;
+        at.y = 1e6;
         sun.due = true;
       }
       if (!bright) return;
@@ -114,12 +122,17 @@ export function loadHours({ S }) {
         cast.copy(sunAt);
         sun.due = true;
       }
-      if (hypot(hero.x - mid.x, hero.z - mid.z) + Math.abs(hero.feet - mid.y) > 10) {
-        mid.set(hero.x, hero.feet, hero.z);
-        Object.assign(sun.shadow.camera, { left: -WIDE, right: WIDE, top: WIDE, bottom: -WIDE, near: 1, far: 110 });
-        sun.shadow.camera.updateProjectionMatrix();
+      const box = sun.shadow.camera;
+      if (box.right !== WIDE || box.far !== FAR) {
+        Object.assign(box, { left: -WIDE, right: WIDE, top: WIDE, bottom: -WIDE, near: 1, far: FAR });
+        box.updateProjectionMatrix();
         sun.due = true;
       }
+      if (hypot(hero.x - at.x, hero.z - at.z) + Math.abs(hero.feet - at.y) > STEP) {
+        at.set(hero.x, hero.feet, hero.z);
+        sun.due = true;
+      }
+      mid.copy(steady(at, sunAt, 2 * WIDE / sun.shadow.mapSize.x));
       sun.target.position.copy(mid);
       sun.position.copy(mid).addScaledVector(sunAt, 55);
     }

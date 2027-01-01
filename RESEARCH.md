@@ -81,6 +81,7 @@ This answers the comparison asked for above. I moved him by script, stole from C
   - If the seller is not there, nobody shouts, so nobody knows.
   - Fruit he bought or picked from a tree carries no names and sells as before. So does a second, honest durian on the same day.
   - Putting the item down and picking it up again must not clear the names.
+  - Saving and loading must not clear them either. `save.js` keeps only the kind of item in his hand, so a reload would make it clean. Save the names with it, and let old saves without them load.
   - Wak Long is the only person who buys fruit today, so for now stolen fruit from Upeh can only be eaten. Another buyer far away would work without changing the rule.
 - **Drawback:** stealing food to eat stays free when no guard is near.
 - **Not now, a secret buyer:** Si Kitol could buy stolen goods after dark by the garden fence at (-19.8, -43), never with a guard close by. He stands in the open by day with guards walking past, so a sale there makes no sense. It also fails on motive: he owes a kati of gold, so a mango worth one pitis is no help to him. Wait until there is loot worth hiding. I found no source for a black market in Melaka itself, though its laws punish selling or hiding a stolen boat.

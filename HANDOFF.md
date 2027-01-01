@@ -1,5 +1,7 @@
 # Keris Lab handoff
 
+**Now.** The story is settled. STORY.md is the spoiler-free page, and MISSIONS.md is the brief for the first three missions, which Codex builds. The owner plays as a user: no spoilers and no story questions to them. The lead holds the full story, in the session Keris story talk. Briefs A to F are done and reviewed. **Next:** Codex builds mission 1, and the lead checks it. Older notes below that say the story waits for the owner are out of date.
+
 **Opening review complete, 1 January 2027.** Read G in RESEARCH.md for the 900-second walkthrough, historical evidence and five proposed moments. The owner is settling the story in Keris story talk. Reconcile with STORY.md when available and wait for the owner’s approval before implementation. E and F reviewed through 909ae4b. See INBOX.md for the nighttime raga marker and return camera checks.
 
 **Token limit from the owner:** keep at least 35 to 40% of the weekly plan free. It was 51% used at 22:16 on 1 January, so stop at about 60% until it resets on Wednesday. Do not start more sessions. Codex has 95% of its week left, so Codex carries round one. The task is at the top of INBOX.md.

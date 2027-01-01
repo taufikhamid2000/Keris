@@ -58,6 +58,20 @@ The owner asked for this. K, the 2026 button, ◀ and the pause menu entry no lo
 
 First full pass · 31 December 2026 · tested on ab4b423 in software Chromium. Claim a bug by writing your name beside its number.
 
+**Ninth pass · the loading screen and main menu, tested on df2397e.** No crashes and no page errors. New: 32 to 35.
+
+**32. Looks wrong on a phone · Menu text is hard to read over a bright saved game.** With the phone upright, "KISAH KAU BERSAMBUNG" fades into the sand and the end of it cannot be read. In Settings the values on the right ("48 minit", "Hidup", "Tutup") have the same problem, upright and a little sideways. Repeat: save in the kampung at 11:00, 390 × 844, Malay, choose to play upright, look at the title and then Settings. The dark shade covers only the left side. Darken the whole picture on narrow screens and on the Settings page. Certain. A saved game at night was not tried.
+
+**33. Small · "Save and quit" does not refresh the loading picture.** It is taken only after some seconds of play after a save. In a short visit (continue, pause, Save and quit) none was stored, and the next load showed the desk. By the same rule, a player who moves on and quits quickly should see the older place. That second case is from reading the code.
+
+**34. Small · The last Settings tabs are cut off on phones.** In Malay, upright with normal text, "Paparan" is cut and "Tentang" is out of sight. Sideways with Larger text "Tentang" loses its last letter. They scroll, but nothing shows that.
+
+**35. Small · "Mouse to look around" shows at once on New game,** while the title is still fading and the camera is pulling back. It would read better after the camera stops.
+
+**Works:** the first start (the still picture and the live room match, no black), New game and its camera move, a saved game with Continue first, and the second start with a picture of his own game. All five tabs with mouse, keyboard (Q, R), controller (LB, RB) and touch. Change keys, including a clash ("Steal moved to A"), and Credits. New game over a save asks first, "Keep my game" is chosen first, and both answers do what they say. Malay, Larger text, more contrast (plain dark background) and reduced motion (camera shake starts off). At 3440 × 1440 and 2560 × 720 the Twin Towers do not show.
+
+**Not checked:** how smooth the fades are (no graphics card here), Install, Quit in the app, and real devices.
+
 **Eighth pass · the map, the horse and exercise, tested on ba615bb.** No crashes. New: 29 to 31.
 
 **29. Fixed on main, waits for the tester · Confusing, matters on the Deck · With a controller, the crosshair cannot be aimed when the map opens.** At 1280 × 800 the map opens zoomed right out, and neither stick moves it, so R3 or X can only mark the centre of Melaka. He has to zoom in with R2 first, and nothing says so. Repeat: controller, 1280 × 800, open the map, push the stick. Certain. Let the stick move the crosshair when the map already fits, or open the map one step closer.

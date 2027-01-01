@@ -1,5 +1,12 @@
 # Progress
 
+## Mission 2 of MISSIONS.md · 1 January 2027 · 1110f70
+
+Built by the Claude coder in `dinner.js`. **A player sees nothing new yet.** Mission 1 switches it on with `dinner.begin()`. No details here, because the owner plays unspoiled.
+
+- **Checked:** seven new tests, 249 fast tests and 133 others pass. Played from start to end by script in Chromium at Deck size in English and at phone size in Malay, with pictures.
+- **Not tested:** a real Deck or phone, real touches and key presses, a save and reload in the browser, and the switch from mission 1.
+
 ## The horse race is now the groom's job · 1 January 2027
 
 Brief F in RESEARCH.md, built by the Claude coder. Pak Alang is in `alang.js`.

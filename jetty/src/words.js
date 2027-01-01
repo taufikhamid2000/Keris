@@ -1641,7 +1641,7 @@ export const MS = {
   'Wrong. There’s no spoon. Use his hand.': 'Salah. Tak ada sudu. Guna tangan dia.',
   'You were quiet today.': 'Awak diam saja hari ini.',
   'You’re strange tonight.': 'Awak lain macam malam ini.',
-  'Sleep, or take up the keris': 'Tidur, atau ambil keris'
+  'Take up the keris': 'Ambil keris'
 }
 const pick = () => {
   try { const l = localStorage.getItem('keris-lang'); if (l === 'ms' || l === 'en') return l } catch {}

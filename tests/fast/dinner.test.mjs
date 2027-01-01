@@ -53,7 +53,7 @@ test('all three right, then none right, and both finish', async () => {
     assert.equal(told.filter(l => l.startsWith('Wrong')).length, 3 - n)
     assert.ok(told.includes('I don’t know her name. I can’t ask.'))
     assert.ok(p.fed > 0)
-    assert.equal(dinner.goal.line, 'Sleep, or take up the keris')
+    assert.equal(dinner.goal.line, 'Take up the keris')
     tick()
     assert.equal(p.offer, null)
   }

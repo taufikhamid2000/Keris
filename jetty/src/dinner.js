@@ -253,7 +253,7 @@ export async function loadDinner({ renderer, S, world, folk }) {
       },
       get goal() {
         if (!h || !state.on || !own()) return null;
-        if (state.done) return { at: [REST.x, REST.z], line: say("Sleep, or take up the keris") };
+        if (state.done) return { at: [REST.x, REST.z], line: say("Take up the keris") };
         return { at: [-14.6, -42.6], line: say(evening() ? "Go home and eat" : "Go home and eat, at dusk") };
       },
       get on() {

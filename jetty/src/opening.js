@@ -24,7 +24,10 @@ export function completeBout(h) {
 export function objective(h, teacher) {
   const m = h.w.opening;
   if (!m || !available(h)) return null;
-  if (m.line >= 7) return { at: [-14.2, -43], line: say("Go home and eat") };
+  if (m.line >= 7) {
+    const next = h.parts.find(p => p.dinner)?.dinner;
+    return next ? next.phase ? null : next.goal : { at: [-14.2, -43], line: say("Go home and eat") };
+  }
   if (!teacher) return null;
   return { at: [teacher.x, teacher.z], line: say(m.sparred ? "Listen to Pak Damar" : "Spar with Pak Damar") };
 }
@@ -52,7 +55,10 @@ export function advance(h, folk, think, dt) {
       else m.wait = 0;
       break;
     case 5: call(teacher, "A sailor at the jetty says a Portuguese fleet is coming. If they land, I want you ready.", 7); m.wait = 7.4; break;
-    case 6: call(teacher, "Go home and eat, Damak. You look like you’ve seen a ghost."); break;
+    case 6:
+      call(teacher, "Go home and eat, Damak. You look like you’ve seen a ghost.");
+      h.parts.find(p => p.dinner)?.dinner.begin();
+      break;
   }
   return true;
 }

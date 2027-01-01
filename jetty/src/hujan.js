@@ -1,6 +1,7 @@
 const { max, min, random } = Math;
 export const GYM = [2.45, 11.8, 6.75, 13.75];
-export const sheltered = (x, z, room) => room !== "yard" || x > GYM[0] && x < GYM[2] && z > GYM[1] && z < GYM[3];
+const ROOFS = [GYM, [30.4, 21.9, 35.6, 25.2], [28.3, 4, 37.7, 14.6], [-35.4, 23.6, -30.6, 26]];
+export const sheltered = (x, z, room) => room !== "yard" || ROOFS.some(([a, b, c, d]) => x > a && x < c && z > b && z < d) || x > GYM[0] && x < GYM[2] && z > GYM[1] && z < GYM[3];
 
 export function weather(rand = random) {
   let falls = true, next = 100;

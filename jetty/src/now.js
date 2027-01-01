@@ -5,7 +5,9 @@ import { devout } from "./devout.js";
 import { grips } from "./grip.js";
 import { pack } from "./labour.js";
 import { loadTaufik } from "./taufik.js";
-import { airy, DOORS, LOW, level, outside, roomAt, walk } from "./denah.js";
+import { airy, DOORS, LANE, laned, LOW, level, outside, roomAt, walk } from "./denah.js";
+import { loadHero } from "./hero.js";
+import { GLOWS, PEOPLE, SIGHTS } from "./kampung.js";
 import { ROOM, buildHouse } from "./house.js";
 import { air, hour } from "./hours.js";
 import { mind } from "./mind.js";
@@ -14,7 +16,7 @@ import { LAMP } from "./tok.js";
 import { say } from "./words.js";
 import { around, loud, keep, read, taste } from "./taste.js";
 import { sheltered, weather } from "./hujan.js";
-import { DAMP, LAMPS, PORCH } from "./yard.js";
+import { DAMP, LAMPS, LANES, PORCH } from "./yard.js";
 import { ss } from "./sums.js";
 const { sin, cos, min, max, abs, hypot, floor, round, random, PI } = Math, V3 = THREE.Vector3, Y = 40, EYE = 1.56;
 
@@ -40,7 +42,7 @@ const LOOK = [
   { room: "yard", at: [2.45, -0.6, 10.85], near: 2.2, label: "Look at the water jar", say: "You wash your feet before you go up. Tok never let anyone off." },
   { room: "yard", at: [4.58, -0.6, 8.65], near: 2.4, label: "Look at the motorbike", say: "His old kapcai, under its cover. Mak still starts it every Sunday." },
   { room: "yard", at: [-3.3, 0.5, 12.9], near: 2.6, label: "Look at the mango tree", say: "Tok planted this the day Ayah was born. Half the mangoes land on next door’s roof." },
-  { room: "yard", at: [0.75, -0.5, 17], near: 2.4, label: "Look at the gate", say: "It’s late. The rest of Kampung Baru can wait until morning." },
+  { room: "yard", gate: true, at: [0.75, 0.3, 17], near: 2.3 },
   { room: "yard", at: [-9.5, 0.6, 8], near: 6.5, label: "Look at the house next door", say: "Mak Cik Zai’s place. The light’s on, so she’s already seen me." },
   { room: "yard", far: [7, 11, -52], from: 6, label: "Look at the Twin Towers", say: "People kept offering to buy this land. Tok kept pouring them coffee and saying no." }
 ];
@@ -292,6 +294,61 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     const k = ss(0, 0.28, reach.t) * (1 - ss(reach.long - 0.3, reach.long, reach.t));
     for (const [i, u, h, v] of reach.hands()) who.hold(i, new V3(u, Y + h, v), new V3(0, 1, 0), { w: k, curl: 0.75, elbow: [0.5, -0.9, -0.2] });
   };
+  let street = null, ajar2 = false, latch = 0, calling = null, folks = [];
+  const openLane = () => {
+    street ??= yard.lane();
+    calling ??= Promise.all(PEOPLE.map(async (o) => {
+      const m = await loadHero(r, { dir: `people/${o.who}/` });
+      m.mats.cloth.color.setRGB(...o.cloth);
+      m.mats.skin.color.multiply(new THREE.Color(...o.skin));
+      m.group.position.set(o.at[0], Y + LOW + (o.up ?? 0), o.at[1]);
+      m.group.rotation.y = o.face;
+      scene.add(m.group);
+      folks.push({ o, m, told: 0, turn: o.face });
+    })).catch(() => calling = null);
+    ajar2 = LANE.open = true;
+    LANES.value = 1;
+    V.play("door");
+    stale = 2;
+  };
+  const closeLane = () => {
+    ajar2 = false;
+    V.play("door");
+  };
+  const usualAt = [neon[0], neon[1]].map((l) => [l.position.clone(), l.color.clone()]);
+  let lent2 = false;
+  const roadside = (dt) => {
+    latch = ajar2 ? min(1, latch + dt / 0.8) : max(0, latch - dt / 0.7);
+    if (!ajar2 && !latch && LANE.open && !laned(x, z)) LANE.open = false;
+    LANE.way = latch > 0.8;
+    yard.leaves.forEach((o, i) => o.rotation.y = (i ? -1.5 : 1.5) * ss(0, 1, latch));
+    if (street) street.visible = outside(room) && LANE.open;
+    const away = laned(x, z), seen = street?.visible;
+    yard.drift.position.set(away ? round(x) - 2 : 0, 0, away ? max(0, round(z) - 10) : 0);
+    for (const n of folks) {
+      const d = hypot(n.o.at[0] - x, n.o.at[1] - z);
+      if (!(n.m.group.visible = !!seen && d < 45)) continue;
+      const want = d < 4.5 ? Math.atan2(x - n.o.at[0], z - n.o.at[1]) : n.o.face;
+      n.turn += Math.atan2(sin(want - n.turn), cos(want - n.turn)) * min(1, dt * 3);
+      n.m.group.rotation.y = n.turn;
+      n.m.move(0, dt);
+    }
+    if (away) {
+      lent2 = true;
+      const by = GLOWS.map((g) => [hypot(g.at[0] - x, g.at[2] - z), g]).sort((a, b) => a[0] - b[0]);
+      neon.forEach((l, i) => {
+        const [, g] = by[i];
+        l.position.set(...g.at);
+        l.color.setRGB(...g.c);
+        l.distance = 15;
+        l.intensity = g.power * (g.at[1] > 3 ? 0.55 : 0.45);
+      });
+    } else if (lent2) lent2 = false, neon.forEach((l, i) => (l.position.copy(usualAt[i][0]), l.color.copy(usualAt[i][1]), l.distance = 9));
+  };
+  const chatter = (n) => {
+    const line = say(n.o.lines[n.told++ % n.o.lines.length]);
+    think(`${n.o.name}: “${line}”`, 2.4 + line.length * 0.06, true);
+  };
   const paintAll = () => {
     for (const f of h.fades) {
       const k = 1 - ss(f.born, f.end, year);
@@ -517,8 +574,8 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
   const spot = () => {
     const f = [-sin(hero.yaw) * cos(hero.pitch), sin(hero.pitch), -cos(hero.yaw) * cos(hero.pitch)];
     let best = null, top = taste.follow ? 0.72 : 0.86;
-    for (const o of [{ keris: true, at: [0.02, 0.84, ROOM.lay], near: 1.6 }, { phone: true, at: [0.47, 0.82, -1.42], near: 1.4 }, { door: true, at: [1.38, 1.52, 2.2], near: 1.7 }, { front: true, room: "living", at: [0.7, 1.45, 6.86], near: 1.7 }, { front: true, room: "porch", at: [0.7, 1.45, 6.92], near: 1.7 }, ...yard.gym, ...SWITCHES, ...LOOK]) {
-      if ((o.room ?? "study") !== room || x < o.from) continue;
+    for (const o of [{ keris: true, at: [0.02, 0.84, ROOM.lay], near: 1.6 }, { phone: true, at: [0.47, 0.82, -1.42], near: 1.4 }, { door: true, at: [1.38, 1.52, 2.2], near: 1.7 }, { front: true, room: "living", at: [0.7, 1.45, 6.86], near: 1.7 }, { front: true, room: "porch", at: [0.7, 1.45, 6.92], near: 1.7 }, ...yard.gym, ...SWITCHES, ...LOOK, ...LANE.open ? [...SIGHTS, ...folks.map((n) => ({ person: n, room: "yard", at: [n.o.at[0], LOW + (n.o.up ?? 0) + 1.3, n.o.at[1]], near: n.o.near ?? 3.3 }))] : []]) {
+      if ((o.room ?? "study") !== room || x < o.from || o.far && laned(x, z)) continue;
       const [u, v, w] = o.far ? [o.far[0], o.far[1] - EYE - ground, o.far[2]] : [o.at[0] - x, o.at[1] - EYE - ground, o.at[2] - z], d = hypot(u, v, w), on = (o.far ? -0.06 : 0) + (u * f[0] + v * f[1] + w * f[2]) / d;
       if ((o.far || d < o.near) && on > top) top = on, best = o;
     }
@@ -552,7 +609,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
         [x, z] = came;
         train = null;
       }
-      const [nx, nz] = walk(x, z, input.dx * (0.72 + 0.16 * shield), input.dz * (0.72 + 0.16 * shield), swing > 0.85, gap > 0.85);
+      const pace2 = (laned(x, z) ? 1.05 : 0.72) + 0.16 * shield, [nx, nz] = walk(x, z, input.dx * pace2, input.dz * pace2, swing > 0.85, gap > 0.85);
       if (yard.gym.some(({at}) => abs(nx-at[0]) < .93 && abs(nz-at[2]) < .94)) return 0;
       const d = hypot(nx - x, nz - z);
       if (dt > 0) stepped = d / dt;
@@ -597,6 +654,8 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
       else if (o?.phone) hero.offer = { text: say("Read the messages"), label: "Read", go: () => (chat.classList.toggle("on"), met = true) };
       else if (o?.light) hero.offer = { text: say(dark.has(o.light) ? "Turn the light on" : "Turn the light off"), label: dark.has(o.light) ? "Light on" : "Light off", go: () => handle({ face: [o.at[0], o.at[2]], long: 0.75, hands: () => [[1, o.at[0], o.at[1], o.at[2]]], go: () => (dark.delete(o.light) || dark.add(o.light), V.play("click"), stale = 2) }) };
       else if (o?.saji) hero.offer = { text: say(lid ? "Put the food cover back" : "Lift the food cover"), label: lid ? "Cover" : "Lift", go: () => (lid = !lid, V.play("take"), lid && think("Mak left nasi lemak. Two packets. She still counts him.")) };
+      else if (o?.gate) hero.offer = { text: say(ajar2 ? "Close the gate" : "Open the gate"), label: ajar2 ? "Close" : "Open", go: () => handle({ face: [0.75, 17], stand: [0.75, z > 17 ? 17.95 : 16.2], long: 0.9, hands: () => [[1, 0.9, -0.14, 17]], go: () => ajar2 ? closeLane() : openLane() }) };
+      else if (o?.person) hero.offer = { text: say("Talk to %1").replace("%1", o.person.o.name), label: "Talk", go: () => chatter(o.person) };
       else if (o?.say) hero.offer = { text: say(o.label), label: "Look", go: () => think(o.say) };
       if (!o?.phone) chat.classList.remove("on");
       if (cover > 0.05) hero.offer = null;
@@ -665,6 +724,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     flame.intensity = 2.6 * lit * (0.92 + 0.08 * sin(clock * 11) * sin(clock * 5.3));
     neon[0].intensity = 0.75 * ss(1985, 1995, year) * (0.72 + 0.28 * sin(clock * 0.9));
     neon[1].intensity = 0.8 * ss(1985, 2010, year) * (0.7 + 0.3 * sin(clock * 0.57 + 2));
+    roadside(dt);
     const away = room !== "study", by = z < 3.53 && !outside(room) ? "kitchen" : "bedroom", lend = away ? by : "", glow = swing > 0;
     if (lend !== lent) {
       lent = lend;

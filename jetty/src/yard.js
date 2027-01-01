@@ -1,4 +1,5 @@
 import { GYM } from "./hujan.js";
+import { GLOWS, buildLane } from "./kampung.js";
 import { equipment } from "./workout.js";
 import * as THREE from "three";
 import { DOORS, LOW, ROOMS, SHELL, STEPS, YARD } from "./denah.js";
@@ -16,8 +17,13 @@ export const LAMPS = [
   { at: [-4.5, 1.5, 22.9], c: [1, 0.7, 0.4], power: 8 }
 ];
 const vec = (a) => `vec3(${a.map((v) => v.toFixed(3)).join()})`, P = ROOMS.porch;
-export const PORCH = { value: 1 }, DAMP = { value: 1 };
-const LIGHT = `uniform float uPud,uPorch,uWet;
+export const PORCH = { value: 1 }, DAMP = { value: 1 }, LANES = { value: 0 };
+const MORE = `
+#if NUM_POINT_LIGHTS > 0
+if(uLane>.5){ vec3 wn=inverseTransformDirection(normal,viewMatrix), q, e; float d;
+${GLOWS.map((l) => `q=${vec([l.at[0], l.at[1] + UP, l.at[2]])}-vWPos; d=dot(q,q); if(d<170.){ e=q/sqrt(d); reflectedLight.directDiffuse+=BRDF_Lambert(material.diffuseColor)*${vec(l.c.map((v) => v * l.power))}*max(0.,dot(wn,e)*.85+.15)*smoothstep(170.,60.,d)/(d+.25)*${l.at[1] > 3 ? "smoothstep(-.1,.35,e.y)" : "1."}; }`).join("\n")} }
+#endif`;
+const LIGHT = `uniform float uPud,uPorch,uWet,uLane;
 bool yardLamp(int n, out vec3 at, out vec3 c){ ${LAMPS.map((l, i) => `if(n==${i + 3}){ at=${vec([l.at[0], l.at[1] + UP, l.at[2]])}; c=${vec(l.c.map((v) => v * l.power))}; return true; }`).join(" ")} return false; }
 float decked(vec3 at){ if(at.y<${UP}.||vWPos.y>${UP}.-.04) return 1.; vec3 q=mix(at,vWPos,(at.y-${UP}.)/(at.y-vWPos.y)); vec2 e=max(vec2(${P[0].toFixed(2)},6.8)-q.xz,q.xz-vec2(${P[2].toFixed(2)},${P[3].toFixed(2)})); return smoothstep(-.06,.06,max(e.x,e.y)); }`;
 const DRAW = THREE.ShaderChunk.lights_fragment_begin.replace("getPointLightInfo( pointLight, geometryPosition, directLight );", `if(i>2){ vec3 lat,lc; if(yardLamp(i,lat,lc)){ pointLight.position=(viewMatrix*vec4(lat,1.)).xyz; pointLight.color=i==3?lc*decked(lat)*uPorch:lc; pointLight.distance=34.; pointLight.decay=2.; } else pointLight.color=vec3(0.); }
@@ -37,7 +43,8 @@ export function buildYard({ planks, paint, layer, windows, glow, chair }) {
       s.uniforms.uPud = { value: wet };
       s.uniforms.uPorch = PORCH;
       s.uniforms.uWet = DAMP;
-      s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_begin>", DRAW).replace("#include <lights_physical_fragment>", WET);
+      s.uniforms.uLane = LANES;
+      s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_begin>", DRAW + MORE).replace("#include <lights_physical_fragment>", WET);
     };
     return m;
   };
@@ -345,11 +352,19 @@ export function buildYard({ planks, paint, layer, windows, glow, chair }) {
     box("plain", [x - 0.17, LOW + 1.4, d0 - 0.17], [x + 0.17, LOW + 1.47, d0 + 0.17], [0.48, 0.46, 0.4]);
   }
   const IRON = [0.1, 0.17, 0.14];
-  for (const [x, e] of [[gate[0] + 0.03, 0.73], [0.77, gate[1] - 0.03]]) {
+  const leaves = [[gate[0] + 0.03, 0.73, gate[0]], [0.77, gate[1] - 0.03, gate[1]]].map(([x, e, hinge]) => {
+    const keep = bins.plain.gb, o = new THREE.Group(), gb = bins.plain.gb = new GB();
+    M = mat4([-hinge, 0, -d0]);
     for (const y of [0.1, 0.62, 1.12]) box("plain", [x, LOW + y, d0 - 0.018], [e, LOW + y + 0.035, d0 + 0.018], IRON);
     for (const q of [x, e - 0.035]) box("plain", [q, LOW + 0.1, d0 - 0.02], [q + 0.035, LOW + 1.2, d0 + 0.02], IRON);
     for (let i = 1; i < 7; i++) pipe([x + (e - x) * i / 7, LOW + 0.64, d0], 0.008, 0.008, 1.06, IRON, { n: 6 });
-  }
+    M = M0;
+    bins.plain.gb = keep;
+    show(gb.build(), bins.plain.mat, o);
+    o.position.set(hinge, 0, d0);
+    root.add(o);
+    return o;
+  });
   box("plain", [1.86, LOW + 1, d0 - 0.12], [2.14, LOW + 1.24, d0 + 0.1], [0.42, 0.06, 0.05]);
   box("plain", [1.98, LOW, d0 - 0.03], [2.02, LOW + 1, d0 + 0.01], DARK);
 
@@ -491,7 +506,19 @@ export function buildYard({ planks, paint, layer, windows, glow, chair }) {
       }
     }
   }), 1.15, { x: 182 });
-  return { gym: equipment(root, skin), porch, root, doors, rain: time, fall(k) {
+  let street = null;
+  const lane = () => {
+    if (street) return street;
+    street = new THREE.Group();
+    for (const o of Object.values(bins)) o.gb = new GB();
+    Object.assign(lit, new GB());
+    const boards = buildLane({ box, pipe, lathe, slope, house, fence, flat, pane, light, green, wire, add, paint, r, lit });
+    for (const { gb, mat } of Object.values(bins)) if (gb.p.length) show(gb.build(), mat, street);
+    street.add(new THREE.Mesh(lit.build(), shine), ...boards);
+    root.add(street);
+    return street;
+  };
+  return { lane, leaves, drift: rain, gym: equipment(root, skin), porch, root, doors, rain: time, fall(k) {
     rain.visible = k > 0.02;
     fall.setDrawRange(0, round(drops * k) * 2);
   }, own };

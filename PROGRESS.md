@@ -1,5 +1,16 @@
 # Progress
 
+## Kampung Baru: the lane outside Tok's gate · 1 January 2027
+
+The owner asked for Kampung Baru to be explorable. This is step 1 of the plan in RESEARCH.md.
+
+- **The gate opens**, and the lane (`kampung.js`) is built at that moment, so nobody pays for it before. About 88 metres end to end, at night, dry or in the rain.
+- **Places:** a fried banana stall with Mak Cik Ros, a small surau, the blue house where Nek Yam stands on her porch, a badminton court on open ground, six new houses, street lamps, and road works and a closed gate as the two ends. Eight new things to look at or people to talk to, each person with four lines that hint at the keris. In English and Malay.
+- **Changed from the plan:** everything is closer together than the plan's map, no parked motorbikes and no hens. The people are 1511 models in other colours. All names, shops and houses are invented.
+- **Cost:** 15 more objects and about 82,000 more triangles than the yard. In software Chromium a frame in the lane took no longer than one in the yard. Not measured on a Deck or a phone.
+- Three new tests: the lane is shut until the gate opens, every person and sight can be reached on foot, and every line has Malay. The gate was opened and closed from both sides by script. Pictures in English on a PC page only.
+- **Next:** the owner walks it, then the food street.
+
 ## Sepak raga: the boys ask him to play for the kampung · 1 January 2027
 
 The owner said the game felt empty after ten kicks and asked if there was a tournament back then.

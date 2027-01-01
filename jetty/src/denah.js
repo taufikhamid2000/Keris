@@ -32,13 +32,23 @@ export const SOLID = {
   clump: [8.6, 1.6, 9.6, 2.6]
 };
 const LEAF = { study: [[0.78, 2.2, 1, 3.05]], front: [[0, 6.28, 0.17, 6.86], [1.23, 6.28, 1.4, 6.86]] };
+export const LANE = {
+  open: false,
+  way: false,
+  ground: [[0.05, 16.5, 1.45, 17.6], [-41.6, 17.3, 45.6, 22.1], [28, 22, 38.4, 25.2], [-33.8, 22, -32.2, 22.4], [28, 12.8, 38, 17.4], [-38.4, 2, -21.6, 17.4]],
+  stools: [[30, 22.6], [30.9, 22.2], [35.4, 22.3], [36.1, 22.9]],
+  solid: [[30.7, 22.35, 35.3, 24.9], [28.3, 4.9, 37.7, 14], [4.3, 17.6, 4.5, 17.8], [-14.1, 17.6, -13.9, 17.8], [21.9, 17.6, 22.1, 17.8], [-35.1, 17.6, -34.9, 17.8], [37.9, 17.6, 38.1, 17.8], [-36.35, 8.95, -23.65, 9.05], [-38.8, 15.8, -38.4, 16.2], [-5.1, 20.8, -3.9, 22.2], [7, 21.1, 8.2, 22.4], [-16.6, 20.4, -15, 22.2], [17.9, 20.8, 19.3, 22.4], [42.8, 21.2, 44, 22.5], [28.1, 15.4, 28.5, 15.8]],
+  high: [[28.3, 4.9, 37.7, 12.1], [-39.4, 23.4, -26.6, 32], [20, 0, 30, 7.2], [-46, 1, -38.4, 11]]
+};
+export const laned = (x, z) => LANE.open && !inside(x, z, YARD, -0.2) && (z > 16.9 || x < YARD[0] - 0.1 || x > YARD[2] + 0.1) && z > -1;
+const lane = (x, z) => LANE.open && LANE.ground.some((s, i) => (i || LANE.way) && inside(x, z, s, 0)) && !LANE.solid.some((s) => inside(x, z, s, 0.24)) && !LANE.stools.some(([u, v]) => Math.hypot(u - x, v - z) < 0.42);
 const inside = (x, z, [a, b, c, d], grow) => x > a - grow && x < c + grow && z > b - grow && z < d + grow;
 export const roomAt = (x, z) => z > 6.89 || x > 5.69 || x < -2.43 ? inside(x, z, ROOMS.porch, 0.01) ? "porch" : "yard" : z > 2.23 || x > 2.43 ? x < 2.43 ? "living" : z < 3.53 ? "kitchen" : "bedroom" : "study";
 export const outside = (room) => room === "porch" || room === "yard";
 export const level = (x, z) => roomAt(x, z) !== "yard" ? 0 : x > STEPS[0] && x < STEPS[2] && z < STEPS[3] && z > STEPS[1] ? LOW * (z - STEPS[1]) / (STEPS[3] - STEPS[1]) : LOW;
 const yard = (x, z) => inside(x, z, YARD, -R) && ![SHELL, ROOMS.porch, STEPS].some((s) => inside(x, z, s, R));
 const free = (x, z, open) => {
-  let ok = yard(x, z) || Object.values(ROOMS).some((r) => inside(x, z, r, -R));
+  let ok = yard(x, z) || lane(x, z) || Object.values(ROOMS).some((r) => inside(x, z, r, -R));
   for (const [k, [a, b, c, d]] of Object.entries(DOORS)) {
     if (ok || open[k] === false) continue;
     ok = c - a > d - b ? inside(x, z, [a + GAP, b - R - 0.02, c - GAP, d + R + 0.02], 0) : inside(x, z, [a - R - 0.02, b + GAP, c + R + 0.02, d - GAP], 0);
@@ -67,6 +77,7 @@ export function airy(x, y, z, study, front) {
   if (y < level(x, z) + 0.25) return false;
   const room = roomAt(x, z), open = { study, front };
   for (const [k, [a, b, c, d]] of Object.entries(DOORS)) if (k !== "steps" && open[k] !== false && y < 1.95 && (c - a > d - b ? inside(x, z, [a + 0.1, b - 0.2, c - 0.1, d + 0.2], 0) : inside(x, z, [a - 0.2, b + 0.1, c + 0.2, d - 0.1], 0))) return true;
+  if (laned(x, z)) return !LANE.high.some((s) => inside(x, z, s, 0.2)) && !(y < 1.7 && LANE.solid.some((s) => s[2] - s[0] > 1 && inside(x, z, s, 0.1))) && inside(x, z, [-41.5, -2, 45.5, 25.6], 0);
   if (outside(room)) return !inside(x, z, SHELL, 0.16) && inside(x, z, [YARD[0], -9, YARD[2], YARD[3] + 1.5], 0) && (room === "yard" || y < 2.25);
   return y < 2.4 && inside(x, z, ROOMS[room], -0.13) && !Object.entries(SOLID).some(([k, s]) => y < (DEEP.has(k) ? 1.95 : 0.9) && inside(x, z, s, 0.08));
 }

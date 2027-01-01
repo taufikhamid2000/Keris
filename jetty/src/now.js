@@ -16,7 +16,7 @@ import { LAMP } from "./tok.js";
 import { say } from "./words.js";
 import { around, loud, keep, read, taste } from "./taste.js";
 import { sheltered, weather } from "./hujan.js";
-import { DAMP, LAMPS, LANES, PORCH } from "./yard.js";
+import { DAMP, LAMPS, LANES, PORCH, YARD_HERO } from "./yard.js";
 import { ss } from "./sums.js";
 const { sin, cos, min, max, abs, hypot, floor, round, random, PI } = Math, V3 = THREE.Vector3, Y = 40, EYE = 1.56;
 
@@ -840,6 +840,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
       const [a, b, c] = at(boom);
       cam.position.set(a, Y + b, c);
     }
+    YARD_HERO.value.set(x, Y + ground + 0.95, z, boom > 0.55 && outside(room) ? 1 : 0);
     follow(dt);
     cam.updateMatrixWorld();
     poster(cam, dt);

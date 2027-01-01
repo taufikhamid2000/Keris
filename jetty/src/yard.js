@@ -17,13 +17,22 @@ export const LAMPS = [
   { at: [-4.5, 1.5, 22.9], c: [1, 0.7, 0.4], power: 8 }
 ];
 const vec = (a) => `vec3(${a.map((v) => v.toFixed(3)).join()})`, P = ROOMS.porch;
+export const YARD_HERO = { value: new THREE.Vector4(0, 0, 0, 0) };
 export const PORCH = { value: 1 }, DAMP = { value: 1 }, LANES = { value: 0 };
 const MORE = `
 #if NUM_POINT_LIGHTS > 0
 if(uLane>.5){ vec3 wn=inverseTransformDirection(normal,viewMatrix), q, e; float d;
 ${GLOWS.map((l) => `q=${vec([l.at[0], l.at[1] + UP, l.at[2]])}-vWPos; d=dot(q,q); if(d<170.){ e=q/sqrt(d); reflectedLight.directDiffuse+=BRDF_Lambert(material.diffuseColor)*${vec(l.c.map((v) => v * l.power))}*max(0.,dot(wn,e)*.85+.15)*smoothstep(170.,60.,d)/(d+.25)*${l.at[1] > 3 ? "smoothstep(-.1,.35,e.y)" : "1."}; }`).join("\n")} }
 #endif`;
-const LIGHT = `uniform float uPud,uPorch,uWet,uLane;
+const CUT = `if(uWho.w>.5){
+  vec3 ca=uWho.xyz-cameraPosition;
+  float t=clamp(dot(vWPos-cameraPosition,ca)/max(dot(ca,ca),.01),0.,1.);
+  float veil=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+  if(t<.88&&length(vWPos-cameraPosition-ca*t)<.28+.42*veil) discard;
+}
+#include <map_fragment>`;
+const LIGHT = `uniform vec4 uWho;
+uniform float uPud,uPorch,uWet,uLane;
 bool yardLamp(int n, out vec3 at, out vec3 c){ ${LAMPS.map((l, i) => `if(n==${i + 3}){ at=${vec([l.at[0], l.at[1] + UP, l.at[2]])}; c=${vec(l.c.map((v) => v * l.power))}; return true; }`).join(" ")} return false; }
 float decked(vec3 at){ if(at.y<${UP}.||vWPos.y>${UP}.-.04) return 1.; vec3 q=mix(at,vWPos,(at.y-${UP}.)/(at.y-vWPos.y)); vec2 e=max(vec2(${P[0].toFixed(2)},6.8)-q.xz,q.xz-vec2(${P[2].toFixed(2)},${P[3].toFixed(2)})); return smoothstep(-.06,.06,max(e.x,e.y)); }`;
 const DRAW = THREE.ShaderChunk.lights_fragment_begin.replace("getPointLightInfo( pointLight, geometryPosition, directLight );", `if(i>2){ vec3 lat,lc; if(yardLamp(i,lat,lc)){ pointLight.position=(viewMatrix*vec4(lat,1.)).xyz; pointLight.color=i==3?lc*decked(lat)*uPorch:lc; pointLight.distance=34.; pointLight.decay=2.; } else pointLight.color=vec3(0.); }
@@ -44,6 +53,8 @@ export function buildYard({ planks, paint, layer, windows, glow, chair }) {
       s.uniforms.uPorch = PORCH;
       s.uniforms.uWet = DAMP;
       s.uniforms.uLane = LANES;
+      s.uniforms.uWho = YARD_HERO;
+      s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", CUT);
       s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_begin>", DRAW + MORE).replace("#include <lights_physical_fragment>", WET);
     };
     return m;

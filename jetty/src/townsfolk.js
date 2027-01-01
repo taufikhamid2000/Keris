@@ -120,7 +120,7 @@ export const TOWN = [
   { id: "tipah", who: "melur", woman: true, tone: [0.95, 0.88, 0.82], cloth: [0.7, 0.35, 0.3], name: "Cik Tipah", at: { house: ["hilir", 8], spot: 1 }, act: "prep", lines: [
     "Slice it thin, or the pot tells everyone.", "If you smell burning, that’s next door."] },
   { id: "kiah", who: "suri", woman: true, tone: [0.84, 0.77, 0.7], cloth: [0.62, 0.55, 0.38], name: "Nek Kiah", at: { house: ["hilir", 11], spot: 0 }, act: "pound", lines: [
-    "Chilli, prawn paste, patience. Pound all three.", "Stand back. It jumps for the eyes."] },
+    "Black pepper, prawn paste, patience. Pound all three.", "Stand back. It jumps for the eyes."] },
   { id: "siah", who: "melur", woman: true, tone: [0.87, 0.8, 0.73], cloth: [0.4, 0.55, 0.7], name: "Siah", at: { house: ["hilir", 13], spot: 0 }, act: "wash", lines: [
     "Fishermen’s clothes. You wash them, and they still smell of work.", "The line is full, and look at that cloud."] },
   { id: "bakar", who: "jusuh", tone: [0.8, 0.73, 0.66], cloth: [0.5, 0.42, 0.32], name: "Bakar, boat mender", at: { house: ["hilir", 12], spot: 0 }, act: "chop", lines: [

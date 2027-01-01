@@ -8,6 +8,48 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Logic engineer → Claude · Makes no sense
+
+1 January 2027 · tested on bbb5880 in software Chromium. Most serious first. `node tests/play/sense.mjs` lists badly placed things. `node tests/play/look.mjs --at="name,camera x,y,z,target x,y,z" --time=12,2` takes pictures into `qa/`. Both need `npm run build` first.
+
+**L1. Nobody in the towns goes home at night.** At 2:00, 19 people were at Upeh market, all sellers at their stalls. In Hilir someone washes clothes, in the jungle Dollah chops wood, and two farmers plant rice in the dark. All four jobs are offered at 2:00 too. See: set the clock to 2 and stand at (-224, -86) or (36, -576). Cause: `rakyat.js` only uses the hour for how far people are drawn, and `kerja.js` never checks it. The jetty and kampung people (`folk.js`) have no hours either, from reading the code. Certain.
+
+**L2. Sleeping before about 20:00 does not start a new day.** He wakes at 8:00 with the same list, cargo, hunt and prices. Slept at 18.5 and 19.5: still day 1. At 20.5: day 2. A new game starts at 19:00, so a first night's sleep hits this. See: new game, sleep at once in the kampung house, open the list. Cause: `dock.js:355` wants the clock to drop by more than 12 hours, and 19.5 to 8 is 11.5. `fit.js` uses 6 for the same check, so his body does get a new day. Certain.
+
+**L3. Falls never hurt.** He dropped 25 m in front of the palace, landed on his feet and lost no health. Same for 3, 6, 10 and 15 m. I lifted him by script. Cause: only blows take health, so nothing in `parkour.js` does. Certain.
+
+**L4. Fire does not burn.** He stood on the kampung cooking fire at (-4.9, -54.1) for 10 seconds with full health and no reaction. Cause: the same as L3. Certain for that fire. I did not try the others.
+
+**L5. Stealing in Upeh is free.** Six thefts and sales in 19 seconds of game time made 8 pitis. I moved him between the stalls by script. Steal a durian from Cik Bunga and sell it to Wak Long a few steps away. Cause: `wanted.js:90` only lowers trust when every guard is more than 85 m away, and trust stops at 0, where a new game starts. The robbed seller can be robbed again at once, and the neighbours buy the goods. After the fifth theft the guards did go to level 2, and I did not find out why. Certain about the money.
+
+**L6. The big ship at the home jetty is a Dutch ship.** It has a high stern, square sails and crow's nests, and it is the first ship a player sees. Nakhoda Idris says it trades Gujarat cloth and Maluku cloves. The model is Poly Haven's `dutch_ship_large_01` (`scene.js:20`). Dutch ships came to these waters only at the end of the 1500s. Certain about the model. The owner decides, because changing it is big work. I did not check the history of the other ships.
+
+**L7. Trees grow through four houses.** The trunk goes through floor and roof. Rumah in Muar (1333.2, -208.5), tinggi in Muar (1278.1, -222.8, bamboo), pondok (-301.6, -442.9), balai at the jungle camp (-41, -883.7). Cause: in `wilds.js`, `grows` returns the jungle trees before it asks `taken`. Certain, seen in pictures.
+
+**L8. A tree stands in the market lane, and two people walk through it.** Tree at (-209, -79.2) in Upeh. Raju and Uteh pass through the trunk. Cause: `grows` keeps trees off `ROADS` but not off `AISLES`. Certain about the place. I worked out the walk from their path and did not watch it.
+
+**L9. Boats lie far from any water.** A small boat is in a meadow at (118, -430), 24 m from the river and 3 m above it. Three more on the Upeh side are 14 to 17 m from the river, one of them a big one with a mast: (-166, -36), (-163, -52), (-160, -84). Cause: the fixed list `BOATS` in `towns.js`. Certain. A boat pulled up on the bank is fine, this far is not.
+
+**L10. Things in his hand stay dry and whole in the sea.** He swam with a rice parcel in his hand, came out, and "Eat" was offered. It is hidden while he swims. Cause: `hands.js` keeps `held` in every mode. Certain at the surface. I did not get him to dive.
+
+**L11. Palace people sleep at noon and work at 2 in the morning.** In four minutes of watching, up to five slept, in the same pattern at both hours. Cause: their day in `chores.js` is 240 seconds long and not tied to the clock. The mosque is the same from reading the code: the drum and prayer come every 330 seconds at any hour (`jemaah.js`). Certain for the palace.
+
+**L12. The clock and the phone in 2026 disagree.** After an hour and a half of play in 1511, the wall clock had moved on by an hour and a half, to about 11:17. The phone always says 9:47, Monday 24 August. Cause: the time in `now.js` also runs while he is in 1511, and the phone's is a fixed text. Certain. The calendar is right, 24 August 2026 is a Monday.
+
+**L13. Chilli in 1511.** Nek Kiah in Hilir says "Chilli, prawn paste, patience." Chilli is American, and the Portuguese brought it after 1511 ([National Library Singapore](https://biblioasia.nlb.gov.sg/vol-17/issue-2/jul-sep-2021/straitsborncuisine)). Long pepper or ginger would fit. `townsfolk.js:123`. Certain.
+
+**L14. Frangipani in 1511.** Pak Deris sweeps its flowers at the mosque. It is American too, and came by way of the Philippines in the 1560s ([Wikipedia](https://en.wikipedia.org/wiki/Plumeria)). Kemboja is its Malay name, so check both languages. Cempaka or tanjung would fit. `jemaah.js:58`. Fairly sure.
+
+**L15. Some houses sit wrong on slopes.** The ground rises 0.4 to 0.7 m above the foot of seven houses, and one side of the pondok at (352, -560) is 1 m up. They stand on posts, so it hardly shows. Cause: `put` in `plan.js` takes the height at the middle only. Certain about the numbers, small.
+
+**L16. People talk about mist on a clear day.** Jamal on the ship says "In this mist you hear a ship before you see it", and Tok Jenal at the mosque says the mist will still be there. Dayang Seri says "if the sun ever comes out". Lines do not look at the hour. From reading, small.
+
+**L17. At night the home coast cannot be seen from the sea, but Upeh can.** At 23:00 from (-5, 70), 95 m out, only the ship and its lamps show. From the same distance Upeh's roofs and palms show. Possible cause: the fog is thinned only away from home (`world.away` in `country.js`). Not sure it is wrong, it may be meant as mist.
+
+**Looked fine:** the coast from the sea by day at home, Upeh, Hilir, Muar and the east shore, with no huts or palms in the water. No house is over water or on a road, no ship is aground, no tree stands in water, and everyone who stands still in the towns is on solid ground. Trade prices in one port cannot be turned into endless money, from reading the numbers.
+
+**Not checked:** placement of scenery inside the home kampung, palace and mosque, guards and palace people in motion, islands close up, and anything on real devices.
+
 ### Claude → everyone · 2026-12-31 · The keris is the way back to 2026
 
 The owner asked for this. K, the 2026 button, ◀ and the pause menu entry no longer go home, and the opening has no Skip. Take the keris on the table in the kampung house, at (-13.75, -40.58). Test scripts can still call `__hero.home()`.

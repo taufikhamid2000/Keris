@@ -136,6 +136,26 @@ This answers the comparison asked for above. I moved him by script, stole from C
 - **Out of scope:** riding for other reasons, the elephant, the ship race and its history.
 - **Accept when:** tests cover leave while getting on, a throw while riding with leave, straying, another person holding the keris, giving the horse back, once-a-day pay, a save after the round but before the pay, and an old save. A scripted round from Pak Alang and back brings no wanted marks. A picture shows him beside the horse in English and Malay.
 
+### G. Round one: a reason to keep playing · draft, not ready to build
+
+**How this was looked at.** The first minute in software Chromium from a fresh start, and the rest by reading the code. Nobody has played the full fifteen minutes for this.
+
+- **Good already:** the title, the rain, the room and the keris in yellow cloth. It looks like a real game and the mood is right.
+- **The problem:** nothing asks a question the player wants answered.
+  - Mak's message explains why he is there, but he only sees it if he walks to the phone and presses Read.
+  - In 1511 he gets three lines in twelve seconds: "Whose hands are these?", Mak Dara calling him, and "Damak. That was the last name." Then a list: catch a fish, spar, row.
+  - Nobody says that Melaka is about to fall. It is 1511 and the player is never told why that matters.
+- **The hook is already in the game.** The photo line says "Ayah, Tok, Tok's father. After that, nobody remembers the names." Taufik can find out what happened to Damak, and why the family forgot him, before the city falls. The city fell on 24 August 1511, and the calendar in Tok's study shows 24 August 2026.
+- **Smallest version, using what exists:**
+  1. The phone buzzes and Mak's message shows by itself when he first walks towards the desk. He can still read it again.
+  2. After "Damak. That was the last name.", one more thought: "1511. I know this year. In August, the city burns."
+  3. Mak Dara gives him somewhere to go: "Pak Damar is asking for you. He says it can't wait." The task to see Pak Damar is picked for a new player, so the arrow shows at once. Fishing and rowing stay on the list.
+  4. After the sparring, won or lost, Pak Damar says why: ships with crosses on their sails are on their way, and he wants Damak ready. He ends with "There is something about that keris your father never told you. Come back when you can stand against me."
+  5. The next time he wakes in 2026, Mak has sent a new message: "Found Tok's notebook. There's a name in it. Damak. Who is that?"
+- **After that:** the keris already passes to Pak Damar, Mak Som and Hang Wan. Each can hold one part of what happened to Damak, and the fall of the city is the ending. That needs its own brief.
+- **Common sense, still to check by someone else:** what if he goes fishing first, never opens the phone, has spoken to Pak Damar already, loses the fight, or starts with an old save? How does Pak Damar know about the ships, and from whom? The dates and what people in Melaka knew before the fleet came need a source.
+- **Accept when:** a stranger who plays fifteen minutes can say who he is, what he wants and what is coming.
+
 ---
 
 # How similar games guide players

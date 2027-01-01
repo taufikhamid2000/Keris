@@ -36,14 +36,14 @@ const pose = async ([name, x, z, yaw], time) => {
   }
   window.__tick(1 / 60);
   window.__tick(1 / 60);
-  return h.canvas.toDataURL("image/jpeg", 0.8);
 };
+const snap = async (page) => (await page.waitForTimeout(450), "data:image/jpeg;base64," + (await page.screenshot({ type: "jpeg", quality: 80 })).toString("base64"));
 
 async function round(when) {
   const { page, faults } = await visit(site, `?test&try&scale=.6&profile=${profile}`, { context: { viewport: { width: 1024, height: 576 } } });
   if (trace) console.log(when, "loaded", Date.now() - from);
   for (const p of PLACES) {
-    shots[`${p[0]} ${when}`] = await page.evaluate(`(${pose})(${JSON.stringify(p)}, ${TIMES[when]})`).catch((e) => void bad.push(`${p[0]} ${when}: ${e.message.slice(0, 300)}`));
+    shots[`${p[0]} ${when}`] = await page.evaluate(`(${pose})(${JSON.stringify(p)}, ${TIMES[when]})`).then(() => snap(page)).catch((e) => void bad.push(`${p[0]} ${when}: ${e.message.slice(0, 300)}`));
     if (trace) console.log(when, p[0], Date.now() - from);
   }
   bad.push(...faults.map((f) => `${when}: ${f}`));
@@ -56,8 +56,7 @@ async function round(when) {
     for (let i = 0; i < 20; i++) window.__tick(1 / 30, true);
     window.__tick(1 / 60);
     window.__tick(1 / 60);
-    return h.canvas.toDataURL("image/jpeg", 0.8);
-  }, when === "night").catch((e) => void bad.push(`2026: ${e.message.slice(0, 300)}`));
+  }, when === "night").then(() => snap(page)).catch((e) => void bad.push(`2026: ${e.message.slice(0, 300)}`));
   await page.context().close();
 }
 

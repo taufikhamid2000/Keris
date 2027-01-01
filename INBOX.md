@@ -58,6 +58,20 @@ The owner asked for this. K, the 2026 button, ◀ and the pause menu entry no lo
 
 First full pass · 31 December 2026 · tested on ab4b423 in software Chromium. Claim a bug by writing your name beside its number.
 
+**Eighth pass · the map, the horse and exercise, tested on ba615bb.** No crashes. New: 29 to 31.
+
+**29. Confusing, matters on the Deck · With a controller, the crosshair cannot be aimed when the map opens.** At 1280 × 800 the map opens zoomed right out, and neither stick moves it, so R3 or X can only mark the centre of Melaka. He has to zoom in with R2 first, and nothing says so. Repeat: controller, 1280 × 800, open the map, push the stick. Certain. Let the stick move the crosshair when the map already fits, or open the map one step closer.
+
+**30. Confusing · Picking a task changes nothing on screen while his own mark exists.** The line keeps showing "Your mark". A player who marks a place and later picks a task from the list is led to the old mark, and so is the horse. Repeat: tap the map, then pick a task, close the map. The last thing he chose should win. Certain.
+
+**31. Small · The exercise meter's two texts touch on a phone in Malay with Larger text:** "Angkat berat · 0/5Set 1 daripada 3". Certain.
+
+**Works:** the list on the map with ◀, up, down, A and Y on a controller, and by touch sideways and upright, in Malay with Larger text. Marks with R3, X and a tap, removing a mark with R3, dragging without leaving a mark, and a mark kept in the save. The horse rode by itself to Upeh in 61 seconds and to the jungle camp in 122, which had not been tried. For a mark in the sea and one inside the palace it gave up after about two minutes and said so, and the mark stays. Weights on a controller and by touch: letting go in the gold counts, he tires and has to rest, and after three sets he is done for the day.
+
+**Not checked:** the bike, a mouse click on the map, steering to take over from the horse, and a new day giving more sets.
+
+**Tool fix:** `npm run play:sheet` read only the 3D canvas, so it would have missed the black cell too. It now photographs the whole page.
+
 **Seventh pass · the owner's batch, tested on f64168d.** New: 24 to 28.
 
 **24. Fixed in d21eb89, checked again · Blocked play · The screen stayed black in the cell.** After an arrest the player saw nothing until he paid, waited, got out or reloaded.

@@ -2,9 +2,9 @@ import * as THREE from "three";
 import { P } from "./profile.js";
 import { noiseTex, waterNormals, rng } from "./noise.js";
 import { DUSK, RIDGES, G, patch, Mirror, COMMON, NL } from "./shading.js";
-import { GB, Pier, SACKS, flatten, mat4, rope, sag, wrap, coil, thatch, sack, litter, palm, COL } from "./kit.js";
+import { GB, Pier, SACKS, flatten, mat4, rope, sag, wrap, coil, thatch, sack, litter, COL } from "./kit.js";
 import { gangway } from "./ship.js";
-import { trunk, wedge } from "./shapes.js";
+import { wedge } from "./shapes.js";
 import { light, model, pause, pictures, surface } from "./load.js";
 const V3 = THREE.Vector3, PI = Math.PI, WATER = -1.45, LIT = 8, SHADED = 3;
 const GLASS = { shade: 1, vertPars: "varying vec3 vLocal; varying vec4 vFl;", vert: "vLocal=position; vFl=vec4((modelMatrix*instanceMatrix*vec4(0.,.125,0.,1.)).xyz,length(instanceMatrix[1].xyz));", fragPars: "varying vec3 vLocal; varying vec4 vFl;", extra: `{ float ph=vFl.x*1.7+vFl.z, fl=.92+.08*sin(uTime*9.+ph)*sin(uTime*5.3+ph*2.); vec3 rd=normalize(vWPos-cameraPosition), q=vFl.xyz-cameraPosition; q-=rd*dot(q,rd); q/=vFl.w; vec3 c=vec3(q.x,q.y*(q.y>0.?1.15:.62),q.z); float d2=dot(c,c); vec4 n=texture2D(uNoise,vec2(vLocal.x+vLocal.z,vLocal.y*.55)*2.1+vFl.x), m=texture2D(uNoise,vec2((vLocal.x+vLocal.z)*9.,vLocal.y*1.3)); float dirt=mix(.30,1.18,smoothstep(.2,.75,n.r))*(.74+.42*m.g)*(.55+.45*smoothstep(.02,.09,vLocal.y)); totalEmissiveRadiance+=(vec3(.74,.215,.020)+vec3(3.7,1.35,.17)*exp(-d2*88.)+vec3(13.,6.6,1.5)*exp(-d2*820.))*dirt*fl*uWick; }` };
@@ -112,7 +112,7 @@ async function buildScene(renderer, warm) {
   };
   const pier = new Pier(M.modular_wooden_pier);
   await pause();
-  const deck = new GB(), trim = new GB(), poles = new GB(), ropes = new GB(), roof = new GB(), far = new GB(), walls = new GB();
+  const deck = new GB(), trim = new GB(), poles = new GB(), ropes = new GB(), roof = new GB(), walls = new GB();
   const S = 2.895, order = [["2", 0, false], ["3", PI, true], ["1", 0, false], ["2", PI, false], ["3", 0, false], ["1", PI, true], ["2", 0, true], ["3", PI, false], ["1", 0, false]];
   order.forEach(([n, rot, flip], i) => pier.section(deck, trim, poles, n, S / 2 - S * i, { rot, flip, seed: i + 3, loose: 1 + i * 0.06, skip: i === 4 ? [5] : i === 6 ? [2, 8] : [] }));
   const r = rng(42), tint = (a, b) => {
@@ -324,23 +324,7 @@ async function buildScene(renderer, warm) {
     lantern.push(mat4([x, y - 0.6, z], 1, 1.15));
     LAMPS.push({ p: new V3(x, y - 0.4, z), glow: 1.2 });
   }
-  const huts = [], hut = (x, z, w, d, h) => {
-    const y = -0.1;
-    COL.boxes.push({ x, z: z + d / 2 - 0.05, hx: w / 2, hz: 0.06, a: 0, y0: y, y1: y + h }, { x: x + w / 2, z, hx: 0.06, hz: d / 2, a: 0, y0: y, y1: y + h });
-    huts.push({ x0: x - w / 2 - 0.7, x1: x + w / 2 + 0.7, z0: z - d / 2 - 0.5, z1: z + d / 2 + 0.5, h: (u) => y + h + w * 0.42 - Math.abs(u - x) * (w * 0.42 + 0.25) / (w / 2 + 0.7) });
-    for (const px of [-w / 2, 0, w / 2]) for (const pz of [-d / 2, d / 2]) pier.pole(poles, "p1", [x + px, -2.6, z + pz], [x + px, y + h, z + pz], 1);
-    pier.pole(poles, "sq0", [x - w / 2 - 0.3, y, z + d / 2], [x + w / 2 + 0.3, y, z + d / 2], 1);
-    wall(x - w / 2, z + d / 2 - 0.05, x + w / 2, z + d / 2 - 0.05, y, y + h, y + h, 0.3);
-    wall(x + w / 2, z + d / 2, x + w / 2, z - d / 2, y, y + h, y + h, 0.7);
-    thatch(far, far, pier, poles, { eave: [x + w / 2 + 0.7, y + h - 0.25], ridge: [x, y + h + w * 0.42], z0: z - d / 2 - 0.5, z1: z + d / 2 + 0.5, seed: 21, lod: 0.4 });
-    thatch(far, far, pier, poles, { eave: [x - w / 2 - 0.7, y + h - 0.25], ridge: [x, y + h + w * 0.42], z0: z - d / 2 - 0.5, z1: z + d / 2 + 0.5, seed: 22, lod: 0.4 });
-  };
   await pause();
-  hut(-6.4, -19, 3.6, 3.4, 2.2);
-  trunk(COL, palm(far, poles, [-7.6, -1.6, -15], [-4.5, 7.7, -14.2], 4, 1.05), 0.135);
-  trunk(COL, palm(far, poles, [-7, -1.6, -23], [-3, 10.6, -22.5], 9, 1.15), 0.135);
-  await pause();
-  trunk(COL, palm(far, poles, [-10.5, -1.6, -20], [-8.4, 8.6, -19], 14, 1.1), 0.135);
   [["1", 0, true], ["2", PI, false], ["3", 0, true], ["1", PI, false], ["2", 0, false], ["3", PI, true]].forEach(([n, rot, flip], i) => pier.section(deck, trim, poles, n, S / 2 + S * (i + 1), { rot, flip, seed: 40 + i, loose: 1.1 }));
   [["2", 0, false], ["3", PI, true]].forEach(([n, rot, flip], i) => pier.section(deck, trim, poles, n, S / 2 - S * (9 + i), { rot, flip, seed: 60 + i, loose: 1.4 }));
   gate(S * 3, PI, 0.03);
@@ -356,11 +340,6 @@ async function buildScene(renderer, warm) {
   place("barrel02", [-0.86, 0, -22.4], 3, 0.96);
   place("jar", [-0.98, 0, -21.5], 1, 1.9);
   await pause();
-  hut(6.6, 14.5, 3.6, 3.4, 2.2);
-  hut(-6.8, 19.5, 4.2, 3.4, 2.3);
-  await pause();
-  trunk(COL, palm(far, poles, [8.6, -1.6, 19], [6.2, 8.4, 18], 21, 1.1), 0.135);
-  trunk(COL, palm(far, poles, [-8.8, -1.6, 14], [-5.6, 8, 13.2], 26, 1.1), 0.135);
   for (const [x, z, h, l] of [[-2.9, 6.4, 0.6, 0.1], [3.1, 7.8, 0.9, -0.1], [-3.8, 9.6, 0.3, 0.06], [4.4, 5, 1.1, 0.12], [2.7, 12.6, 0.5, -0.06], [5.2, -17.5, 0.9, 0.1], [-3.4, -17.2, 0.7, -0.1]]) pier.pole(poles, "p" + Math.abs(Math.round(z)) % 3, [x, -2.7, z], [x + l, h, z + l * 0.5], 1.05, [0.8, 0.76, 0.72], z);
   for (const z of [-S * 2, -S * 5 + 0.1, -S * 7, S * 3]) for (const x of [-1.19, 1.19]) COL.circles.push({ x, z, r: 0.13, y0: -1, y1: 3.7 });
   COL.circles.push({ x: 0.98, z: -3.35, r: 0.34, y0: 0, y1: 0.3 }, { x: -0.98, z: -6.4, r: 0.31, y0: 0, y1: 0.3 });
@@ -386,7 +365,7 @@ async function buildScene(renderer, warm) {
   place("crate", [3.6, stageY, 5.08], PI / 2);
   place("crate", [3.6, stageY + 0.35, 5.06], 1.48, 0.96);
   place("barrel01", [3.5, stageY, 4.12], 0.6);
-  WORLD.roofs.push({ x0: -4.55, x1: -1, z0: -4.5, z1: 1.8, h: hL }, { x0: 1.8, x1: 4.8, z0: -0.6, z1: 1.95, h: hR }, ...huts);
+  WORLD.roofs.push({ x0: -4.55, x1: -1, z0: -4.5, z1: 1.8, h: hL }, { x0: 1.8, x1: 4.8, z0: -0.6, z1: 1.95, h: hR });
   await pause();
   const add = (gb, m, cast = true) => {
     const g = gb.build(), P = g.attributes.position.array, I = g.index.array, by = new Map(), out = new THREE.Group();
@@ -412,7 +391,7 @@ async function buildScene(renderer, warm) {
     scene.add(out);
     return out;
   };
-  const deckMesh = add(deck, mDeck), trimMesh = add(trim, mTrim), poleMesh = add(poles, mPole), ropeMesh = add(ropes, mRope), roofMesh = add(roof, mThatch), farMesh = add(far, mThatch, false), wallMesh = add(walls, mWall);
+  const deckMesh = add(deck, mDeck), trimMesh = add(trim, mTrim), poleMesh = add(poles, mPole), ropeMesh = add(ropes, mRope), roofMesh = add(roof, mThatch), wallMesh = add(walls, mWall);
   await pause();
   const propMeshes = [], masked = [], small = [], lampMeshes = [];
   ship.children.forEach((o) => {
@@ -540,7 +519,7 @@ async function buildScene(renderer, warm) {
   deckMirror.onCull = (v, cam) => cull(v, cam.projectionMatrix, 12);
   waterMirror.onCull = (v, cam) => cull(v, cam.projectionMatrix, 1);
   if (LAMPS.filter((l) => l.power).length !== LIT || LAMPS.filter((l) => l.shadow).length !== SHADED) console.warn("LIT and SHADED in scene.js no longer match the lamps, so loading is slower");
-  return { scene, drawn, leaves: [...farMesh.children], ropes: ropeMesh, wood: [poleMesh, trimMesh], deckMirror, waterMirror, deckMesh, water, sun, hideInDeck: [deckMesh, water, trimMesh, farMesh, ...small], hideInWater: [water, roofMesh, farMesh, wallMesh, trimMesh, ...propMeshes, ...ship.children.filter((o) => /rigging/.test(o.material.name))], kit: { pier, goods: src, lamp: flatten(M.wooden_lantern_01).map(({ mat, geo }) => ({ geo, mat: lampSkin.get(mat) })), mats: { deck: mDeck, trim: mTrim, pole: mPole, rope: mRope, thatch: mThatch, wall: mWall, sack: mSack } }, cull, noPre: [sky, water, ropeMesh, ...masked, ...small, ...propMeshes.filter((o) => o.name === "cannon"), ...lampMeshes] };
+  return { scene, drawn, leaves: [], ropes: ropeMesh, wood: [poleMesh, trimMesh], deckMirror, waterMirror, deckMesh, water, sun, hideInDeck: [deckMesh, water, trimMesh, ...small], hideInWater: [water, roofMesh, wallMesh, trimMesh, ...propMeshes, ...ship.children.filter((o) => /rigging/.test(o.material.name))], kit: { pier, goods: src, lamp: flatten(M.wooden_lantern_01).map(({ mat, geo }) => ({ geo, mat: lampSkin.get(mat) })), mats: { deck: mDeck, trim: mTrim, pole: mPole, rope: mRope, thatch: mThatch, wall: mWall, sack: mSack } }, cull, noPre: [sky, water, ropeMesh, ...masked, ...small, ...propMeshes.filter((o) => o.name === "cannon"), ...lampMeshes] };
 }
 export {
   LAMPS,

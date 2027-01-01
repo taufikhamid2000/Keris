@@ -1,5 +1,11 @@
 # Progress
 
+## Huts and palms out of the sea · 1 January 2027
+
+- **The owner found** closed huts and coconut trees standing in deep water around the jetty. Three huts and five palms were a backdrop for the old foggy evening in `scene.js`, and the clear day exposed them. All eight are gone. No session had looked at the jetty from the sea by day.
+- All 407 houses in the wider map stand on land. Trees there were not all checked. A new session, "Keris logic engineer", looks for things that make no sense.
+- Six views from the jetty and the water were compared in software Chromium, and the opening view is the same. All suites passed.
+
 ## A catch is saved at once · 31 December 2026
 
 - The game now saves while he fishes and right after a catch, so closing it early keeps the fish and the tick. A saved fish also keeps its weight, so it sells for the same price after loading.

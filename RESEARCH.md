@@ -75,8 +75,15 @@ This answers the comparison asked for above. I moved him by script, stole from C
 - **The tester's later level 2 did not come back** in ten thefts. Its cause is still unknown.
 - **Other games:** in [Oblivion](https://en.uesp.net/wiki/Oblivion:Crime) and [Skyrim](https://en.uesp.net/wiki/Skyrim:Crime) ordinary merchants do not buy stolen goods. In [Kingdom Come](https://kingdomcomedeliverance.wiki.gg/wiki/Reputation) a theft lowers his name with that person and then with the whole village.
 - **Melaka's own law:** for stealing fruit by day, the Undang-Undang Melaka sets a fine of 10 emas and has the thief led around with the stolen goods hung from his neck ([paper quoting the text](http://repository.polnep.ac.id/xmlui/bitstream/handle/123456789/126/Baidillah%20eksos%20juli%202011.pdf?sequence=1)).
-- **Recommendation:** mark an item as stolen when he takes it, and let nobody buy it. The buyer says why in one line, in English and Malay. The check belongs where `fish.js` looks for a `buyer`. He can still eat it or throw it. This ends the free money without a meter, a new punishment or trust below zero.
+- **Recommendation, the shout rule:** when the seller shouts "Thief!", everyone within about 15 m hears it and will not buy that item. The buyer says so in one line, in English and Malay. People further away know nothing and buy as normal. Keep the names of those who heard on the item in `hands.js`, and check them where `fish.js` looks for a `buyer`. He can still eat it or throw it.
+- **Common sense:**
+  - Wak Long's stall is about 6 m from Cik Bunga's, so he hears her. Today he thanks the thief.
+  - If the seller is not there, nobody shouts, so nobody knows.
+  - Fruit he bought or picked from a tree carries no names and sells as before. So does a second, honest durian on the same day.
+  - Putting the item down and picking it up again must not clear the names.
+  - Wak Long is the only person who buys fruit today, so for now stolen fruit from Upeh can only be eaten. Another buyer far away would work without changing the rule.
 - **Drawback:** stealing food to eat stays free when no guard is near.
+- **Not now, a secret buyer:** Si Kitol could buy stolen goods after dark by the garden fence at (-19.8, -43), never with a guard close by. He stands in the open by day with guards walking past, so a sale there makes no sense. It also fails on motive: he owes a kati of gold, so a mango worth one pitis is no help to him. Wait until there is loot worth hiding. I found no source for a black market in Melaka itself, though its laws punish selling or hiding a stolen boat.
 - **Later, only if the owner wants more:** use the old sentence as the scene when guards catch him with stolen fruit.
 
 ---

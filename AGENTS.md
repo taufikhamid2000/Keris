@@ -15,6 +15,13 @@ This is Keris Lab, on main of the Keris repo. The original game is preserved on 
 
 The owner makes the final decisions and can assign either agent directly. Codex leads game design and writes small briefs with the player experience, scope and acceptance checks. Claude leads implementation from those briefs, flags trade-offs and reports the tested commit, checks and remaining risks in INBOX.md. Codex reviews the result against the brief. Split work so neither agent has to wait for the other’s change.
 
+**Common sense check, before anything is built.** The owner asked for this on 1 January 2027. Every brief that involves people or a new rule gets a "Common sense" part, and a feature is not ready to build without it. Someone other than the writer does it when possible. Walk through the scene as a real person would, then try to break it:
+
+- Where is it, what time is it, and who can see or hear it?
+- How does each person know what they know?
+- Why would this person do it, and why would the player bother?
+- What if he does it at night, twice, from far away, while hunted, or leaves halfway and comes back?
+
 ## Resume
 
 1. Read INBOX.md and HANDOFF.md first. Check `git status --short --branch`, `git log -3 --oneline` and `git remote -v` when a checkout is available. Check for changes from the previous editor and preserve local work. A source ZIP may lack Git metadata.

@@ -1,3 +1,10 @@
+# Research
+
+1. How similar games guide players
+2. Loading screen and main menu
+
+---
+
 # How similar games guide players
 
 31 December 2026. Research and suggestions only. Nothing here is approved or built.
@@ -103,3 +110,88 @@ All five are single choices with short text, so they should suit touch, controll
 - Streaks, penalties for a missed day, or tasks that expire while he is doing them.
 - A map full of icons.
 - Guides that keep interrupting, like Ghost's birds.
+
+---
+
+# Loading screen and main menu
+
+1 January 2027. Asked for by the owner. A design to build, not built yet.
+
+**Short answer:** stop using a menu on a dark page. Show one picture from the game: the keris wrapped in yellow cloth on Tok's desk, with rain on the window and Kuala Lumpur behind it. The loading screen, the title and the start of play are all that same picture, so nothing ever cuts to black.
+
+**How this was done.** Articles, reviews, a studio artist's own notes and two university papers, mostly read as extracts. Nobody played these games for this. Our screens were opened in software Chromium at 1280 × 800 and on an 844 × 390 phone page. The new design was mocked up with the game's own 3D room.
+
+## What big games do
+
+| Game | On screen | What it teaches us |
+| --- | --- | --- |
+| **Ghost of Tsushima** | [A sword standing in a field](https://gamerant.com/ghost-of-tsushima-main-menu-screen), with [moving wind and storm sound](https://gamingbolt.com/ghost-of-tsushimas-dynamic-title-screen-revealed). It [changes with progress](https://twistedvoxel.com/ghost-of-tsushima-title-screen-secret). | One object can stand for the whole game. |
+| **Ghost of Yotei** | Same idea. The title [shows the state of your save](https://phillipjenne.artstation.com/projects/P6WyOL), partly because players had overwritten saves. | The picture can say which game you continue. |
+| **God of War (2018)** | Kratos at a tree, a quiet screen and [only two options](https://www.aanandportfolio.com/post/a-look-at-the-elements-of-god-of-war-2018). New Game [flows straight into play](https://www.washingtonpost.com/video-games/interactive/2021/best-video-game-title-screens) with no cut. | The title is the first shot of the game. |
+| **Red Dead Redemption 2** | [Old-style photographs](https://oulurepo.oulu.fi/server/api/core/bitstreams/82f80f79-24d9-44ab-a6a7-3bc64af5e372/content) with slow music while loading, and a [small turning revolver cylinder](https://openaccess.uoc.edu/server/api/core/bitstreams/2839960d-9caf-4b6e-a1a4-3e79d755f012/content) for progress. | Loading sets the mood. That paper also faults it for having no settings before play. |
+| **The Last of Us** | [A window, moving curtains and wind](https://www.popmatters.com/182374-a-good-menu-sets-the-mood-part-5-2495654564.html). | A quiet room can beat an action scene. Closest to our desk. |
+| **Elden Ring** | Dark and very plain, with [four options](https://medium.com/@haajmuskid/redesigning-elden-rings-ui-a-ux-case-study-a5bd8fb4ba47): Continue, Load, New, System. | Few words look confident. That designer found the selected line hard to see. |
+| **Assassin's Creed** | Odyssey added [Continue as its own button](https://www.ramblingaboutgames.com/blog/assassins-creed-origins-vs-odyssey-ui-comparison). Shadows opens in a hub, and [one reviewer](https://www.accesstheanimus.com/ACShadows_review.html) missed having a real title screen. | Do not put a launcher before the game. |
+| **GTA 6** | Loading screens appear [at start-up and when loading a save](https://beebom.com/gta-6-loading-screens), not between missions. | One good loading screen is enough. |
+
+**The pattern (my view):** one strong picture from the game's world, slow movement, real sound, a large plain title, two to four choices, and no cut into play.
+
+**What makes ours look small:** a black page while loading, a title in a system font, the back of Taufik's head behind the menu, a dark layer over the whole scene, a solid orange button, and 18 settings in one long list.
+
+## Our pages: keep, merge or drop
+
+| Page | Verdict |
+| --- | --- |
+| Loading | **Merge** into the title: same picture, same place for the name |
+| Title | **Keep**, with Continue, New game, Settings, and Quit in the app only |
+| Pause | **Keep**: Back to the game, Today's list, Body, Settings, Save and quit |
+| Settings | **Keep**, in five tabs: Game, Controls, Sound, Screen, About |
+| Controls | **Merge** into the Controls tab |
+| Change keys | **Merge** into the Controls tab, as a second level |
+| Credits | **Merge** into the About tab |
+| Older game: the market | **Move** to the About tab. It should not sit on the front page |
+| Install the game | **Move** to the About tab, and keep it on the phone page |
+| New game check | **Keep**, as a small question in place, only when a save exists |
+| Body | **Keep**, in Pause only |
+| Phone start page | **Merge** into the title. One tap is still needed for full screen and sound |
+| Turn your phone | **Keep**, with the same picture behind it |
+
+That leaves three main screens: Title, Pause and Settings.
+
+**Where the settings go:** *Game* has language, hints, full day, view in 2026 and losing fitness. *Controls* has the controls list, change keys, look speed, invert look, buttons to hold and vibration. *Sound* has sound, background sound and captions. *Screen* has text size, camera shake, graphics, picture and full screen. *About* has credits, the market and install.
+
+## The design to build
+
+**Picture, new game.** Tok's desk at night. Camera in the room at (0.95, 1.20, -0.35), looking at (-0.42, 1.06, -1.90), 40° field of view. On a phone held sideways, look at (-0.62, 1.00, -1.90) with 31°. Heights are above the study floor (`Y` in `now.js`). This shows the whole wrapped keris, Tok's glasses, the phone and a lit tower in the rain, with a dark wall behind the menu. Hide the plastic chair and keep Taufik out of the shot.
+
+**Picture, saved game.** The place where he saved, at that hour, with him on the right third of the screen and the menu on the left. Under Continue, in small text, show the place and time, such as "Upeh, morning". This one was not mocked up.
+
+**Layout.** Name and menu on the left, 7.5% from the edge, with the name 24% down. The right 60% stays clear. Use a dark fade only on the left and along the bottom edge.
+
+**Fonts.** [Marcellus](https://fonts.google.com/specimen/Marcellus/license?hl=en&gl=us&preview.script=Latn) for the name and headings, and Source Sans 3 for everything else. Both are under the SIL Open Font License, which [allows bundling in a game that is sold](https://openfontlicense.org/ofl-faq) as long as the licence text goes with them. The two files are about 14 KB and 16 KB. Put them in the game, not on a font server, so it works offline. Add both to `jetty/RIGHTS.md` and Credits. Jawi pages keep their own font.
+
+**Sizes at 1280 × 800.** Name 104 px with wide spacing, line under it 19 px, options 21 px, small text 16 px. On a phone: 54, 14, 17 and 13 px. Valve asks for letters [at least 9 px high, ideally 12](https://partner.steamgames.com/doc/steamdeck/compat), at 1280 × 800.
+
+**Colours.** Cream `#f4e6c8`, gold `#ffd79a`, soft gold `#e0b878`, near-black `#0b0f12`. The chosen option gets a 3 px gold line on its left, a faint gold fade and brighter text, not a solid orange block. With more contrast switched on, use a solid dark panel.
+
+**What moves.** Rain on the window, the lamp's faint flicker, and a camera drift of about 2 cm over 20 seconds. Nothing else.
+
+**Timing**
+1. At once: a still picture of the same view (one JPEG per view, aim for under 120 KB), the name, a 3 px gold line along the bottom edge, and "Getting Melaka ready".
+2. When ready: the still fades into the live room over 0.6 seconds. The line fades out, and the options appear one after another, 0.08 seconds apart.
+3. New game: the menu fades in 0.4 seconds. The camera moves back from the desk to its normal place behind Taufik in 2.2 seconds, and he can move.
+4. Continue: the same fade, then 1.2 seconds to the normal camera.
+5. A button press skips any of these. With reduced motion, use a plain 0.3-second fade.
+
+There is no "Press any button" page. It adds a step and we do not need one.
+
+**Sound.** Rain on the roof and the fan, from the sounds the game already has. Browsers block sound until the first press, so start it then. There is no music yet, and this design does not depend on any.
+
+**Phone:** one tap on the picture starts full screen, sound and loading. Options are at least 44 px high. **Deck:** up, down, A and B work everywhere, and the first option is already chosen. Bumpers change the settings tab. **PC:** arrows, Enter, Esc and mouse.
+
+## Risks
+
+- **Keep the Twin Towers out of this picture.** `jetty/RIGHTS.md` says to leave them out of the logo and the Steam pictures, and a title screen ends up in screenshots. They do not show from the camera above at either size tested. Check very wide screens too.
+- The still and the live room must line up exactly, or the fade will jump. Make the still with the game's own camera at each screen shape, and crop from the right.
+- For a saved game, the 2026 house loads after start-up, so do not use the desk picture there.
+- Loading time was not measured on a real device.

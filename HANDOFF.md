@@ -14,7 +14,7 @@ New features are on hold at the owner's request. A tester session plays the game
 
 **Done on 1 January 2027, all ordered by the owner:** the map's folding list, own mark and self-riding horse, exercise limits, the loading screen and menu, R3 lock-on, stomp, the sepak raga contest, and the first lane of Kampung Baru (`kampung.js`). Nothing has been tried on a real Deck or phone.
 
-**Waiting for the owner:** (a) does the owner like the lane? If yes, build the food street, step 2 in RESEARCH.md. (b) Answered: the horse race becomes a groom's job, brief F in RESEARCH.md. It waits for the common sense check. (c) Should Pak Damar catch the leg less often than two in three stomps? Recommended: keep him hard. Do not change (c) before an answer.
+**Waiting for the owner:** (a) does the owner like the lane? If yes, build the food street, step 2 in RESEARCH.md. (b) Answered: the horse race becomes a groom's job, brief F in RESEARCH.md. The common sense check is done. It waits for the owner to say build. (c) Should Pak Damar catch the leg less often than two in three stomps? Recommended: keep him hard. Do not change (c) before an answer.
 
 **Next without an answer:** the logic engineer's list in INBOX.md. L7, L8, L9, L13 and L14 have briefs for Codex. After those, L1, L3, L4, L10 to L12 and L15 to L17. L6 needs the owner.
 

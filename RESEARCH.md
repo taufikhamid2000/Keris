@@ -43,16 +43,19 @@ if(uWho.w>.5){ vec3 ca=uWho.xyz-cameraPosition;
 
 ### C. L9: boats far from water
 
-Four entries in `BOATS` in `towns.js` are 14 to 24 m from the river. These are the nearest spots I found at the river's edge, clear of houses and roads:
+Four entries in `BOATS` in `towns.js` are 14 to 24 m from the river. My first spots, on the bank, were wrong: the common sense engineer saw the boats hang in the air, because the bank is too steep. Let them float beside the bank instead, as moored boats do. The game already rocks boats that sit in water.
 
-| Now | Move to |
-| --- | --- |
-| (-166, -36), big | (-150.5, -31.9) |
-| (-163, -52) | (-148.5, -52) |
-| (-160, -84) | (-148.1, -85.6) |
-| (118, -430) | (102.8, -445.2) |
+| Now | Move to | Angle |
+| --- | --- | --- |
+| (-166, -36), big | (-146, -31.9) | 2.92 |
+| (-163, -52) | (-146, -52) | -3.04 |
+| (-160, -84) | (-146, -85.6) | -3.05 |
+| (118, -430) | (101, -473) | 2.34 |
 
-**Not tried in the game.** The bank is steep there, so with today's angles one end would hang over the water. Turn each boat along the bank, and check a picture. Leave the boats at (-116, -128) and (-160, -262), which are about 5 m up the bank.
+- **Common sense:** the last one goes to the side of the river where the nearest hut and the fields road are, so a farmer can own it.
+- **Checked:** the big one was seen in a picture and looked right. The other three come from depth numbers and the line of the bank, with no picture.
+- **Accept when:** a picture of each shows it in the water, along the bank, with no ground inside the hull and no end on land. Move it half a metre further out if needed.
+- Leave the boats at (-116, -128) and (-160, -262), which are about 5 m up the bank.
 
 ### D. L13 and L14: plants that came after 1511
 
@@ -75,15 +78,21 @@ This answers the comparison asked for above. I moved him by script, stole from C
 - **The tester's later level 2 did not come back** in ten thefts. Its cause is still unknown.
 - **Other games:** in [Oblivion](https://en.uesp.net/wiki/Oblivion:Crime) and [Skyrim](https://en.uesp.net/wiki/Skyrim:Crime) ordinary merchants do not buy stolen goods. In [Kingdom Come](https://kingdomcomedeliverance.wiki.gg/wiki/Reputation) a theft lowers his name with that person and then with the whole village.
 - **Melaka's own law:** for stealing fruit by day, the Undang-Undang Melaka sets a fine of 10 emas and has the thief led around with the stolen goods hung from his neck ([paper quoting the text](http://repository.polnep.ac.id/xmlui/bitstream/handle/123456789/126/Baidillah%20eksos%20juli%202011.pdf?sequence=1)).
-- **Recommendation, the shout rule:** when the seller shouts "Thief!", everyone within about 15 m hears it and will not buy that item. The buyer says so in one line, in English and Malay. People further away know nothing and buy as normal. Keep the names of those who heard on the item in `hands.js`, and check them where `fish.js` looks for a `buyer`. He can still eat it or throw it.
-- **Common sense:**
-  - Wak Long's stall is about 6 m from Cik Bunga's, so he hears her. Today he thanks the thief.
+- **Recommendation, the shout rule:** when a robbed seller shouts "Thief!", the seller and everyone within 15 m of the seller remember him.
+  - For three minutes they buy nothing from him, because the shout names the man and not the fruit.
+  - They never buy or accept that stolen item, even later.
+  - People further away know nothing and deal with him as normal. He can still eat the item or throw it.
+  - Keep the Sell and Share buttons. When he presses one, the person refuses in one line, in English and Malay, and he keeps the item. Without the button it would look like a bug.
+- **Where:** set the marks in `steal()` in `hands.js`. Check them for Sell in `fish.js` and for Share in `cook.js`. Measure from the seller over `rakyat.people` as well as `folk.list`, which only holds townspeople near the player. Store `p.who`, not the name, because names change with the language.
+- **Common sense, checked by the common sense engineer:**
+  - Today he can steal Cik Bunga's mango, share it with her, and she says "For me? Thank you!". Four of them took trust from 0 to 1.6. Refusing the gift stops that.
+  - Today Wak Long pays him for a coconut stolen from Wak Long. The robbed seller must count too.
   - If the seller is not there, nobody shouts, so nobody knows.
-  - Fruit he bought or picked from a tree carries no names and sells as before. So does a second, honest durian on the same day.
-  - Putting the item down and picking it up again must not clear the names.
-  - Saving and loading must not clear them either. `save.js` keeps only the kind of item in his hand, so a reload would make it clean. Save the names with it, and let old saves without them load.
-  - Wak Long is the only person who buys fruit today, so for now stolen fruit from Upeh can only be eaten. Another buyer far away would work without changing the rule.
-- **Drawback:** stealing food to eat stays free when no guard is near.
+  - Fruit he bought or picked carries no mark. Those who heard still refuse it for the three minutes, and then it sells as before.
+  - Putting the item down, or saving and loading, must not clear its mark. `save.js` keeps only the kind of item in his hand. Save the mark with it, and let old saves without one load. The three minutes need not be saved.
+  - Wak Long is the only person who buys fruit today, so stolen fruit from Upeh can only be eaten, or given to someone who did not hear.
+- **Accept when:** a test covers selling and sharing to the robbed seller, to someone who heard and to someone who did not, and the mark after a save.
+- **Drawback:** stealing food to eat stays free when no guard is near, and a stolen gift to a stranger still earns trust.
 - **Not now, a secret buyer:** Si Kitol could buy stolen goods after dark by the garden fence at (-19.8, -43), never with a guard close by. He stands in the open by day with guards walking past, so a sale there makes no sense. It also fails on motive: he owes a kati of gold, so a mango worth one pitis is no help to him. Wait until there is loot worth hiding. I found no source for a black market in Melaka itself, though its laws punish selling or hiding a stolen boat.
 - **Later, only if the owner wants more:** use the old sentence as the scene when guards catch him with stolen fruit.
 

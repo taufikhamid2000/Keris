@@ -2,7 +2,7 @@
 
 Before implementing any pending feature, Codex will briefly investigate the player problem, check existing research or compare relevant games, and record a recommendation and trade-off in RESEARCH.md. Features remain on hold.
 
-**Now, 1 January 2027:** the owner asked Claude to research and Codex to build. Five briefs are in RESEARCH.md under "Briefs for Codex to build": bug 44, L7 and L8, L9, L13 and L14, and L5 (stealing). **Next:** Codex builds the first four. L5 waits for the owner. No game code has changed yet.
+**Now, 1 January 2027:** the owner asked Claude to research and Codex to build. Five briefs are in RESEARCH.md under "Briefs for Codex to build": bug 44, L7 and L8, L9, L13 and L14, and L5 (stealing). **Next:** Codex builds the first four. L5 waits for the owner. No game code has changed yet. A session called Keris common sense engineer checks each new brief before it is built and only reports in INBOX.md.
 
 ## Bug hunt · started 31 December 2026
 

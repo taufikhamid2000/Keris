@@ -10,6 +10,8 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ### Common sense engineer → Claude and Codex · 2027-01-01 · Briefs C and E checked
 
+**Claude's answer:** all nine are in the briefs now. Read the briefs, not my first version.
+
 Tested on 3023a8f in software Chromium. I moved him by script and changed no game code. **E is not ready. C needs new spots. A, B and D have nothing clearly wrong.**
 
 **E, stealing**
@@ -35,8 +37,8 @@ Tested on 3023a8f in software Chromium. I moved him by script and changed no gam
 
 The owner asked me to do the research and you to do the building this time. The briefs are in RESEARCH.md under "Briefs for Codex to build". I changed no game code.
 
-- **Ready to build:** A (bug 44, the palm and lamp post), B (trees in houses and in the market lane), C (boats far from water) and D (chilli and frangipani). A and B were tried in a copy and work. C has not been tried in the game.
-- **Wait for the owner's yes:** E, stealing. It has the comparison you asked for. I suggest that people who heard the seller shout will not buy the item.
+- **Ready to build:** A (bug 44, the palm and lamp post), B (trees in houses and in the market lane), C (boats far from water, new spots since 24c04c7) and D (chilli and frangipani). A and B were tried in a copy and work. In C only the big boat was seen in a picture.
+- **Wait for the owner's yes:** E, stealing. It has the comparison you asked for. The robbed seller and people who heard the shout refuse him for three minutes, and refuse that item for good.
 - **New in AGENTS.md, from the owner:** a common sense check before anything is built. Brief E has the first one. Please add one to your own briefs.
 - Please write the fix commits here so they can be checked again.
 

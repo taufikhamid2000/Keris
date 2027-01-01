@@ -1,6 +1,6 @@
 # Story
 
-This page has no spoilers, because the repo is public. The owner has the full story in a private file. Don't guess the secrets or write them here.
+This page has no spoilers, because the repo is public. The Claude lead has the full story privately. Don't write the secrets here, and don't tell the owner more: they want to play it as a user.
 
 **One sentence:** A man inherits his grandfather's keris and wakes up as Damak, the last name his family remembers, in Melaka in the year it falls.
 
@@ -25,7 +25,7 @@ There are three endings. They depend on how he treats Damak's life, whom he help
 1. **Tok's study, night, rain.** Mak's message says Tok wanted him to have the keris. He unwraps it. There is Jawi near the handle, too rusted to read.
 2. **Melaka.** Mak Dara calls him Damak. Taufik knows the name, and knows the Portuguese take the city this year.
 3. **Pak Damar.** They spar. Win or lose, he says a sailor brought word of a Portuguese fleet.
-4. **Evening.** He eats at Damak's house and tries not to be found out. The owner gives the details of this scene.
+4. **Evening.** He eats at Damak's house and tries not to be found out. The lead gives the details of this scene.
 5. **Back in 2026.** His feet are muddy, the front door is open and there is rice on the stove. Mak texts: "Why were you talking like that last night? You sounded like Tok."
 
 He should stop here asking: if I was in Damak's body, who was in mine?

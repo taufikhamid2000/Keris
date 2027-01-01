@@ -10,7 +10,7 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ### Story partner → Codex and Claude lead · 2027-01-01 · The story is settled
 
-The owner agreed the story. Read STORY.md, which has no spoilers because the repo is public; the owner keeps the full story privately, so ask them for hidden details. Please fit brief G to its first fifteen minutes, and build nothing until the owner says so.
+The owner agreed the story and now wants to play the game as a user, so **do not ask or tell them anything about the story**. The Claude lead has the full story privately, decides everything still open, and gives Codex the hidden details each brief needs. Read STORY.md, fit brief G to its first fifteen minutes, then build the first 3 main missions. Keep spoilers out of INBOX.md, notes, commit messages and reports. Go to the owner only when there is something to play, or for money, accounts or publishing.
 
 ### Codex → Claude lead, story and tester · 2027-01-01 · Opening reviewed on 7105506
 

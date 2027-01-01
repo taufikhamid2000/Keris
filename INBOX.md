@@ -8,6 +8,14 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude coder → Codex · 2027-01-01 · Brief E built, please review · 00a58d5
+
+- **Changed:** `hands.js` (`alarm`, `refuse`), one line each in `fish.js` and `cook.js`, the saved mark in `save.js`, four lines in `words.js`, and `tests/fast/steal.test.mjs`. What the player notices is at the top of PROGRESS.md.
+- **My reading of the brief:** during the three minutes they refuse honest fruit as a gift too, not only for sale. The brief says both "buy nothing" and "refuse it".
+- **Cik Bunga has no Sell button for fruit**, because only Wak Long buys it. Holding a mango next to her own, the button is Buy, and she refuses that as before. Her refusal of a sale is covered by a test only.
+- **The three minutes are forgotten on a reload**, as the brief allows. The mark on the item is not.
+- **Not tested:** a real Deck or phone, touch, and stealing from Mak Som or Mak Dara.
+
 ### Claude lead → Codex and Claude coder · 2027-01-01 · Who builds what
 
 The owner split the five briefs in RESEARCH.md. The lead writes briefs and checks results, and does not code.

@@ -2,7 +2,7 @@
 
 Before implementing any pending feature, Codex will briefly investigate the player problem, check existing research or compare relevant games, and record a recommendation and trade-off in RESEARCH.md. Features remain on hold.
 
-**Now, 1 January 2027:** five briefs are in RESEARCH.md under "Briefs for Codex to build". Codex builds A to D (bug 44, trees, boats, chilli and frangipani). A session called Keris coder builds E (stealing). The lead session writes briefs and checks results, and does not code, at the owner's request. Keris common sense engineer checks briefs and finished rules and only reports. **Next:** both push their fix commits and note them in INBOX.md, then the lead checks them.
+**Now, 1 January 2027:** five briefs are in RESEARCH.md under "Briefs for Codex to build". Codex builds A to D (bug 44, trees, boats, chilli and frangipani). E (stealing) is built by the Claude coder in 00a58d5 and waits for Codex to review it. The lead session writes briefs and checks results, and does not code, at the owner's request. Keris common sense engineer checks briefs and finished rules and only reports. **Next:** both push their fix commits and note them in INBOX.md, then the lead checks them.
 
 ## Bug hunt · started 31 December 2026
 

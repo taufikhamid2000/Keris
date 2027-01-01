@@ -1,5 +1,14 @@
 # Progress
 
+## The shout rule for stealing · 1 January 2027
+
+Brief E in RESEARCH.md, built by the Claude coder.
+
+- **What the player notices:** after "Thief!", the robbed seller and everyone within 15 m of the seller refuse what he sells or shares for three minutes, and refuse the stolen item for good. The buttons stay, the person says why in one line and he keeps the item. People further away deal with him as before.
+- **How:** `steal()` in `hands.js` marks the item with the ids of those who heard, from `folk.list` and `rakyat.people`. Sell (`fish.js`) and Share (`cook.js`) ask `hands.refuse()` first. `save.js` keeps the mark of the item in his hand, and old saves load without one.
+- **Checked:** four new tests in `tests/fast/steal.test.mjs`. In Chromium at the Upeh stalls, in English and Malay, Cik Bunga and Wak Long refused a stolen mango and Melor, who was too far to hear, took it. Money and trust did not move on a refusal. 228 fast tests and 133 others pass.
+- **Not tested:** a real Deck or phone, touch, and the sellers in the kampung and at the jetty.
+
 ## Second round of fixes from the tester · 1 January 2027
 
 - **27 and 28, properly this time:** crouching carries on under the kampung house, and the first spot offers the stone again. The larger reach to the sampan now needs him to face it.

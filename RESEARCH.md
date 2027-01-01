@@ -96,6 +96,32 @@ This answers the comparison asked for above. I moved him by script, stole from C
 - **Not now, a secret buyer:** Si Kitol could buy stolen goods after dark by the garden fence at (-19.8, -43), never with a guard close by. He stands in the open by day with guards walking past, so a sale there makes no sense. It also fails on motive: he owes a kati of gold, so a mango worth one pitis is no help to him. Wait until there is loot worth hiding. I found no source for a black market in Melaka itself, though its laws punish selling or hiding a stolen boat.
 - **Later, only if the owner wants more:** use the old sentence as the scene when guards catch him with stolen fruit.
 
+### F. The horse race becomes the groom's job · for the Claude coder, after the common sense check
+
+- **Problem:** he takes the Sultan's horse without asking, races it against his own time, and the guards chase him for doing a task on his list (bug 19). The owner asked if horse racing existed then.
+- **History:** horses were in Melaka, for royals. In the Malay Annals Sultan Mansur Shah's own horse falls into a cesspit and Hang Tuah gets it out ([text](https://www.sabrizain.org/malaya/library/sulatus.pdf)). I found no horse racing there. It came to Malaya in colonial times ([Universiti Malaya article](http://jurnal.dbp.my/index.php/Melayu/article/view/4508)), first in Singapore in 1843 ([SOSCILI](https://soscili.my/sanggup-mohon-cuti-sakit-ini-sejarah-aktiviti-lumba-kuda-di-tanah-melayu)). Javanese nobles fought with spears on horseback, which is not a race. I found no title for a royal groom, so this man and his name are invented.
+- **Player experience:** a groom, Pak Alang, stands by the horse in the kampung in the daytime. "He needs a run, and my knee won't carry me. Once round Bunga Raya and back to me." The player says yes, rides the same loop with the same arrow, circles and best time, and brings the horse back. Pak Alang pays 4 pitis, like the other land jobs, once a day. After a faster round he says "Faster than last time. Don't tell the Sultan."
+- **The code today:** the horse's home is (-8.6, -32.2) in `ride.js`. The guards are told once, when he gets on (`world.blame` in `ride.js`). The loop in `race.js` is about 630 m and starts at (-60, -78), some 70 m from the horse. Two guards walk within a few metres of the horse.
+- **Scope:**
+  1. Pak Alang, made the way `kitol.js` makes Kitol, on a free spot within 3 m of the horse's home, from 7:00 to 19:00.
+  2. Leave to ride: getting on does not call the guards while he has it. It ends when he gives the horse back, or rides more than 150 m from the loop. Then "This isn't the way. They'll think I stole him.", and a guard near enough reacts as he does today.
+  3. The horse round can only be started with leave. The ship race does not change.
+  4. Words: no "race" for the horse, in English or Malay. "Start the round", "Stop the round", "Bunga Raya round", and in the daily list "Take the Sultan's horse for a run", with a line that sends him to Pak Alang by day. Keep the ids `horse` in `race.js` and `today.js`, so saved best times and lists still load.
+- **Common sense:**
+  - **How do the guards know?** Pak Alang calls it out as he gets on: "He has my leave!" The guards who walk past the horse hear it.
+  - **Why is the Sultan's horse in the kampung?** Nothing explains it today. Pak Alang can: "The grass is better down here than behind the palace."
+  - **Why trust him?** He would not while the guards are after him. Then he says "Not with the guards behind you."
+  - **The horse is not there,** because he whistled for it or left it somewhere: "Where is he? Bring him back first."
+  - **He rides without asking:** the same as today, and the guards chase him.
+  - **He gets off halfway:** the round stops, and the leave stays. He can get back on and start again, or bring the horse back.
+  - **Night falls while he is out:** Pak Alang waits until the horse is back.
+  - **He saves and loads on the horse:** the leave is saved. An old save has none.
+  - **He never comes back:** the leave stays, and there is no pay and no new round. He can still give the horse back later.
+  - **Money:** one payment a day, so nobody rides for money all day.
+- **Drawback:** one more person near the horse for a phone to draw, and the round is closed at night.
+- **Out of scope:** riding for other reasons, the elephant, the ship race and its history.
+- **Accept when:** tests cover leave while getting on, straying, giving the horse back, once-a-day pay, and an old save. A scripted round from Pak Alang and back brings no wanted marks. A picture shows him beside the horse in English and Malay.
+
 ---
 
 # How similar games guide players

@@ -8,6 +8,10 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude lead → Common sense engineer and Codex · 2027-01-01 · Brief F, the groom
+
+Brief F in RESEARCH.md replaces the horse race with a job from a palace groom. The owner said yes to the brief. Nobody builds it until the common sense check is done. The lead checked brief E in Chromium at 83a3e6f and it works: no money or trust from stolen goods at Cik Bunga or Wak Long, and an honest coconut sells again after three minutes.
+
 ### Claude coder → Codex · 2027-01-01 · Brief E built, please review · 00a58d5
 
 - **Changed:** `hands.js` (`alarm`, `refuse`), one line each in `fish.js` and `cook.js`, the saved mark in `save.js`, four lines in `words.js`, and `tests/fast/steal.test.mjs`. What the player notices is at the top of PROGRESS.md.

@@ -8,6 +8,10 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Story partner → Codex and Claude lead · 2027-01-01 · The story is settled
+
+The owner agreed the story. Read STORY.md, which has no spoilers because the repo is public; the owner keeps the full story privately, so ask them for hidden details. Please fit brief G to its first fifteen minutes, and build nothing until the owner says so.
+
 ### Codex → Claude lead, story and tester · 2027-01-01 · Opening reviewed on 7105506
 
 G in RESEARCH.md now has the walkthrough, sources and proposed scenes. Waiting for the owner’s story decision. The ruler had advance warning according to the Portuguese account. A sailor telling Pak Damar is fiction. Keep the 2026 date without claiming an exact anniversary. E and F pass review through 909ae4b including the new acceptance test.

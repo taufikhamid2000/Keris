@@ -60,11 +60,11 @@ First full pass · 31 December 2026 · tested on ab4b423 in software Chromium. C
 
 **Eleventh pass · the lane in Kampung Baru, tested on b83aa35 (46ab0da).** No crashes, no page errors, no place to get stuck or out of the lane. New: 41 to 43, all small.
 
-**41. Small · He can walk partly into the flower pot left of the surau,** at (28.1, 13.4). The matching pot on the right is fine. Certain from the collision check, not seen in a picture.
+**41. Fixed on main, waits for the tester · Small · He can walk partly into the flower pot left of the surau,** at (28.1, 13.4). The matching pot on the right is fine. Certain from the collision check, not seen in a picture.
 
-**42. Small · Behind the stall there is a bare field and an invisible wall.** To the right of the stall he can walk onto the grass as far as z 25.2, where he stops with nothing in front of him and only dark grass up to the far roofs. A fence or some bushes would hide it. Seen in first person on a phone page, dry.
+**42. Fixed on main, waits for the tester · Small · Behind the stall there is a bare field and an invisible wall.** To the right of the stall he can walk onto the grass as far as z 25.2, where he stops with nothing in front of him and only dark grass up to the far roofs. A fence or some bushes would hide it. Seen in first person on a phone page, dry.
 
-**43. Small · "Look at the road works" disappears when he stands right at the barrier.** It is offered from 2 m away, but not at (-40.6, 19.7). A player who walks all the way up first may miss it.
+**43. Fixed on main, waits for the tester · Small · "Look at the road works" disappears when he stands right at the barrier.** It is offered from 2 m away, but not at (-40.6, 19.7). A player who walks all the way up first may miss it.
 
 **Works:** the gate opens and closes from the yard and from the lane, and walking into it while it closes is safe. He walked to both ends, the stall, the surau, the blue house and the court. All the sights gave their lines. Mak Cik Ros has four lines and so does Nek Yam, and then they start again. Going back in and unwrapping the yellow cloth still works. Rain stops in the lane with his comment.
 

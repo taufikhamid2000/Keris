@@ -15,8 +15,8 @@ export const SIGHTS = [
   { room: "yard", at: [30.6, 0.2, 23.3], near: 2.6, label: "Look at the menu", say: "Banana fritters, sweet potato, tea. The prices have been painted over four times." },
   { room: "yard", at: [33, 0.6, 12.2], near: 4.2, label: "Look at the surau", say: "Tok walked here for every dawn prayer. In the rain too, with a plastic bag on his songkok." },
   { room: "yard", at: [-30, -0.9, 9], near: 4.5, label: "Look at the court", say: "We played badminton here every school holiday. The line was wherever Tok said it was." },
-  { room: "yard", at: [-41.4, -0.5, 19.6], near: 3, label: "Look at the road works", say: "The road is dug up past here. It has been dug up since I was in Form Three." },
-  { room: "yard", at: [45.4, -0.5, 19.6], near: 3, label: "Look at the gate", say: "The rest of the lane is closed tonight. I can hear the food street from here." },
+  { room: "yard", at: [-42.2, 0.3, 19.6], near: 3.8, label: "Look at the road works", say: "The road is dug up past here. It has been dug up since I was in Form Three." },
+  { room: "yard", at: [46.2, 0.3, 19.6], near: 3.8, label: "Look at the gate", say: "The rest of the lane is closed tonight. I can hear the food street from here." },
   { room: "yard", at: [-36.5, 0.7, 26], near: 5, label: "Look at the blue house", say: "The oldest house on the lane. Every beam is pegged. Not one nail." }
 ];
 
@@ -47,6 +47,9 @@ export function buildLane({ box, pipe, lathe, slope, house, fence, flat, pane, l
   house({ at: [-25.5, -4.5], turn: 0, w: 9, wall: [0.5, 0.36, 0.4], roof: [0.3, 0.32, 0.33], panes: [WARM, null, WARM], bulb: 1 });
   for (const [a, b] of [[-39.4, -34], [-32, -26.6]]) fence("x", 22.15, a, b);
   for (const a of [-39.4, -26.6]) fence("z", a, 22.15, 26);
+  fence("x", 25.55, 27.7, 38.7);
+  for (const x of [27.7, 38.7]) fence("z", x, 22.15, 25.55);
+  for (let i = 0; i < 9; i++) green(shrub(120 + i, { size: 0.7, bloom: i % 3 ? void 0 : "raya", low: true }), 28.6 + i * 1.15, LOW, 26, i, 1.1 + r() * 0.4);
   for (const [a, b] of [[22.4, 27.6], [38.6, 46]]) fence("x", 17, a, b);
 
   const [sx, sz] = [33, 8.6], W = 4.2, D = 3.4, F = 0.45, H = 2.9;

@@ -17,6 +17,7 @@ The owner asked for Kampung Baru to be explorable. This is step 1 of the plan in
 - **Changed from the plan:** everything is closer together than the plan's map, no parked motorbikes and no hens. The people are 1511 models in other colours. All names, shops and houses are invented.
 - **Cost:** 15 more objects and about 82,000 more triangles than the yard. In software Chromium a frame in the lane took no longer than one in the yard. Not measured on a Deck or a phone.
 - Three new tests: the lane is shut until the gate opens, every person and sight can be reached on foot, and every line has Malay. The gate was opened and closed from both sides by script. Pictures in English on a PC page only.
+- **After the tester's walk (41 to 43):** a fence and hibiscus close the field behind the stall, the flower pots by the surau are solid, and both ends can be looked at from close up.
 - **Next:** the owner walks it, then the food street.
 
 ## Sepak raga: the boys ask him to play for the kampung · 1 January 2027

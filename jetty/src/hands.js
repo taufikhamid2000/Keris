@@ -527,7 +527,7 @@ export async function loadHands({ S, world, folk }) {
     }
     draw(cam);
   };
-  return { groups: [group, spray], see: [...group.children, spray], hands: { items, make, take, refuse, name: (o) => title(o), stock: () => stock(true), get held() {
+  return { groups: [group, spray], see: [...group.children, spray], hands: { items, make, take, refuse, wary: (p) => sour(wary, p), name: (o) => title(o), stock: () => stock(true), get held() {
     return held;
   }, give(o) {
     if (held && held !== o) lay(held, ...down());

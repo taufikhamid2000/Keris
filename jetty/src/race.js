@@ -7,8 +7,8 @@ import { say } from "./words.js";
 const SAMPLE = 0.25, LIMIT = 1200, { hypot, min, max, PI } = Math;
 
 export const COURSES = {
-  horse: { name: "Bunga Raya circuit", radius: 9, approach: 70, gates: [[-60, -78], [-57, -172], [-78, -372], [-138, -240], [-111, -112], [-60, -78]] },
-  ship: { name: "Island circuit", radius: 34, approach: 115, gates: [[-286, 68], [-670, 139], [-670, 368], [244, 369], [245, 110], [-286, 68]] }
+  horse: { name: "Bunga Raya round", words: ["Start the round", "Stop the round", "Round stopped"], radius: 9, approach: 70, gates: [[-60, -78], [-57, -172], [-78, -372], [-138, -240], [-111, -112], [-60, -78]] },
+  ship: { name: "Island circuit", words: ["Start race", "Cancel race", "Race cancelled"], radius: 34, approach: 115, gates: [[-286, 68], [-670, 139], [-670, 368], [244, 369], [245, 110], [-286, 68]] }
 };
 
 const distance = (pose, [x, z]) => hypot(pose[0] - x, pose[2] - z);
@@ -148,16 +148,19 @@ export function loadRace({ S, world }) {
     hero.seaRace = false;
     run = null;
     remaining = 5;
-    if (save) hero.done?.(kind);
+    if (save && kind === "horse") world.round?.(save.time < best.horse?.time);
+    else if (save) hero.done?.(kind);
     if (save && (!best[kind] || save.time < best[kind].time)) {
       best[kind] = save;
       result = ["New best: %1", seconds(save.time)];
       hero.saveRace?.();
-    } else result = save ? ["Finished: %1 · Best: %2", seconds(save.time), seconds(best[kind].time)] : ["Race cancelled"];
+    } else result = save ? ["Finished: %1 · Best: %2", seconds(save.time), seconds(best[kind].time)] : [COURSES[kind].words[2]];
   };
 
   return {
-    race: true,
+    race: { get next() {
+      return run && kind === "horse" ? run.course.gates[run.gate] : null;
+    } },
     keep: () => ({ races: best }),
     recall({ races }) {
       for (const [type, course] of Object.entries(COURSES)) {
@@ -175,7 +178,7 @@ export function loadRace({ S, world }) {
       const ship = hero.parts.find((p) => p.kapal)?.kapal;
       const horse = hero.parts.find((p) => p.herd)?.herd.find((o) => o.name === "horse");
       const helm = ship?.ready && ship.sailing && !ship.b.port && !ship.docking && !ship.trading && !hero.hunted;
-      const riding = hero.mode?.name === "ride" && world.riding === "horse" && horse?.steed;
+      const riding = hero.mode?.name === "ride" && world.riding === "horse" && world.leave?.() && horse?.steed;
       const type = hero.away ? null : helm ? "ship" : riding ? "horse" : null;
       if (run && type !== kind) finish(hero);
       if (type) {
@@ -185,7 +188,7 @@ export function loadRace({ S, world }) {
           const saved = dt > 0 ? advanceRun(run, at, dt) : undefined;
           if (saved !== undefined) finish(hero, saved);
           else {
-            hero.acts.push({ key: "R", label: "Cancel race", go: () => !world.halt && !world.paper && finish(hero) });
+            hero.acts.push({ key: "R", label: course.words[1], go: () => !world.halt && !world.paper && finish(hero) });
             const next = course.gates[run.gate];
             show(next, course, at, cam);
             arrow.hidden = hud.hidden = false;
@@ -210,7 +213,7 @@ export function loadRace({ S, world }) {
           }
         }
         if (distance(at, course.gates[0]) < course.approach) {
-          hero.acts.push({ key: "R", label: "Start race", go() {
+          hero.acts.push({ key: "R", label: course.words[0], go() {
             if (world.halt || world.paper || hero.away || run) return;
             kind = type;
             run = beginRun(course);

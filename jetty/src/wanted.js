@@ -47,7 +47,7 @@ export async function loadWanted({ renderer, world, folk }) {
   black.style.cssText = "position:fixed;inset:0;background:#05080a;opacity:0;pointer-events:none;transition:opacity .4s";
   document.body.append(black);
   let level = 0, hunted = false, hits = [], strikes = 0, warned = 0, cool = 0, clock = 0, hard = 0, quiet = 0, grab = 0, lines = 0, lost = false;
-  let ridden = null;
+  let ridden = null, stolen = null;
   const mount = (hero) => {
     if (hero.mode?.name !== "ride") return null;
     const herd = hero.parts.find((p) => p.herd)?.herd.filter((h) => h.steed) ?? [], far = (h) => hypot(h.steed.x - hero.x, h.steed.z - hero.z);
@@ -82,7 +82,7 @@ export async function loadWanted({ renderer, world, folk }) {
     hunted = folk.busy = true;
     g.pointing = 1.2;
     quiet = 0;
-    speak(ridden ? ridden.name === "horse" ? HORSE : ELEPHANT : cause === "throne" ? THRONE : cause === "theft" ? STEAL : CHASE);
+    speak(stolen ? stolen.name === "horse" ? HORSE : ELEPHANT : cause === "throne" ? THRONE : cause === "theft" ? STEAL : CHASE);
     cause = "blame";
   };
   const answer = (hero) => {
@@ -126,6 +126,7 @@ export async function loadWanted({ renderer, world, folk }) {
   const update = (hero, cam, dt) => {
     clock += dt;
     ridden = mount(hero);
+    stolen = ridden?.name === "horse" && world.leave?.() ? null : ridden;
     guards.update(hero, cam, dt, hunted, level > 2, ridden ? ridden.name === "horse" ? 1 : 1.8 : 0.3);
     if (dt <= 0) return;
     safe = !!world.sanctuary?.some((s) => hero.x > s.x0 && hero.x < s.x1 && hero.z > s.z0 && hero.z < s.z1);
@@ -174,10 +175,10 @@ export async function loadWanted({ renderer, world, folk }) {
         warned = clock;
         g.pointing = 2.4;
         quiet = 0;
-        speak((ridden ? WARN.horse : WARN[cause]) ?? WARN.blame, 3.6);
+        speak((stolen ? WARN.horse : WARN[cause]) ?? WARN.blame, 3.6);
       }
       if (g && (warned && clock - warned > 3.6 || g.task.t > 25)) {
-        if (warned && ridden) chase(hero, 2);
+        if (warned && stolen) chase(hero, 2);
         else guards.home(g);
       }
       cool += dt;

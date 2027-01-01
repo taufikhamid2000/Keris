@@ -372,7 +372,7 @@ export async function loadRide({ renderer, S, world, folk }) {
           wait = 0;
           spot = null;
           hero.mode = riding;
-          world.blame?.(h.blame);
+          if (h.name !== "horse" || !world.leave?.()) world.blame?.(h.blame);
         }
         return 0;
       },

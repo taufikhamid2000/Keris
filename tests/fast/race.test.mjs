@@ -85,9 +85,12 @@ test('only the horse can start the land race and a dismount cancels it', () => {
   assert.deepEqual(hero.acts,[])
   world.riding = 'horse'
   tick()
+  assert.deepEqual(hero.acts,[])
+  world.leave = () => true
+  tick()
   hero.acts[0].go()
   tick()
-  assert.equal(hero.acts[0].label,'Cancel race')
+  assert.equal(hero.acts[0].label,'Stop the round')
   hero.mode = null
   tick()
   assert.deepEqual(hero.acts,[])

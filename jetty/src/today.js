@@ -21,7 +21,7 @@ export const TASKS = {
   turn: { label: "Turn the drying fish", line: "By the racks in Hilir. They give you a fish for it." },
   plant: { label: "Help plant the rice", line: "In the rice fields. It pays 4 pitis." },
   chop: { label: "Split some firewood", line: "At the camp in the jungle. It pays 4 pitis." },
-  horse: { label: "Finish the horse race", line: "Ride to the start by the palace road. The horse isn’t yours, so stay clear of the guards." },
+  horse: { label: "Take the Sultan’s horse for a run", line: "Ask Pak Alang, by the horse in the kampung. He is there from morning until evening. He pays 4 pitis a day." },
   ship: { label: "Finish the island race by ship", line: "Take the helm and sail to the start circle off Upeh." },
   cargo: { label: "Carry cargo for pay", line: "Ask the harbour master’s clerk at Upeh or Hilir, then sail it where he says." },
   hunt: { label: "Hunt sea robbers", line: "Ask the harbour master’s clerk at Upeh or Hilir. Beat them, then go back for the money." }
@@ -69,7 +69,12 @@ export async function loadToday({ world }) {
       const b = part("fight")?.teacher.b;
       return { at: b && [b.x, b.z] };
     },
-    horse: () => ({ at: COURSES.horse.gates[0] }),
+    horse: () => {
+      const { at, mine, leave } = part("alang") ?? { at: COURSES.horse.gates[0] };
+      if (!mine) return { at, line: say("Ask Pak Alang about the horse, by day") };
+      if (leave.done) return { at, line: say("Take the horse back to Pak Alang") };
+      return { at: part("race")?.next ?? COURSES.horse.gates[0] };
+    },
     ship: () => aboard(COURSES.ship.gates[0]),
     cargo: () => {
       const { hold, fleet } = part("dock"), f = hold.freight[0];

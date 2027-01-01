@@ -1,5 +1,15 @@
 # Progress
 
+## Sepak raga: the boys ask him to play for the kampung · 1 January 2027
+
+The owner said the game felt empty after ten kicks and asked if there was a tournament back then.
+
+- **History:** the Sejarah Melayu describes sepak raga at the Melaka court, including a visiting Raja of Maluku who kept the ball up a hundred times and more, and the prince who killed Tun Besar when the ball knocked off his headcloth. No source found mentions a tournament. Organised contests with a net came in the 1930s and 1940s. So this is a challenge between kampungs, not a cup.
+- **Play:** after ten kicks the boys talk about a rival and ask him to play. Yes: a little later the rival stands in the ring with five people watching. First to three. Whoever drops the ball gives the other a point. A well-timed kick is harder for the rival to return. No: he can start it later with "Play the contest".
+- **Three rivals**, each better: Seman of Upeh (10 pitis), Kulup of Hilir (20), Tun Mai from the court (40). They are invented. Wins are saved. After a loss he can try again at once.
+- Three new tests. Won 3 to 0 by script against Seman in English and Malay, with pictures. Kulup, Tun Mai and how hard it feels by hand are untested.
+- **Also:** bugs 32 to 35 from the tester, and the title picture behind "Turn your phone".
+
 ## Lock-on, and hitting a man on the ground · 1 January 2027
 
 Both asked for by the owner.
@@ -19,7 +29,7 @@ The owner asked for one that looks like a big studio made it, researched first. 
 - **One picture, never black.** Loading and a new game's title are the same view: the keris in yellow cloth on Tok's desk, rain and Kuala Lumpur behind it. The still is `assets/ui/desk.jpg`, made with the game's own camera (`poster()` in `now.js`). It fades into the live room, and a new game pulls the camera back to Taufik.
 - **A saved game** shows the place where he is, with Continue first. From the second start, its loading picture is a small shot of his own game, kept in the browser as `keris-shot` and refreshed after a save.
 - **Fewer pages.** The title has Continue, New game and Settings, plus Quit in the app. Controls, Change keys, Credits, the old market game and Install moved into Settings, which has five tabs: Game, Controls, Sound, Screen, About. LB and RB change tab, or Q and R.
-- **Left out of the design:** the small line with the place and hour under Continue, and the same picture behind "Turn your phone".
+- **Left out of the design:** the small line with the place and hour under Continue.
 - Pictures on a PC page and a phone page in software Chromium, for a new and a saved game. The fade, the camera move, a controller and real devices are untested. A second start was seen in Malay with the saved picture.
 
 ## Exercise that tires him · 1 January 2027

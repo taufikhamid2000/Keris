@@ -283,7 +283,7 @@ const pic = auto ? picture(gl, (to) => {
 }) : null;
 const tapped = document.body.dataset.tapped || sessionStorage.getItem("keris-play");
 sessionStorage.removeItem("keris-play");
-const tips = hero && !test ? hints(hero) : null, menu = hero ? loadMenu({ hero, world: WORLD, pic, keeper: save, hints: tips, redraw: () => tick(0), stage: (on) => {
+const tips = hero && !test ? hints(hero) : null, menu = hero ? loadMenu({ hero, world: WORLD, pic, keeper: save, hints: tips, redraw: () => tick(0), shot: () => !now?.on && clock - snapped > 15 && (frame(clock), keepShot()), stage: (on) => {
   if (now?.on) return now.title(on), true;
   document.body.classList.toggle("drift", on);
   if (on) cam.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.17, 0, innerWidth, innerHeight), cam.updateProjectionMatrix(), tick(0);
@@ -298,7 +298,7 @@ function loop(now) {
   last = now;
   const ask = pic?.start(ms);
   tick(Math.min(0.075, ms / 1e3));
-  tips?.step(Math.min(0.075, ms / 1e3));
+  now?.covered || tips?.step(Math.min(0.075, ms / 1e3));
   if (ask) pic.end();
   if (ms < 400) {
     acc += ms;

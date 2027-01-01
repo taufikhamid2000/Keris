@@ -43,7 +43,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;outline:0}
 #phone #add{margin-top:14px;padding:9px 18px;background:#080c0e99;color:#ffd79a;border:1px solid #ffd79a80;border-radius:8px;font:600 15px/1.5 var(--body);cursor:pointer}
 #phone a[href="market/"]{display:block;width:fit-content;margin-top:16px;font-size:14px;opacity:.8}
 #share{max-width:300px;margin-top:12px;color:#d9c7a6;font-size:14px}
-#turn{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:18px;background:#0c1114;font:400 20px Georgia,serif;color:#f4e6c8;text-align:center}
+#turn{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:18px;background:linear-gradient(#070b0dc8,#070b0dc8),#0b0f12 url(assets/ui/desk.jpg) 48% 50%/cover;font:400 22px/1.4 var(--name);color:#f4e6c8;text-align:center}
 #turn svg{fill:none;stroke:#ffd79a;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 #turn button{margin-top:18px;padding:9px 16px;background:none;color:#a9b4b8;border:1px solid #a9b4b8;border-radius:8px;min-height:44px;font:14px system-ui}
 #saved{position:fixed;left:0;right:0;top:calc(14px + env(safe-area-inset-top));margin:auto;width:fit-content;max-width:calc(100vw - 200px);padding:5px 12px;border-radius:8px;background:#080c0ecc;font-size:13px;text-align:center;opacity:0;transition:opacity .8s;pointer-events:none}
@@ -103,6 +103,9 @@ body.now #list,body.now #task{display:none}
 #menu,.shop{font-family:var(--body)}
 #menu.title{background:linear-gradient(90deg,#070b0df2,#070b0dc4 26%,#070b0d40 52%,#070b0d00 70%),linear-gradient(0deg,#070b0dd0,#070b0d00 24%)}
 #menu.title.root.fresh nav button{animation:rise .5s both;animation-delay:calc(.25s + var(--i)*.08s)}
+#menu.title:not(.root){background:linear-gradient(90deg,#070b0df2,#070b0de0 45%,#070b0d80 80%)}
+@media (orientation:portrait){#menu.title,#menu.title:not(.root){background:linear-gradient(0deg,#070b0de0,#070b0db8 50%,#070b0dd8)}#load::before,#phone::before{background:linear-gradient(0deg,#070b0dd8,#070b0d90 50%,#070b0dc8)}}
+@media (max-width:900px){#menu .tabs button{padding:0 10px}}
 @keyframes rise{from{opacity:0;transform:translateX(-14px)}}
 #menu.leaving{opacity:0;transition:opacity .4s;pointer-events:none}
 #menu>div{box-sizing:border-box;width:min(560px,100%);max-height:100%;margin:auto;padding:22px calc(24px + env(safe-area-inset-right)) 22px calc(24px + env(safe-area-inset-left));overflow-y:auto;overscroll-behavior:contain}
@@ -116,7 +119,7 @@ body.halt #gain,body.halt #keys,body.halt #hint,body.halt #heard,body.halt #tool
 #menu.title.root h1{font:400 clamp(50px,min(13vh,9vw),112px)/1 var(--name);letter-spacing:.2em;margin:0;text-shadow:0 2px 30px #000a;white-space:nowrap}
 #menu p.under{min-height:0;margin:1.6vh 0 6vh;color:#e0b878;white-space:nowrap}
 #menu p.under:empty,#menu .tabs:empty{display:none}
-#menu .tabs{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid #f4e6c82e;overflow-x:auto}
+#menu .tabs{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid #f4e6c82e;flex-wrap:wrap}
 #menu .tabs button{min-height:44px;padding:0 14px;border:0;border-bottom:3px solid transparent;background:none;color:#c9bfa8;font:600 17px var(--body);cursor:pointer}
 #menu .tabs button.on{color:#ffd79a;border-color:#ffd79a}
 #menu .tabs b{align-self:center;padding:0 6px;color:#ffd79a;font-size:13px}

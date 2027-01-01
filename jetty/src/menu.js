@@ -19,7 +19,7 @@ const WALK = [["KeyW", "Walk forward"], ["KeyS", "Walk back"], ["KeyA", "Walk le
 export const CREDITS = [["Poly Haven", "Models, surfaces and skies"], ["MakeHuman", "Faces and bodies"], ["Microsoft Rocketbox", "Standing, walking and running. © 2020 Microsoft, MIT licence"], ["Marcellus and Source Sans 3", "Letters. SIL Open Font License 1.1"], ["three.js", "3D drawing. © three.js authors, MIT licence"], ["Old writings", "The coin, the sea laws, the harbour law and the poem quote real texts. The raja’s letter borrows a real opening. The rest were written for this game."]];
 const turn = (list, v, way) => list[max(0, min(list.length - 1, list.indexOf(v) + way))];
 
-export function loadMenu({ hero, world, pic, keeper, hints, stage = () => null, redraw = () => null }) {
+export function loadMenu({ hero, world, pic, keeper, hints, stage = () => null, shot = () => null, redraw = () => null }) {
   const box = document.createElement("div"), gear = $("gear"), full = matchMedia("(display-mode: fullscreen)");
   box.id = "menu";
   box.hidden = true;
@@ -171,7 +171,7 @@ export function loadMenu({ hero, world, pic, keeper, hints, stage = () => null, 
     hero.drop();
     locked = !!document.pointerLockElement;
     document.exitPointerLock?.();
-    if (!title) keeper.save();
+    if (!title && keeper.save()) shot();
     box.hidden = false;
     document.body.classList.add("halt");
     if (title) world.live = stage(true);

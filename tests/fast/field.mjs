@@ -34,7 +34,7 @@ export async function field(load, {x = 0, z = 0, y = 0, boxes = [], also = []} =
   const world = {boxes, circles:[], roofs:[], floors:[ground], away:1, version:1}
   const mat = new THREE.MeshStandardMaterial(), pole = gb => gb.add(new THREE.BoxGeometry(1, 1, 1), new THREE.Matrix4(), {tint:[1, 1, 1]})
   const folk = {list:[], said:[], hail(name, line) { this.said.push(line) }, startle() {}}
-  const S = {scene:new THREE.Scene(), hideInDeck:[], hideInWater:[], kit:{pier:{pole}, mats:{pole:mat, rope:mat, sack:mat}, goods:{}}}
+  const S = {scene:new THREE.Scene(), hideInDeck:[], hideInWater:[], kit:{pier:{pole}, mats:{pole:mat, rope:mat, sack:mat, thatch:mat}, goods:{}}}
   const cam = new THREE.PerspectiveCamera(48, 2, 0.1, 220)
   const part = await load({renderer, S, world, folk})
   man.belt = {drawn:false, draw(on) { this.drawn = on }}

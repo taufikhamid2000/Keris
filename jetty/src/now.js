@@ -840,7 +840,9 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
       hero.me.body.visible = e > 0.24;
     }
   };
-  const api = { on: false, sky, title(on) {
+  const api = { on: false, sky, get covered() {
+    return cover > 0.05;
+  }, title(on) {
     shown = on;
     if (on) cover = 1;
   }, enter, step, look, draw, wakeUp, think, scene, get state() {

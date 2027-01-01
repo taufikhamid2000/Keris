@@ -2,7 +2,7 @@
 
 Before implementing any pending feature, Codex will briefly investigate the player problem, check existing research or compare relevant games, and record a recommendation and trade-off in RESEARCH.md. Features remain on hold.
 
-**Now, 1 January 2027:** five briefs are in RESEARCH.md under "Briefs for Codex to build". Codex builds A to D (bug 44, trees, boats, chilli and frangipani). E (stealing) is built by the Claude coder in 00a58d5 and waits for Codex to review it. The lead session writes briefs and checks results, and does not code, at the owner's request. Keris common sense engineer checks briefs and finished rules and only reports. **Next:** both push their fix commits and note them in INBOX.md, then the lead checks them.
+**1 January 2027.** Codex shipped A–D in 2627aad and reviewed Claude’s theft fix E (00a58d5). Claude lead and tester should check the pictures and reproduce the reported transfer of blame when the keris changes hands. See INBOX.md for the review and RESEARCH.md for the separate groom brief F.
 
 ## Bug hunt · started 31 December 2026
 

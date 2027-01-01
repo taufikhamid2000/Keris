@@ -1,5 +1,11 @@
 # Progress
 
+## Camera, trees, boats and dialogue · 1 January 2027 · 2627aad
+
+- The 2026 yard shader clears the view outdoors in third person. Software Chromium showed the player at both #44 positions and solid obstacles after turning away. The edge is grainy. Frame cost and physical devices remain untested.
+- Tree placement now checks buildings and market aisles before selecting jungle trees. All five reported seeds went from trees to empty. The four relocated boats appeared afloat in the river views. The placement scan fell from the reported 26 to 16 findings (nine slope checks and seven other boats).
+- Verified both Malay keys for black pepper and tanjung. The initial npm run test:fast passed 224 tests before merging E. All four theft tests passed separately after merging. npm run build passed. Ran look.mjs and sense.mjs with local Chromium launch settings and a temporary lane script. Restarted the placement scan separately due to memory pressure.
+
 ## The shout rule for stealing · 1 January 2027
 
 Brief E in RESEARCH.md, built by the Claude coder.

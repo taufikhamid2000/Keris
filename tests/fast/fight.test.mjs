@@ -573,3 +573,63 @@ test('Pak Damar walks home and still offers a lesson after a spar that drifted',
   tick(12)
   assert.ok(Math.hypot(b.x - home[0], b.z - home[1]) < 0.3)
 })
+
+const downed = async (strong, n = 1) => {
+  const f = await spar(n), friendly = false, {him, p, fight, tick} = f
+  Object.assign(him, {friendly, kind:'thug', might:strong, down:true, out:false, st:'fall', t:.6, rest:5, hp:4, trod:0, cd:9})
+  Object.assign(him.b, {x:p.x, z:p.z, y:p.feet, yaw:0})
+  p.x = him.b.x
+  p.z = him.b.z + .8
+  p.health = 1
+  return f
+}
+
+test('a man on the ground can be stomped, and gets up hurt', async () => {
+  const {fight, him, tick, p} = await downed(-99)
+  seed(987654321)
+  fight.strike()
+  tick(.1)
+  assert.equal(fight.state.act, 'stomp')
+  tick(.8)
+  assert.ok(him.hp < 4 && him.hp > 2)
+  assert.equal(him.down, true)
+  assert.equal(p.health, 1)
+})
+
+test('he can catch the leg: it hurts, the player goes down, and he is up first', async () => {
+  let f
+  for (let n = 1; n < 9 && !/reap|rise/.test(f?.him.st); n++) {
+    f = await downed(99, n)
+    f.fight.strike()
+    f.tick(.5)
+  }
+  const {fight, him, tick, p} = f
+  assert.ok(p.health < 1)
+  assert.equal(him.hp, 4)
+  assert.match(him.st, /reap|rise/)
+  const was = fight.state.act
+  fight.strike()
+  tick(.1)
+  assert.equal(fight.state.act, was, 'he cannot hit while he is on his back')
+})
+
+test('the risk grows with the other man’s strength and with each stomp', async () => {
+  const {risk} = await import('../../jetty/src/blows.js')
+  const {p} = await spar(), s = {h:p}, at = (might, trod = 0, out = false) => risk(s, {might, trod, out})
+  assert.ok(at(20) < at(32) && at(32) < at(50))
+  assert.ok(at(32) < at(32, 2))
+  assert.ok(at(32, 0, true) < at(32))
+})
+
+test('the lock holds the camera on the man and lets go on the second press', async () => {
+  const {fight, him, tick, p} = await spar()
+  assert.equal(p.lock(), true)
+  assert.ok(fight.state.locked)
+  p.yaw += 2
+  him.cd = 99
+  tick(1.5)
+  const to = Math.atan2(him.b.x - p.x, him.b.z - p.z) + Math.PI, off = Math.abs(Math.atan2(Math.sin(to - p.yaw), Math.cos(to - p.yaw)))
+  assert.ok(off < .5, String(off))
+  p.lock()
+  assert.equal(fight.state.locked, null)
+})

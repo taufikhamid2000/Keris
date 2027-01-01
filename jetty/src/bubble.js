@@ -2,7 +2,7 @@ import { Vector3 } from "three";
 import { shown } from "./dial.js";
 const { min, max, abs, tan, PI } = Math, SHORT = 62, PACE = 0.06;
 
-const busy = () => ["place", "pitis", "task"].map((id) => document.getElementById(id)).filter((o) => o && getComputedStyle(o).opacity > 0.05).map((o) => o.getBoundingClientRect()).filter((r) => r.width).sort((a, b) => a.top - b.top);
+const busy = () => ["place", "pitis", "task", "wanted", "keys", "hint"].map((id) => document.getElementById(id)).filter((o) => o && getComputedStyle(o).opacity > 0.05).map((o) => o.getBoundingClientRect()).filter((r) => r.width).sort((a, b) => a.top - b.top);
 const split = (text) => {
   const out = [];
   for (const s of text.match(/[^.!?…]+[.!?…]*\s*/g) ?? [text]) {

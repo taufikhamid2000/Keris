@@ -9,6 +9,7 @@ const CSS = `#health{order:-1;opacity:0;transition:opacity .4s;pointer-events:no
 #pain{position:fixed;inset:0;background:radial-gradient(ellipse at center,#5a0a0000 45%,#6a0d06cc);opacity:0;pointer-events:none}
 #pips{position:fixed;left:0;top:0;display:flex;gap:4px;opacity:0;transition:opacity .2s;pointer-events:none;filter:drop-shadow(0 1px 2px #000)}
 #pips i{width:9px;height:9px;transform:rotate(45deg);background:#f4e6c8;border:1px solid #1a1410}
+#pips.lock::before{content:"";position:absolute;inset:-7px -9px;border:2px solid #ffd79a;border-width:0 2px;border-radius:9px}
 #pips.open i{background:#ffc02e;box-shadow:0 0 8px 2px #ffc02e}
 #pips i.off,#pips.open i.off{background:#0007;box-shadow:none}
 #close{position:fixed;left:0;right:0;bottom:calc(74px + env(safe-area-inset-bottom));margin:auto;box-sizing:border-box;width:min(340px,72vw);padding:12px 18px;border-radius:12px;background:#080c0ecc;color:#f4ead6;text-align:center;font-size:16px;opacity:0;transition:opacity .25s;pointer-events:none}
@@ -78,6 +79,7 @@ function target(s, cam) {
   const f = s.h.mode === s.mode && !s.down && s.target?.on && !s.target.down ? s.target : null;
   s.pips.style.opacity = +!!f;
   s.pips.classList.toggle("open", !!f && /^(dizzy|open)$/.test(f.st));
+  s.pips.classList.toggle("lock", !!f && s.locked === f);
   if (!f) return;
   const n = min(6, f.full);
   if (s.pips.children.length !== n) s.pips.innerHTML = "<i></i>".repeat(n);

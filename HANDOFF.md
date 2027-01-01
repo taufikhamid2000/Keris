@@ -6,7 +6,7 @@ New features are on hold at the owner's request. A tester session plays the game
 
 **Travel, at the owner's request:** the way from 1511 to 2026 is now the keris in the kampung house (`pusaka.js`). Skip and the 2026 shortcuts are gone. **Next:** the owner confirms that house is the safe house they meant.
 
-**Where the list stands:** 23 bugs in INBOX.md. 1 to 18 are checked again by the tester. 20 to 23 are fixed and wait for the tester. 19 waits for the owner: should guards leave him alone while the horse race is marked?
+**Where the list stands:** 31 bugs in INBOX.md. 25 to 31 are fixed and wait for the tester. 19 waits for the owner: should guards leave him alone while the horse race is marked? **Done on 1 January 2027:** the map's list, mark and horse, exercise, the loading screen and menu, lock-on and stomp. **Next, all ordered by the owner:** the sepak raga contest, then Kampung Baru on foot (RESEARCH.md).
 
 **First new feature:** Today's list (`today.js`) is on main, approved by the owner in the tester's conversation. New players start with three easy tasks (`FIRST`), also approved there. **Next:** the tester plays it. Visible trust, a cost for getting caught, more land work, uses for money and music are proposed but not approved. Taufik's muscles and shadow in 2026 also wait for a yes.
 

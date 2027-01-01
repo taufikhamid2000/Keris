@@ -123,7 +123,11 @@ class Player extends Motion {
       const ax = (i) => Math.sign(pad.axes[i]) * max(0, abs(pad.axes[i]) - 0.165) / 0.835;
       x += ax(0);
       z -= ax(1);
-      this.look(ax(2) * dt * 2.21, ax(3) * dt * 1.78);
+      const flick = Math.sign(pad.axes[2]) * (abs(pad.axes[2]) > 0.7);
+      if (!this.locked) this.look(ax(2) * dt * 2.21, ax(3) * dt * 1.78);
+      else if (flick && flick !== this.flicked) this.lock(flick);
+      this.flicked = flick;
+      if (hit(11)) this.lock?.();
       dash ||= held[7];
       if (hit(10)) this.latched = !this.latched;
       if (ax(0) || ax(1) || held.some(Boolean)) this.padded = true;

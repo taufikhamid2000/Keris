@@ -54,13 +54,26 @@ export function walk(s, f, dx, dz) {
 }
 
 export function nearest(s, reach) {
-  const { h } = s;
+  const { h } = s, l = s.locked;
+  if (l?.on && !l.down && s.foes.includes(l) && hypot(l.b.x - h.x, l.b.z - h.z) < reach && abs(l.b.y - h.feet) < 1) return l;
   let best = null, top = 1e9;
   for (const f of s.foes) if (f.on && !f.down) {
     const dx = f.b.x - h.x, dz = f.b.z - h.z, d = hypot(dx, dz);
     if (d > reach || abs(f.b.y - h.feet) > 1) continue;
     const face = (sin(h.yaw + PI) * dx + cos(h.yaw + PI) * dz) / (d || 1), k = d - face * 0.9 - (f === s.target ? 0.5 : 0);
     if (k < top) top = k, best = f;
+  }
+  return best;
+}
+
+export const chest = (f) => [f.b.x - sin(f.b.yaw) * 0.7, f.b.z - cos(f.b.yaw) * 0.7];
+
+export function prone(s, reach) {
+  const { h } = s;
+  let best = null, top = reach;
+  for (const f of s.foes) if (f.down && !(f.out && f.friendly) && f.st === "fall" && f.t > 0.4 && abs(f.b.y - h.feet) < 0.7) {
+    const [x, z] = chest(f), d = hypot(x - h.x, z - h.z);
+    if (d < top) top = d, best = f;
   }
   return best;
 }
@@ -112,4 +125,5 @@ export function remove(s, f) {
     f.g.cooled = s.clock + 1;
   }
   if (s.target === f) s.target = null;
+  if (s.locked === f) s.locked = null;
 }

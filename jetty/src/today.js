@@ -113,6 +113,7 @@ export async function loadToday({ world }) {
     const id = ids()[at];
     if (!id || done.has(id) || gone(id)) return;
     pick = id === pick ? null : id;
+    if (pick) part("peta")?.clear();
     praise = tick = 0;
     draw();
     part("peta")?.show();

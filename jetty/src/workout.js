@@ -16,7 +16,7 @@ function meter() {
   style.textContent = `#gym{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(300px,62vw);display:grid;gap:6px;padding:9px 13px;border-radius:12px;background:#080c0ecc;pointer-events:none;font:600 13px/1.3 system-ui;color:#f4ead6}
 #gym[hidden]{display:none!important}#gym div{position:relative;height:9px;border-radius:5px;background:#26323a;overflow:hidden}#gym .lift{height:14px}
 #gym i,#gym u,#gym b{position:absolute;top:0;bottom:0;left:0}#gym i{width:100%;background:#ffc27a;transform-origin:left}#gym .low i{background:#ff7a5a}
-#gym u{background:#ffd34d;opacity:.85}#gym b{width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 1px #0009}#gym span{display:flex;justify-content:space-between}
+#gym u{background:#ffd34d;opacity:.85}#gym b{width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 1px #0009}#gym span{display:flex;flex-wrap:wrap;gap:0 14px;justify-content:space-between}
 @media (pointer:coarse) and (orientation:landscape){#gym{bottom:calc(14px + var(--tip,0px) + env(safe-area-inset-bottom))}}`;
   document.head.append(style);
   box.id = "gym";

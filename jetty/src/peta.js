@@ -230,7 +230,7 @@ export async function loadPeta({ world }) {
 #map .me b{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;background:#c8371f55;animation:ping 1.8s infinite}
 @keyframes ping{from{transform:scale(.4)}to{transform:scale(1.7);opacity:0}}
 #map .goal svg{position:absolute;left:-14px;top:-35px;filter:drop-shadow(0 1px 2px #0009)}
-#map.aim::after{content:"";position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;background:linear-gradient(#3a2614,#3a2614) center/2px 100% no-repeat,linear-gradient(#3a2614,#3a2614) center/100% 2px no-repeat}
+#map.aim::after{content:"";position:fixed;left:var(--cx,50%);top:var(--cy,50%);width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;background:linear-gradient(#3a2614,#3a2614) center/2px 100% no-repeat,linear-gradient(#3a2614,#3a2614) center/100% 2px no-repeat}
 #today{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));width:min(330px,46vw);max-height:calc(100dvh - 84px);display:flex;flex-direction:column;border-radius:14px;background:#0c1114e8;border:1px solid #f4e6c860;color:#f4ead6;overflow:hidden;touch-action:pan-y;cursor:default}
 #today>button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:0;background:none;color:#ffd79a;font:600 15px system-ui;text-align:left;cursor:pointer}
 #today>button span{flex:1}#today em{font-style:normal;opacity:.85}#today>button i{font-style:normal}
@@ -308,6 +308,30 @@ body.now #chart{display:none!important}`;
     box.scrollLeft -= x;
     box.scrollTop -= y;
   };
+  let cx = innerWidth / 2, cy = innerHeight / 2;
+  const cross = (x, y) => {
+    cx = max(16, min(innerWidth - 16, x));
+    cy = max(16, min(innerHeight - 16, y));
+    box.style.setProperty("--cx", cx + "px");
+    box.style.setProperty("--cy", cy + "px");
+  };
+  const steer = (x, y, first) => {
+    const go = () => {
+      const a = box.scrollLeft, b = box.scrollTop;
+      box.scrollLeft += x;
+      box.scrollTop += y;
+      x -= box.scrollLeft - a;
+      y -= box.scrollTop - b;
+      if (abs(x) < 1) x = 0;
+      if (abs(y) < 1) y = 0;
+    }, slip = () => {
+      const a = cx, b = cy;
+      cross(cx + x, cy + y);
+      x -= cx - a;
+      y -= cy - b;
+    };
+    first ? (slip(), go()) : (go(), slip());
+  };
   const ASIDE = [[0, 0], ...[25, 38, 52, 66].flatMap((d) => [[-d, 0], [d, 0], [0, -d], [-d, -d], [d, -d]])];
   const apart = () => {
     const taken = [goal, flag].filter((o) => !o.hidden).map((o) => o.firstChild.getBoundingClientRect());
@@ -333,6 +357,8 @@ body.now #chart{display:none!important}`;
     vx = vy = 0;
     const a = me.getBoundingClientRect();
     pan(innerWidth / 2 - a.left, innerHeight / 2 - a.top);
+    const b = me.getBoundingClientRect();
+    cross(b.left, b.top);
   };
   for (const [name, go] of [["Zoom in", () => zoom(z * 1.6)], ["Zoom out", () => zoom(z / 1.6)], ["Find me", find]]) {
     const b = document.createElement("button");
@@ -353,6 +379,7 @@ body.now #chart{display:none!important}`;
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   };
   box.onpointermove = (e) => {
+    if (e.pointerType === "mouse") cross(e.clientX, e.clientY);
     if (!fingers.has(e.pointerId)) return;
     const a = spread(), was = beat;
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -380,8 +407,9 @@ body.now #chart{display:none!important}`;
     if (!fingers.size && hypot(vx, vy) > 0.02) pan(vx * dt, vy * dt), vx *= Math.exp(-dt / 220), vy *= Math.exp(-dt / 220);
     if (pad) {
       const ax = (i) => abs(pad.axes[i] ?? 0) > 0.165 ? pad.axes[i] : 0, pull = (pad.buttons[7]?.value ?? 0) - (pad.buttons[6]?.value ?? 0);
-      pan(-(ax(0) + ax(2)) * dt * 0.9, -(ax(1) + ax(3)) * dt * 0.9);
-      if (abs(pull) > 0.05) zoom(z * Math.exp(pull * dt * 0.0024));
+      if (ax(0) || ax(1)) steer(ax(0) * dt * 0.9, ax(1) * dt * 0.9, false);
+      if (ax(2) || ax(3)) steer(ax(2) * dt * 0.55, ax(3) * dt * 0.55, true);
+      if (abs(pull) > 0.05) zoom(z * Math.exp(pull * dt * 0.0024), cx, cy);
     }
     requestAnimationFrame(glide);
   };
@@ -420,7 +448,7 @@ body.now #chart{display:none!important}`;
     const T = h.parts.find((p) => p.today)?.today;
     if (pads2(now) && !box.classList.contains("aim")) box.classList.add("aim");
     if (hit(10)) find();
-    if (hit(11) || hit(2)) put(innerWidth / 2, innerHeight / 2);
+    if (hit(11) || hit(2)) put(cx, cy);
     if (hit(3)) T?.fold();
     if (T?.on && (hit(12) || hit(13))) T.move(hit(13) ? 1 : -1);
     else if (hit(13)) whistle();
@@ -466,7 +494,7 @@ body.now #chart{display:none!important}`;
   press("T", "Whistle for the horse", whistle);
   if (button) face(button, "Map"), button.onclick = () => (button.blur(), toggle());
   const T = () => h?.parts.find((p) => p.today)?.today, listing = (by) => T()?.on && T().move(by);
-  const keys = { KeyO: () => T()?.fold(), ArrowUp: () => listing(-1), ArrowDown: () => listing(1), Enter: () => T()?.on && T().choose(), KeyX: () => put(innerWidth / 2, innerHeight / 2), Tab: () => close(), Escape: () => close(), KeyC: () => find(), KeyT: () => whistle(), Equal: () => zoom(z * 1.6), NumpadAdd: () => zoom(z * 1.6), Minus: () => zoom(z / 1.6), NumpadSubtract: () => zoom(z / 1.6) };
+  const keys = { KeyO: () => T()?.fold(), ArrowUp: () => listing(-1), ArrowDown: () => listing(1), Enter: () => T()?.on && T().choose(), KeyX: () => put(cx, cy), Tab: () => close(), Escape: () => close(), KeyC: () => find(), KeyT: () => whistle(), Equal: () => zoom(z * 1.6), NumpadAdd: () => zoom(z * 1.6), Minus: () => zoom(z / 1.6), NumpadSubtract: () => zoom(z / 1.6) };
   addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || /^F\d/.test(e.code)) return;
     if (e.code === "Tab") e.preventDefault();

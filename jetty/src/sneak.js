@@ -12,6 +12,7 @@ export const sneak = () => {
       if (!fresh && (input.up || input.down) || p.action) return p.mode = null, 0;
       if (fresh) p.tried.sneak = 1;
       fresh = false;
+      this.keen = input.dx * input.dx + input.dz * input.dz > 0.1;
       const d = p.advance(dt, input.dx * 0.62, input.dz * 0.62, false, null);
       if (p.moves?.[0] && p.moves[0].name !== "land") p.mode = null;
       gait += d * 5;

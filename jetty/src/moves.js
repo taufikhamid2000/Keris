@@ -1,6 +1,6 @@
-import { land } from "./blows.js";
+import { land, stamp } from "./blows.js";
 import { enter, leave } from "./bout.js";
-import { armed, hear, knows, nearest } from "./foes.js";
+import { armed, chest, hear, knows, nearest, prone } from "./foes.js";
 import { finish } from "./lesson.js";
 import { BLOCK, BLOCKD, DRAWN, FALL, GUARD, HURT, MOVES, RISE, mix, play, sway } from "./silat.js";
 import { wrap } from "./sums.js";
@@ -21,6 +21,13 @@ function begin(s, name, m = MOVES[name]) {
 
 function fire(s, fresh) {
   const { h } = s, f = nearest(s, 3.2), d = f ? hypot(f.b.x - h.x, f.b.z - h.z) : 9, held = f?.st === "dizzy" && f.held && d < 1.9;
+  const low = d > 1.5 ? prone(s, 2.6) : null;
+  if (low) {
+    const name = !armed(s) && (low.trod ?? 0) % 3 === 1 ? "pound" : "stomp";
+    begin(s, name);
+    s.act.on = low;
+    return;
+  }
   s.target = f ?? s.target;
   const throws = !armed(s) && knows(s, "throw");
   if (held && knows(s, "disarm") && (s.lesson === "disarm" || !f.bare && !(throws && f.weapon === "fist"))) {
@@ -50,7 +57,7 @@ export function strike(s) {
   const fresh = s.clock - s.struck > RESTED;
   s.struck = s.clock;
   h.tried.hits++;
-  if (s.down || s.hurt && s.hurt.t < 0.2 || !enter(s)) return;
+  if (s.down || s.hurt && (s.hurt.keys || s.hurt.t < 0.2) || !enter(s)) return;
   if (s.dodge) return void (s.next = s.dodge.t > ROLL - 0.1);
   if (s.act) {
     s.next = true;
@@ -61,7 +68,7 @@ export function strike(s) {
 
 function roll(s, dx, dz) {
   const { h } = s;
-  if (s.dodge || s.down || h.spent) return;
+  if (s.dodge || s.down || s.hurt?.keys || h.spent) return;
   const l = hypot(dx, dz), a = s.target ? atan2(h.x - s.target.b.x, h.z - s.target.b.z) : h.heading + PI;
   s.dodge = { t: 0, x: l ? dx / l : sin(a), z: l ? dz / l : cos(a) };
   h.energy = max(0, h.energy - 0.14);
@@ -115,11 +122,17 @@ function swinging(s, f, d0) {
   const { h } = s, { m } = s.act, rate = s.act.tired ? 0.72 : 1, was = s.act.t;
   let gone = 0;
   s.act.t += d0 * rate;
+  if (s.act.on) {
+    const [x, z] = chest(s.act.on), dx = x - h.x, dz = z - h.z, d = hypot(dx, dz);
+    if (d > 0.15) h.heading += wrap(atan2(dx, dz) - h.heading) * min(1, d0 * 14);
+    if (s.act.t < m.hit && d > 0.56) gone = slide(s, dx / d * min(d - 0.56, 6.6 * d0), dz / d * min(d - 0.56, 6.6 * d0));
+  }
   if (s.act.t < m.hit && m.lunge) {
     const d = f ? hypot(f.b.x - h.x, f.b.z - h.z) : 9, far = min(m.lunge, max(0, d - 0.82)) / m.hit;
     gone = slide(s, sin(h.heading) * far * d0 * rate, cos(h.heading) * far * d0 * rate);
   }
-  if (was < m.hit && s.act.t >= m.hit) land(s, m);
+  if (was < m.hit && s.act.t >= m.hit) m.ground ? stamp(s, s.act.on, m) : land(s, m);
+  if (!s.act) return gone;
   if (s.next && s.act.t > m.seconds * 0.62 && s.act.name !== "throw") {
     s.next = null;
     s.chained = s.clock;
@@ -161,7 +174,7 @@ export const stance = (s) => ({
     let gone = 0;
     for (const f of s.foes) if (f.on && !s.opening.foes.has(f)) s.opening.foes.set(f, { x: f.b.x, z: f.b.z, y: f.b.y, yaw: f.b.yaw, cd: max(0.9, f.cd) });
     const f = s.target?.on && !s.target.down ? s.target : null;
-    if (f && !s.down) {
+    if (f && !s.down && !s.act?.on && !s.hurt?.keys) {
       const a = atan2(f.b.x - s.h.x, f.b.z - s.h.z);
       s.h.heading += wrap(a - s.h.heading) * min(1, dt * (s.act ? 16 : 10));
     }
@@ -170,7 +183,8 @@ export const stance = (s) => ({
       if ((s.push.v -= d0 * 7) <= 0) s.push = null;
     }
     if (s.down) return fallen(s, d0), gone;
-    if (s.hurt && (s.hurt.t += d0) > 0.42) s.hurt = null;
+    if (s.hurt && (s.hurt.t += d0) > (s.hurt.long ?? 0.42)) s.hurt = null;
+    if (s.hurt?.keys) return gone;
     return gone + (s.dodge ? dodging(s, d0) : s.act ? swinging(s, f, d0) : walking(s, f, input, dt));
   },
   pose(_, dt) {
@@ -185,7 +199,7 @@ export const stance = (s) => ({
     if (s.act) k = play(s.act.m.keys, s.act.t);
     if (armed(s) && /^(stop|counter)$/.test(s.act?.name)) k = { ...k, R: DRAWN.R, Rh: DRAWN.Rh, Re: DRAWN.Re };
     if (s.dodge) k = mix(k, { ...base(s), hip: [0.6, 0, 0], lean: 20 * (s.dodge.x * sin(s.h.heading) + s.dodge.z * cos(s.h.heading)), tilt: 16 * (s.dodge.x * cos(s.h.heading) - s.dodge.z * sin(s.h.heading)) * -1, bend: 18 }, sin(min(1, s.dodge.t / ROLL) * PI));
-    if (s.hurt) k = play(HURT, s.hurt.t);
+    if (s.hurt) k = play(s.hurt.keys ?? HURT, s.hurt.t);
     if (s.down) k = s.down.f.friendly && s.down.t > 2.4 ? play(RISE, s.down.t - 2.4) : play(FALL, s.down.t);
     s.last = s.last && !(s.act && s.act.t < 0.02) ? mix(s.last, k, min(1, (d0 || dt * 0.05) * (s.act || s.hurt || s.down ? 60 : 13))) : k;
     s.h.hero.group.updateMatrixWorld(true);

@@ -1,16 +1,18 @@
-import { any, armed, disarm, hear, left, real, shove } from "./foes.js";
+import { any, armed, chest, disarm, hear, left, real, shove } from "./foes.js";
 import { praise } from "./lesson.js";
+import { TUMBLE } from "./silat.js";
 import { BLOCKS } from "./spirit.js";
 import { trouble } from "./wanted.js";
 import { say } from "./words.js";
 const { sin, cos, min, max, abs, hypot, random, PI } = Math;
-const PARRY = 0.26, ENOUGH = 0.08, BARELY = 0.04, HARM = { thrust: 0.2, chop: 0.16, cross: 0.13 };
+const PARRY = 0.26, ENOUGH = 0.08, BARELY = 0.04, HARM = { thrust: 0.2, chop: 0.16, cross: 0.13, reap: 0.14 }, MIGHT = { guard: 32, thug: 24, lanun: 29 };
 
 function fell(s, f, out) {
   f.down = true;
   f.out = out;
   f.st = "fall";
   f.t = 0;
+  f.trod = 0;
   f.rest = out ? f.friendly ? 1.4 : f.kind === "guard" ? 24 : 60 : 0.9;
   hear(s, "fall");
   if (!out) return;
@@ -50,6 +52,39 @@ function strikes(s, f, m, dx, dz, d) {
   if (m.trip || f.hp <= 0) fell(s, f, f.hp <= 0);
   else if (!firm && (f.taken > 2 || m.push) && s.clock > f.steady) f.st = "dizzy", f.taken = 0, f.steady = s.clock + 4.5;
   if (f.kind === "guard" && !f.provoked) f.provoked = true, trouble(armed(s) ? 3 : 2, "blame");
+}
+
+export function risk(s, f) {
+  const mine = s.h.parts.find((p) => p.fit)?.fit.me().strength ?? 15, his = f.might ?? (f.friendly ? 42 : MIGHT[f.kind] ?? 26);
+  return min(0.8, max(0.08, 0.24 + (his - mine) / 70 + 0.16 * (f.trod ?? 0))) * (f.out ? 0.55 : 1);
+}
+
+export function stamp(s, f, m) {
+  if (!f.down || f.st !== "fall") return;
+  const [x, z] = chest(f), { h } = s;
+  if (hypot(x - h.x, z - h.z) > 1.15) return;
+  if (random() < risk(s, f)) {
+    Object.assign(f, { st: "reap", t: 0, trod: 0, kept: f.t });
+    hear(s, "swing");
+    if (pain(s, f, { name: "reap" }) && !s.down) s.hurt = { t: 0, keys: TUMBLE, long: 1.4 }, hear(s, "fall");
+    if (!f.out || f.friendly) s.folk.hail(f.b.name, say(f.friendly ? "A man on the floor still has legs." : any(["Got your leg!", "Not so easy!"])), 2.4, f.b);
+    return;
+  }
+  f.trod = (f.trod ?? 0) + 1;
+  f.jolt = 0.3;
+  s.freeze = 0.07;
+  s.shake = max(s.shake, 0.026);
+  hear(s, "hard");
+  if (f.kind === "guard") trouble(2, "blame");
+  if (f.out) return void (f.rest += f.trod < 5 ? 2 : 0);
+  f.hp -= m.hurt + (h.force ?? 0);
+  f.hitAt = s.clock;
+  f.rest = max(f.rest, f.t + 0.1);
+  if (f.hp > 0) return;
+  const t = f.t;
+  fell(s, f, true);
+  f.t = t;
+  f.rest += t;
 }
 
 const bystanders = (s) => s.folk.list.filter((p) => p.m?.group.visible && p.circle && hypot(p.x - s.h.x, p.z - s.h.z) < 2 && !s.foes.some((f) => f.b === p)).map((b) => ({ b, on: true, innocent: true }));
@@ -103,7 +138,7 @@ function lose(s, f) {
 
 export function pain(s, f, m) {
   const { h } = s;
-  if (s.dodge && s.dodge.t < 0.34 || s.act?.name === "throw" || s.down || s.safe > 0) return hear(s, "swing"), false;
+  if (s.dodge && s.dodge.t < 0.34 || s.act?.name === "throw" || s.down || s.safe > 0 || s.hurt?.keys) return hear(s, "swing"), false;
   const dx = h.x - f.b.x, dz = h.z - f.b.z, d = hypot(dx, dz) || 1;
   if (s.guarding && !s.act && -(sin(h.heading) * dx + cos(h.heading) * dz) / d > 0.1) {
     if (s.clock - s.since < PARRY) {

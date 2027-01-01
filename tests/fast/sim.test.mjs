@@ -24,9 +24,9 @@ test('seeded fights go the same way frame by frame', async () => {
     went[name] = [film.length, hash(film)]
   }
   assert.deepEqual(went, {
-    'Dock thugs, two':[209, 'c529f0769328'],
-    'Guards, spear and fists':[381, '312b1cd7e661'],
-    'Robber crew':[385, '174c9bed16df'],
-    'Pak Damar, third lesson':[1290, '2c476754f098'],
+    'Dock thugs, two':[209, '5b982bd9e426'],
+    'Guards, spear and fists':[381, '30870664a319'],
+    'Robber crew':[385, '94360e63fdcc'],
+    'Pak Damar, third lesson':[1399, 'ec2d33a76edd'],
   })
 })

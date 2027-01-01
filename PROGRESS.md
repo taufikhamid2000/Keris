@@ -1,5 +1,17 @@
 # Progress
 
+## Lock-on, and hitting a man on the ground · 1 January 2027
+
+Both asked for by the owner.
+
+- **R3 locks the camera on a fighter** (B on a keyboard, the middle mouse button, a button on a phone). The camera and the blows stay on him. Flick the right stick to change man. It moves to the next man when he falls. Press again to let go. On the map R3 still places a mark.
+- **Stomp:** near a man on the ground, Strike becomes Stomp. He steps in and stamps, then kneels and punches, in turn. The camera swings to the side so it can be seen.
+- **The risk:** the man may catch the leg. Then the player is hurt and lies on his back for 1.4 seconds while the other man gets up first. The chance (`risk()` in `blows.js`) starts at 24%, goes up when he is stronger than the player (by the Strength number) and by 16% for each stomp in a row, from 8% to 80%. A beaten man can still kick, about half as often, but stays down.
+- Stomping a guard counts as a crime. Stomping Pak Damar is allowed, and he is the strongest of all.
+- **Also fixed:** bugs 25 to 31 from the tester. On the map the right stick now moves the cross and the left stick moves the map.
+- The recorded fights in `sim.test.mjs` were renewed. Two-thug play was compared frame by frame with the version before: only the new button differs. In Pak Damar's the scripted player now stomps.
+- Pictures from the game camera and from the side, by script, on a PC page and a phone page. A real controller and how fair the risk feels are untested.
+
 ## A new loading screen and main menu · 1 January 2027
 
 The owner asked for one that looks like a big studio made it, researched first. Built from the design in RESEARCH.md.

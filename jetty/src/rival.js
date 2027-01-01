@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { pain } from "./blows.js";
 import { hear, walk } from "./foes.js";
-import { BLOCK, DIZZY, DRAWN, FALL, GUARD, HURT, MOVES, RISE, SPEAR, mix, play, sway } from "./silat.js";
+import { BLOCK, CURL, DIZZY, DRAWN, FALL, GUARD, HURT, MOVES, REAP, RISE, SPEAR, mix, play, sway } from "./silat.js";
 import { wrap } from "./sums.js";
 import { runner } from "./tackle.js";
 const { sin, cos, min, max, abs, hypot, atan2, random, PI } = Math, V3 = THREE.Vector3;
@@ -22,6 +22,8 @@ function drift(s, f, d0) {
 function floored(f, a, dt) {
   if (f.st === "fall") {
     if (f.t > f.rest + 0.8) f.st = "rise", f.t = 0;
+  } else if (f.st === "reap") {
+    if (f.t > 0.45) f.out ? (f.st = "fall", f.t = f.kept) : (f.st = "rise", f.t = 0.35);
   } else if (f.st === "rise") {
     if (f.t > 1.5) {
       f.down = false;
@@ -83,7 +85,7 @@ export function brain(s, f, dt) {
   f.sway += dt;
   f.pace = 0;
   drift(s, f, d0);
-  if (/^(fall|rise|thrown|open)$/.test(f.st)) return floored(f, a, dt);
+  if (/^(fall|rise|reap|thrown|open)$/.test(f.st)) return floored(f, a, dt);
   if (f.st !== "wind" || f.t < 0.3) b.yaw += wrap(a - b.yaw) * min(1, dt * (f.weapon === "spear" ? 14 : 7));
   if (/^(ward|hurt|dizzy)$/.test(f.st)) reeling(s, f, m, at.d);
   else if (f.st === "wind") swinging(s, f, m, at, d0);
@@ -100,6 +102,8 @@ export function body(s, f, dt) {
   if (f.st === "dizzy") k = play(DIZZY, f.t % 1.2);
   if (f.st === "thrown") k = play([[0, DIZZY[0][1]], [0.3, { ...DIZZY[1][1], lean: 40, bend: 30, hip: [0.7, 0.1, 0] }], [0.5, FALL[1][1], "in"]], f.t);
   if (f.st === "fall") k = play(FALL, f.t);
+  if (f.st === "fall" && (f.jolt -= dt) > 0) k = mix(k, CURL, sin(min(1, f.jolt / 0.3) * PI));
+  if (f.st === "reap") k = play(REAP, f.t);
   if (f.st === "rise") k = play(RISE, f.t);
   f.pose = f.pose ? mix(f.pose, k, min(1, (s.freeze > 0 ? 0 : dt) * (f.st === "near" ? 11 : 45))) : k;
   f.w = min(1, f.w + dt * 5);

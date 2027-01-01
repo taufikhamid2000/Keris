@@ -60,11 +60,11 @@ First full pass · 31 December 2026 · tested on ab4b423 in software Chromium. C
 
 **Eighth pass · the map, the horse and exercise, tested on ba615bb.** No crashes. New: 29 to 31.
 
-**29. Confusing, matters on the Deck · With a controller, the crosshair cannot be aimed when the map opens.** At 1280 × 800 the map opens zoomed right out, and neither stick moves it, so R3 or X can only mark the centre of Melaka. He has to zoom in with R2 first, and nothing says so. Repeat: controller, 1280 × 800, open the map, push the stick. Certain. Let the stick move the crosshair when the map already fits, or open the map one step closer.
+**29. Fixed on main, waits for the tester · Confusing, matters on the Deck · With a controller, the crosshair cannot be aimed when the map opens.** At 1280 × 800 the map opens zoomed right out, and neither stick moves it, so R3 or X can only mark the centre of Melaka. He has to zoom in with R2 first, and nothing says so. Repeat: controller, 1280 × 800, open the map, push the stick. Certain. Let the stick move the crosshair when the map already fits, or open the map one step closer.
 
-**30. Confusing · Picking a task changes nothing on screen while his own mark exists.** The line keeps showing "Your mark". A player who marks a place and later picks a task from the list is led to the old mark, and so is the horse. Repeat: tap the map, then pick a task, close the map. The last thing he chose should win. Certain.
+**30. Fixed on main, waits for the tester · Confusing · Picking a task changes nothing on screen while his own mark exists.** The line keeps showing "Your mark". A player who marks a place and later picks a task from the list is led to the old mark, and so is the horse. Repeat: tap the map, then pick a task, close the map. The last thing he chose should win. Certain.
 
-**31. Small · The exercise meter's two texts touch on a phone in Malay with Larger text:** "Angkat berat · 0/5Set 1 daripada 3". Certain.
+**31. Fixed on main, waits for the tester · Small · The exercise meter's two texts touch on a phone in Malay with Larger text:** "Angkat berat · 0/5Set 1 daripada 3". Certain.
 
 **Works:** the list on the map with ◀, up, down, A and Y on a controller, and by touch sideways and upright, in Malay with Larger text. Marks with R3, X and a tap, removing a mark with R3, dragging without leaving a mark, and a mark kept in the save. The horse rode by itself to Upeh in 61 seconds and to the jungle camp in 122, which had not been tried. For a mark in the sea and one inside the palace it gave up after about two minutes and said so, and the mark stays. Weights on a controller and by touch: letting go in the gold counts, he tires and has to rest, and after three sets he is done for the day.
 
@@ -76,13 +76,13 @@ First full pass · 31 December 2026 · tested on ab4b423 in software Chromium. C
 
 **24. Fixed in d21eb89, checked again · Blocked play · The screen stayed black in the cell.** After an arrest the player saw nothing until he paid, waited, got out or reloaded.
 
-**25. Broken on a phone · The guard's "Got you!" bubble covers "Break free! Press again and again".** It did so in four of four arrests at 844 × 390 in Malay with Larger text. He has about a second to react, so the one line he needs is hidden. Normal text was not measured. Keep `#keys` out of the bubble's way in `busy` in `bubble.js`, or say nothing during the grab.
+**25. Fixed on main, waits for the tester · Broken on a phone · The guard's "Got you!" bubble covers "Break free! Press again and again".** It did so in four of four arrests at 844 × 390 in Malay with Larger text. He has about a second to react, so the one line he needs is hidden. Normal text was not measured. Keep `#keys` out of the bubble's way in `busy` in `bubble.js`, or say nothing during the grab.
 
-**26. Looks wrong · Speech bubbles go under the wanted marks at the top left.** Seen while he lies face down: "Stones? At the Sultan’s men?" sits behind the keris marks on a PC. `busy` in `bubble.js` does not know `#wanted`.
+**26. Fixed on main, waits for the tester · Looks wrong · Speech bubbles go under the wanted marks at the top left.** Seen while he lies face down: "Stones? At the Sultan’s men?" sits behind the keris marks on a PC. `busy` in `bubble.js` does not know `#wanted`.
 
-**27. Confusing · Already crouching, he cannot go under the kampung house.** If he crouches half a metre too early, he stops against the edge of the house and there is no offer. He has to stand up first, then "Crawl under the house" appears. Repeat: from (-12.9, -46.9) press C, then walk at the house. He stops at z -46.0. From -46.6 it works. Players will crouch first, so let crouching carry on into the crawl.
+**27. Fixed on main, waits for the tester · Confusing · Already crouching, he cannot go under the kampung house.** If he crouches half a metre too early, he stops against the edge of the house and there is no offer. He has to stand up first, then "Crawl under the house" appears. Repeat: from (-12.9, -46.9) press C, then walk at the house. He stops at z -46.0. From -46.6 it works. Players will crouch first, so let crouching carry on into the crawl.
 
-**28. Small · At the first spot in 1511 the offer is now "Row the sampan", not "Pick up the stone".** The longer reach from bug 22 covers the middle of the jetty at (0, 5.2), so a new player who presses the button lands in the boat. Half a metre to the right the stone is offered. It may be fine, since rowing is a first task. Limiting the longer reach to when he faces the boat would settle it.
+**28. Fixed on main, waits for the tester · Small · At the first spot in 1511 the offer is now "Row the sampan", not "Pick up the stone".** The longer reach from bug 22 covers the middle of the jetty at (0, 5.2), so a new player who presses the button lands in the boat. Half a metre to the right the stone is offered. It may be fine, since rowing is a first task. Limiting the longer reach to when he faces the boat would settle it.
 
 **Works, guards:** "Fight back" on a controller and a phone, breaking free (all four tries by touch), the fall, the scolding and the walk to the lock-up. The cell walls hold against walking and jumping. All ways out work: the fine, a fine he cannot afford, morning, which gives a new day, and the loose log, with guards after him about 6 seconds later. Caught while swimming, rowing and riding. The cell survives a reload. A stone I threw at a guard from 4 m missed, so the chases were started by script.
 

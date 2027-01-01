@@ -22,7 +22,7 @@ export function leave(s) {
   const { h } = s;
   s.self.release();
   if (h.mode === s.mode) h.mode = null;
-  s.act = s.next = s.dodge = s.hurt = s.opening = null;
+  s.act = s.next = s.dodge = s.hurt = s.opening = s.locked = null;
   s.guarding = false;
   s.power = 0;
   if (armed(s)) s.belt.draw(false);
@@ -41,7 +41,7 @@ export function again(s) {
   if (m) m.slow && m.still(), m.calm = max(calm, 0.5);
   for (const [f, at] of s.opening.foes) if (s.foes.includes(f)) {
     rearm(f);
-    Object.assign(f, { hp: f.full, down: false, out: false, on: true, st: "near", t: 0, cd: at.cd, taken: 0, held: false, done: false, steady: 0, vx: 0, vz: 0, pose: null });
+    Object.assign(f, { hp: f.full, down: false, out: false, on: true, st: "near", t: 0, cd: at.cd, taken: 0, held: false, trod: 0, done: false, steady: 0, vx: 0, vz: 0, pose: null });
     Object.assign(f.b, { x: at.x, y: at.y, z: at.z, yaw: at.yaw });
   }
   s.api.home?.();

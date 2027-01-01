@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { again, ask, enter, leave } from "./bout.js";
-import { MEN, any, armed, foe, nearest, real, remove, speak } from "./foes.js";
+import { MEN, any, armed, chest, foe, nearest, prone, real, remove, speak } from "./foes.js";
 import { gauges, show, spend } from "./gauge.js";
 import { loadHero } from "./hero.js";
 import { ground } from "./land.js";
@@ -68,6 +68,7 @@ function start(s, hero) {
   s.h.health = 1;
   s.law = s.h.parts.find((p) => p.guards && p.nav);
   s.h.strike = () => strike(s);
+  s.h.lock = (side) => lock(s, side);
   s.nav = s.law?.nav;
   addEventListener("keydown", (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey) return;
@@ -78,6 +79,7 @@ function start(s, hero) {
   const mouse = (e, on) => {
     if (e.pointerType !== "mouse" || !document.pointerLockElement) return;
     if (e.button === 0 && on) strike(s);
+    if (e.button === 1 && on) lock(s);
     if (e.button === 2) on ? (s.h.press("Block"), nearest(s, 6) && enter(s)) : s.h.release("Block");
   };
   addEventListener("pointerdown", (e) => mouse(e, true));
@@ -115,16 +117,55 @@ function notice(s, hunted, lively) {
   }
 }
 
+function lock(s, side = 0) {
+  const { h } = s, seen = s.foes.filter((f) => f.on && !f.down && hypot(f.b.x - h.x, f.b.z - h.z) < 9 && abs(f.b.y - h.feet) < 1.5), at = (f) => wrap(atan2(f.b.x - h.x, f.b.z - h.z) + PI - h.yaw);
+  if (side && s.locked) {
+    const from = at(s.locked), next = seen.filter((f) => f !== s.locked && (at(f) - from) * side < 0).sort((a, b) => abs(at(a) - from) - abs(at(b) - from))[0];
+    if (next) s.locked = s.target = next, h.heard?.push("knock");
+    return true;
+  }
+  if (s.locked) return s.locked = null, h.heard?.push("knock"), true;
+  const f = nearest(s, 9) ?? seen[0];
+  if (!f || h.mode !== s.mode && !enter(s)) return false;
+  s.locked = s.target = f;
+  h.heard?.push("knock");
+  return true;
+}
+
+function held(s, dt) {
+  const { h } = s, f = s.locked;
+  if (!f) return;
+  if (h.mode !== s.mode || !s.foes.includes(f) || f.down || !f.on || hypot(f.b.x - h.x, f.b.z - h.z) > 11) {
+    s.locked = null;
+    if (h.mode === s.mode && !s.down) {
+      const next = nearest(s, 7);
+      if (next) s.locked = s.target = next;
+    }
+    return;
+  }
+  const d = hypot(f.b.x - h.x, f.b.z - h.z), a = wrap(atan2(f.b.x - h.x, f.b.z - h.z) + PI - 0.3 * min(1, 1.6 / max(d, 0.5)) - h.yaw), k = min(1, dt * 7);
+  h.yaw += a * k;
+  h.pitch += (-0.16 - h.pitch) * k * 0.6;
+}
+
 function offers(s, dt) {
   const { h } = s;
   s.target = s.act ? s.target : nearest(s, SEE) ?? (s.target?.down ? null : s.target);
   if (s.target && !s.target.friendly && !s.target.bare && !s.met[s.target.weapon] && s.clock - s.taught > 5) s.met[s.target.weapon] = 1, s.taught = s.clock, h.tell?.(ANSWERS[s.target.weapon], 4.5);
-  const acts = [{ label: say("Strike"), key: "J", go: h.strike }, { label: say("Block"), key: "L", hold: "Block", go() {} }, { label: say(armed(s) ? "Sheathe the keris" : "Draw the keris"), key: "Z", go: () => swap(s) }];
+  const acts = [{ label: say(!nearest(s, 1.5) && prone(s, 2.6) ? "Stomp" : "Strike"), key: "J", go: h.strike }, { label: say("Block"), key: "L", hold: "Block", go() {} }, { label: say(armed(s) ? "Sheathe the keris" : "Draw the keris"), key: "Z", go: () => swap(s) }];
   if (s.clean >= BLOCKS && !s.power && s.foes.some(real)) acts.push({ label: "Call the ancestor", key: "G", go: () => summon(s) });
+  if (s.locked || nearest(s, 6)) acts.push({ label: s.locked ? "Unlock" : "Lock on", key: "B", pad: "R3", go: () => lock(s) });
   h.acts = acts;
   if (dt > 0) {
     if (abs(h.yaw - s.yawed) > 1e-4) s.looked = s.clock;
-    if (s.clock - s.looked > 0.7 && s.target && !s.down) h.yaw += wrap(atan2(s.target.b.x - h.x, s.target.b.z - h.z) + PI - 0.5 - h.yaw) * min(1, dt * 1.7);
+    if (!s.locked && s.clock - s.looked > 0.7 && s.target && !s.down) h.yaw += wrap(atan2(s.target.b.x - h.x, s.target.b.z - h.z) + PI - 0.5 - h.yaw) * min(1, dt * 1.7);
+    held(s, dt);
+    const low = s.act?.on ?? (!s.locked && !nearest(s, 3) && s.clock - s.looked > 0.5 ? prone(s, 2.8) : null);
+    if (low || s.hurt?.keys) {
+      const k = min(1, dt * 4), [x, z] = low ? chest(low) : [h.x, h.z];
+      if (low) s.side = wrap(h.yaw - atan2(x - h.x, z - h.z) - PI) > 0 ? 1 : -1, h.yaw += wrap(atan2(x - h.x, z - h.z) + PI + s.side * 1.05 - h.yaw) * k;
+      h.pitch += (-0.42 - h.pitch) * k;
+    }
     s.yawed = h.yaw;
   }
 }
@@ -176,9 +217,10 @@ function update(s, hero, cam, dt) {
   if (s.mood !== "away") s.gang.forEach((n) => place(s, n, dt));
   for (const n of s.guests) place(s, n, dt);
   h.floored = !!s.down;
+  h.locked = !!s.locked;
   if (lively && s.down) ask(s);
   else if (lively) offers(s, dt);
-  else if (!h.mode && !h.action && nearest(s, 2.6)) h.acts.push({ label: say("Strike"), key: "J", go: () => strike(s) });
+  else if (!h.mode && !h.action && nearest(s, 2.6)) h.acts.push({ label: say("Strike"), key: "J", go: () => strike(s) }, { label: "Lock on", key: "B", pad: "R3", go: () => lock(s) });
   s.wide += (+(lively && !!s.target) - s.wide) * min(1, dt * 3);
   frame(s, cam, dt);
   spend(s, dt);
@@ -224,7 +266,7 @@ const actions = (s) => ({
   },
   get state() {
     const { h, act, clean, power, mood, guarding } = s;
-    return { mode: h?.mode?.name, act: act?.name, t: act?.t, down: !!s.down, health: h?.health, clean, power, mood, guarding, armed: armed(s), foes: s.foes.map((f) => `${f.kind}:${f.st}:${f.hp}`) };
+    return { mode: h?.mode?.name, act: act?.name, t: act?.t, locked: s.locked?.b.name ?? null, down: !!s.down, health: h?.health, clean, power, mood, guarding, armed: armed(s), foes: s.foes.map((f) => `${f.kind}:${f.st}:${f.hp}`) };
   },
   get w() {
     return s.w;
@@ -246,7 +288,7 @@ export async function loadFight({ renderer, S, world, folk }) {
   const s = {
     renderer, S, world, folk, mine, guardly, group, glow, men, teacher, gang, ...gauges(), foes: [], guests: [],
     h: null, self: null, belt: null, nav: null, law: null, mode: null, ready: false, called: false,
-    act: null, next: null, chain: 0, chained: 0, struck: -9, dodge: null, push: null, guarding: false, since: -9, drawnAt: -9,
+    act: null, next: null, locked: null, chain: 0, chained: 0, struck: -9, dodge: null, push: null, guarding: false, since: -9, drawnAt: -9,
     target: null, hurt: null, down: null, lost: null, opening: null, woken: false, saved: false, safe: 0, best: {}, met: {}, taught: -9,
     clock: 0, freeze: 0, shake: 0, quiet: 0, idle: 0, looked: 0, yawed: 0, wide: 0, w: 0, step: 0, breath: 0, last: null,
     pale: 1, held: 0, had: 1, clean: 0, power: 0, skill: 0, moves: [], lesson: null, slipped: -9, rolled: -9, bout: 0, mood: "away", told: 0

@@ -96,6 +96,15 @@ This answers the comparison asked for above. I moved him by script, stole from C
 - **Not now, a secret buyer:** Si Kitol could buy stolen goods after dark by the garden fence at (-19.8, -43), never with a guard close by. He stands in the open by day with guards walking past, so a sale there makes no sense. It also fails on motive: he owes a kati of gold, so a mango worth one pitis is no help to him. Wait until there is loot worth hiding. I found no source for a black market in Melaka itself, though its laws punish selling or hiding a stolen boat.
 - **Later, only if the owner wants more:** use the old sentence as the scene when guards catch him with stolen fruit.
 
+**E, second round · for the Claude coder.** From the cheat test in INBOX.md (cabbaaa). The numbers are the tester's findings.
+
+- **2, wrong person blamed:** remember who held the keris at the theft (`world.holder`). The three minutes and the robbed seller's anger apply only to that person, and nobody tells the robbed seller that they heard her own shout. An item stays stolen whoever carries it.
+- **3, free trust:** an item with a `heard` mark earns no trust from anyone. A stranger still takes it and says thank you, because they do not know.
+- **5, her own goods:** the robbed seller takes her own item back when he shares it. She gives no thanks and no trust, and stays angry. English: "Give me that. And don’t come back today." Malay: "Bagi balik. Jangan datang lagi hari ini." She still never pays for it.
+- **6, kampung and jetty sellers:** they stay cross after a theft too, as the town sellers do. Drop `if (p.town)` in `hands.js`, and check that Mak Som and Mak Dara refuse to sell for the three minutes.
+- **Left alone on purpose:** 1, Hang Wan is not chased, because he is a guard himself, and after fix 3 he gains nothing. 4, selling Minah's fruit 80 m away earns 1 piti each, and it makes sense that Wak Long did not hear.
+- **Accept when:** a test covers each of the four, and a scripted run shows that giving stolen fruit to Cik Melor leaves trust where it was.
+
 ### F. The horse race becomes the groom's job · for the Claude coder, after the common sense check
 
 - **Problem:** he takes the Sultan's horse without asking, races it against his own time, and the guards chase him for doing a task on his list (bug 19). The owner asked if horse racing existed then.

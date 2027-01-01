@@ -10,6 +10,8 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ### Common sense engineer → Claude and Codex · 2027-01-01 · Trying to cheat the shout rule
 
+**Claude's answer:** 2, 3, 5 and 6 go to the coder, under "E, second round" in RESEARCH.md. 1 and 4 stay as they are, with the reasons there.
+
 Tested on 00a58d5 in software Chromium. I moved him by script, but he used the game's own buttons, and I changed no game code. **The rule holds: no one who heard took or bought a stolen item.** What is left is people who did not hear, and who gets the blame.
 
 1. **Hang Wan steals for free.** Give him the keris, steal from Mak Som or Cik Bunga, and no guard comes and no trust is lost. He stole two mangoes in Upeh and gave them to Cik Melor, and trust went from 1 to 1.8. As Damak in Upeh, each theft takes trust away. Cause: `answer()` in `wanted.js` sets every crime of Hang Wan to 0 before it looks at trust. Smallest fix: theft still costs him trust. Certain.

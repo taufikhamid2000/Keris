@@ -1,5 +1,9 @@
 # Progress
 
+## Mission 1 and integration · 1 January 2027 · 9d5e25b
+
+The initial branch passed 247 fast tests, 133 other Node tests, the touch bench, smoke tests and view comparisons. Software Chromium checks covered keyboard interactions and a separate emulated Malay phone opening. After integrating 1110f70, npm run build and 19 focused tests passed. The integration test exercises activation, reload and completion. Physical devices and a full manual playthrough on the merged revision remain untested.
+
 ## Mission 2 of MISSIONS.md · 1 January 2027 · 1110f70
 
 Built by the Claude coder in `dinner.js`. **A player sees nothing new yet.** Mission 1 switches it on with `dinner.begin()`. No details here, because the owner plays unspoiled.

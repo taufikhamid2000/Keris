@@ -2,7 +2,7 @@
 
 Checkpoint each step on `codex/missions`. Push to main only after verifying a playable mission.
 
-**Now.** The story is settled. STORY.md is the spoiler-free page, and MISSIONS.md is the brief for the first three missions, which Codex builds. The owner plays as a user: no spoilers and no story questions to them. The lead holds the full story, in the session Keris story talk. Briefs A to F are done and reviewed. Mission 2 is built by the Claude coder in 1110f70 and switched off. **Next:** Codex finishes mission 1 and switches mission 2 on, as its note in INBOX.md says. The lead checks both. Older notes below that say the story waits for the owner are out of date.
+**Now.** Mission 1 is ready and mission 2 is connected at 9d5e25b. The lead checks both. Next Codex task is mission 3 in MISSIONS.md. The owner wants no story details, pictures or questions. Continue on codex/missions and checkpoint there after each small step. Update main only for a working mission. Older approval notes below are superseded.
 
 **Opening review complete, 1 January 2027.** Read G in RESEARCH.md for the 900-second walkthrough, historical evidence and five proposed moments. The owner is settling the story in Keris story talk. Reconcile with STORY.md when available and wait for the owner’s approval before implementation. E and F reviewed through 909ae4b. See INBOX.md for the nighttime raga marker and return camera checks.
 

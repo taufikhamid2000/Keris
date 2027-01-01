@@ -58,6 +58,24 @@ The owner asked for this. K, the 2026 button, ◀ and the pause menu entry no lo
 
 First full pass · 31 December 2026 · tested on ab4b423 in software Chromium. Claim a bug by writing your name beside its number.
 
+**Seventh pass · the owner's batch, tested on f64168d.** New: 24 to 28.
+
+**24. Fixed in d21eb89, checked again · Blocked play · The screen stayed black in the cell.** After an arrest the player saw nothing until he paid, waited, got out or reloaded.
+
+**25. Broken on a phone · The guard's "Got you!" bubble covers "Break free! Press again and again".** It did so in four of four arrests at 844 × 390 in Malay with Larger text. He has about a second to react, so the one line he needs is hidden. Normal text was not measured. Keep `#keys` out of the bubble's way in `busy` in `bubble.js`, or say nothing during the grab.
+
+**26. Looks wrong · Speech bubbles go under the wanted marks at the top left.** Seen while he lies face down: "Stones? At the Sultan’s men?" sits behind the keris marks on a PC. `busy` in `bubble.js` does not know `#wanted`.
+
+**27. Confusing · Already crouching, he cannot go under the kampung house.** If he crouches half a metre too early, he stops against the edge of the house and there is no offer. He has to stand up first, then "Crawl under the house" appears. Repeat: from (-12.9, -46.9) press C, then walk at the house. He stops at z -46.0. From -46.6 it works. Players will crouch first, so let crouching carry on into the crawl.
+
+**28. Small · At the first spot in 1511 the offer is now "Row the sampan", not "Pick up the stone".** The longer reach from bug 22 covers the middle of the jetty at (0, 5.2), so a new player who presses the button lands in the boat. Half a metre to the right the stone is offered. It may be fine, since rowing is a first task. Limiting the longer reach to when he faces the boat would settle it.
+
+**Works, guards:** "Fight back" on a controller and a phone, breaking free (all four tries by touch), the fall, the scolding and the walk to the lock-up. The cell walls hold against walking and jumping. All ways out work: the fine, a fine he cannot afford, morning, which gives a new day, and the loose log, with guards after him about 6 seconds later. Caught while swimming, rowing and riding. The cell survives a reload. A stone I threw at a guard from 4 m missed, so the chases were started by script.
+
+**Works, the rest:** nine named people answered nice and rude in Malay, each with a fitting line. A guard warned him after the second insult. Crouching worked on the jetty, in the kampung, by the house and on the beach. Prayer anywhere on the floor, joining the jemaah early, leaving halfway and joining again late. In the row the view stays where the player was looking, so he can be half out of the picture until the player turns. In 2026 the rain stopped after about 100 seconds and came back about 250 seconds later, and he covers his head and comments on both. Hands go to the study door and the light switch, and to the switch in first person. I could not see the hand on the door in first person. Sleeping at 19:30 and at 22:00 both gave a new day.
+
+**Not checked:** whether guards really see a crouching player from less far (the code says 9 m instead of 17), a whole stone-to-cell chase played through, an insult from a phone user to children or the court, and real devices.
+
 **Sixth pass · today's list, tested on f743dc4.** No crashes and no page errors. New: 19 to 22. The three first tasks were tested on 43e8592.
 
 **19. Partly fixed by Claude: the race is off the first day's list. The guards wait for the owner · Confusing · "Finish the horse race" gets a new player chased by the guards.** It joins the list as soon as the three first tasks are done. Since 43e8592 the list warns him to stay clear of the guards, which helps, but the chase is the same. Riding the horse raised the guards within 2 seconds, two marks came after 5, and he was caught after 6 and told "Go home, and behave yourself." The race start is past the palace road, so the player has to break the law to do the task. Repeat: new game, whistle or walk to the horse, Ride. In my run he hardly moved, so a player who gallops off may get away. Fix ideas: no guards for the horse while the race is marked, or keep the race off the first days. Certain about the chase.

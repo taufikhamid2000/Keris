@@ -2,6 +2,8 @@
 
 1. How similar games guide players
 2. Loading screen and main menu
+3. Exercise: effort, rest and daily limits
+4. Kampung Baru on foot
 
 ---
 
@@ -195,3 +197,138 @@ There is no "Press any button" page. It adds a step and we do not need one.
 - The still and the live room must line up exactly, or the fade will jump. Make the still with the game's own camera at each screen shape, and crop from the right.
 - For a saved game, the 2026 house loads after start-up, so do not use the desk picture there.
 - Loading time was not measured on a real device.
+
+---
+
+# Exercise: effort, rest and daily limits
+
+1 January 2027. Asked for by the owner. A rule set to build, not built yet.
+
+**Short answer:** lifting should cost stamina, need good timing and need rest. Three good sets a day count, then he stops by himself. Resting well must beat pressing fast.
+
+**What is wrong now** (`workout.js`, `fit.js`): a lift costs nothing, a finished set can start again at once, and holding the button does all the work. Each extra set in a day gives less, but the player is never told. By the game's own formula, a new player gains 1.2 Strength from one set, 2.4 from three and 3.3 from forty.
+
+## How others do it
+
+- **GTA San Andreas:** a [hard daily limit](http://gta.wiki/w/Gyms_in_GTA_San_Andreas) of 20% muscle or stamina. After that he cannot train until the next day.
+- **GTA 6:** three exercises make [a full workout, with about a third of a level a day](https://www.polygon.com/gta-6-fitness-app-gym-health-focus-stamina). More does not count. A [lift is held and then lowered with control](https://gta.wiki/w/Gyms_in_GTA_VI), he struggles late in a set, and cardio means keeping a marker inside a band. Missing days loses progress.
+- **The Sims 4:** a tired Sim [stops alone](https://www.ign.com/wikis/the-sims-4/Fitness). Pushing on risks hours of soreness. Fitter Sims last longer.
+- **Project Zomboid:** exercise runs on endurance, and [sitting down brings it back five times faster](https://nettoge.com/project-zomboid-strength-fitness) than standing (in Japanese).
+- **Persona 5:** a visit [pays once](https://www.vg247.com/persona-5-gym-guide-using-the-protein-lovers-gym-how-to-gain-sp-and-hp), and a protein shake makes it pay more.
+
+## What real training says
+
+- The 2026 ACSM guidelines suggest [2 to 3 sets per exercise](https://acsm.org/resistance-training-guidelines-update-2026?ki-cf-botcl=1) for strength. Older advice was [2 to 3 minutes of rest](https://journals.lww.com/acsm-msse/fulltext/2026/04000/american_college_of_sports_medicine_position.21.aspx) between sets.
+- Short rest means fewer lifts. In one small study of trained men, bench press fell from [8.4 to 4.2 lifts by the third set](https://pmc.ncbi.nlm.nih.gov/articles/PMC3763284) with one minute of rest, and from 8.3 to 5.9 with three minutes.
+- WHO advises [strength work on two or more days a week](https://iris.who.int/server/api/core/bitstreams/f3885485-e7eb-4504-8026-edd9bb53a6ee/content).
+
+A game day here is 48 minutes, so time runs 30 times faster. Three real minutes of rest is 6 seconds.
+
+## The rules to build
+
+The numbers are starting points. Nobody has played them.
+
+| Rule | Weights | Bike |
+| --- | --- | --- |
+| One set | 5 lifts | 20 turns |
+| Stamina per lift or turn | 18% minus 0.08% for each point of Strength (about 17% at the start, 10% at 100) | 5% minus 0.025% for each point of Stamina (4.5% at the start, 2.5% at 100) |
+| Skill | Hold to lift, let go in the gold band at the top | Hold to push, let go to coast, keep the needle in the band |
+| Good | Full gain | Full gain |
+| Missed | Half gain and half as much stamina again | No gain above the band, and double stamina |
+| Sets that count in a day | 3 | 3, counted apart from weights |
+
+1. **Getting tired shows.** Under 35% stamina, a lift slows from 1.2 to 1.7 seconds, his arms shake and he breathes hard.
+2. **Empty means stop.** At 0% he puts the bar down. He can start again at 60%.
+3. **Rest.** Stamina comes back at 5% a second standing, and 10% a second sitting or after a drink. That is about 20 seconds from empty to full, or 10 if he sits.
+4. **Patience wins.** Starting at 60% gives about three lifts. Starting full gives five.
+5. **Three sets, then done.** He says, "That's enough for today. The rest happens while I sleep." The button goes until tomorrow.
+6. **Food.** The fish bonus stays: 1.5 times the Strength gain. Say so on screen.
+7. **Less per set.** Lower a full set from 1.5 to 0.8. By the same formula, three sets every day takes him from 15 to about 17 on the first day, 26 after a week and 54 after a month of game days.
+
+**On screen:** one stamina bar, one gold band and "Set 2 of 3". Show "Strength 16" only when a whole point is gained, not after every lift.
+
+**Buttons:** one button on touch, controller and keys. With "Tap on, tap off", the first tap lifts and the second catches the band. Add a small buzz in the band when Vibration is on. The band is also shown by position, so it does not depend on colour.
+
+**Watch out for**
+- The stamina bar is hidden in 2026 (`body.now #energy` in `now.js`), so it must be shown there.
+- Ordinary stamina refills in about 9 seconds. Use the slower rates above while he trains, or resting means nothing.
+- Save the day's sets with his body, so that reloading does not reset them.
+- If the player sets "Time stands still", a new day never comes. Count a trip to 1511 and back as a new day in that case.
+
+---
+
+# Kampung Baru on foot
+
+1 January 2027. Asked for by the owner. A plan to build, not built yet.
+
+**Short answer:** make one narrow lane and one food street, with Tok's house between the river side and the food. Build the lane first.
+
+**How this was done.** Guides, news walks and university studies, mostly read as extracts. Nobody visited, and no map was traced. The layout below is invented. What stands in it is based on real things.
+
+## What it is really like
+
+- **Size and distance:** about [223 acres and seven small villages](https://ejournal.usm.my/km/article/download/km_vol35-supp1-2017_7/pdf/4309), mostly one and two storeys. The Twin Towers are [about 700 m away](https://rindumalaysia.com/en/articles/kampung-baru), across the Klang River and a highway.
+- **Lanes:** [mostly one car wide](https://penang-traveltips.com/malaysia/kuala-lumpur/lorong-raja-muda-musa-5.htm), shaded, shared by motorbikes and people. Pavements are [narrow and broken up by storm drains](https://travelgasm.com/kuala-lumpur-malaysia/kampung-baru-new-village-night-market-jalan-raja-muda-musa-kuala-lumpur-malaysia.html) with loose covers.
+- **Houses:** timber on posts, steep roofs, verandas and carved boards, often with [brick added underneath](https://where2go.com.my/kuala-lumpur/attractions/kampung-baru). A local guide counted [about twelve](https://rindumalaysia.com/en/articles/kampung-baru) of the old stilt houses left. Between them stand newer concrete houses and similar [1960s two-storey houses](https://theedgemalaysia.com/node/747225).
+- **Yards:** most have gates or fences, [some have none](https://theedgemalaysia.com/node/747225). Mango, rambutan, starfruit, banana and lime, with herbs behind the house. [Chickens](https://www.malaysia-traveller.com/kampung-baru.html) scratch in the gardens.
+- **Morning:** kuih stalls [open by 8](https://www.warisankl.my/story-worthy-moments/time-travel-in-kampung-baru), and breakfast is busiest [from 7 to 10](https://where2go.com.my/kuala-lumpur/attractions/kampung-baru).
+- **Evening:** by [6.30 pm](https://www.warisankl.my/story-worthy-moments/time-travel-in-kampung-baru) the food places fill up. One nasi lemak shop was open [from 6 pm to 5 am](https://roamer.travel/learn/kuala-lumpur-kampung-baru-malay-village-under-the-towers) in 2016.
+
+## The map, about 200 by 200 metres
+
+Uses the game's own 2026 numbers: Tok's house is at 0, 0 and the gate opens towards z = 17. His window already looks out at the KL skyline, so the river side goes there (negative z).
+
+```
+ z -80   river wall · · · · 10 lookout · · · · ·
+ z -40   back gardens, trees, fences
+ z   0   9 open yard    1 TOK     8 silat ground
+ z  20 ==3===================2================== lane, 4 m
+ z  45    |                     5 surau  |
+ z  62    |  4 black house       6 shops  |       side lanes, 3 m
+ z  78 ===7 stalls ======================== food street, 9 m
+ z 100   11 mosque (far corner, outside only)
+        x -90      -45      0      45      90
+```
+
+| No. | Place | About where (x, z) | Why walk there | Real or invented |
+| --- | --- | --- | --- | --- |
+| 1 | Tok's house | 0, 0 | Home | Invented |
+| 2 | Kuih corner stall | 35, 23 | Breakfast, gossip | Based on a [real corner stall](https://www.warisankl.my/story-worthy-moments/time-travel-in-kampung-baru) |
+| 3 | Small blue house | -38, 23 | The oldest neighbour lives here | Based on [Master Mat's House, 1921](https://where2go.com.my/kuala-lumpur/attractions/kampung-baru) |
+| 4 | Black house with a hipped roof | -22, 62 | A grand old house to look at | Based on [Rumah Limas](https://www.warisankl.my/story-worthy-moments/time-travel-in-kampung-baru), painted black |
+| 5 | Small surau | 40, 45 | Quiet, trains Focus | Invented. [Five surau lots](https://repo.uum.edu.my/id/eprint/3179/1/S15.pdf) are recorded in the area |
+| 6 | Sundry shop and laundromat | 45, 64 | Drinks, protein, shelter from rain | Invented. Both kinds [are found there](https://theedgemalaysia.com/node/747225) |
+| 7 | Food stalls | -30 to 30, 78 | Nasi lemak, satay, grilled fish | Based on [Jalan Raja Muda Musa](https://where2go.com.my/kuala-lumpur/attractions/kampung-baru) |
+| 8 | Silat ground | 75, 0 | Practise moves in 2026 | Invented. Children [practising silat and playing football](https://theculturetrip.com/asia/malaysia/kuala-lumpur/articles/explore-the-village-of-kampang-baru) are described there |
+| 9 | Yard with no fence | -60, 0 | Chickens, fruit, a shortcut | Based on [the gateless yards](https://theedgemalaysia.com/node/747225) |
+| 10 | River lookout and bridge foot | 20, -80 | The best view of the towers | Based on the [Saloma Link](https://rindumalaysia.com/en/articles/kampung-baru), opened in 2020 |
+| 11 | Mosque | -85, 100 | A landmark to steer by | Based on [Masjid Jamek Kampung Baru](https://where2go.com.my/kuala-lumpur/attractions/kampung-baru) |
+
+**Changed on purpose:** the real places are much further apart. The river, the food street and the mosque are pulled close together so that everything is a short walk.
+
+**Edges without invisible walls:** the river wall, parked cars, closed gates, a road repair and the far side of the food street. The bridge can be shut, because the real one [closes from about 1 am to 5 am](https://where2go.com.my/kuala-lumpur/attractions/kampung-baru).
+
+## Sound
+
+| Time | What he hears | Source |
+| --- | --- | --- |
+| Morning | Chickens, neighbours greeting each other, motorbikes | [Chickens](https://www.malaysia-traveller.com/kampung-baru.html), [greetings](https://theedgemalaysia.com/node/747225) |
+| Evening and night | Frying, plates, talk, idling motorbikes | My guess from the food street and its late hours |
+| Prayer times | The call from the mosque, far away | My guess. Use a recording we have the rights to, or none. Never as a joke or an alarm |
+| All day | Highway hum from the river side, rain on zinc | My guess from the place |
+
+## Build it in this order
+
+1. **The lane:** numbers 1, 2, 3, 5 and 9, with fences, drains, parked motorbikes and trees. About 130 metres end to end. Owner walks it.
+2. **The food street:** numbers 4, 6 and 7, and the mosque far off.
+3. **The river side:** numbers 8 and 10.
+
+**Use what exists:** Tok's house and yard parts, the plants and trees, the hens from 1511, rain and wet ground, and the people from 1511 in modern clothes.
+
+## Risks
+
+- **Real homes.** The two famous houses are private. Copy the style, not the exact house, and do not use the real names.
+- **Real shops.** Invent all shop names and signs.
+- **The Twin Towers.** `jetty/RIGHTS.md` calls them low risk as part of the view. Keep them out of store pictures.
+- **Speed.** The 2026 street will be heavier than one house and yard. Load it only when he opens the gate, and measure it on the Deck and a phone before the food street.
+- **Ask someone who lives there** to look at pictures before release.

@@ -14,7 +14,7 @@ export function aside(id) {
   } };
 }
 
-export function panel({ nav, hero, on, back, start, seen, scrolls, chosen }) {
+export function panel({ nav, hero, on, back, start, seen, scrolls, chosen, side }) {
   let at = 0, rows = [], held = [], push = 0;
   const mark = () => {
     const all = nav.querySelectorAll("button");
@@ -62,6 +62,8 @@ export function panel({ nav, hero, on, back, start, seen, scrolls, chosen }) {
       if (!hero.padded && (way || now.some(Boolean))) hero.padded = true, seen?.();
       if (!way) push = 0;
       else if (t > push) push = t + (push ? 150 : 380), abs(way) > 1 ? move(0, way / 2) : move(way, 0);
+      if (hit(4)) side?.(-1);
+      if (hit(5)) side?.(1);
       if (hit(12)) move(0, -1);
       if (hit(13)) move(0, 1);
       if (hit(14)) move(-1, 0);
@@ -85,6 +87,8 @@ export function panel({ nav, hero, on, back, start, seen, scrolls, chosen }) {
     else if (e.repeat) return;
     else if (/^(Enter|NumpadEnter|Space|KeyE)$/.test(code)) act();
     else if (code === "Escape" || code === "Backspace") back();
+    else if (code === "KeyQ" || code === "BracketLeft") side?.(-1);
+    else if (code === "KeyR" || code === "BracketRight") side?.(1);
   }, true);
   return { fill, get at() {
     return at;

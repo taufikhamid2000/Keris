@@ -16,6 +16,7 @@ const key = code => {
   const e = new window.KeyboardEvent('keydown', {code, cancelable:true, bubbles:true})
   window.dispatchEvent(e)
 }
+const tab = name => [...document.querySelectorAll('#menu .tabs button')].find(b => b.textContent === name).click(), pick = name => [...document.querySelectorAll('#menu nav button')].find(b => b.firstElementChild.textContent === name).click()
 const shown = () => [...document.querySelectorAll('#menu nav button span')].map(b => b.textContent)
 
 test('Esc pauses, the arrows reach every setting and Esc goes back out', () => {
@@ -24,8 +25,9 @@ test('Esc pauses, the arrows reach every setting and Esc goes back out', () => {
   const menu = loadMenu({hero, world, keeper:{save() {}, stop() {}}})
   key('Escape')
   assert.equal(world.halt, true)
-  key('ArrowDown')
-  key('Enter')
+  pick('Settings')
+  assert.ok(shown().includes('Language'))
+  for (let i = 0; i < 2; i++) key('KeyR')
   assert.ok(shown().includes('Sound'))
   const before = taste.loud
   key('ArrowLeft')
@@ -42,7 +44,8 @@ test('camera shake is on until he turns it off, and stays off', async () => {
   document.getElementById('menu')?.remove()
   assert.equal(taste.shake, 1)
   loadMenu({hero:man(), world:{}, keeper:{save() {}, stop() {}}}).open()
-  document.querySelectorAll('#menu nav button')[1].click()
+  pick('Settings')
+  tab('Screen')
   ;[...document.querySelectorAll('#menu nav button')].find(b => b.textContent.startsWith('Camera shake')).click()
   assert.equal(taste.shake, 0)
   assert.equal((await import('../../jetty/src/taste.js?again')).taste.shake, 0)
@@ -57,7 +60,8 @@ test('text size grows every small line at once and is kept', () => {
   late.textContent = '#late{font-size:14px}'
   document.head.append(late)
   loadMenu({hero:man(), world:{}, keeper:{save() {}, stop() {}}}).open()
-  document.querySelectorAll('#menu nav button')[1].click()
+  pick('Settings')
+  tab('Screen')
   const row = () => [...document.querySelectorAll('#menu nav button')].find(b => b.textContent.startsWith('Text size'))
   row().click()
   row().click()

@@ -529,6 +529,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     name: "now",
     step(_, input, dt) {
       stepped = 0;
+      if (cover > 0.05) return 0;
       if (state !== "free" && state !== "hold") return 0;
       if (reach) {
         const [u, v] = reach.stand, d = hypot(u - x, v - z), aim = Math.atan2(reach.face[0] - x, reach.face[1] - z);
@@ -598,6 +599,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
       else if (o?.saji) hero.offer = { text: say(lid ? "Put the food cover back" : "Lift the food cover"), label: lid ? "Cover" : "Lift", go: () => (lid = !lid, V.play("take"), lid && think("Mak left nasi lemak. Two packets. She still counts him.")) };
       else if (o?.say) hero.offer = { text: say(o.label), label: "Look", go: () => think(o.say) };
       if (!o?.phone) chat.classList.remove("on");
+      if (cover > 0.05) hero.offer = null;
       if (!met && clock > 3.4 && clock - rung > 9) rung = clock, V.play("buzz"), hero.heard?.push("buzz");
     }
     if (reach) {
@@ -738,8 +740,28 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     const way = lifts ? 1 : -1, wide = lifts ? 0.3 : 0.27;
     for (const i of [0, 1]) ours.hold(i, new V3(train.at[0] + way * (i ? wide : -wide), Y + LOW + tall, train.at[2] + (lifts ? 0 : 0.34)), new V3(way * (i ? -1 : 1), 0, 0), { elbow: [0.6, -0.8, -0.2], curl: 1, off: 0.026 });
   };
+  let cover = 0, shown = false;
+  const stool = h.root.children.filter((o) => o.userData.prop === "chair"), T0 = new V3(), T1 = new V3(), faced = new THREE.Quaternion();
+  const poster = (cam, dt) => {
+    cover = shown ? 1 : max(0, cover - dt / 2.2);
+    for (const o of stool) o.visible = cover < 0.3;
+    if (cover <= 0) return;
+    const k = ss(0, 1, cover), slim = cam.aspect > 1.9, tall = cam.aspect < 1;
+    T0.set(0.95 + 0.012 * sin(clock * 0.31), Y + 1.2 + 0.008 * sin(clock * 0.23), -0.35);
+    T1.set(slim ? -0.62 : tall ? -0.1 : -0.42, Y + (slim ? 1 : tall ? 1.2 : 1.06), -1.9);
+    faced.copy(cam.quaternion);
+    A.copy(cam.position);
+    cam.position.lerp(T0, k);
+    lay2.lookAt(T0, T1, UP2);
+    cam.quaternion.slerpQuaternions(faced, qt.setFromRotationMatrix(lay2), k);
+    const fov = cam.fov + ((slim ? 31 : tall ? 62 : 40) - cam.fov) * k;
+    if (abs(fov - cam.fov) > 0.01) cam.fov = fov, cam.updateProjectionMatrix();
+    me.group.visible &&= cover < 0.35;
+    cam.updateMatrixWorld();
+  };
+  const lay2 = new THREE.Matrix4(), qt = new THREE.Quaternion(), UP2 = new V3(0, 1, 0);
   const look = (cam, dt) => {
-    kept.fov = cam.fov === 60 || cam.fov === 74 ? kept.fov : cam.fov;
+    kept.fov = cam.fov === 60 || cam.fov === 74 || cover > 0 ? kept.fov : cam.fov;
     const fov = cam.aspect < 0.8 ? 74 : 60;
     if (cam.fov !== fov) cam.fov = fov, cam.updateProjectionMatrix();
     const bob = 0.008 * +(taste.shake !== 0) * sin(pace / 0.62 * PI * 2);
@@ -760,6 +782,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     }
     follow(dt);
     cam.updateMatrixWorld();
+    poster(cam, dt);
     cam3.copy(cam);
     cam3.updateMatrixWorld();
     pose(dt);
@@ -817,7 +840,10 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
       hero.me.body.visible = e > 0.24;
     }
   };
-  const api = { on: false, sky, enter, step, look, draw, wakeUp, think, scene, get state() {
+  const api = { on: false, sky, title(on) {
+    shown = on;
+    if (on) cover = 1;
+  }, enter, step, look, draw, wakeUp, think, scene, get state() {
     return { state, p, lift, year, x, z, room, swing, gap, ground };
   }, set(o) {
     if ("p" in o) p = was = o.p;

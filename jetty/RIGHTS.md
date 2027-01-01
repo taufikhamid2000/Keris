@@ -11,7 +11,8 @@ Checked on 30 December 2026 against the files in `jetty/assets` and each source'
 | Standing, walking and running | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) | MIT | Yes | Keep `MOVES-LICENSE.txt`. The page already carries it |
 | three.js | [three.js](https://github.com/mrdoob/three.js) | MIT | Yes | Keep `THREE-LICENSE.txt`. The page already carries it |
 | Clothes, keris, horse, elephant, houses, plants, other movements, sounds, icons, share picture | made for this game | the owner's | Yes | No |
-| Letters on screen | the player's own system fonts | nothing is shipped | Yes | No |
+| Marcellus (the name and headings) and Source Sans 3 (menus) | [Marcellus](https://fonts.google.com/specimen/Marcellus/license), [Source Sans](https://github.com/adobe-fonts/source-sans) | SIL Open Font License 1.1 | Yes, inside the game. Never sold alone | Keep `assets/ui/FONTS-LICENSE.txt`, which ships with the game |
+| Other letters on screen | the player's own system fonts | nothing is shipped | Yes | No |
 
 The market game in `src/` ships no pictures, models or sounds. Everything in it is made by code, apart from three.js. Its look has not been compared with anything else.
 

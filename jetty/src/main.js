@@ -17,6 +17,7 @@ import { loadMenu } from "./menu.js";
 import { lettering } from "./text.js";
 import { keeper, saved } from "./save.js";
 import { pictures, progress } from "./load.js";
+import { keep } from "./taste.js";
 import { say } from "./words.js";
 import { air } from "./hours.js";
 import { wear } from "./blade.js";
@@ -42,7 +43,7 @@ progress((part) => {
   if (!fill) return;
   fill.style.transform = `scaleX(${part * 0.8})`;
   if (part < 1) return;
-  $("say").textContent = say("Getting the graphics ready");
+  $("say").textContent = say("Lighting the lamps");
   fill.style.transition = "transform 4s cubic-bezier(.2,.6,.4,1)";
   fill.style.transform = "scaleX(.98)";
 });
@@ -129,6 +130,20 @@ function frame(t) {
 }
 const t0 = num("t", 12);
 let clock = t0;
+let snapped = -99;
+function keepShot() {
+  snapped = clock;
+  WORLD.snap = false;
+  const c = document.createElement("canvas"), from = r.domElement, k = Math.min(1, 1100 / from.width);
+  c.width = Math.round(from.width * k);
+  c.height = Math.round(from.height * k);
+  c.getContext("2d").drawImage(from, 0, 0, c.width, c.height);
+  c.toBlob((b) => {
+    const f = new FileReader();
+    f.onload = () => keep("shot", f.result);
+    b && f.readAsDataURL(b);
+  }, "image/jpeg", 0.62);
+}
 function tick(dt, quiet) {
   G.uTime.value = clock += dt;
   if (now?.on) {
@@ -157,6 +172,7 @@ function tick(dt, quiet) {
   }
   if (!quiet) {
     frame(clock);
+    if (WORLD.snap && clock - snapped > 45 && !WORLD.halt && !hero.away) keepShot();
     S.drawnOver?.();
   }
 }
@@ -267,7 +283,13 @@ const pic = auto ? picture(gl, (to) => {
 }) : null;
 const tapped = document.body.dataset.tapped || sessionStorage.getItem("keris-play");
 sessionStorage.removeItem("keris-play");
-const tips = hero && !test ? hints(hero) : null, menu = hero ? loadMenu({ hero, world: WORLD, pic, keeper: save, hints: tips, redraw: () => tick(0) }) : null;
+const tips = hero && !test ? hints(hero) : null, menu = hero ? loadMenu({ hero, world: WORLD, pic, keeper: save, hints: tips, redraw: () => tick(0), stage: (on) => {
+  if (now?.on) return now.title(on), true;
+  document.body.classList.toggle("drift", on);
+  if (on) cam.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.17, 0, innerWidth, innerHeight), cam.updateProjectionMatrix(), tick(0);
+  else cam.clearViewOffset(), cam.updateProjectionMatrix();
+  return false;
+} }) : null;
 function loop(now) {
   if (window.__stop) return;
   requestAnimationFrame(loop);
@@ -293,7 +315,9 @@ addEventListener("keydown", (e) => {
   if (e.code === "KeyP") $("fps").classList.toggle("on");
 });
 if (!still) {
-  $("load")?.remove();
+  const veil = $("load");
+  if (test) veil?.remove();
+  else if (veil) requestAnimationFrame(() => requestAnimationFrame(() => veil.classList.add("gone"))), setTimeout(() => veil.remove(), 900);
   $("tools").hidden = !auto;
   document.body.classList.add("play");
   if (!test && !tapped) menu.open(true);

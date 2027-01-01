@@ -1,5 +1,15 @@
 # Progress
 
+## A new loading screen and main menu · 1 January 2027
+
+The owner asked for one that looks like a big studio made it, researched first. Built from the design in RESEARCH.md.
+
+- **One picture, never black.** Loading and a new game's title are the same view: the keris in yellow cloth on Tok's desk, rain and Kuala Lumpur behind it. The still is `assets/ui/desk.jpg`, made with the game's own camera (`poster()` in `now.js`). It fades into the live room, and a new game pulls the camera back to Taufik.
+- **A saved game** shows the place where he is, with Continue first. From the second start, its loading picture is a small shot of his own game, kept in the browser as `keris-shot` and refreshed after a save.
+- **Fewer pages.** The title has Continue, New game and Settings, plus Quit in the app. Controls, Change keys, Credits, the old market game and Install moved into Settings, which has five tabs: Game, Controls, Sound, Screen, About. LB and RB change tab, or Q and R.
+- **Left out of the design:** the small line with the place and hour under Continue, and the same picture behind "Turn your phone".
+- Pictures on a PC page and a phone page in software Chromium, for a new and a saved game. The fade, the camera move, a controller and real devices are untested. A second start was seen in Malay with the saved picture.
+
 ## Exercise that tires him · 1 January 2027
 
 The owner could press forever "as if I have unlimited stamina". The rules come from RESEARCH.md, with small changes.

@@ -11,7 +11,7 @@ export function saved() {
   }
 }
 export function forget() {
-  for (const k of [KEY, "2026", "silat", "hinted"]) keep(k, null);
+  for (const k of [KEY, "2026", "silat", "hinted", "shot"]) keep(k, null);
 }
 
 export function keeper({ hero, world, off = false }) {
@@ -38,6 +38,7 @@ export function keeper({ hero, world, off = false }) {
     if (!on || !calm()) return false;
     keep(KEY, JSON.stringify(pack()));
     clock = 0;
+    world.snap = true;
     return true;
   };
   const beside = (x, z, y) => {

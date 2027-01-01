@@ -13,13 +13,15 @@ const send = (code, type = 'keydown', more) => {
   return e
 }
 const rows = () => [...document.querySelectorAll('#menu nav button')], row = label => rows().find(b => b.querySelector('span').textContent === label)
-const value = label => row(label).querySelector('em').textContent, foot = () => document.querySelector('#menu p').textContent
+const value = label => row(label).querySelector('em').textContent, foot = () => document.querySelector('#menu p:last-child').textContent
 const {p, part, world, tick} = await field(loadPeta)
 tick()
 const menu = loadMenu({hero:p, world, keeper:{save() {}, stop() {}}})
+const tab = name => [...document.querySelectorAll('#menu .tabs button')].find(b => b.textContent === name).click()
 const page = () => {
   menu.open()
   row('Settings').click()
+  tab('Controls')
   row('Change keys').click()
 }
 const leave = () => { while (menu.on) send('Escape') }
@@ -61,7 +63,7 @@ test('arrows, Enter and Esc still drive the menu when the game uses them', () =>
   bind('KeyL', 'Enter')
   bind('KeyE', 'KeyW')
   menu.open()
-  send('ArrowDown')
+  for (let i = 0; i < 6 && document.querySelector('#menu .at span').textContent !== 'Settings'; i++) send('ArrowDown')
   assert.equal(document.querySelector('#menu .at span').textContent, 'Settings')
   send('Enter')
   assert.ok(row('Language'))
@@ -85,7 +87,9 @@ test('the controls list, hints, prompts, tips and map show the new keys', () => 
   assert.equal(h.now, 'go')
   assert.equal(document.querySelector('#hint b').textContent, 'I A S D')
   menu.open()
-  row('Controls').click()
+  row('Settings').click()
+  tab('Controls')
+  row('See the controls').click()
   const list = [...document.querySelectorAll('#menu dt')].map(e => e.textContent)
   assert.equal(list.length, CONTROLS.keys.length)
   assert.deepEqual([list[0], list[2], list[3], list[4]], ['I A S D', 'Space', 'Shift', 'X'])

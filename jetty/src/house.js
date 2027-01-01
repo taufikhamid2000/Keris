@@ -126,7 +126,7 @@ export async function buildHouse({ vase } = {}) {
   item("wooden_table_02", [0, 0, -1.62], 0, [1.25, 1, 0.92], 1978);
   item("painted_wooden_cabinet", [2.11, 0, -0.3], -PI / 2, [0.94, 0.78, 0.8], 1955, { tint: [0.75, 0.72, 0.64] });
   item("television_02", [2.14, 0.921, -0.46], -PI / 2 - 0.12, 1.04, 1986);
-  item("plastic_monobloc_chair_01", [-1.12, 0, -1.08], 0.75, 0.94, 1994);
+  item("plastic_monobloc_chair_01", [-1.12, 0, -1.08], 0.75, 0.94, 1994).g.userData.prop = "chair";
   item("plastic_thermos", [0.6, 0.8, -1.82], 2.3, 0.86, 1988);
   item("round_spectacles", [0.52, 0.822, -1.66], 2.5, 1, 1968);
   item("standing_picture_frame_01", [2.12, 0.921, -0.1], PI - 0.3, 0.9, 1996, { only: /_01$/ });

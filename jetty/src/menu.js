@@ -16,18 +16,20 @@ export const CONTROLS = {
   touch: [["Drag on the left", "Walk"], ["Drag on the right", "Look around"], ["*Sprint", "Run faster"], ["*Jump", "Jump, or climb what is in front"], ["*Strike", "Strike"], ["*Dodge", "Dodge"], ["*Hit", "Hit"], ["*Talk", "Talk to the person you look at"], ["*Crouch", "Crouch"], ["*Block", "Block"], ["*Focus", "Focus: slow everything down"], ["*Dive", "Dive"], ["*Let go", "Let go"], ["*Draw the keris", "Draw or sheathe the keris"], ["*Raise the sails", "Raise the sails"], ["*Fire", "Fire the ship’s guns"], ["*Map", "Map"], ["Tap the map", "Mark a place on the map"], ["*Today’s list", "Today’s list"], ["*Whistle for the horse", "Whistle for the horse, on the map"]]
 };
 const WALK = [["KeyW", "Walk forward"], ["KeyS", "Walk back"], ["KeyA", "Walk left"], ["KeyD", "Walk right"]], OWN = [...WALK, ...CONTROLS.keys.filter(([k]) => !/ |Mouse|Escape/.test(k))];
-export const CREDITS = [["Poly Haven", "Models, surfaces and skies"], ["MakeHuman", "Faces and bodies"], ["Microsoft Rocketbox", "Standing, walking and running. © 2020 Microsoft, MIT licence"], ["three.js", "3D drawing. © three.js authors, MIT licence"], ["Old writings", "The coin, the sea laws, the harbour law and the poem quote real texts. The raja’s letter borrows a real opening. The rest were written for this game."]];
+export const CREDITS = [["Poly Haven", "Models, surfaces and skies"], ["MakeHuman", "Faces and bodies"], ["Microsoft Rocketbox", "Standing, walking and running. © 2020 Microsoft, MIT licence"], ["Marcellus and Source Sans 3", "Letters. SIL Open Font License 1.1"], ["three.js", "3D drawing. © three.js authors, MIT licence"], ["Old writings", "The coin, the sea laws, the harbour law and the poem quote real texts. The raja’s letter borrows a real opening. The rest were written for this game."]];
 const turn = (list, v, way) => list[max(0, min(list.length - 1, list.indexOf(v) + way))];
 
-export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null }) {
+export function loadMenu({ hero, world, pic, keeper, hints, stage = () => null, redraw = () => null }) {
   const box = document.createElement("div"), gear = $("gear"), full = matchMedia("(display-mode: fullscreen)");
   box.id = "menu";
   box.hidden = true;
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-modal", "true");
-  box.innerHTML = "<div><h1></h1><dl hidden></dl><nav></nav><p></p></div>";
+  box.innerHTML = '<div><h1></h1><p class="under"></p><div class="tabs"></div><dl hidden></dl><nav></nav><p></p></div>';
   document.body.append(box);
-  const [head, table, nav, foot] = box.firstElementChild.children;
+  const [head, under, tabs, table, nav, foot] = box.firstElementChild.children, TABS = ["Game", "Controls", "Sound", "Screen", "About"];
+  let tab = 0;
+  const flick = (by) => page === "settings" && (tab = (tab + by + TABS.length) % TABS.length, draw(0));
   let asking = null, told = "", page = "root", title = false, locked = false, from = [];
   const go = (to) => () => (from.push([page, list.at]), page = to, told = "", draw(0));
   const back = () => {
@@ -73,47 +75,56 @@ export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null 
   }, true);
   const screened = () => !!document.fullscreenElement;
   const PAGES = {
-    root: () => [
-      { label: title ? saved() ? "Continue" : "Play" : "Back to the game", go: close },
-      title && saved() && { label: "New game", go: go("sure") },
-      { label: "Settings", go: go("settings") },
-      { label: "Controls", go: go("controls") },
-      !title && fit() && { label: "Body", go: go("body") },
-      !title && saved() && { label: "New game", go: go("sure") },
-      !$("get").hidden && { label: "Install the game", go: () => $("get").click() },
-      title && { label: "Credits", go: go("credits") },
-      title && !window.keris && { label: "Older game: the market", go: () => location.href = "market/" },
-      (!title || window.keris?.quit) && { label: "Quit", go: quit }
+    root: () => title ? [
+      { label: saved() ? "Continue" : "New game", go: close },
+      saved() && { label: "New game", go: go("sure") },
+      { label: "Settings", go: () => (tab = 0, go("settings")()) },
+      window.keris?.quit && { label: "Quit", go: quit }
+    ] : [
+      { label: "Back to the game", go: close },
+      !hero.away && hero.today && { label: "Today’s list", go: () => (close(), hero.today()) },
+      fit() && { label: "Body", go: go("body") },
+      { label: "Settings", go: () => (tab = 0, go("settings")()) },
+      { label: "Save and quit", go: quit }
     ],
     sure: () => [{ label: "Keep my game", go: back }, { label: "Delete it and start again", go: restart }],
     settings: () => {
       const g = chosen(), c = cycle();
-      return [
-        { label: "Sound", value: taste.loud ? taste.loud + "%" : say("Off"), turn: dial("loud", LOUD) },
-        { label: "Background sound", value: taste.around ? taste.around + "%" : say("Off"), turn: dial("around", LOUD) },
-        { label: "Sound captions", value: yes(taste.captions), turn: then(() => prefer("captions", 1 - taste.captions)) },
-        { label: "Look speed", value: taste.swift + "%", turn: dial("swift", SWIFT) },
-        { label: "Invert look", value: yes(taste.flip), turn: then(() => prefer("flip", 1 - taste.flip)) },
-        { label: "Buttons to hold", value: say(taste.tap ? "Tap on, tap off" : "Hold"), turn: then(() => prefer("tap", 1 - taste.tap)) },
-        device(hero) !== "keys" && { label: "Vibration", value: yes(taste.buzz), turn: then(() => prefer("buzz", 1 - taste.buzz)) },
-        { label: "Text size", value: say({ 100: "Normal", 120: "Large", 140: "Larger" }[taste.text]), turn: (...a) => (sized(...a), lettering()) },
-        { label: "Camera shake", value: yes(taste.shake), turn: then(() => prefer("shake", 1 - taste.shake)) },
-        { label: "Hints", value: yes(taste.hints), turn: then(() => (prefer("hints", 1 - taste.hints), taste.hints && hints?.again())) },
-        { label: "View in 2026", value: say(taste.follow ? "Third person" : "First person"), turn: then(() => prefer("follow", 1 - taste.follow)) },
-        { label: "Lose fitness after days without exercise", value: yes(taste.fades), turn: then(() => prefer("fades", 1 - taste.fades)) },
-        device(hero) !== "touch" && { label: "Change keys", go: go("keys") },
-        c && { label: "A full day", value: c.minutes ? say("%1 minutes").replace("%1", c.minutes) : say("Time stands still"), turn: then((w) => c.faster(w)) },
-        { label: "Graphics", value: say(g.name) + (g.auto ? ` (${say("Auto")})` : ""), turn: then((w) => choose(w)) },
-        pic && { label: "Picture", value: say(pic.name), turn: then((w) => pic.next(w)) },
-        document.fullscreenEnabled && (screened() || !full.matches) && { label: "Full screen", value: yes(screened()), turn: () => (screened() ? document.exitFullscreen() : widen())?.catch?.(() => null) },
-        { label: "Language", value: lang === "ms" ? "Bahasa Melayu" : "English", turn: () => {
+      return [...[
+        [
+          { label: "Language", value: lang === "ms" ? "Bahasa Melayu" : "English", turn: () => {
           keep("lang", lang === "ms" ? "en" : "ms");
           keeper.save();
           if (!title) sessionStorage.setItem("keris-play", "1");
           location.reload();
         } },
-        { label: "Back", go: back }
-      ];
+          { label: "Hints", value: yes(taste.hints), turn: then(() => (prefer("hints", 1 - taste.hints), taste.hints && hints?.again())) },
+          c && { label: "A full day", value: c.minutes ? say("%1 minutes").replace("%1", c.minutes) : say("Time stands still"), turn: then((w) => c.faster(w)) },
+          { label: "View in 2026", value: say(taste.follow ? "Third person" : "First person"), turn: then(() => prefer("follow", 1 - taste.follow)) },
+          { label: "Lose fitness after days without exercise", value: yes(taste.fades), turn: then(() => prefer("fades", 1 - taste.fades)) },
+        ], [
+          { label: "See the controls", go: go("controls") },
+          device(hero) !== "touch" && { label: "Change keys", go: go("keys") },
+          { label: "Look speed", value: taste.swift + "%", turn: dial("swift", SWIFT) },
+          { label: "Invert look", value: yes(taste.flip), turn: then(() => prefer("flip", 1 - taste.flip)) },
+          { label: "Buttons to hold", value: say(taste.tap ? "Tap on, tap off" : "Hold"), turn: then(() => prefer("tap", 1 - taste.tap)) },
+          device(hero) !== "keys" && { label: "Vibration", value: yes(taste.buzz), turn: then(() => prefer("buzz", 1 - taste.buzz)) },
+        ], [
+          { label: "Sound", value: taste.loud ? taste.loud + "%" : say("Off"), turn: dial("loud", LOUD) },
+          { label: "Background sound", value: taste.around ? taste.around + "%" : say("Off"), turn: dial("around", LOUD) },
+          { label: "Sound captions", value: yes(taste.captions), turn: then(() => prefer("captions", 1 - taste.captions)) },
+        ], [
+          { label: "Text size", value: say({ 100: "Normal", 120: "Large", 140: "Larger" }[taste.text]), turn: (...a) => (sized(...a), lettering()) },
+          { label: "Camera shake", value: yes(taste.shake), turn: then(() => prefer("shake", 1 - taste.shake)) },
+          { label: "Graphics", value: say(g.name) + (g.auto ? ` (${say("Auto")})` : ""), turn: then((w) => choose(w)) },
+          pic && { label: "Picture", value: say(pic.name), turn: then((w) => pic.next(w)) },
+          document.fullscreenEnabled && (screened() || !full.matches) && { label: "Full screen", value: yes(screened()), turn: () => (screened() ? document.exitFullscreen() : widen())?.catch?.(() => null) },
+        ], [
+          { label: "Credits", go: go("credits") },
+          !$("get").hidden && { label: "Install the game", go: () => $("get").click() },
+          !window.keris && { label: "Older game: the market", go: () => location.href = "market/" }
+        ]
+      ][tab], { label: "Back", go: back }];
     },
     keys: () => [
       ...OWN.map(([k, label]) => ({ label, value: say(asking === k ? "Press a key" : keyName(k)), go: () => (asking = k, told = "", draw()) })),
@@ -127,6 +138,13 @@ export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null 
   const HEADS = { settings: "Settings", keys: "Change keys", controls: "Controls", credits: "Credits", body: "Body", sure: "Start again?" };
   const draw = (at) => {
     const c = cycle();
+    under.textContent = title && page === "root" ? say(saved() ? "Your story goes on" : "One blade. Five hundred years.") : "";
+    tabs.replaceChildren(...page === "settings" ? [hero.padded && "LB", ...TABS, hero.padded && "RB"].filter(Boolean).map((t) => {
+      const i = TABS.indexOf(t), b = document.createElement(i < 0 ? "b" : "button");
+      b.textContent = i < 0 ? t : say(t);
+      if (i >= 0) b.classList.toggle("on", i === tab), b.onclick = () => (tab = i, draw(0));
+      return b;
+    }) : []);
     box.ariaLabel = head.textContent = page === "root" ? title ? "KERIS" : say("Paused") : say(HEADS[page]);
     box.className = [title && "title", page].filter(Boolean).join(" ");
     const lines = page === "controls" ? CONTROLS[device(hero)] : page === "credits" ? CREDITS : page === "body" ? shape() : null;
@@ -139,9 +157,10 @@ export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null 
       return [a, b];
     }));
     list.fill(PAGES[page](), at);
-    foot.textContent = page === "keys" ? told || say(asking ? "Press the new key. Esc cancels." : "Choose an action, then press its new key.") : page === "settings" ? chosen().later ? say("The new graphics start the next time you open the game.") : "" : page === "sure" ? say("Your saved game will be deleted. Your settings stay.") : page === "root" && !title ? `${hero.away ? say("Kuala Lumpur, 2026") : `${say("Melaka, 1511")} · ${clock(c?.time ?? 19)} · ${world.pitis ?? 0} pitis`}` : "";
+    [...nav.children].forEach((b, i) => b.style.setProperty("--i", i));
+    foot.textContent = page === "keys" ? told || say(asking ? "Press the new key. Esc cancels." : "Choose an action, then press its new key.") : page === "settings" && tab === 3 ? chosen().later ? say("The new graphics start the next time you open the game.") : "" : page === "sure" ? say("Your saved game will be deleted. Your settings stay.") : page === "root" && !title ? `${hero.away ? say("Kuala Lumpur, 2026") : `${say("Melaka, 1511")} · ${clock(c?.time ?? 19)} · ${world.pitis ?? 0} pitis`}` : "";
   };
-  const list = panel({ nav, hero, on: () => !box.hidden, back, start: () => title || close(), seen: () => draw(), scrolls: () => !table.hidden && box.firstElementChild });
+  const list = panel({ nav, hero, on: () => !box.hidden, back, start: () => title || close(), seen: () => draw(), scrolls: () => !table.hidden && box.firstElementChild, side: flick });
   const open = (first = false) => {
     if (world.halt || world.paper) return;
     title = first === true;
@@ -155,11 +174,23 @@ export function loadMenu({ hero, world, pic, keeper, hints, redraw = () => null 
     if (!title) keeper.save();
     box.hidden = false;
     document.body.classList.add("halt");
+    if (title) world.live = stage(true);
     draw(0);
+    box.classList.toggle("fresh", title);
     list.wake();
   };
   const close = () => {
     if (box.hidden) return;
+    if (title) {
+      stage(false);
+      world.live = false;
+      const veil = box.cloneNode(true);
+      veil.id = "menu";
+      veil.classList.remove("fresh");
+      document.body.append(veil);
+      requestAnimationFrame(() => veil.classList.add("leaving"));
+      setTimeout(() => veil.remove(), 450);
+    }
     title = world.halt = false;
     box.hidden = true;
     document.body.classList.remove("halt");

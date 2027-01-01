@@ -1,5 +1,16 @@
 # Progress
 
+## The shout rule, second round · 1 January 2027
+
+Four fixes from the cheat test, built by the Claude coder.
+
+- **Only the thief gets the blame:** the three minutes belong to whoever held the keris at the theft. The item stays stolen whoever carries it.
+- **No free trust:** a stranger still takes a stolen gift and says thank you, but it earns nothing.
+- **Her own goods:** the robbed seller takes her item back when he shares it, without thanks or trust, and stays angry. Her line when he tries to sell it is now "I won’t pay for it", because she does touch it when he gives it back.
+- **Mak Som and Mak Dara** refuse to sell to him for three minutes after a theft, as the town sellers do.
+- **Checked:** three new tests and changes to the others, 231 fast tests and 133 others pass. In Chromium, in English and Malay: three stolen gifts to Cik Melor left trust at 0, Cik Bunga took her fruit back, Wak Long bought honest fruit from the other man, and Mak Som and Mak Dara refused to sell. The change of man was set by script, without the real handover.
+- **Not tested:** a real Deck or phone, touch, and the real handover of the keris.
+
 ## Camera, trees, boats and dialogue · 1 January 2027 · 2627aad
 
 - The 2026 yard shader clears the view outdoors in third person. Software Chromium showed the player at both #44 positions and solid obstacles after turning away. The edge is grainy. Frame cost and physical devices remain untested.

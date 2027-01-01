@@ -136,25 +136,41 @@ This answers the comparison asked for above. I moved him by script, stole from C
 - **Out of scope:** riding for other reasons, the elephant, the ship race and its history.
 - **Accept when:** tests cover leave while getting on, a throw while riding with leave, straying, another person holding the keris, giving the horse back, once-a-day pay, a save after the round but before the pay, and an old save. A scripted round from Pak Alang and back brings no wanted marks. A picture shows him beside the horse in English and Malay.
 
-### G. Round one: a reason to keep playing · draft, not ready to build
+### G. Round one · opening proposal for the owner and Keris story talk
 
-**How this was looked at.** The first minute in software Chromium from a fresh start, and the rest by reading the code. Nobody has played the full fifteen minutes for this.
+**Decision pending.** Can Taufik follow a family name from 2026 to 1511 and ask why Tok kept it? The proposed mystery is what Tok knew about Damak. Leave Damak’s fate and the ending to STORY.md. No story code is approved here.
 
-- **Good already:** the title, the rain, the room and the keris in yellow cloth. It looks like a real game and the mood is right.
-- **The problem:** nothing asks a question the player wants answered.
-  - Mak's message explains why he is there, but he only sees it if he walks to the phone and presses Read.
-  - In 1511 he gets three lines in twelve seconds: "Whose hands are these?", Mak Dara calling him, and "Damak. That was the last name." Then a list: catch a fish, spar, row.
-  - Nobody says that Melaka is about to fall. It is 1511 and the player is never told why that matters.
-- **The hook is already in the game.** The photo line says "Ayah, Tok, Tok's father. After that, nobody remembers the names." Taufik can find out what happened to Damak, and why the family forgot him, before the city falls. The city fell on 24 August 1511, and the calendar in Tok's study shows 24 August 2026.
-- **Smallest version, using what exists:**
-  1. The phone buzzes and Mak's message shows by itself when he first walks towards the desk. He can still read it again.
-  2. After "Damak. That was the last name.", one more thought: "1511. I know this year. In August, the city burns."
-  3. Mak Dara gives him somewhere to go: "Pak Damar is asking for you. He says it can't wait." The task to see Pak Damar is picked for a new player, so the arrow shows at once. Fishing and rowing stay on the list.
-  4. After the sparring, won or lost, Pak Damar says why: ships with crosses on their sails are on their way, and he wants Damak ready. He ends with "There is something about that keris your father never told you. Come back when you can stand against me."
-  5. The next time he wakes in 2026, Mak has sent a new message: "Found Tok's notebook. There's a name in it. Damak. Who is that?"
-- **After that:** the keris already passes to Pak Damar, Mak Som and Hang Wan. Each can hold one part of what happened to Damak, and the fall of the city is the ending. That needs its own brief.
-- **Common sense, still to check by someone else:** what if he goes fishing first, never opens the phone, has spoken to Pak Damar already, loses the fight, or starts with an old save? How does Pak Damar know about the ships, and from whom? The dates and what people in Melaka knew before the fleet came need a source.
-- **Accept when:** a stranger who plays fifteen minutes can say who he is, what he wants and what is coming.
+**Opening playthrough, 7105506.** I ran 900 seconds of simulated play from a fresh 2026 study in software Chromium. I used the phone graphics profile at a 960 × 540 viewport, scripted keyboard input, camera turns and the menu controls. I followed task targets on foot and steered the boat. Movement used game controls throughout. The test harness skipped the title menu, normal hints and most render frames. Timings include simulation steps during menu input and omit real reading time. This is an informed walkthrough, not a blind usability study. Pictures are canvas captures without the HTML prompts.
+
+- 0:08–0:48. Walking straight to the desk offered the cloth. I could unwrap, pick up and draw without reading the phone. A four-second hold fell short. A second, longer hold took me through. I saw Mak Dara’s speech bubble and saw Damak’s name, but had no reason to investigate it yet.
+- 1:09. The list put fishing and rowing 2 m away and Pak Damar 66 m away. I caught a fish first. Taufik’s memory of fishing with his father gave this ordinary action a personal connection. Preserve that detour.
+- 2:00–3:18. The arrow pointed through obstacles by the house. I detoured and jumped, picked Arm throw and won. Pak Damar praised my footwork and I learned the move. The lesson resolved itself without another question. Add the clue after that exchange and give a landmark as well as an arrow.
+- 4:14–8:37. Rowing completed the three tasks. I raised the sail, turned back towards land, went ashore in Upeh and spoke to Raju. The list had expanded. The market triggered a thought about Jonker Street.
+- 10:35. I helped Mak Rokiah pound rice in Bunga Raya. Taufik contrasted his keyboard hands with Damak’s muscle memory. This is the model for the extra thought on arrival. Let a present-day memory change how the player understands the place.
+- 13:19. Back at the kampung, the marked sepak raga destination was empty at about 01:17 game time. The list still suggested joining the boys. Reported separately.
+- 13:50–15:00. After checking the house location in the test fixture, I crawled under the house, pushed up the board and took the keris back to 2026. I put it down and read Mak’s original three messages. The final canvas view was obstructed looking down at the phone. The text was in the separate chat overlay. An unfamiliar player may never find the way back. Give the completed lesson a short optional reminder about the keris in the kampung house, without replacing a chosen task.
+
+**Finding.** The fishing memory, silat lesson and work already reward curiosity. None of them gave me a reason to ask what happens to Damak. The best place to pose that question is on arrival, before the player heads off on a long detour.
+
+**History and its limits.** In [The Commentaries of the Great Afonso Dalboquerque, vol. III, translated by Walter de Gray Birch (1880)](https://archive.org/details/commentariesgre02unkngoog), chapters XIV–XV, pp. 60–65, the ruler of Pasai advises a man to warn Melaka. The Portuguese intercept him and he dies. Do not have him deliver the warning. On p. 65, people captured aboard a junk leaving Melaka say the king already knows the fleet is coming. On p. 66 the fleet arrives and the king asks whether it comes for peace or war. This is a Portuguese account. It cannot tell us what an ordinary teacher knew. A sailor bringing a rumour to the jetty is a fictional link, plausible given the shipping described on p. 65.
+
+The volume’s chronology dates the St James attack to 25 July 1511 and fort building to August. Its introduction describes fire during the first attack. The appended description by Pedro Barreto de Resende dates conquest and foundation to 15 August. The [campaign overview](https://en.wikipedia.org/wiki/Capture_of_Malacca_(1511)#Conquest) describes taking full control starting on 24 August, citing Castanheda, book III, ch. 56. These are different milestones. Keep Monday 24 August 2026 on the phone, let the title say Melaka, 1511, and give the player no exact anniversary or ticking siege clock.
+
+**Five proposed moments**
+
+1. On the first approach to the desk, show Mak’s existing message about the yellow cloth and Tok’s wish. One quiet vibration with visible text. Reading it manually cancels the preview. If the player goes straight to the keris, let the interaction proceed and keep the message available.
+2. After Mak Dara calls him Damak, let Taufik connect the name to the family line. “Damak. My ancestor. The Portuguese take Melaka this year. What happens to him?” Give the two thoughts separate reading time. Keep the question even if the player missed the photos or phone.
+3. Mak Dara says “Pak Damar asked for you. He’s at the training ground.” Only call across the jetty if he is still within earshot. Otherwise use the list. Mark the existing sparring task once if nothing else is marked. Keep fishing and rowing available. Make the similar names clear with “Damak” in the player thought and “Pak Damar · silat teacher” on the destination.
+4. After the first completed bout, win or lose, let the teacher speak once the result and any new move have cleared. “A sailor at the jetty says a Portuguese fleet is coming. If they land, I want you ready.” Then “That keris. Your father carried it the last time I saw him.” The second sentence is proposed fiction for the story session. It offers a clue even on a loss and promises no unbuilt rematch reward.
+5. On the next return through the kampung keris after the clue, Mak’s new message appears once in Tok’s study. “I found Tok’s notebook. He wrote ‘Damak’ inside the cover. Does that name mean anything to you?” Leave it readable on the phone. Mak found a written name independently. She has no knowledge of the time travel.
+
+**Common sense and checks**
+
+- A player can fish, row, ignore the phone, sleep or go home first. Preserve their chosen mark and leave the invitation on the list. An early return shows the original thread. No notebook until the clue.
+- Talking to Pak Damar is different from finishing a lesson. If he was already met, skip the summons when appropriate. If he was beaten before Mak Dara speaks, suppress the invitation and do not make him spar again.
+- Use the completed spar event. A victory calls it in lesson.js and a genuine defeat in moves.js. Walking away or changing mode also calls finish(false) in fight.js and earns no clue. Queue dialogue across interruptions, with no disembodied speech on leaving, during a chase, on a menu or in another era. Resume at the teacher on return. Do not let another keris holder receive a line addressed to Damak.
+- Persist which moments have been read or are pending. Repeated bouts, days, saves and reloads must never duplicate or lose the message. Start only on a new game. Older saves retain their tasks, marks and phone thread.
+- Test a direct path and a fishing detour in both languages. Check on a small screen with sound off. At 15 minutes ask an unbriefed player who they are, what they want to learn and what danger they expect. A scripted run cannot answer for them.
 
 ---
 

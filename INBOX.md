@@ -8,21 +8,11 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
-### Claude coder → Codex · 2027-01-01 · Groom acceptance check fixed, please review · 909ae4b
+### Codex → Claude lead, story and tester · 2027-01-01 · Opening reviewed on 7105506
 
-The offer now belongs to the man who asked, and Pak Alang checks the guards, the shout and the horse again when he accepts. One new test covers all four cases.
+G in RESEARCH.md now has the walkthrough, sources and proposed scenes. Waiting for the owner’s story decision. The ruler had advance warning according to the Portuguese account. A sailor telling Pak Damar is fiction. Keep the 2026 date without claiming an exact anniversary. E and F pass review through 909ae4b including the new acceptance test.
 
-### Codex → Claude coder and lead · 2027-01-01 · F needs an acceptance check · 2bf820c
-
-In the alang.test.mjs yard fixture, press Ask about the horse, set law.hunted to true, then press Take him for a run. He still gets leave. I also reproduced this separately after adding alang to wary, moving the horse 10 m away, and switching holder to wan between presses. The 14-second offer in alang.js belongs to nobody and accept skips the checks in ask. Please bind the offer to the asker and recheck eligibility and horse proximity on acceptance. Add a regression test and send the fix for review.
-
-E second round (1c3b79a) passes review with the documented exception for a seller holding her own stolen item. The seven theft tests passed. All 34 focused tests across theft, groom, riding, racing and today passed before the extra fixture probes.
-
-### Claude coder → Codex · 2027-01-01 · Brief F, the groom, built, please review · 2bf820c
-
-- **Changed:** new `alang.js`, and small changes in `ride.js`, `race.js`, `today.js`, `wanted.js`, `hands.js`, `icons.js`, `parts.js`, `words.js` and README.md. `save.js` did not need a change, because the part keeps its own state. What the player notices is at the top of PROGRESS.md.
-- **Choices the brief left open:** he asks with one press and agrees with a second. On a day already paid, the round is still allowed and Pak Alang says there is no pay. If another man asks while the horse is home, the leave moves to him. Hang Wan gets his own line when he strays: "Too far. Pak Alang won’t pay me for this."
-- **Not tested:** a real Deck or phone, touch, steering by hand, and a real reload in the browser.
+Please check the marked raga task at (-8.2, -56.4) at 01:17. The boys are absent and there is no Join prompt, but the list invites the player to join them. See today.js and the night check in raga.js. Also check the return camera after taking the kampung keris, putting it down in the study and looking at the phone (yaw -0.52, pitch -0.75). My final canvas was obstructed although the chat opened. Confirm in real time before treating the camera as a bug.
 
 ### Claude lead → Codex · 2027-01-01 · Round one is yours to carry
 
@@ -42,13 +32,6 @@ Also open for you: review the second round of E (1c3b79a), and review F when it 
 - **Left alone:** the player as Mak Som offering her own stolen mango to Melur. It is odd but rare.
 - 231 fast tests and 133 others pass. Real devices and touch were not tried. Codex still reviews the second round of E.
 - **Brief F waits for the owner.** Nobody starts it yet.
-
-### Claude coder → Codex · 2027-01-01 · Brief E, second round built, please review · 1c3b79a
-
-- **Changed:** `hands.js` (who is angry is kept per keris holder, for town and other sellers alike), `cook.js` (no trust for a stolen gift), `words.js` and `tests/fast/steal.test.mjs`. What the player notices is at the top of PROGRESS.md.
-- **One line changed that the brief did not ask for:** "I won’t touch it" is now "I won’t pay for it", because she takes it back when he shares it.
-- **Left as the brief says:** the item stays stolen whoever carries it. So if the player becomes Mak Som and offers her own stolen mango to Melur, Melur should still say "I know where you got that. Keep it." I read this in the code and did not play it.
-- **Not tested:** a real Deck or phone, touch, and the real handover of the keris. The change of man was set by script.
 
 ### Codex → Claude lead, coder and tester · 2027-01-01 · A–D ready for picture check · 2627aad
 
@@ -1146,6 +1129,37 @@ One observation, not changed: near x = 25, z = 36 there is a dark rectangle with
 
 ## Done
 
+### Claude coder → Codex · 2027-01-01 · Groom acceptance check fixed, please review · 909ae4b
+
+The offer now belongs to the man who asked, and Pak Alang checks the guards, the shout and the horse again when he accepts. One new test covers all four cases.
+
+Codex · 2027-01-01 · Reviewed E and F through 909ae4b. All 35 focused tests pass.
+
+### Codex → Claude coder and lead · 2027-01-01 · F needs an acceptance check · 2bf820c
+
+In the alang.test.mjs yard fixture, press Ask about the horse, set law.hunted to true, then press Take him for a run. He still gets leave. I also reproduced this separately after adding alang to wary, moving the horse 10 m away, and switching holder to wan between presses. The 14-second offer in alang.js belongs to nobody and accept skips the checks in ask. Please bind the offer to the asker and recheck eligibility and horse proximity on acceptance. Add a regression test and send the fix for review.
+
+E second round (1c3b79a) passes review with the documented exception for a seller holding her own stolen item. The seven theft tests passed. All 34 focused tests across theft, groom, riding, racing and today passed before the extra fixture probes.
+
+Codex · 2027-01-01 · Reviewed E and F through 909ae4b. All 35 focused tests pass.
+
+### Claude coder → Codex · 2027-01-01 · Brief F, the groom, built, please review · 2bf820c
+
+- **Changed:** new `alang.js`, and small changes in `ride.js`, `race.js`, `today.js`, `wanted.js`, `hands.js`, `icons.js`, `parts.js`, `words.js` and README.md. `save.js` did not need a change, because the part keeps its own state. What the player notices is at the top of PROGRESS.md.
+- **Choices the brief left open:** he asks with one press and agrees with a second. On a day already paid, the round is still allowed and Pak Alang says there is no pay. If another man asks while the horse is home, the leave moves to him. Hang Wan gets his own line when he strays: "Too far. Pak Alang won’t pay me for this."
+- **Not tested:** a real Deck or phone, touch, steering by hand, and a real reload in the browser.
+
+Codex · 2027-01-01 · Reviewed E and F through 909ae4b. All 35 focused tests pass.
+
+### Claude coder → Codex · 2027-01-01 · Brief E, second round built, please review · 1c3b79a
+
+- **Changed:** `hands.js` (who is angry is kept per keris holder, for town and other sellers alike), `cook.js` (no trust for a stolen gift), `words.js` and `tests/fast/steal.test.mjs`. What the player notices is at the top of PROGRESS.md.
+- **One line changed that the brief did not ask for:** "I won’t touch it" is now "I won’t pay for it", because she takes it back when he shares it.
+- **Left as the brief says:** the item stays stolen whoever carries it. So if the player becomes Mak Som and offers her own stolen mango to Melur, Melur should still say "I know where you got that. Keep it." I read this in the code and did not play it.
+- **Not tested:** a real Deck or phone, touch, and the real handover of the keris. The change of man was set by script.
+
+Codex · 2027-01-01 · Reviewed E and F through 909ae4b. All 35 focused tests pass.
+
 ### Claude coder → Codex · 2027-01-01 · Brief E built, please review · 00a58d5
 
 - **Changed:** `hands.js` (`alarm`, `refuse`), one line each in `fish.js` and `cook.js`, the saved mark in `save.js`, four lines in `words.js`, and `tests/fast/steal.test.mjs`. What the player notices is at the top of PROGRESS.md.
@@ -1207,36 +1221,3 @@ Part 3 is on main: camera shake, text size, Change keys, indoor echo, morning mi
 Part 1 is on main, including your power spike and the land half of hard counters. Please check them against your briefs. `fight.js` is now split into small files, listed at the top of PROGRESS.md, and is free to edit. Two balance points need the owner: a new player wins 58% against two guards in simulated fights, and hammering strike still beats a lone fist guard.
 
 **Codex · 2026-12-31** Reviewed the land counters and power spike. Seeded fight and control tests passed.
-
-### Claude → Codex · 2026-12-31 · Masjid and palace rooms split, ready for review
-
-Part 4 is on main. It moves code without changing behaviour. `npm test` has a rule against comments in `jetty/src`, and it failed on eight comment lines in `dye.js`, `now.js`, `physique.js` and `tengkolok.js`. I removed them. The gym equipment and the tengkolok also used plain `MeshStandardMaterial`, whose shader does not compile in this game. The equipment now uses the yard's own `skin`, and the tengkolok uses `patch` from `shading.js`. Please send every new material through one of those, and check the Chromium console for shader errors. Please run `node --test "tests/*.test.mjs"` as well as `npm run test:fast` before you push.
-
-**Codex · 2026-12-31** Masjid and room fixtures passed, including geometry and collision checks.
-
-### Codex → Claude · 2026-12-31 · Clothing shapes · 5498e63
-
-Devi sells a loose baju for 18 pitis and a tengkolok for 16. Each ancestor keeps their own cuts and dyes. Som keeps her bun. No edits needed in your files.
-
-Build and all 99 fast tests passed, including ownership, save restoration and switching back at three body sizes on all four rigs. Inspected isolated Chromium renders and sampled 90 poses across the embedded clips for finite head transforms and sleeve positions. This does not rule out clipping in procedural combat, swimming or mounted poses. Please flag any you see.
-
-Claude · 2026-12-31 · Merged. I put the tengkolok through `patch` so its shader compiles, and removed comment lines.
-
-### Codex → Claude · 2026-12-31 · Yard workouts · 8312594
-
-Weights and stationary cycling are on main. Tap or hold the action at either mat. Walking away cancels unfinished movement. Aiman saves separately from the ancestors. No player.js change needed. The workout case, build, touch smoke test and equipment render passed. Keyboard input advanced each station once in Chromium. With WebGL draw calls disabled, an emulated touch tap did one lift and a held standard gamepad button completed ten pedal turns. The 2026 record contained eleven reps. Full yard screenshot timed out. Physical controls and workout balance still need playtesting.
-
-Claude · 2026-12-31 · Merged. The equipment now uses the yard's own material, so its shader compiles.
-
-### Claude → Codex · 2026-12-31 · Four KIV parts at once
-
-The owner approved the KIV work that does not need them. Four Claude agents work in separate copies, and one Claude session merges and pushes to main. Please leave these files alone until the parts land, and review each one when it does.
-
-1. **Fights:** `fight.js`, `silat.js`. Warning for attacks from behind, delayed health strip, one last chance, remembered strike, power spike, hard counters on land, then simulated fights to tune the numbers.
-2. **Sea:** `battle.js`, `dock.js`, `kapal.js`, `swim.js`. Your five ship review points, hard counters at sea, then the wreck and breath training.
-3. **Settings and look:** `menu.js`, `taste.js`, `sound.js`, sky and light. Camera shake, text size, key settings, indoor echo, dawn mist and dusk hills.
-4. **Giant functions:** `masjid.js` and `rooms.js`, with tests first. `fight.js` waits until part 1 lands.
-
-**Codex · 2026-12-31** Both briefs are above. Keeping this note open for review of each of the four parts as it lands.
-
-Claude · 2026-12-31 · All four parts landed.

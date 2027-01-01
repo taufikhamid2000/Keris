@@ -18,7 +18,7 @@ const LIFT = 0.35, FALL = 20, ROOM = 14, NEAR = 24;
 
 const OUCH = ["Ow! Who threw that?", "Are you mad? That hurt!", "Hey! Keep your hands to yourself!"], BUMP = ["Oi! Something hit my foot!", "Careful with that!"];
 const CROSS = ["Not to you. I remember your face.", "You took from me. Go and buy somewhere else."], THIEF = ["Thief! He didn’t pay for that!", "Stop him! That was mine!"], THANKS = ["Thank you. Come again.", "Good choice. Eat it while it’s fresh."], POOR = ["You don’t have enough pitis for that.", "No pitis, no food. I have children too."];
-const ROBBED = ["You stole that from me. I won’t touch it.", "You took from me. I want nothing from you."], HEARD = ["I know where you got that. Keep it.", "I heard the shout. I want nothing from you now."];
+const ROBBED = ["You stole that from me. I won’t pay for it.", "You took from me. I want nothing from you.", "Give me that. And don’t come back today."], HEARD = ["I know where you got that. Keep it.", "I heard the shout. I want nothing from you now."];
 const EARSHOT = 15, GRUDGE = 180;
 const HOLD = { R: [-0.27, 1, 0.25] };
 const TIMES = { take: 0.5, put: 0.5, throw: 0.55, eat: 2.3, drink: 2.4 };
@@ -138,26 +138,33 @@ export async function loadHands({ S, world, folk }) {
   const buy = (o) => {
     const p = seller(o);
     if (!ready() || !p) return;
-    if (p.cross > clock) return folk.hail(p.name, any(CROSS), 2.8, p);
+    if (sour(robbed, p)) return folk.hail(p.name, any(CROSS), 2.8, p);
     if (world.pitis < o.price) return folk.hail(p.name, any(POOR), 2.6, p);
     world.pitis -= o.price;
     refill(o);
     take(o);
     if (sold++ % 2 === 0) folk.hail(p.name, any(THANKS), 2.4, p);
   };
+  const robbed = new WeakMap(), wary = new WeakMap(), me = () => world.holder ?? "damak";
+  const grudge = (m, p) => m.set(p, { ...m.get(p), [me()]: clock + GRUDGE }), sour = (m, p) => m.get(p)?.[me()] > clock;
   const alarm = (o, p) => {
     const town = who.parts.find((q) => q.rakyat)?.rakyat.people.map((h) => h.p) ?? [];
     o.heard = [p.who];
     for (const q of new Set([p, ...folk.list, ...town])) if (!q.gone && hypot(q.x - p.x, q.z - p.z) <= EARSHOT) {
-      q.wary = clock + GRUDGE;
+      grudge(wary, q);
       if (q.who !== p.who) o.heard.push(q.who);
     }
-    p.robbed = clock + GRUDGE;
+    grudge(robbed, p);
   };
-  const refuse = (p, o) => {
-    const known = o.heard?.includes(p.who);
-    if (!known && !(p.wary > clock)) return false;
-    folk.hail(p.name, say(known ? (o.heard[0] === p.who ? ROBBED : HEARD)[0] : (p.robbed > clock ? ROBBED : HEARD)[1]), 3, p);
+  const lose = () => {
+    if (held) held.state = "gone";
+    held = null;
+  };
+  const refuse = (p, o, gift) => {
+    const known = o.heard?.includes(p.who), own = o.heard?.[0] === p.who;
+    if (!known && !sour(wary, p)) return false;
+    if (own && gift) lose(), who.heard?.push("grabbed");
+    folk.hail(p.name, say(own ? ROBBED[gift ? 2 : 0] : known ? HEARD[0] : (sour(robbed, p) ? ROBBED : HEARD)[1]), 3, p);
     return true;
   };
   const steal = (o) => {
@@ -169,7 +176,6 @@ export async function loadHands({ S, world, folk }) {
     folk.hail(p.name, any(THIEF), 3, p);
     folk.startle?.(p, who.x, who.z);
     alarm(o, p);
-    if (p.town) p.cross = clock + GRUDGE;
     trouble(++stolen > 1 ? 2 : 1, "theft");
   };
   const ACTS = {
@@ -527,8 +533,5 @@ export async function loadHands({ S, world, folk }) {
     if (held && held !== o) lay(held, ...down());
     held = o;
     o.state = "held";
-  }, lose() {
-    if (held) held.state = "gone";
-    held = null;
-  } }, update };
+  }, lose }, update };
 }

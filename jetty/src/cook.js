@@ -91,13 +91,13 @@ export async function loadCooking({ S, world, folk }) {
     const cooked = (o.done ?? 0) > 0.72;
     if (!cooked && k.sell) return;
     h.acts.push({ label: say("Share"), key: "R", go() {
-      if (hands.refuse(p, o)) return;
+      if (hands.refuse(p, o, true)) return;
       told = clock + 1;
       hands.lose();
       h.heard?.push("grabbed");
       const list = cooked ? SHARED : FRUIT;
       folk.hail(p.name, say(list[n++ % list.length]), 3, p);
-      world.trust = min(3, (world.trust || 0) + (cooked ? 1 : 0.4));
+      if (!o.heard) world.trust = min(3, (world.trust || 0) + (cooked ? 1 : 0.4));
       if (cooked) h.energy = min(1, h.energy + 0.25), h.health = min(1, h.health + 0.2);
       h.did?.add("share");
     } });

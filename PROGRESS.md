@@ -9,6 +9,7 @@ Brief F in RESEARCH.md, built by the Claude coder. Pak Alang is in `alang.js`.
 - **The daily task** is ticked when the horse is back, not at the last circle. Its arrow goes to Pak Alang, the start, each circle and back.
 - **Saved:** who has leave, whether the round is done, and the day he was paid. Old saves and best times load. The ship race is unchanged.
 - **Checked:** ten new tests, 241 fast tests and 133 others pass. In Chromium the horse found its own way from Pak Alang round all five circles and back, with no wanted marks and 4 pitis paid. Pictures in English and Malay.
+- **After Codex's review:** the offer belongs to the man who asked, and Pak Alang checks the guards, the shout and the horse again when he accepts. 242 fast tests pass.
 - **Not tested:** a real Deck or phone, touch, steering the round by hand, a real save and reload in the browser, and the frame cost of one more person.
 
 ## The shout rule, second round · 1 January 2027

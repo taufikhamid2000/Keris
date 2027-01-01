@@ -71,7 +71,7 @@ export const chest = (f) => [f.b.x - sin(f.b.yaw) * 0.7, f.b.z - cos(f.b.yaw) * 
 export function prone(s, reach) {
   const { h } = s;
   let best = null, top = reach;
-  for (const f of s.foes) if (f.down && !(f.out && f.friendly) && f.st === "fall" && f.t > 0.4 && abs(f.b.y - h.feet) < 0.7) {
+  for (const f of s.foes) if (f.down && !(f.out && (f.friendly || f.blows > 2)) && f.st === "fall" && f.t > 0.4 && abs(f.b.y - h.feet) < 0.7) {
     const [x, z] = chest(f), d = hypot(x - h.x, z - h.z);
     if (d < top) top = d, best = f;
   }

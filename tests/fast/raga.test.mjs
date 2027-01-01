@@ -58,3 +58,11 @@ test('a man who never kicks loses, and can try again', async () => {
   f.tick(.1)
   assert.ok(f.p.acts.some(a => a.label === 'Play the contest'))
 })
+
+test('a player who never drops the ball is asked too', async () => {
+  const f = await ring(4)
+  f.p.offer.go()
+  keepUp(f, s => s.chat, 90)
+  assert.equal(f.raga.state.chat, true)
+  assert.ok(f.raga.state.best >= 15)
+})

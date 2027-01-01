@@ -441,7 +441,7 @@ export async function loadBoat({ S, world }) {
     if (hero.mode && !swum || swum && hero.mode.under || hero.action || hero.feet > 0.8) return;
     at.set(hero.x, 0, hero.z);
     body.worldToLocal(at);
-    const toward = (b.x - hero.x) * Math.sin(hero.yaw + PI) + (b.z - hero.z) * Math.cos(hero.yaw + PI) > 0;
+    const toward = (b.x - hero.x) * Math.sin(hero.yaw + PI) + (b.z - hero.z) * Math.cos(hero.yaw + PI) > 0.75 * hypot(b.x - hero.x, b.z - hero.z);
     if (hypot(at.x, max(0, abs(at.z) - 1.6)) < (b.over || !swum && toward ? 2.4 : 1.75)) hero.offer = b.over ? { text: say("Turn the sampan the right way up"), label: "Turn her over", first: swum, go: () => (b.over = false, hero.heard?.push("splash")) } : { text: say("Row the sampan"), label: "Row", first: swum, go: () => board(hero) };
   };
   const update = (hero, cam, dt) => {

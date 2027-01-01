@@ -98,7 +98,7 @@ export function touch(p, canvas) {
     if (p.mode?.holds || ["hang", "catch", "scale"].includes(move)) return "Let go";
     return !mode && !move && !p.away ? "Crouch" : null;
   };
-  let previous;
+  let previous, blow = "";
   const draw = () => {
     stay.step();
     if (p.grip && taste.tap && !p.offer?.hold) p.grip = false;
@@ -108,8 +108,11 @@ export function touch(p, canvas) {
       up.hidden = !actions.up;
       dash.hidden = !actions.dash;
       if (actions.up) face(up, actions.up);
-      if (actions.dash) face(dash, actions.dash);
+      blow = actions.dash;
+      if (blow) face(dash, blow);
     }
+    const now = actions.dash === "Strike" && p.acts?.find((a) => a.go === p.strike)?.label === say("Stomp") ? "Stomp" : actions.dash;
+    if (now && now !== blow) face(dash, blow = now);
     const { offer } = p, acts = p.acts ?? [], word = down() ?? "";
     if (word !== sunk) {
       sunk = word;

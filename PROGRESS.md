@@ -1,5 +1,13 @@
 # Progress
 
+## Second round of fixes from the tester · 1 January 2027
+
+- **27 and 28, properly this time:** crouching carries on under the kampung house, and the first spot offers the stone again. The larger reach to the sampan now needs him to face it.
+- **36:** the phone button changes to Stomp. **38:** a beaten man can be stomped three times and can no longer kick a weak player to death.
+- **39:** the rivals differ now. Tun Mai and Kulup send balls that need better timing and are less upset by good kicks. In 12 scripted contests each, a player with steady, average and clumsy timing beat Seman 12, 12 and 12 times, Kulup 12, 10 and 6, and Tun Mai 7, 2 and 1.
+- **40:** a player who never drops the ball is asked after 15.
+- **37 waits for the owner:** Pak Damar catches the leg in about two of three stomps.
+
 ## Kampung Baru: the lane outside Tok's gate · 1 January 2027
 
 The owner asked for Kampung Baru to be explorable. This is step 1 of the plan in RESEARCH.md.

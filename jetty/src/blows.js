@@ -12,7 +12,7 @@ function fell(s, f, out) {
   f.out = out;
   f.st = "fall";
   f.t = 0;
-  f.trod = 0;
+  f.trod = f.blows = 0;
   f.rest = out ? f.friendly ? 1.4 : f.kind === "guard" ? 24 : 60 : 0.9;
   hear(s, "fall");
   if (!out) return;
@@ -63,7 +63,8 @@ export function stamp(s, f, m) {
   if (!f.down || f.st !== "fall") return;
   const [x, z] = chest(f), { h } = s;
   if (hypot(x - h.x, z - h.z) > 1.15) return;
-  if (random() < risk(s, f)) {
+  f.blows = (f.blows ?? 0) + 1;
+  if (!(f.out && h.health < 0.2) && random() < risk(s, f)) {
     Object.assign(f, { st: "reap", t: 0, trod: 0, kept: f.t });
     hear(s, "swing");
     if (pain(s, f, { name: "reap" }) && !s.down) s.hurt = { t: 0, keys: TUMBLE, long: 1.4 }, hear(s, "fall");

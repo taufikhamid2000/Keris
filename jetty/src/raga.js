@@ -26,9 +26,9 @@ const DROPPED = ["Aiyo! Again, again!", "Don’t look at your feet. Look at the 
 
 const CHEER = [{ ...READY, L: [0.34, 1.5, 0.2], R: [-0.34, 1.5, 0.2], lean: 2 }, { ...READY, L: [0.3, 1.72, 0.16], R: [-0.3, 1.72, 0.16], lean: -3, hip: [0.84, 0, 0] }], CALM = { ...READY, L: [0.16, 0.98, 0.26], R: [-0.16, 1, 0.24], lean: 3, head: 0 };
 export const RIVALS = [
-  { name: "Seman of Upeh", from: "Upeh", cloth: [0.9, 0.3, 0.24], skin: [0.86, 0.78, 0.72], miss: 0.13, pace: 1, prize: 10, ask: ["Ten! You’re not bad.", "There is a boy in Upeh, Seman. He says nobody here can keep up with him.", "He can be here in no time. Will you play for the kampung?"], hello: "So this is the kampung’s best? Show me.", win: "Ah! My foot slipped. Well played.", lose: "Tell the kampung to send someone older." },
-  { name: "Kulup of Hilir", from: "Hilir", cloth: [0.28, 0.55, 0.34], skin: [0.78, 0.7, 0.64], miss: 0.09, pace: 0.9, prize: 20, ask: ["They talk about you in Hilir now.", "Kulup heard you beat Seman. He plays every day on the sand.", "He wants to see it himself. Will you play him?"], hello: "I came all the way from Hilir. Don’t waste my time.", win: "Hm. They did not lie about you.", lose: "Sand teaches better than grass." },
-  { name: "Tun Mai, from the court", from: "the court", cloth: [0.95, 0.78, 0.25], skin: [0.94, 0.86, 0.8], miss: 0.06, pace: 0.82, prize: 40, ask: ["You will not believe who asked about you.", "Tun Mai. The one who plays with the young lords.", "Keep the ball away from his headcloth. You know that story. Will you play?"], hello: "No bowing in the ring. Here, only the ball is raja.", win: "The court will hear your name. From me.", lose: "You made me work. Few do." }
+  { name: "Seman of Upeh", from: "Upeh", cloth: [0.9, 0.3, 0.24], skin: [0.86, 0.78, 0.72], miss: 0.15, nerve: 0.2, grace: 1, pace: 1, prize: 10, ask: ["Ten! You’re not bad.", "There is a boy in Upeh, Seman. He says nobody here can keep up with him.", "He can be here in no time. Will you play for the kampung?"], hello: "So this is the kampung’s best? Show me.", win: "Ah! My foot slipped. Well played.", lose: "Tell the kampung to send someone older." },
+  { name: "Kulup of Hilir", from: "Hilir", cloth: [0.28, 0.55, 0.34], skin: [0.78, 0.7, 0.64], miss: 0.09, nerve: 0.13, grace: 0.66, pace: 0.9, prize: 20, ask: ["They talk about you in Hilir now.", "Kulup heard you beat Seman. He plays every day on the sand.", "He wants to see it himself. Will you play him?"], hello: "I came all the way from Hilir. Don’t waste my time.", win: "Hm. They did not lie about you.", lose: "Sand teaches better than grass." },
+  { name: "Tun Mai, from the court", from: "the court", cloth: [0.95, 0.78, 0.25], skin: [0.94, 0.86, 0.8], miss: 0.05, nerve: 0.08, grace: 0.42, pace: 0.82, prize: 40, ask: ["You will not believe who asked about you.", "Tun Mai. The one who plays with the young lords.", "Keep the ball away from his headcloth. You know that story. Will you play?"], hello: "No bowing in the ring. Here, only the ball is raja.", win: "The court will hear your name. From me.", lose: "You made me work. Few do." }
 ];
 const ENOUGH = 3, CROWD = [["budin", 2.5, 3.3, [0.7, 0.45, 0.6]], ["budin", 3.35, 3.2, [0.4, 0.5, 0.75]], ["steward", -2.45, 3.3, [0.6, 0.52, 0.4]], ["beras", 2.85, 3.9, [0.45, 0.35, 0.3]], ["budin", 3.62, 4.1, [0.85, 0.8, 0.6]]];
 const ROAR = ["Hoi! Did you see that?", "Again! Again!", "Kampung! Kampung!"];
@@ -145,7 +145,28 @@ export async function loadRaga({ renderer, S, world, folk }) {
     count++;
     h.heard?.push("raga");
     if (i === 2) buzz(35, 0.35);
+    if (!duel && !chat && !asked && won < RIVALS.length && count > 14 && i !== 2) {
+      record();
+      h.done?.("raga");
+      state = "hold";
+      chat = { i: 0, t: 0.4 };
+      count = 0;
+      return;
+    }
     if (!duel && COUNT[count]) folk.hail(boys[count % 2].b.name, say(COUNT[count]), 1.5, boys[count % 2].b), quiet = clock + 2;
+  };
+  const record = () => {
+    const mark = count > best;
+    if (mark && count > 4) {
+      best = count;
+      try {
+        localStorage.setItem("keris-raga", best);
+      } catch {
+      }
+      if (count > 19) h.did?.add("raga");
+      world.trust = min(3, (world.trust || 0) + 0.3);
+    }
+    return mark;
   };
   const drop = () => {
     state = "drop";
@@ -157,16 +178,7 @@ export async function loadRaga({ renderer, S, world, folk }) {
       h.done?.("raga");
       if (won < RIVALS.length && !asked) chat = { i: 0, t: 1.6 };
     }
-    const mark = count > best;
-    if (mark && count > 4) {
-      best = count;
-      try {
-        localStorage.setItem("keris-raga", best);
-      } catch {
-      }
-      if (count > 19) h.did?.add("raga");
-      world.trust = min(3, (world.trust || 0) + 0.3);
-    }
+    const mark = record();
     if (clock > quiet && !chat) folk.hail(boys[told % 2].b.name, say(DROPPED[told++ % 3]), 2.4, boys[told % 2].b);
     show(count, mark && count > 4);
     count = 0;
@@ -253,6 +265,7 @@ export async function loadRaga({ renderer, S, world, folk }) {
     from = 0;
     folk.hail(boys[0].b.name, say("All right. Tell us when you’re ready."), 2.6, boys[0].b);
   };
+  const grace = () => duel && from === 3 ? duel.foe.grace : 1;
   const kick = () => {
     if (!playing() || cool > 0 || state !== "fly") return;
     me.t = 0;
@@ -260,7 +273,7 @@ export async function loadRaga({ renderer, S, world, folk }) {
     cool = 0.36;
     h.heard?.push("swing");
     if (to !== 2) return;
-    if (t > T - EARLY && t < T + LATE) pressed = t;
+    if (t > T - EARLY * grace() && t < T + LATE * grace()) pressed = t;
     else if (t > T * 0.3) cool = 0.9;
   };
   const quit = () => {
@@ -310,7 +323,7 @@ export async function loadRaga({ renderer, S, world, folk }) {
       at.y += PULL * T * T / 2 * s * (1 - s);
       if (to !== 2) {
         const b = who(to);
-        if (to === 3 && duel && duel.slip === undefined) duel.slip = random() < duel.foe.miss + duel.sharp * 0.17 + min(0.2, count * 0.008);
+        if (to === 3 && duel && duel.slip === undefined) duel.slip = random() < duel.foe.miss + duel.sharp * duel.foe.nerve + min(0.2, count * 0.008);
         if (to === 3 && duel?.slip && t > T + 0.06) return duel.slip = undefined, drop();
         if (t > T - SWING && b.t > 0.4) b.t = 0, b.kick = floor(random() * KICKS.length);
         if (t >= T && !(to === 3 && duel?.slip)) {

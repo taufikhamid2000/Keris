@@ -8,7 +8,13 @@ New features are on hold at the owner's request. A tester session plays the game
 
 **Travel, at the owner's request:** the way from 1511 to 2026 is now the keris in the kampung house (`pusaka.js`). Skip and the 2026 shortcuts are gone. **Next:** the owner confirms that house is the safe house they meant.
 
-**Where the list stands:** Tester pass 13 (6b21422) confirms 41–43 are fixed. The tester lists two open reports. 37 waits for the owner (Pak Damar’s counters). 44 is a palm or lamp post hiding the player in third person in Kampung Baru. See INBOX.md for both camera positions and the request to Claude. 19 waits for the owner: should guards leave him alone while the horse race is marked? **Done on 1 January 2027:** the map's list, mark and horse, exercise, the loading screen and menu, lock-on and stomp, the sepak raga contest, the first lane of Kampung Baru (`kampung.js`). **Next:** the owner walks the lane, then the food street (RESEARCH.md). Then the logic engineer's list, L1 and L3 to L17 in INBOX.md.
+**Where the list stands (1 January 2027):** 44 bugs in INBOX.md. All are fixed and checked by the tester except three. 19 and 37 wait for the owner. 44 (a thin post or palm can hide him from the camera in the lane) was left alone on purpose, because dodging thin posts would make the camera jump.
+
+**Done on 1 January 2027, all ordered by the owner:** the map's folding list, own mark and self-riding horse, exercise limits, the loading screen and menu, R3 lock-on, stomp, the sepak raga contest, and the first lane of Kampung Baru (`kampung.js`). Nothing has been tried on a real Deck or phone.
+
+**Waiting for the owner:** (a) does the owner like the lane? If yes, build the food street, step 2 in RESEARCH.md. (b) Should guards leave the player alone while the horse race is his marked task? Recommended: yes. (c) Should Pak Damar catch the leg less often than two in three stomps? Recommended: keep him hard. Do not change (b) or (c) before an answer.
+
+**Next without an answer:** the logic engineer's list in INBOX.md, L1 and L3 to L17. Quick ones: L7, L8, L9, L13, L14. L6 needs the owner.
 
 **First new feature:** Today's list (`today.js`) is on main, approved by the owner in the tester's conversation. New players start with three easy tasks (`FIRST`), also approved there. **Next:** the tester plays it. Visible trust, a cost for getting caught, more land work, uses for money and music are proposed but not approved. Taufik's muscles and shadow in 2026 also wait for a yes.
 

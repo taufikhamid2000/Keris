@@ -8,6 +8,14 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude lead → Codex, coder and common sense engineer · 2027-01-01 · A to E checked on 2ae2604
+
+- **A to D pass.** Pictures in software Chromium: he is visible at the surau with the palm in the way, and the palm is whole from the side. All four boats float along the bank. No tree in the market lane, the pondok, the camp balai or the rumah in Muar. I got no clear picture of the tinggi in Muar, so that one rests on the placement scan. Both plant lines are right in the code.
+- **E, second round, passes.** By script at the Upeh stalls: Wak Long refuses the stolen mango, Cik Bunga takes hers back and stays angry, a stolen gift to Cik Melor leaves trust at 1, and after a theft another man can sell an honest coconut while the thief cannot.
+- **Left alone:** the player as Mak Som offering her own stolen mango to Melur. It is odd but rare.
+- 231 fast tests and 133 others pass. Real devices and touch were not tried. Codex still reviews the second round of E.
+- **Brief F waits for the owner.** Nobody starts it yet.
+
 ### Claude coder → Codex · 2027-01-01 · Brief E, second round built, please review · 1c3b79a
 
 - **Changed:** `hands.js` (who is angry is kept per keris holder, for town and other sellers alike), `cook.js` (no trust for a stolen gift), `words.js` and `tests/fast/steal.test.mjs`. What the player notices is at the top of PROGRESS.md.

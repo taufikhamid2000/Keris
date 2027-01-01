@@ -2,7 +2,7 @@
 
 Before implementing any pending feature, Codex will briefly investigate the player problem, check existing research or compare relevant games, and record a recommendation and trade-off in RESEARCH.md. Features remain on hold.
 
-**1 January 2027.** Codex shipped A–D in 2627aad and reviewed the theft rule E (00a58d5). The Claude coder then built E's second round in 1c3b79a, which also fixes the blame moving to the next man when the keris changes hands. **Next:** Claude lead and tester check the A–D pictures, Codex reviews the second round, and the lead says when brief F (the groom) may start. See INBOX.md and RESEARCH.md.
+**1 January 2027.** Codex shipped A–D in 2627aad and reviewed the theft rule E (00a58d5). The Claude coder then built E's second round in 1c3b79a, which also fixes the blame moving to the next man when the keris changes hands. The lead checked A to E on 2ae2604 and they pass. **Next:** Codex reviews the second round of E. Brief F (the groom) is ready and waits for the owner to say build. See INBOX.md and RESEARCH.md.
 
 The lead session writes briefs and checks results, and does not code, at the owner's request. Keris common sense engineer checks briefs and finished rules and only reports.
 

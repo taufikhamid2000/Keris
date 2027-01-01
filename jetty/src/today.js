@@ -3,7 +3,7 @@ import { SPOTS } from "./fish.js";
 import { face } from "./icons.js";
 import { JOBS } from "./kerja.js";
 import { ISLES } from "./map.js";
-import { aside, panel } from "./panel.js";
+import { keyName } from "./keys.js";
 import { COURSES } from "./race.js";
 import { RING as BALL } from "./raga.js";
 import { GOODS, MARKETS } from "./trade.js";
@@ -34,7 +34,10 @@ export const daily = (day) => [
 ];
 
 export async function loadToday({ world }) {
-  const { head, sum, nav, foot, show } = aside("today"), button = document.getElementById("list"), hud = document.createElement("div"), arrow = document.createElement("span"), text = document.createElement("span"), way = new Vector3();
+  const box = document.createElement("div"), top = document.createElement("button"), nav = document.createElement("nav"), foot = document.createElement("p"), button = document.getElementById("list"), hud = document.createElement("div"), arrow = document.createElement("span"), text = document.createElement("span"), way = new Vector3();
+  document.getElementById("today")?.remove();
+  box.id = "today";
+  box.append(top, nav, foot);
   hud.id = "task";
   hud.hidden = true;
   arrow.textContent = "↑";
@@ -43,7 +46,7 @@ export async function loadToday({ world }) {
   (document.getElementById("tools") ?? document.body).append(hud);
   const edge = { x: 0, z: 0, hx: 0.05, hz: 2.6, a: 0, y0: -1000, y1: -1000 };
   world.boxes.push(edge);
-  let h = null, day = 0, fresh = true, rowed = 0, last = null, done = new Set(), pick = null, on = false, tick = 0, praise = 0;
+  let h = null, day = 0, fresh = true, rowed = 0, last = null, done = new Set(), pick = null, on = false, at = 0, tick = 0, praise = 0;
   const part = (k) => h.parts.find((p) => p[k])?.[k], today = () => fresh ? FIRST : daily(day), ids = () => [...new Set([...today(), ...pick ? [pick] : []])];
   const nearest = (all) => all.filter(Boolean).sort((a, b) => hypot(a[0] - h.x, a[1] - h.z) - hypot(b[0] - h.x, b[1] - h.z))[0] ?? null;
   const clerk = () => nearest([PORT.upeh, PORT.hilir]);
@@ -82,43 +85,52 @@ export async function loadToday({ world }) {
   };
   const step = (id) => STEPS[id]?.() ?? { at: work(id) };
   const gone = (id) => id === "hunt" && !part("battle")?.hunt && part("dock")?.hunted;
-  const close = () => {
-    if (!on) return;
-    on = world.halt = false;
-    show(false);
-    h.drop();
-  };
-  const list = panel({ nav, hero: { get padded() {
-    return h?.padded;
-  }, set padded(v) {
-    h.padded = v;
-  }, set pads(v) {
-    h.pads = v;
-  } }, on: () => on, back: close, start: close, chosen(o) {
-    foot.textContent = o?.line ? say(o.line) : "";
-  } });
-  const open = () => {
-    if (on || !h || !day || world.halt || world.paper || h.away || document.body.classList.contains("now") || ["sleep", "caught"].includes(h.mode?.name)) return;
-    on = world.halt = true;
-    h.tried.today = 1;
-    h.drop();
-    button?.classList.remove("new");
+  const draw = () => {
     const all = ids(), left = all.filter((id) => !done.has(id)).length;
-    head.textContent = say("Today’s list");
-    sum.textContent = say(left ? "Choose one to mark it on the map." : "All done. New ones come every morning.");
-    show(true);
-    list.fill([...all.map((id) => {
-      const { at } = step(id), { label, line } = TASKS[id];
-      if (done.has(id)) return { label, value: "✓", line: "Done for today." };
-      if (gone(id)) return { label, value: say("Tomorrow"), line: "New work comes every morning." };
-      return { label, value: id === pick ? say("Marked") : at ? round(hypot(at[0] - h.x, at[1] - h.z)) + "\u00a0m" : "", line, go() {
-        pick = id === pick ? null : id;
-        praise = tick = 0;
-        close();
-      } };
-    }), { label: "Close", go: close }], Math.max(0, pick ? all.indexOf(pick) : all.findIndex((id) => !done.has(id))));
-    list.wake();
+    at = Math.max(0, Math.min(all.length - 1, at));
+    top.innerHTML = `<b class="talkKey"></b><span>${say("Today’s list")}</span><em>${left ? `${all.length - left}/${all.length}` : "✓"}</em><i aria-hidden="true">${on ? "▴" : "▾"}</i>`;
+    top.firstChild.textContent = h?.padded ? "Y" : say(keyName("KeyO"));
+    top.setAttribute("aria-expanded", on);
+    nav.hidden = foot.hidden = !on;
+    nav.replaceChildren(...all.map((id, i) => {
+      const b = document.createElement("button"), { at: to } = step(id), fin = done.has(id), lost = gone(id);
+      b.append(Object.assign(document.createElement("span"), { textContent: say(TASKS[id].label) }), Object.assign(document.createElement("em"), { textContent: fin ? "✓" : lost ? say("Tomorrow") : id === pick ? say("Marked") : to ? round(hypot(to[0] - h.x, to[1] - h.z)) + "\u00a0m" : "" }));
+      b.classList.toggle("sel", i === at);
+      b.classList.toggle("picked", id === pick);
+      b.disabled = fin || lost;
+      b.onclick = () => (at = i, choose());
+      b.onpointerenter = (e) => e.pointerType === "mouse" && (at = i, mark());
+      return b;
+    }));
+    mark();
   };
+  const mark = () => {
+    [...nav.children].forEach((b, i) => b.classList.toggle("sel", i === at));
+    const id = ids()[at];
+    foot.textContent = !ids().some((o) => !done.has(o)) ? say("All done. New ones come every morning.") : done.has(id) ? say("Done for today.") : id ? say(TASKS[id].line) : "";
+  };
+  const choose = () => {
+    const id = ids()[at];
+    if (!id || done.has(id) || gone(id)) return;
+    pick = id === pick ? null : id;
+    praise = tick = 0;
+    draw();
+    part("peta")?.show();
+  };
+  const fold = (to = !on) => {
+    on = to;
+    if (!on) return draw();
+    h.tried.today = 1;
+    button?.classList.remove("new");
+    at = Math.max(0, pick ? ids().indexOf(pick) : ids().findIndex((id) => !done.has(id)));
+    draw();
+  };
+  const move = (by) => {
+    at = (at + by + ids().length) % ids().length;
+    mark();
+  };
+  const open = () => h && day && part("peta")?.open(true);
+  top.onclick = () => (top.blur(), fold());
   const finish = (id) => {
     if (!TASKS[id] || done.has(id) || !ids().includes(id)) return;
     done.add(id);
@@ -130,10 +142,11 @@ export async function loadToday({ world }) {
     if (fresh) fresh = false, praise = 9, button?.classList.add("new");
   };
   if (button) face(button, "Today’s list"), button.onclick = () => (button.blur(), open());
-  addEventListener("keydown", (e) => e.code === "KeyO" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && open());
   return {
     groups: [],
-    today: { open, close, finish, get goal() {
+    today: { box, draw, fold, move, choose, open, finish, get on() {
+      return on;
+    }, get goal() {
       return pick && step(pick).at;
     }, get pick() {
       return pick;
@@ -168,7 +181,11 @@ export async function loadToday({ world }) {
       praise -= dt;
       const b = part("boat"), stop = pick === "row" && !h.mode && !!b && docked(b);
       if (stop !== edge.y1 > 0) Object.assign(edge, { x: -1.08, z: b.z, y0: stop ? 0.1 : -1000, y1: stop ? 0.95 : -1000 });
-      const goal = praise > 0 || !pick ? null : step(pick);
+      const map = part("peta"), own = map?.mark;
+      if (own && hypot(own[0] - h.x, own[1] - h.z) < 7) map.clear(), praise = 4, text.textContent = "✓ " + say("You’re there");
+      const herd = h.parts.find((p) => p.herd), to = map?.mark ?? (pick ? step(pick).at : null);
+      if (h.mode?.name === "ride" && herd?.goTo && (herd.led || to)) h.acts.push(herd.led ? { label: "Take the reins", key: "H", go: () => herd.goTo(h, null) } : { label: "Let the horse find the way", key: "H", go: () => herd.goTo(h, to) });
+      const goal = praise > 0 ? null : map?.mark ? { at: map.mark, line: say("Your mark") } : pick ? step(pick) : null;
       hud.hidden = !(praise > 0 || goal);
       arrow.hidden = !goal?.at;
       if (!goal) return;

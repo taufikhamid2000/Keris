@@ -1,5 +1,14 @@
 # Progress
 
+## The map: a folding list, your own mark, and a horse that knows the way · 1 January 2027
+
+All asked for by the owner.
+
+- **Today's list** now lives on the map page as a panel that folds. O, ◀ or the list button opens the map with it unfolded. Y or its title folds it.
+- **Your own mark:** press R3 or X on a controller to mark the middle of the map, or tap or click a place. Do it again on the mark to remove it. A line on screen points to it, it is saved, and it goes when he arrives. L3 centres the map on him, which R3 did before.
+- **The horse finds the way** (`jalan.js`): on horseback, one button sends it to your mark, or to the marked task if there is no mark of your own. It follows the roads and both bridges and steps around people. Steering takes over at once.
+- In software Chromium it rode from the kampung to Upeh (64 s), Hilir (70 s) and the rice fields (86 s). It was not tried to the jungle, to islands or to places inside yards. A mark in the sea cannot be reached, and after a while the horse gives up and says so. All suites passed. Not tried on real devices.
+
 ## Tackled, told off and locked up · 1 January 2027
 
 The owner threw stones at guards, could not fight back and was only sent home.

@@ -9,6 +9,7 @@ import { loadSteed, mist } from "./steeds.js";
 import { approach } from "./siul.js";
 import { say } from "./words.js";
 import { loud, taste } from "./taste.js";
+import { route, trot } from "./jalan.js";
 const { sin, cos, abs, min, max, hypot, sign, atan2, PI } = Math, V3 = THREE.Vector3, WATER = -1.45, NEAR = 46, FETCH = 62;
 
 export const HOMES = { horse: [-8.6, -32.2, 0.75], elephant: [-21, -104.5, 0.6] };
@@ -477,6 +478,41 @@ export async function loadRide({ renderer, S, world, folk }) {
     s.stuck = want && abs(real) < 0.15 && abs(s.spin) < 0.15 ? (s.stuck ?? 0) + dt : max(0, (s.stuck ?? 0) - dt * (back ? 0.12 : 1));
   };
 
+  let auto = null, lens = null;
+  const halt = (hero, line) => {
+    auto = null;
+    if (line) hero.tell?.(line, 2.6);
+  };
+  const guide = (hero, s, spec, dt) => {
+    const { to } = auto, left = hypot(to[0] - s.x, to[1] - s.z);
+    if (left < 5) return halt(hero, "We’re there."), null;
+    auto.t += dt;
+    if (left < auto.best - 2) auto.best = left, auto.idle = 0;
+    else if ((auto.idle += dt) > 45 || auto.fails > 9) return halt(hero, "The horse won’t go any further this way."), null;
+    const next = trot(auto.way, [s.x, s.z], 12);
+    if ((auto.look -= dt) < 0 || s.stuck > 0.7 && auto.look < 1.4) {
+      auto.look = 2.2;
+      if (s.stuck > 0.7) auto.fails++, auto.dodge = 1.1, auto.side = -(auto.side ?? 1), s.stuck = 0;
+      const d = hypot(next[0] - s.x, next[1] - s.z), k = min(1, 32 / d), x = s.x + (next[0] - s.x) * k, z = s.z + (next[1] - s.z) * k, y = land.floor(x, z, 60), found = Number.isFinite(y) && lens ? approach({ world, land, spec, hero: { x, z, feet: y }, cam: lens, steed: s }) : null;
+      auto.path = found && !found.fresh ? found.path : null;
+      if (auto.path) s.stuck = 0, auto.fails = max(0, auto.fails - 0.5);
+    }
+    const p = auto.path;
+    while (p?.length > 1 && hypot(p[0][0] - s.x, p[0][1] - s.z) < 1.6 + s.speed * 0.3) p.shift();
+    if (p?.length === 1 && hypot(p[0][0] - s.x, p[0][1] - s.z) < 6) auto.look = min(auto.look, 0);
+    const [x, z] = p?.[0] ?? next, off = abs(wrap(atan2(x - s.x, z - s.z) - s.yaw));
+    if ((auto.dodge -= dt) > 0) {
+      const back = auto.dodge > 0.75, along = atan2(next[0] - s.x, next[1] - s.z);
+      return { aim: back ? s.yaw : along + auto.side * 0.75, top: back ? -1.2 : 1.6, back };
+    }
+    return { aim: atan2(x - s.x, z - s.z), top: min(spec.run * 0.78, 2 + left * 0.4) * max(0.18, 1 - max(0, off - 0.3) * 0.9) };
+  };
+  const goTo = (hero, to) => {
+    if (!sat || hero.mode !== riding || !to) return auto = null, false;
+    const s = sat.steed;
+    auto = { to, way: route([s.x, s.z], to), best: 1e9, idle: 0, look: 0, t: 0, fails: 0, path: null, dodge: 0 };
+    return true;
+  };
   const riding = {
     name: "ride",
     step(hero, input, dt) {
@@ -484,7 +520,10 @@ export async function loadRide({ renderer, S, world, folk }) {
       const aim = want ? atan2(input.dx, input.dz) : s.yaw, off = wrap(aim - s.yaw);
       const back = want && abs(off) > 2.2 && s.stuck > 0.25, top = want ? (run ? spec.run : spec.walk * max(0.5, pushd)) * (back ? -0.45 : max(0.16, 1 - max(0, abs(off) - 0.5) * 0.75)) : 0;
       if (want) moved = true;
-      if (dt > 0) {
+      if (want || leaving || input.up) auto = null;
+      const led = auto && dt > 0 ? guide(hero, s, spec, dt) : null;
+      if (led) drive(h, dt, { want: 1, aim: led.aim, top: led.top, back: led.back });
+      else if (dt > 0) {
         drive(h, dt, { want, aim, top, back, hard: leaving, hop: (input.up || input.down) && !leaving });
       }
       Object.assign(hero, { x: s.x, z: s.z, feet: s.y, heading: s.yaw, turned: s.yaw, trot: s.speed });
@@ -608,6 +647,8 @@ export async function loadRide({ renderer, S, world, folk }) {
   };
 
   const update = (hero, cam, dt) => {
+    lens = cam;
+    if (!sat) auto = null;
     mist.value = 1 - 0.85 * min(1, max(0, (-60 - hero.z) / 16));
     if (sat && hero.mode?.name !== "ride") {
       pose.release();
@@ -673,5 +714,7 @@ export async function loadRide({ renderer, S, world, folk }) {
     world.riding = on ? sat.name : null;
     offer(hero);
   };
-  return { groups, see: groups.slice().filter((_, i) => i % 2), update, herd, land, whistle: call };
+  return { groups, see: groups.slice().filter((_, i) => i % 2), update, herd, land, whistle: call, goTo, get led() {
+    return !!auto;
+  } };
 }

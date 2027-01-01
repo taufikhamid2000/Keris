@@ -230,6 +230,16 @@ export async function loadPeta({ world }) {
 #map .me b{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;background:#c8371f55;animation:ping 1.8s infinite}
 @keyframes ping{from{transform:scale(.4)}to{transform:scale(1.7);opacity:0}}
 #map .goal svg{position:absolute;left:-14px;top:-35px;filter:drop-shadow(0 1px 2px #0009)}
+#map.aim::after{content:"";position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;background:linear-gradient(#3a2614,#3a2614) center/2px 100% no-repeat,linear-gradient(#3a2614,#3a2614) center/100% 2px no-repeat}
+#today{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));width:min(330px,46vw);max-height:calc(100dvh - 84px);display:flex;flex-direction:column;border-radius:14px;background:#0c1114e8;border:1px solid #f4e6c860;color:#f4ead6;overflow:hidden;touch-action:pan-y;cursor:default}
+#today>button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:0;background:none;color:#ffd79a;font:600 15px system-ui;text-align:left;cursor:pointer}
+#today>button span{flex:1}#today em{font-style:normal;opacity:.85}#today>button i{font-style:normal}
+#today nav{display:flex;flex-direction:column;overflow-y:auto;padding:0 6px}
+#today nav button{display:flex;align-items:center;gap:10px;min-height:40px;padding:5px 10px;border:0;border-radius:9px;background:none;color:inherit;font:500 15px/1.25 system-ui;text-align:left;cursor:pointer}
+#today nav button span{flex:1}#today nav button.picked{color:#ffc83d}#today nav button.sel{background:#ffd79a;color:#181a1b}#today nav button:disabled{opacity:.55}
+#today p{margin:4px 16px 12px;color:#c9c0ac;font-size:13px;line-height:1.35}
+@media (max-height:480px){#today nav button{min-height:36px;font-size:14px}#today p{margin-bottom:8px}}
+@media (orientation:portrait){#today{width:min(330px,calc(100vw - 110px))}}
 #map .way i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#c8371f}
 #map .way b{position:absolute;left:7px;top:-.5em;display:none}
 #map .left b{left:auto;right:7px}
@@ -256,7 +266,7 @@ body.now #chart{display:none!important}`;
   };
   sheet.className = "sheet";
   tools.className = "do";
-  const horse = at("horse", "Horse"), boat = at("boat", "Sampan"), ship = at("ship", "Your ship"), keris = at("keris", "The keris"), goal = Object.assign(document.createElement("div"), { className: "at goal", innerHTML: `<svg width="28" height="36" viewBox="0 0 28 36"><path d="M14 35C10 27 2 21 2 13A12 12 0 0 1 26 13C26 21 18 27 14 35Z" fill="#ffc83d" stroke="#5a3418" stroke-width="2"/><path d="M14 6.5L16 11L20.8 11.4L17.2 14.6L18.3 19.3L14 16.8L9.7 19.3L10.8 14.6L7.2 11.4L12 11Z" fill="#5a3418"/></svg>` }), me = at("me");
+  const horse = at("horse", "Horse"), boat = at("boat", "Sampan"), ship = at("ship", "Your ship"), keris = at("keris", "The keris"), flag = Object.assign(document.createElement("div"), { className: "at goal", hidden: true, innerHTML: `<svg width="28" height="36" viewBox="0 0 28 36"><path d="M14 35C10 27 2 21 2 13A12 12 0 0 1 26 13C26 21 18 27 14 35Z" fill="#2fb7a8" stroke="#0d3b38" stroke-width="2"/><path d="M10 6V20M10 7H19L16.5 10L19 13H10" fill="none" stroke="#f4fffd" stroke-width="2.2"/></svg>` }), goal = Object.assign(document.createElement("div"), { className: "at goal", innerHTML: `<svg width="28" height="36" viewBox="0 0 28 36"><path d="M14 35C10 27 2 21 2 13A12 12 0 0 1 26 13C26 21 18 27 14 35Z" fill="#ffc83d" stroke="#5a3418" stroke-width="2"/><path d="M14 6.5L16 11L20.8 11.4L17.2 14.6L18.3 19.3L14 16.8L9.7 19.3L10.8 14.6L7.2 11.4L12 11Z" fill="#5a3418"/></svg>` }), me = at("me");
   for (const [name, x, z, k] of TAGS) {
     const o = document.createElement("div");
     o.className = "tag";
@@ -266,7 +276,7 @@ body.now #chart{display:none!important}`;
     sheet.append(o);
   }
   const wreck = Object.assign(document.createElement("div"), { className: "tag" });
-  sheet.append(wreck, boat, ship, keris, horse, goal, me);
+  sheet.append(wreck, boat, ship, keris, horse, goal, flag, me);
   place(keris, REST.x, REST.z);
   place(wreck, WRECK.x, WRECK.z);
   const press = (key, name, go) => {
@@ -283,6 +293,15 @@ body.now #chart{display:none!important}`;
   near.className = "near";
   box.append(sheet, tools, near);
   document.body.append(box);
+  let mark = null;
+  const put = (x, y) => {
+    const r = sheet.getBoundingClientRect(), u = X0 + (x - r.left) / r.width * W, v = Z0 + (y - r.top) / r.height * H;
+    if (u < X0 || u > X0 + W || v < Z0 || v > Z0 + H) return;
+    const p = flag.firstChild.getBoundingClientRect();
+    mark = !flag.hidden && x > p.left - 4 && x < p.right + 4 && y > p.top - 4 && y < p.bottom + 4 ? null : [Math.round(u), Math.round(v)];
+    h?.heard?.push("knock");
+    show();
+  };
   let h = null, cam = null, on = false, page = null, clock = 0, was = null, held = [];
   let z = matchMedia("(pointer:coarse)").matches ? 2 : 1, slid = 0, vx = 0, vy = 0, beat = 0;
   const pan = (x, y) => {
@@ -291,7 +310,7 @@ body.now #chart{display:none!important}`;
   };
   const ASIDE = [[0, 0], ...[25, 38, 52, 66].flatMap((d) => [[-d, 0], [d, 0], [0, -d], [-d, -d], [d, -d]])];
   const apart = () => {
-    const taken = goal.hidden ? [] : [goal.firstChild.getBoundingClientRect()];
+    const taken = [goal, flag].filter((o) => !o.hidden).map((o) => o.firstChild.getBoundingClientRect());
     for (const o of [horse, keris, ship, boat]) {
       o.style.transform = "";
       if (o.hidden) continue;
@@ -327,7 +346,7 @@ body.now #chart{display:none!important}`;
     return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: hypot(a.x - b.x, a.y - b.y) } : { ...a, d: 0 };
   };
   box.onpointerdown = (e) => {
-    if (e.target.closest("button")) return;
+    if (e.target.closest("button,#today")) return;
     if (!fingers.size) slid = 0;
     vx = vy = 0;
     box.setPointerCapture(e.pointerId);
@@ -346,7 +365,8 @@ body.now #chart{display:none!important}`;
   box.onpointerup = box.onpointercancel = (e) => {
     if (!fingers.delete(e.pointerId) || fingers.size) return vx = vy = 0;
     if (e.timeStamp - beat > 80) vx = vy = 0;
-    if (slid < 6 && e.type === "pointerup" && !sheet.contains(document.elementFromPoint(e.clientX, e.clientY))) close();
+    if (slid >= 6 || e.type !== "pointerup") return;
+    sheet.contains(document.elementsFromPoint(e.clientX, e.clientY).find((o) => o !== box)) ? put(e.clientX, e.clientY) : close();
   };
   box.addEventListener("wheel", (e) => {
     e.preventDefault();
@@ -384,6 +404,8 @@ body.now #chart{display:none!important}`;
     const aim = h.parts.find((p) => p.today)?.today.goal;
     goal.hidden = !aim;
     if (aim) place(goal, ...aim);
+    flag.hidden = !mark;
+    if (mark) place(flag, ...mark);
     apart();
     for (const w of WAYS) if (!marks[w.id] && h.parts.find((p) => p.lorong)?.lorong.found.has(w.id)) {
       const o = marks[w.id] = Object.assign(document.createElement("div"), { className: "tag way" + (w.id === "board" ? " left" : ""), innerHTML: `<i></i><b>${say(w.name)}</b>` });
@@ -392,16 +414,23 @@ body.now #chart{display:none!important}`;
     }
     wreck.textContent = "✕ " + say(h.parts.find((p) => p.wreck)?.wreck.note ?? "A wreck");
   };
-  const pads = () => {
+  const pads2 = (b) => b.some(Boolean) || !!h?.padded, pads = () => {
     if (!on) return;
     const now = navigator.getGamepads?.()?.find?.((g) => g?.mapping === "standard")?.buttons.map((b) => b.pressed) ?? [], hit = (i) => now[i] && !held[i];
-    if (hit(11)) find();
-    if (hit(13)) whistle();
+    const T = h.parts.find((p) => p.today)?.today;
+    if (pads2(now) && !box.classList.contains("aim")) box.classList.add("aim");
+    if (hit(10)) find();
+    if (hit(11) || hit(2)) put(innerWidth / 2, innerHeight / 2);
+    if (hit(3)) T?.fold();
+    if (T?.on && (hit(12) || hit(13))) T.move(hit(13) ? 1 : -1);
+    else if (hit(13)) whistle();
+    if (T?.on && hit(0)) T.choose();
     else if (hit(8) || hit(9) || hit(1)) close();
     h.pads = held = now;
     requestAnimationFrame(pads);
   };
-  const open = () => {
+  const open = (listed = false) => {
+    if (on && listed === true) return h.parts.find((p) => p.today)?.today.fold();
     if (on || world.halt || !h || document.body.classList.contains("now") || h.mode?.name === "caught") return;
     on = world.paper = true;
     h.tried.map++;
@@ -409,6 +438,10 @@ body.now #chart{display:none!important}`;
     document.exitPointerLock?.();
     h.heard?.push("paper");
     for (const b of tools.querySelectorAll("b")) b.textContent = say(keyName(b.dataset.key));
+    const T = h.parts.find((p) => p.today)?.today;
+    if (T && T.box.parentNode !== box) box.append(T.box);
+    if (T) listed === true && !T.on ? T.fold(true) : T.draw();
+    box.classList.toggle("aim", !!h.padded);
     show();
     box.classList.add("on");
     held = Array(20).fill(true);
@@ -432,7 +465,8 @@ body.now #chart{display:none!important}`;
   press("Tab", "Close the map", close);
   press("T", "Whistle for the horse", whistle);
   if (button) face(button, "Map"), button.onclick = () => (button.blur(), toggle());
-  const keys = { Tab: () => close(), Escape: () => close(), KeyC: () => find(), KeyT: () => whistle(), Equal: () => zoom(z * 1.6), NumpadAdd: () => zoom(z * 1.6), Minus: () => zoom(z / 1.6), NumpadSubtract: () => zoom(z / 1.6) };
+  const T = () => h?.parts.find((p) => p.today)?.today, listing = (by) => T()?.on && T().move(by);
+  const keys = { KeyO: () => T()?.fold(), ArrowUp: () => listing(-1), ArrowDown: () => listing(1), Enter: () => T()?.on && T().choose(), KeyX: () => put(innerWidth / 2, innerHeight / 2), Tab: () => close(), Escape: () => close(), KeyC: () => find(), KeyT: () => whistle(), Equal: () => zoom(z * 1.6), NumpadAdd: () => zoom(z * 1.6), Minus: () => zoom(z / 1.6), NumpadSubtract: () => zoom(z / 1.6) };
   addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || /^F\d/.test(e.code)) return;
     if (e.code === "Tab") e.preventDefault();
@@ -442,11 +476,18 @@ body.now #chart{display:none!important}`;
       if (!e.repeat) keys[e.code]?.();
     } else if (e.repeat || world.halt) return;
     else if (e.code === "Tab") open();
+    else if (e.code === "KeyO") open(true);
     else if (e.code === "KeyT" && h && !document.body.classList.contains("now")) whistle();
   }, true);
   return {
     groups: [],
-    peta: { open, close, whistle, draw: () => page ??= draw(world), get on() {
+    keep: () => mark ? { mark } : {},
+    recall: ({ mark: m }) => void (mark = Array.isArray(m) && m.every(Number.isFinite) ? m : null),
+    peta: { open, close, show: () => on && show(), clear: () => mark = null, put, get mark() {
+      return mark;
+    }, set mark(m) {
+      mark = m;
+    }, whistle, draw: () => page ??= draw(world), get on() {
       return on;
     } },
     update(hero, c, dt) {

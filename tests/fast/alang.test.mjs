@@ -122,6 +122,31 @@ test('he refuses a hunted man, a man just called a thief, and when the horse is 
   assert.equal(f.p.offer.label, 'Ask about the horse')
 })
 
+test('the offer is for the man who asked, and he checks again before he agrees', async () => {
+  const f = await yard()
+  f.press('Ask about the horse')
+  f.world.holder = 'damar'
+  f.tick()
+  assert.equal(f.p.offer.label, 'Ask about the horse')
+  f.world.holder = null
+  f.tick(15)
+  for (const [on, off, line] of [
+    [() => f.law.level = 1, () => f.law.level = 0, 'Not with the guards behind you.'],
+    [() => f.wary.add('alang'), () => f.wary.clear(), 'Not to you. I heard what she shouted.'],
+    [() => f.steed.x = 40, () => f.steed.x = HOME[0], 'Where is he? Bring him back first.']
+  ]) {
+    f.face()
+    f.press('Ask about the horse')
+    on()
+    f.press('Take him for a run')
+    assert.equal(f.last(), line)
+    assert.ok(!f.world.leave())
+    off()
+  }
+  f.ask()
+  assert.ok(f.world.leave())
+})
+
 test('no round without leave, and another man does not have it', async () => {
   const f = await yard()
   f.mount()

@@ -23,7 +23,7 @@ export async function loadAlang({ renderer, world, folk }) {
   m.mats.skin.color.multiplyScalar(0.82);
   const p = neighbour(folk, m, { who: "alang", x, z, y, a: -PI / 2, name: "Pak Alang, the Sultan’s groom", lines: ["The grass is better down here than behind the palace.", "He hasn’t had a run for days. Look at him pull.", "He belongs to the Sultan. I only carry the water."] });
   world.circles.push(p.circle);
-  let h = null, leave = null, paid = 0, fresh = true, riding = false, called = null, tame = true, asked = 0;
+  let h = null, leave = null, paid = 0, fresh = true, riding = false, called = null, tame = true, asked = 0, asker = null;
   const part = (k) => h.parts.find((o) => o[k])?.[k], me = () => world.holder ?? "damak", tell = (line) => folk.hail(p.name, say(line), 3.4, p);
   const horse = () => {
     const o = part("herd")?.find((o) => o.name === "horse");
@@ -44,16 +44,23 @@ export async function loadAlang({ renderer, world, folk }) {
     eye.set(x, y + 0.9, z).project(cam);
     return d < 4 || eye.z < 1 && abs(eye.x) < 1.2 && abs(eye.y) < 1.5;
   };
-  const ask = () => {
+  const refused = () => {
     const law = h.parts.find((o) => o.nav);
-    if (law?.hunted || law?.level > 0) return tell("Not with the guards behind you.");
-    if (part("hands")?.wary(p)) return tell("Not to you. I heard what she shouted.");
-    if (!near()) return tell("Where is he? Bring him back first.");
-    asked = 14;
+    if (law?.hunted || law?.level > 0) return "Not with the guards behind you.";
+    if (part("hands")?.wary(p)) return "Not to you. I heard what she shouted.";
+    return near() ? null : "Where is he? Bring him back first.";
+  };
+  const ask = () => {
+    const no = refused();
+    asked = no ? 0 : 14;
+    asker = me();
+    if (no) return tell(no);
     tell(paid === part("dock")?.day ? AGAIN : ASK);
   };
   const accept = () => {
+    const no = refused();
     asked = 0;
+    if (no || asker !== me()) return no ? tell(no) : ask();
     leave = { who: me(), done: false, fast: false };
     tell(GO);
   };
@@ -103,7 +110,7 @@ export async function loadAlang({ renderer, world, folk }) {
       if (p.gone || hero.mode || hero.action || hero.away || abs(hero.feet - y) > 1) return;
       const f = facing(hero, x, z), back = mine() && near();
       if (back ? f.d < CLOSE && leave.done || f.d < 2.4 && f.on > 0.6 : f.d < 2.4 && f.on > 0.6 && !mine()) {
-        const yes = asked > 0, label = back ? "Give the horse back" : yes ? "Take him for a run" : "Ask about the horse";
+        const yes = asked > 0 && asker === me(), label = back ? "Give the horse back" : yes ? "Take him for a run" : "Ask about the horse";
         hero.offer = { text: say(label), label, first: true, go: back ? give : yes ? accept : ask };
       }
     }

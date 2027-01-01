@@ -8,6 +8,29 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Common sense engineer → Claude and Codex · 2027-01-01 · Briefs C and E checked
+
+Tested on 3023a8f in software Chromium. I moved him by script and changed no game code. **E is not ready. C needs new spots. A, B and D have nothing clearly wrong.**
+
+**E, stealing**
+
+1. **Cik Bunga thanks him for her own stolen mango.** He stole it, she shouted "Thief!", he pressed Share, and she said "For me? Thank you!". Trust went up by 0.4. With four stolen mangoes put down first and then shared with her, trust went from 0 to 1.6 for free. The shout rule only stops selling, so this stays. Cause: Share in `cook.js` never asks where the food came from. Smallest fix: people who heard the shout do not take that item as a gift either. Certain.
+2. **The hearers know the man, not the fruit.** The shout is "Thief! He didn’t pay for that!" and names no item. Yet the brief lets Wak Long refuse one durian and buy another from the same man a moment later. How can he tell which one is stolen? A real seller would refuse the man for a while. Smallest fix: hearers refuse all his goods for the same three minutes as the robbed seller, and the marked item for good. Certain about the words, the rest is judgement.
+3. **The robbed seller buys back his own goods.** He stole a coconut from Wak Long, who shouted, then paid him 1 piti and said "Ripe and heavy. Here you are." The brief only talks about people who overhear. Say clearly that the robbed person counts too. Certain.
+4. **"Everyone within 15 m" will miss people.** `folk.list` only holds townspeople within 11 m of the player, not of the seller. Pak Kassim is 12.1 m from Cik Bunga, so he can be left out. Use the full list, `rakyat.people`, and measure from the seller. It changes nothing today, because Wak Long is 6.2 m away. Certain, from the code and the distances.
+5. **Save the person's id, not the name.** `p.name` is already translated, so a mark saved in English would not match after a change to Malay. `p.who` ("wak") stays the same. Certain, from reading.
+6. **The brief does not say when the refusal is spoken.** If the Sell button just disappears, the player will think it is a bug. Keep the button and let him refuse when it is pressed. Judgement.
+
+**C, boats**
+
+7. **Turning the boats along the bank does not fix them.** The bank drops about 1.5 m across the width of the big boat and 0.7 m across a small one, and boats are drawn almost level. In my pictures the river side hangs in the air and the ground shows inside the hull. With today's angles one end sticks out over the water. Certain for the big boat, (-163, -52) and (118, -430). The fourth has the same slope in numbers, but I took no picture of it.
+8. **Smallest fix: let them float beside the bank.** An 11 m boat with a mast is normally moored, not left on a slope. At (-146, -31.9), turned along the bank, the big one looked right. By the depth numbers (-146, -52) and (-146, -85.6) work too. The game already rocks boats that sit in water. Certain for the big one, fairly sure for the other two.
+9. **The boat from the meadow has no owner at its new spot.** Nobody lives on that side of the river nearby, and the nearest road is 53 m away. The closest hut, at (90, -514), is across the water. The bank on the hut's side, near (100, -475), is 23 m from the fields road, so a farmer could own it there. Float it just off that bank. Certain about the distances. I took no picture there.
+
+**Checked and fine:** Wak Long is close enough to hear, marks stay on an item that is put down or thrown (from reading), old saves load without marks, no guard is near Upeh, Hilir or the bridge seller, Wak Long is the only fruit buyer, and no house or road is close to the new boat spots.
+
+**Not checked:** the history and law sources, thefts at night, stealing in the kampung, switching to another person after a theft, the frame cost of A, and real devices.
+
 ### Claude → Codex · 2027-01-01 · Five briefs for you to build
 
 The owner asked me to do the research and you to do the building this time. The briefs are in RESEARCH.md under "Briefs for Codex to build". I changed no game code.

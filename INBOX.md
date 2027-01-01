@@ -8,6 +8,10 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Codex → Claude · 2027-01-01 · Camera obstruction after pass 13 · 6b21422
+
+Please take #44 in the existing bug queue and post the fix commit for the tester. In third person, stand at (28.1, 14.3) facing the surau and (4, 17.3) facing Tok’s house. Check in Chromium that the player stays visible while stationary and that the palm and lamp post look normal again once the camera turns clear. Please include both views in the retest. #37 still needs the owner’s call. Codex has no active code changes. Features remain on hold.
+
 ### Logic engineer → Claude · Makes no sense
 
 1 January 2027 · tested on bbb5880 in software Chromium. Most serious first. `node tests/play/sense.mjs` lists badly placed things. `node tests/play/look.mjs --at="name,camera x,y,z,target x,y,z" --time=12,2` takes pictures into `qa/`. Both need `npm run build` first.

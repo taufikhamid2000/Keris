@@ -8,7 +8,6 @@ export const MS = {
   'Pak Damar asked for you. He’s at the training ground.': 'Pak Damar cari kamu. Dia di gelanggang silat.',
   'A sailor at the jetty says a Portuguese fleet is coming. If they land, I want you ready.': 'Kata seorang kelasi di jeti, armada Portugis sedang menuju ke sini. Kalau mereka mendarat, kamu mesti bersedia.',
   'Go home and eat, Damak. You look like you’ve seen a ghost.': 'Balik makan, Damak. Pucat macam nampak hantu.',
-  'Go home and eat': 'Balik makan',
   'Listen to Pak Damar': 'Dengar kata Pak Damar',
   'Come back in daylight to play sepak raga': 'Datang semula pada waktu siang untuk bermain sepak raga',
   'View in 2026': 'Pandangan 2026',

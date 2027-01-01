@@ -141,3 +141,29 @@ test('every line has Malay', () => {
   assert.ok(lines.length > 14)
   for (const l of lines) assert.ok(MS[l], l)
 })
+
+test('mission 1 activates the next objective once and retains it after a save',async()=>{
+  const {advance,objective}=await import('../../jetty/src/opening.js')
+  const f=await house({on:false})
+  const {p,world,folk,dinner,tick}=f
+  const teacher={x:p.x,z:p.z,name:'Teacher'}
+  p.parts.push({fight:{teacher:{b:teacher}}})
+  world.opening={line:6,wait:0,sparred:true}
+  assert.equal(dinner.on,false)
+  advance(p,folk,()=>{},.1)
+  assert.equal(dinner.on,true)
+  assert.deepEqual(objective(p,teacher),dinner.goal)
+  advance(p,folk,()=>{},.1)
+  assert.equal(folk.said.length,1)
+  const restored=await house({on:false,recall:JSON.parse(JSON.stringify(f.part.keep()))})
+  restored.world.opening={...world.opening}
+  assert.ok(restored.dinner.on)
+  assert.deepEqual(objective(restored.p,teacher),dinner.goal)
+  await f.loaded(()=>dinner.ready)
+  tick()
+  f.into()
+  for(const name of ['seat','wash','how']) f.choose(name)
+  f.finish()
+  assert.equal(dinner.done,true)
+  assert.deepEqual(objective(p,teacher).at,[REST.x,REST.z])
+})

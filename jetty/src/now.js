@@ -1,4 +1,4 @@
-import { BARS, liftedTo, workout } from "./workout.js";
+import { BARS, SETS, liftedTo, workout } from "./workout.js";
 import * as THREE from "three";
 import { LENGTH, keris } from "./blade.js";
 import { devout } from "./devout.js";
@@ -567,7 +567,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
   const step = (dt) => {
     clock += dt;
     t += dt;
-    if (clock > until) thought.style.opacity = 0;
+    if (clock > until && thought.style.opacity > 0) thought.style.opacity = 0, document.documentElement.style.setProperty("--tip", "0px");
     const grip = state === "hold" && hero.gripped;
     hero.step(dt);
     hero.offer = null;
@@ -575,19 +575,20 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     if (state === "off") return;
     was = p;
     const o = state === "free" ? train ?? spot() : null;
-    hero.offer = exercise(o?.stat ? o : null, dt, hero.gripped, mine(), (n,b) => {
+    const plan = exercise(o?.stat ? o : null, dt, train ? hero.gripped : false, mine(), (r, b) => {
       b.reps = (b.reps ?? 0) + 1;
-      checkpoint(!first);
+      if (r.full || r.reps % 5 === 0) checkpoint(!first);
       const stat = say(o.stat === "strength" ? "Strength" : "Stamina");
-      think(stat + " " + b[o.stat].toFixed(2) + " · " + n + "/" + o.count, 1.5, true);
-    }) ?? null;
-    if (o?.stat && hero.offer) {
-      const { go } = hero.offer;
-      hero.offer.go = () => {
-        if (!train) came = [x, z], train = o, hero.yaw = o.stand[2], hero.pitch = o.stat === "strength" ? -0.12 : -0.5;
-        go();
-      };
-    }
+      if (r.full && r.sets >= SETS) think("That’s enough for today. The rest happens while I sleep.");
+      else if (r.risen) think(stat + " " + Math.floor(b[o.stat]) + " ↑", 2, true);
+      else if (r.spent) think("I need a minute.", 2.4);
+      else if (r.full) think(r.good > o.count * 0.7 ? "Good set. Breathe." : "Sloppy. Slower next time.", 2.2);
+    });
+    hero.offer = plan?.text ? plan : null;
+    if (o?.stat && !train) {
+      if (plan?.done) hero.offer = { text: say("Enough for today. Come back tomorrow."), label: "Look", tip: true, go: () => think("That’s enough for today. The rest happens while I sleep.") };
+      else hero.offer = { text: say(o.label), label: o.label, go: () => (came = [x, z], train = o, hero.yaw = o.stand[2], hero.pitch = o.stat === "strength" ? -0.12 : -0.5) };
+    } else if (train && plan?.done) [x, z] = came, train = null;
     if (state === "free") {
       if (o?.keris) hero.offer = unwrapped < 1 ? { text: say("Unwrap the yellow cloth"), label: "Unwrap", go: () => (state = "open", t = 0, V.play("cloth"), chat.classList.remove("on")) } : { text: say("Pick up the keris"), label: "Pick up", go: () => (state = "lift", t = 0, V.play("take"), chat.classList.remove("on")) };
       else if (o?.door) hero.offer = { text: say(ajar ? "Close the door" : "Open the door"), label: ajar ? "Close" : "Open", go: () => z < DOORS.study[1] - 0.29 && handle({ face: [1.5, 2.3], stand: ajar ? [1.28, 1.88] : [1.22, 1.72], closing: ajar, long: ajar ? 1.25 : 0.95, hands: () => swung("study"), go: () => (ajar = !ajar, V.play("door")) }) };
@@ -829,7 +830,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     if (o.state) state = o.state;
   }, tick(dt) {
     clock += dt;
-    if (clock > until) thought.style.opacity = 0;
+    if (clock > until && thought.style.opacity > 0) thought.style.opacity = 0, document.documentElement.style.setProperty("--tip", "0px");
     if (arrived < 3) V.mix(false);
     head.step(hero, dt);
   } };

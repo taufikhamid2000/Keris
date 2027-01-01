@@ -1,5 +1,15 @@
 # Progress
 
+## Exercise that tires him · 1 January 2027
+
+The owner could press forever "as if I have unlimited stamina". The rules come from RESEARCH.md, with small changes.
+
+- **Weights:** hold to lift, let go in the gold band at the top. A miss gives half and costs half as much again. **Bike:** hold and let go to keep the needle in the gold. Flat out is not training.
+- **Stamina:** each lift costs about 17% at the start, less as he gets stronger. Under a third he slows and shakes. When it runs out he has to rest to 60%, about ten seconds. Pressing does nothing until then.
+- **Three sets a day** for each, saved with his body. Then he says it is enough. A new game day brings three more.
+- A full day of weights takes him from 15 to about 17 Strength. Changes show when a whole point is gained.
+- Three new tests. Both stations were played by script in software Chromium on a PC and a phone page, with full-page pictures. How it feels by hand, a controller and real devices are untested. With time standing still no new day comes, so the sets do not come back.
+
 ## The map: a folding list, your own mark, and a horse that knows the way · 1 January 2027
 
 All asked for by the owner.

@@ -41,6 +41,7 @@ export function body(start) {
     },
     day(fades) {
       b.done = {};
+      b.sets = {};
       b.lean = max(0, b.lean - 1);
       for (const k of ["strength", "stamina"]) {
         const r = lose(++b.idle[k]);

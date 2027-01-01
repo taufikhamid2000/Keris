@@ -138,11 +138,13 @@ class Player extends Motion {
     if (down) this.tried.down++;
     if ((this.fresh.has("KeyE") || hit(2)) && this.offer) this.tried.act++, this.offer.go();
     this.gripped = this.keys.has("KeyE") || !!held[2] || !!this.grip;
-    [3, 5, 4, 12].forEach((b, i) => hit(b) && this.acts?.[i]?.go());
+    const plain = this.acts?.filter((a) => !a.pad) ?? [];
+    [3, 5, 4, 12].forEach((b, i) => hit(b) && plain[i]?.go());
+    if (!this.mode && !this.action && !this.away && (hit(3) && !plain[0] || hit(5) && !plain[1])) this.strike?.();
     if (hit(8)) this.chart?.();
     if (hit(9)) this.pause?.();
     if (hit(14)) this.today?.();
-    if (hit(6)) this.still?.();
+    if (hit(6)) this.chatty?.() || this.still?.();
     if (hit(13)) this.whistle?.();
     this.pads = held;
     this.t += dt;

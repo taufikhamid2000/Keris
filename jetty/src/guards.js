@@ -289,7 +289,7 @@ export async function loadGuards(renderer, world) {
   };
 
   const think = (g, hero, dt, hunted, shut, room) => {
-    const d = hypot(hero.x - g.x, hero.z - g.z), mode = hero.mode?.name, range = (mode === "swim" ? 9 : mode === "row" ? 13 : 17) * dark() * (1 - 0.12 * (world.fine ?? 0)), state = g.brain.state;
+    const d = hypot(hero.x - g.x, hero.z - g.z), mode = hero.mode?.name, range = (mode === "swim" ? 9 : mode === "row" ? 13 : mode === "crouch" ? 9 : 17) * dark() * (1 - 0.12 * (world.fine ?? 0)), state = g.brain.state;
     g.d = d;
     g.pointing = max(0, g.pointing - dt);
     if ((g.look -= dt) < 0) {

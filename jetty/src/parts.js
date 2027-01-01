@@ -39,6 +39,8 @@ import { loadCurrent } from "./current.js";
 import { loadShop } from "./shop.js";
 import { loadPeta } from "./peta.js";
 import { loadToday } from "./today.js";
-const PARTS = [loadCycle, loadHours, loadSwim, loadShip, loadBoat, loadShore, loadIstana, loadHousehold, loadLockup, loadThief, loadKitol, loadWanted, loadRide, loadMasjid, loadCountry, loadWilds, loadTowns, loadRakyat, loadRocks, loadHands, loadRest, loadPusaka, loadFishing, loadCooking, loadRaga, loadKerja, loadHeirs, loadFight, loadFit, loadSail, loadKapal, loadDock, loadBattle, loadWreck, loadCurrent, loadRace, loadLorong, loadSurat, loadShop, loadPeta, loadToday];
+import { loadBual } from "./bual.js";
+import { loadSneak } from "./sneak.js";
+const PARTS = [loadCycle, loadHours, loadSwim, loadShip, loadBoat, loadShore, loadIstana, loadHousehold, loadLockup, loadThief, loadKitol, loadWanted, loadRide, loadMasjid, loadCountry, loadWilds, loadTowns, loadRakyat, loadRocks, loadHands, loadRest, loadPusaka, loadFishing, loadCooking, loadRaga, loadKerja, loadHeirs, loadFight, loadFit, loadSail, loadKapal, loadDock, loadBattle, loadWreck, loadCurrent, loadRace, loadLorong, loadSurat, loadShop, loadPeta, loadToday, loadSneak, loadBual];
 
 export const loadParts = (kit) => Promise.all(PARTS.map((load) => load(kit)));

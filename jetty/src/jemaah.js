@@ -3,31 +3,49 @@ import { air } from "./hours.js";
 import { GB, mat4 } from "./kit.js";
 import { loadHero } from "./hero.js";
 import { devout, drumming, LENGTH, prayer, still, sweeping, walking } from "./devout.js";
-import { BX, BZ, F, into, level, LV, many, out } from "./mason.js";
+import { BX, BZ, F, H, into, level, LV, many, out } from "./mason.js";
 import { say } from "./words.js";
 import { loud } from "./taste.js";
 import { mix, ss } from "./sums.js";
 const { min, max, abs, sin, cos, hypot, atan2, PI } = Math, V3 = THREE.Vector3;
 
-export function quietTime(h) {
+const QIBLA = -PI / 2, AGAIN = 39.8, SALAM = 86.8, RUKU = 20.8, PLACES = [-5.15, -3.35, -1.55].flatMap((z) => [0, 1.26, -1.26, 2.1, -2.1, 0.42, -0.42, 2.94, -2.94].filter((x) => (x || z > -2) && (abs(x) < 2 || z > -4)).map((x) => [x, z]));
+const roomy = (h, x, z) => [0, 0.45, 0.9].every((d) => {
+  const [u, v] = out(x, z - d);
+  return !h.hits?.(u, v, LV + F + 0.1);
+});
+export function place(h, x, z, men = []) {
+  const taken = men.map((m) => m.o.row), free = PLACES.filter(([a, b]) => !taken.some(([c, d]) => hypot(a - c, b - d) < 0.6)), by = free.map((p) => [hypot(p[0] - x, p[1] - z) + (p[1] + 5.15) * 1.5, p]).sort((a, b) => a[0] - b[0]);
+  const open = ([a, b]) => {
+    const n = Math.ceil(hypot(a - x, b - z) / 0.25);
+    for (let k = 1; k <= n; k++) if (h.hits?.(...out(mix(x, a, k / n), mix(z, b, k / n)), LV + F + 0.1)) return false;
+    return roomy(h, a, b);
+  };
+  return by.map((o) => o[1]).find(open) ?? null;
+}
+export function quietTime(h, now = null, men = []) {
   if (h.mode?.quiet) {
     h.offer = { text: say("Stand up"), label: "Stand up", first: true, go: h.mode.leave };
     return;
   }
-  if (h.mode || h.action || h.offer || !h.hero || h.hero.belt?.drawn || abs(h.feet - LV - F) > .18) return;
-  const [x,z] = into(h.x, h.z);
-  const book = [[-5.6,1.2],[5.7,3.4]].find(([u,v]) => hypot(u-x,v-z) < 1.15);
-  const mat = abs(x) < 4.3 && abs(z - 2.45) < .53;
-  if (!book && !mat) return;
+  if (h.mode || h.action || h.offer || !h.hero || h.hero.belt?.drawn || abs(h.feet - LV - F) > .18 || h.speed > 0.6) return;
+  const [x,z] = into(h.x, h.z), called = !!now && (now.state !== "wait") && !(now.state === "pray" && now.clock > SALAM - 12);
+  const book = called ? null : [[-5.6,1.2],[5.7,3.4]].find(([u,v]) => hypot(u-x,v-z) < 1.15);
+  const inside = abs(x) < H - 0.35 && z < H + 0.3 && z > -H + 1.2 || abs(x) < 6.8 && z >= H + 0.3 && z < 11.2;
+  const spot = called && inside ? place(h, x, z, men) : null;
+  if (!book && !(inside && (spot || roomy(h, x, z)))) return;
   const label = book ? "Read" : "Pray";
-  h.offer = { text: say(book ? "Read at the book stand" : "Pray"), label, go() {
+  h.offer = { text: say(book ? "Read at the book stand" : called ? "Pray with the jemaah" : "Pray"), label, go() {
     if (h.mode || h.action) return;
     const { group, bone } = h.hero, set = devout(group, bone);
     const rest = Object.values(bone).map(b => [b, b.quaternion.clone()]), hip = bone.pelvis.position.clone();
-    const facing = book ? atan2(book[1]-z, x-book[0]) : -PI/2;
-    let elapsed = 0;
+    const facing = book ? atan2(book[1]-z, x-book[0]) : QIBLA;
+    let elapsed = 0, going = spot, pace = 0, late = 0, own = !called;
     const mode = {
       quiet: true, name: book ? "read" : "pray",
+      get still() {
+        return !going;
+      },
       leave() {
         if (h.mode !== mode) return;
         h.mode = null;
@@ -36,15 +54,35 @@ export function quietTime(h) {
         h.hero.move(0, 0);
       },
       step(_, input, dt) {
-        elapsed += dt;
-        if (input.up || input.down || hypot(input.x,input.z) > .25 || !book && elapsed >= LENGTH) mode.leave();
+        if (input.up || input.down || hypot(input.x,input.z) > .25) return mode.leave(), 0;
+        pace = 0;
+        if (going) {
+          const [u, v] = into(h.x, h.z), d = hypot(going[0] - u, going[1] - v), go = min(d, 1.25 * dt);
+          if (d > 0.03) {
+            const [a, b] = out(u + (going[0] - u) / d * go, v + (going[1] - v) / d * go);
+            h.heading = h.turned = atan2(a - h.x, b - h.z);
+            [h.x, h.z] = [a, b];
+            pace = 1.25;
+            return go;
+          }
+          going = null;
+        }
+        h.heading = h.turned = h.heading + atan2(sin(facing - h.heading), cos(facing - h.heading)) * min(1, dt * 6);
+        if (own) elapsed += dt;
+        else if (now.state === "pray") {
+          if (!elapsed) late = now.clock > RUKU + 36 ? 4.8 : now.clock > RUKU ? AGAIN : 0;
+          elapsed = max(0.01, now.clock - 0.4);
+          if (late && elapsed > SALAM) own = true, elapsed = late;
+        } else if (elapsed || now.state === "wait") own = true;
+        if (!book && elapsed >= LENGTH) mode.leave();
         return 0;
       },
       pose(_, dt) {
-        set(book ? still("read") : prayer(elapsed), dt);
+        if (pace) return h.hero.move(pace, dt);
+        set(book ? still("read") : elapsed ? prayer(elapsed) : still("stand"), dt);
       }
     };
-    h.heading = h.turned = facing;
+    if (!going) h.heading = h.turned = facing;
     h.mode = mode;
   }};
 }
@@ -249,9 +287,9 @@ export async function jemaah({ renderer, world, folk, outer, see }, b) {
   };
   const look = new V3();
   return {
-    men,
+    men, now,
     step(hero, near, dt) {
-      if (near || hero.mode?.quiet) quietTime(hero);
+      if (near || hero.mode?.quiet) quietTime(hero, now, men);
       now.met ||= near;
       if (now.met) now.clock += dt;
       if (now.state === "wait" && now.clock > (now.done ? 330 : 25)) {

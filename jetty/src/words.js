@@ -1,5 +1,7 @@
+import { LINES } from "./tutur.js";
 import { keyName } from './keys.js'
 export const MS = {
+  ...LINES,
   'View in 2026': 'Pandangan 2026',
   'Third person': 'Orang ketiga',
   'First person': 'Orang pertama',
@@ -1024,6 +1026,18 @@ export const MS = {
   'It stopped. I can smell the wet road.': 'Dah berhenti. Boleh bau jalan basah.',
   'I’m getting soaked. Better get under a roof.': 'Basah kuyup aku. Baik cari bumbung.',
   'I’m dripping all over Tok’s floor.': 'Habis lantai Tok kena titis air.',
+  'Pray with the jemaah': 'Solat berjemaah',
+  'Talk': 'Bual',
+  'Talk to %1': 'Bual dengan %1',
+  'Be nice': 'Berbudi',
+  'Be rude': 'Biadab',
+  'Hit': 'Pukul',
+  'to talk to the person you look at': 'untuk berbual dengan orang yang kau pandang',
+  'to crouch. Guards see you from less far.': 'untuk bongkok. Pengawal nampak kau dari jarak lebih dekat saja.',
+  'Talk to the person you look at': 'Berbual dengan orang yang dipandang',
+  'Talk to the person you look at, or focus': 'Berbual dengan orang yang dipandang, atau fokus',
+  'Hit, when nothing else is offered': 'Pukul, bila tiada pilihan lain',
+  'You': 'Kau',
   'Take up the keris and wake in 2026': 'Ambil keris dan bangun pada 2026',
   'Take the keris': 'Ambil keris',
   'The keris': 'Keris',

@@ -42,3 +42,11 @@ test('the drum calls the men in, they pray and they go home', () => {
   assert.equal(folk.list.length, 8)
   assert.deepEqual([days.map(d => d[0]).join(''), hash(days)], ['8888811111111111111111111111111111123468', 'ad20c262c69f'])
 })
+
+test('he finds a free place in a row, and never one that is taken or beside a pillar', async () => {
+  const {PEOPLE, place} = await import('../../jetty/src/jemaah.js'), them = PEOPLE.map(o => ({o}))
+  const at = place({hits:() => false}, 0, 6, them)
+  assert.ok(at && PEOPLE.every(o => Math.hypot(o.row[0] - at[0], o.row[1] - at[1]) > 0.6))
+  assert.ok(Math.abs(at[0]) < 2 || at[1] > -4)
+  assert.equal(place({hits:() => true}, 0, 6, them), null)
+})

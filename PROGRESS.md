@@ -1,5 +1,15 @@
 # Progress
 
+## Talk to anyone, hit, crouch, and pray with the jemaah · 1 January 2027
+
+All asked for by the owner after playing.
+
+- **Talk** (`bual.js`, lines in `tutur.js`): look at someone and press L2, X on a keyboard, or the talk button on a phone. Then Be nice, Be rude or Hit. About thirty named people have lines of their own. Everyone else draws from lines for sellers, elders, children, guards, sailors, farmers, the masjid and the palace. They remember rudeness in the saved game and cool down by a step each day. Rudeness costs a little trust. Insulting a guard twice brings a warning. In a fight L2 is still Focus.
+- **Hit:** Y or RB on a controller when nothing else is offered, and a button on a phone. It was possible before, but only the keyboard had it.
+- **Crouch** works anywhere on open ground: C, B or a phone button. Guards see him from about half as far. At an edge the same button still climbs down.
+- **Pray** anywhere on the masjid floor or porch, facing the qibla. When the drum calls, he can walk to a free place in the row and follow the imam. If he joins late he makes up what he missed.
+- Checked in software Chromium by pictures, with a simulated controller and a phone page. The late join was timed, not watched. All suites passed. Not tried on real devices. The Malay lines need a native check. The people in the 2026 yard cannot be talked to, because there are none yet.
+
 ## Rain that stops, and hands that open doors · 1 January 2027
 
 Both asked for by the owner after playing.

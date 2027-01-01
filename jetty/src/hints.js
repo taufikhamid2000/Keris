@@ -20,6 +20,8 @@ const HINTS = [
   { id: "calm", at: (h) => on(h, "fight") && h.tried.hits > 5, done: (h) => h.slow < 1, line: "to focus and slow the fight down", with: { keys: () => cap("KeyV"), pad: () => key("L2"), touch: () => face("Focus") } },
   { id: "dive", at: (h) => on(h, "swim"), done: (h) => on(h, "swim") && h.tried.down > h.tried.dry, line: "to dive under", with: { keys: () => cap("KeyC"), pad: () => key("B"), touch: () => face("Dive") } },
   { id: "tired", at: (h) => h.spent, done: (h) => h.fed, line: "You are out of breath. Slow down, or eat and drink.", with: {} },
+  { id: "talk", at: (h) => out(h) && !h.mode && h.acts?.some((a) => a.who), done: (h) => h.tried.talk > 0, line: "to talk to the person you look at", with: { keys: () => cap("KeyX"), pad: () => key("L2"), touch: () => face("Talk") } },
+  { id: "crouch", at: (h) => out(h) && !h.mode && h.tried.go > 40, done: (h) => h.tried.sneak > 0, line: "to crouch. Guards see you from less far.", with: { keys: () => cap("KeyC"), pad: () => key("B"), touch: () => face("Crouch") } },
   { id: "map", at: (h) => out(h) && !h.mode && h.tried.go > 22, done: (h) => h.tried.map > 0, line: "to open the map", with: { keys: () => cap("Tab"), pad: () => key("View"), touch: () => face("Map") } },
   { id: "whistle", at: (h) => out(h) && !h.mode && h.tried.rode > 3 && h.tried.go > 30, done: (h) => h.tried.whistle > 0, line: "to call the horse to you", with: { keys: () => cap("KeyT"), pad: () => key("▼"), touch: () => face("Map") }, also: { touch: "then the horse button, to call the horse to you" } },
   { id: "home", at: (h) => out(h) && !h.mode && h.tried.go > 60, done: (h) => h.tried.home > 0, line: "To go back to 2026, take up the keris in your house in the kampung. The map shows it.", with: {} }

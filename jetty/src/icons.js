@@ -4,6 +4,9 @@ const WAVES = "M3 19c2-2 4-2 6 0s4 2 6 0 4-2 6 0", HEAD = (x, y) => `M${x - 1.6}
 const FISH = "M3 12C6 7 12 6.5 16 12C12 17.5 6 17 3 12ZM16 12L21 8V16ZM7.5 11.2V11.3", KERIS = "M12 2C10.5 4 13.5 5.5 12 7.5S13.5 11 12 14M7.5 14.5H16.5M12 14.5V19L14.5 21.5", SUN = "M3 19H21M6.5 19a5.5 5.5 0 0 1 11 0", DOOR = "M6 21V3H17V21M3 21H21M13.5 12V12.6";
 const COIN = "M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M9.5 9.5H14.5V14.5H9.5Z", MOON = "M20 14A8.5 8.5 0 1 1 10 4a7 7 0 0 0 10 10Z";
 const PIC = {
+  chat: "M4 5H20V15H11L6.5 19.5V15H4ZM8 10H8.1M12 10H12.1M16 10H16.1",
+  smile: "M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M9 10V10.1M15 10V10.1M8.5 14C10 16.3 14 16.3 15.5 14",
+  frown: "M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M8 9L10.5 10.3M16 9L13.5 10.3M8.5 16C10 13.8 14 13.8 15.5 16",
   list: "M9 6H20M9 12H20M9 18H20M3.5 6L4.8 7.3L7 4.7M3.5 12L4.8 13.3L7 10.7M3.5 18L4.8 19.3L7 16.7",
   run: HEAD(15.5, 3.8) + "M13.2 8L10.5 13.5L14.5 16L13 21M10.5 13.5L8.5 17.5L4 17.5M6.5 12L8.5 8.5L13.2 8L15.5 11.5L19 11",
   jump: HEAD(12, 3.6) + "M7 4.5L12 8.3L17 4.5M12 8.3V13L8.5 14.5L9.5 18M12 13L15.5 14.5L14.5 18M6 22H18",
@@ -58,7 +61,7 @@ const PIC = {
 };
 const PLAIN = {
   "Start race": "race", "Cancel race": "close",
-  "Sprint": "run", "Jump": "jump", "Dodge": "dodge", "Strike": "strike", "Block": "block", "Focus": "look", "Raise the sail": "sail", "Lower the sail": "let", "Raise the sails": "sail", "Lower the sails": "let", "Take the helm": "helm", "Leave the helm": "out", "Anchor": "anchor", "Moor": "moor", "Fire": "gun", "Throw": "throw", "Eat": "eat", "Drink": "drink", "Put down": "put", "Put it down": "put", "Pick up": "hand", "Let go": "let", "Drop down": "let", "Get down": "let",
+  "Sprint": "run", "Jump": "jump", "Dodge": "dodge", "Strike": "strike", "Hit": "strike", "Talk": "chat", "Be nice": "smile", "Be rude": "frown", "Block": "block", "Focus": "look", "Raise the sail": "sail", "Lower the sail": "let", "Raise the sails": "sail", "Lower the sails": "let", "Take the helm": "helm", "Leave the helm": "out", "Anchor": "anchor", "Moor": "moor", "Fire": "gun", "Throw": "throw", "Eat": "eat", "Drink": "drink", "Put down": "put", "Put it down": "put", "Pick up": "hand", "Let go": "let", "Drop down": "let", "Get down": "let",
   "Dive": "dive", "Breathe out": "surface", "Surface": "surface", "Crouch": "crouch", "Stand up": "stand", "Get up": "stand", "Climb": "climb", "Ride": "horse", "Row": "row", "Get out": "out", "Sit": "sit", "Sleep": "sleep", "Rest": "sleep", "Fish": "fish", "Cast": "cast", "Pull": "fish", "Hold to pull": "fish",
   "Kick": "kick", "Look": "look", "Read": "read", "Open": "door", "Close": "door", "Next": "next", "Draw the keris": "keris", "Take the keris": "keris", "Sheathe the keris": "keris", "Hold to draw": "keris", "Hold to chop": "axe", "Hold to grill": "flame", "Hold to plant": "sprout", "Hold to pound": "pound", "Hold to turn them": "turn",
   "Until dawn": "dawn", "Until sunset": "sunset", "Watch the sun go down": "sunset", "Map": "map", "Today’s list": "list", "Close the map": "close", "Whistle for the horse": "horse", "Zoom in": "more", "Zoom out": "less", "Find me": "here"

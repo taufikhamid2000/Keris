@@ -35,7 +35,7 @@ async function controls(t, time) {
   return {player, tick, tap, labels, document, navigator}
 }
 
-const standing = ['Jump', 'Sit', 'Sprint']
+const standing = ['Crouch', 'Jump', 'Sit', 'Sprint']
 for (const time of ['day', 'evening']) {
   test(time + ' bench shows only available actions and restores movement on Get up', async t => {
     const {player, tap, labels} = await controls(t, time)
@@ -99,7 +99,7 @@ test('fight buttons dodge and strike without latching a sprint', async t => {
   player.release('KeyS')
   player.mode = null
   tick()
-  assert.deepEqual(labels(), standing)
+  assert.deepEqual(labels(), ['Crouch', 'Hit', 'Jump', 'Sit', 'Sprint'])
 })
 
 test('repeated bench visits keep touch, Space and gamepad A in sync', async t => {

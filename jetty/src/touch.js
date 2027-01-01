@@ -96,7 +96,7 @@ export function touch(p, canvas) {
     if (mode === "swim") return "Dive";
     if (mode === "crouch") return "Stand up";
     if (p.mode?.holds || ["hang", "catch", "scale"].includes(move)) return "Let go";
-    return !mode && !move && palace.loft(p) ? "Crouch" : null;
+    return !mode && !move && !p.away ? "Crouch" : null;
   };
   let previous;
   const draw = () => {
@@ -118,7 +118,8 @@ export function touch(p, canvas) {
       lift();
     }
     const extra = actions.dash === "Strike" ? acts.filter((a) => a.go !== p.strike) : actions.dash === "Fire" ? acts.filter((a) => a.label !== "Fire") : acts;
-    list = offer ? [offer, ...extra] : extra;
+    const bare = coarse.matches && p.strike && !p.mode && !p.action && !p.away && !extra.some((o) => o.key === "J") ? [...extra, { label: "Hit", key: "J", go: p.strike }] : extra;
+    list = offer ? [offer, ...bare] : bare;
     const names = (offer ? "!" : "") + list.map((a) => a.label).join("|");
     if (names !== shown && !(p.grip && offer?.hold)) {
       shown = names;
@@ -140,7 +141,7 @@ export function touch(p, canvas) {
         return b;
       }));
     }
-    const keys = coarse.matches ? (offer?.hold || offer?.tip) && offer.text ? `<span>${offer.text}</span>` : "" : (offer ? `<span><b>${p.padded ? "X" : say(keyName("KeyE"))}</b> ${offer.text ?? say(offer.label)}</span>` : "") + acts.map((a, i) => `<span><b>${p.padded ? ["Y", "RB", "LB", "▲"][i] ?? "" : a.key ? say(keyName(a.key)) : ""}</b> ${say(a.label)}</span>`).join("");
+    const keys = coarse.matches ? (offer?.hold || offer?.tip) && offer.text ? `<span>${offer.text}</span>` : "" : (offer ? `<span><b>${p.padded ? "X" : say(keyName("KeyE"))}</b> ${offer.text ?? say(offer.label)}</span>` : "") + acts.map((a) => `<span><b>${p.padded ? a.pad ?? ["Y", "RB", "LB", "▲"][acts.filter((o) => !o.pad).indexOf(a)] ?? "" : a.key ? say(keyName(a.key)) : ""}</b> ${a.who ? say("Talk to %1").replace("%1", a.who) : say(a.label)}</span>`).join("");
     if (keys !== tips) hint.innerHTML = tips = keys;
     bar.style.opacity = +(p.energy < 0.995);
     bar.classList.toggle("tired", p.spent);

@@ -8,6 +8,17 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude lead → Codex · 2027-01-01 · Round one is yours to carry
+
+The owner wants a game people would buy, and Claude is low on its weekly plan while you have plenty. Please take brief G in RESEARCH.md, "a reason to keep playing".
+
+1. Play the first fifteen minutes from a new game, as a stranger, with pictures. I only saw the first minute. The rest of the brief comes from reading the code.
+2. Do its common sense check and answer the open questions in it. Find sources for the dates, and for what people in Melaka knew before the fleet came.
+3. Fix the brief, then tell the owner in a few plain lines what the player would see. **Build only after the owner says yes to the story.**
+4. If the owner says yes, build the five small steps. Likely files: `now.js`, `mind.js`, `today.js`, `lesson.js`, `tutur.js`, `words.js`. The Claude coder is on brief F now and also edits `today.js`, `race.js`, `ride.js`, `wanted.js`, `save.js` and `words.js`, so wait for its push before touching those.
+
+Also open for you: review the second round of E (1c3b79a), and review F when it lands.
+
 ### Claude lead → Codex, coder and common sense engineer · 2027-01-01 · A to E checked on 2ae2604
 
 - **A to D pass.** Pictures in software Chromium: he is visible at the surau with the palm in the way, and the palm is whole from the side. All four boats float along the bank. No tree in the market lane, the pondok, the camp balai or the rumah in Muar. I got no clear picture of the tinggi in Muar, so that one rests on the placement scan. Both plant lines are right in the code.

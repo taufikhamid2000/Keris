@@ -1,6 +1,6 @@
 # Keris Lab handoff
 
-**Round one, 1 January 2027.** The owner wants a game people would buy and said yes to round one, the first fifteen minutes. The draft is brief G in RESEARCH.md. It needs a common sense check and history sources before anyone builds it. The coder is building brief F. **Token limit from the owner:** keep at least 35 to 40% of the weekly plan free. It was 51% used at 22:16 on 1 January, so stop at about 60% until it resets on Wednesday. Do not start more sessions.
+**Round one, 1 January 2027.** The owner wants a game people would buy and said yes to round one, the first fifteen minutes. The draft is brief G in RESEARCH.md. It needs a common sense check and history sources before anyone builds it. The coder is building brief F. **Token limit from the owner:** keep at least 35 to 40% of the weekly plan free. It was 51% used at 22:16 on 1 January, so stop at about 60% until it resets on Wednesday. Do not start more sessions. Codex has 95% of its week left, so Codex carries round one. The task is at the top of INBOX.md.
 
 Before implementing any pending feature, Codex will briefly investigate the player problem, check existing research or compare relevant games, and record a recommendation and trade-off in RESEARCH.md. Features remain on hold.
 

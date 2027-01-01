@@ -91,6 +91,7 @@ export async function loadCooking({ S, world, folk }) {
     const cooked = (o.done ?? 0) > 0.72;
     if (!cooked && k.sell) return;
     h.acts.push({ label: say("Share"), key: "R", go() {
+      if (hands.refuse(p, o)) return;
       told = clock + 1;
       hands.lose();
       h.heard?.push("grabbed");

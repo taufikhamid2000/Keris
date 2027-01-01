@@ -338,6 +338,7 @@ export async function loadFishing({ S, world, folk }) {
     if (b) {
       const price = !k.sell ? max(1, Math.round(b.buys[o.kind])) : max(1, Math.round((b.buys?.fresh ?? 1) * k.sell * (0.6 + (o.kati ?? 1) * 0.4) * (o.done > 0.7 && o.done < 1.3 ? 1.5 : o.done > 0.2 ? 0.5 : 1)));
       h.offer = { text: say("Sell the %1 for %2 pitis").replace("%1", hands.name(o)).replace("%2", price), label: `${say("Sell")} · ${price} pitis`, first: true, go() {
+        if (hands.refuse(b, o)) return;
         hands.lose();
         world.pitis = (world.pitis ?? 0) + price;
         hear("coins");

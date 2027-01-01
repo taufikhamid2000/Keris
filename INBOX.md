@@ -58,6 +58,28 @@ The owner asked for this. K, the 2026 button, ◀ and the pause menu entry no lo
 
 First full pass · 31 December 2026 · tested on ab4b423 in software Chromium. Claim a bug by writing your name beside its number.
 
+**Tenth pass · lock-on, stomp, the sepak raga contest and the fixes, tested on 4b4b25a.** No crashes and no page errors. New: 36 to 40. Not fixed: 27, and 28 in my check.
+
+**27. Not fixed · Crouching, he still stops at the edge of the kampung house.** He stops at z -46.0 with a controller and with the keyboard. "Crawl under the house" is now offered there, so he is no longer stuck. The cause is certain: `sneak.js` sets `keen` when `input.dx² + input.dz² > 0.1`, but those are metres moved in one frame (about 0.05), so it is never true.
+
+**28. Still there · At (0, 5.2), facing the kampung, the offer is still "Row the sampan".** Half a metre to the right it is the stone.
+
+**36. Confusing on a phone · The button never changes to Stomp.** With a man on the ground the offer becomes "Pijak", and pressing the button does stomp, but the button keeps the strike picture and the name "Pukul". A phone player cannot know he is about to take the risk. `primaryActions` in `touch.js` gives one fixed name for the whole fight. Certain.
+
+**37. Fairness · Pak Damar catches the leg nearly every time.** 24 of 35 stomps, with Strength 22. Every knockdown with a stomp ended in a catch, because a good stomp keeps him down and the chance grows. Each catch costs about a seventh of the player's health, and a good stomp takes one of his points. Stomping him is a trap, and nothing warns the player. Against guards it was 13 of 38, which felt reasonable. The owner should decide if Pak Damar is meant to be this hard.
+
+**38. Small · A beaten thug can kill a player who keeps pressing.** After one thug is beaten the other runs away, and the button stays on Stomp for the man on the ground. In one run a player who kept pressing stomped 29 times, was caught 8 times and lost all his health, with nothing to gain. Offering Stomp on a beaten man once or twice would be enough.
+
+**39. Balance · The three sepak raga rivals feel the same.** 18 contests by script with a human-like timing error, two for each rival and skill. Steady player: 3:0 against all three. Average player: 3:0 or 3:1 against all three. Clumsy player: lost to Seman once and Kulup twice, and beat Tun Mai both times. Few games, but Tun Mai from the court was not harder. The player's own timing decides almost everything.
+
+**40. Small · A very good player is never invited.** The boys ask only after the ball drops. A player who kept it up 203 times over 200 seconds heard nothing until then. Asking at ten, or soon after, would fix it.
+
+**Works, lock-on:** R3 on and off with two and three guards, flicking right and left goes to the man on that side, the marks around his health show who is locked, and the phone button locks too. **Stomp:** the camera swings so it can be seen, and it works on guards, thugs and Pak Damar. **Contest:** the invitation, "Not now" and "Play the contest" later, the score, the crowd cheering, a win (10 pitis), a loss and trying again, and walking away halfway. After a save and reload with one win, Kulup comes next. Played with a controller in English and by touch in Malay with Larger text. On that phone the rival's first bubble covers part of the ring for about three seconds, before the first serve.
+
+**Fixed, checked again:** 25, 29, 30, 32, 33 and 34. The desk behind "Turn your phone" looks good.
+
+**Not checked:** 26, 31 and 35 again, the keyboard B key and the middle mouse button for the lock, and real devices. The win with one rival before the reload was set by script.
+
 **Ninth pass · the loading screen and main menu, tested on df2397e.** No crashes and no page errors. New: 32 to 35.
 
 **32. Fixed on main, waits for the tester · Looks wrong on a phone · Menu text is hard to read over a bright saved game.** With the phone upright, "KISAH KAU BERSAMBUNG" fades into the sand and the end of it cannot be read. In Settings the values on the right ("48 minit", "Hidup", "Tutup") have the same problem, upright and a little sideways. Repeat: save in the kampung at 11:00, 390 × 844, Malay, choose to play upright, look at the title and then Settings. The dark shade covers only the left side. Darken the whole picture on narrow screens and on the Settings page. Certain. A saved game at night was not tried.

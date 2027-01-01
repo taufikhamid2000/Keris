@@ -1,5 +1,16 @@
 # Progress
 
+## Tackled, told off and locked up · 1 January 2027
+
+The owner threw stones at guards, could not fight back and was only sent home.
+
+- **Fight back:** while guards chase him and one is close, the button says so on every device. It was always possible, but only the keyboard had it.
+- **Being caught** (`penjara.js`): a guard grabs him. Press again and again within about a second to break free, which costs stamina and starts the fight. Otherwise he is thrown face down, told off for what he did, and led away with his hands behind him.
+- **The cell:** he really goes to the lock-up. Pay 10 or 20 pitis, wait until morning, or crawl out through the loose log. About seven seconds after that they notice and hunt him again. It costs a point of trust, and stolen goods in his hand are taken. Being in the cell is saved.
+- In water, in the sampan or on a horse he is taken without the fall.
+- **New day:** sleeping in the evening now gives a new day, list and cargo. `dock.js` only noticed a jump of twelve hours before (L2 in INBOX.md).
+- All four ways out were run in software Chromium and the stages checked in pictures. All suites passed. Not tried on real devices. Losing a fight to guards still sends him to 2026.
+
 ## Talk to anyone, hit, crouch, and pray with the jemaah · 1 January 2027
 
 All asked for by the owner after playing.

@@ -352,7 +352,7 @@ export async function loadDock({ S, world, folk }) {
       }
       clock += dt;
       const now = part("cycle")?.cycle.time;
-      if (hour !== null && now < hour - 12) day++;
+      if (hour !== null && now < hour - 6) day++;
       hour = now ?? hour;
       settle(hold, dt);
       stow();

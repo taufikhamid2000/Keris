@@ -1,6 +1,8 @@
 import { barges } from "./folk.js";
 import { loadGuards } from "./guards.js";
 import { palace } from "./istana.js";
+import { file } from "./load.js";
+import { arrest } from "./penjara.js";
 import { say } from "./words.js";
 const { abs, hypot, max, min } = Math, NAME = "Palace guard";
 const WARN = {
@@ -15,7 +17,7 @@ const THRONE = ["Away from the throne!"], HORSE = ["Come back with that horse!"]
 const OUT = { swim: ["Get out of that water!", "He has to come out sometime."], row: ["Bring that sampan back!"], high: ["Come down from there!", "We can wait all night."] };
 const LOST = ["Where did he go?", "He can’t be far. Look around."];
 const COOL = 9, HOUSE = { x: -14.8, z: -42, yaw: -1.6 }, PATH = { x: -7.2, z: -48.5, yaw: 3.1 }, JETTY = { x: 0, z: 5.2, yaw: 0 };
-let asked = 0, cause = "shove", sounds = [];
+let asked = 0, cause = "shove", crime = "blame", sounds = [];
 
 export const trouble = (level, why = "blame") => {
   asked = max(asked, level);
@@ -73,6 +75,7 @@ export async function loadWanted({ renderer, world, folk }) {
   };
   const chase = (hero, to) => {
     level = max(level, to);
+    crime = cause;
     cool = 0;
     grab = hunted ? 0 : -1;
     const g = guards.alarm(hero, level > 2 ? 999 : 26, hunted ? 0 : 0.8, level > 2);
@@ -98,7 +101,6 @@ export async function loadWanted({ renderer, world, folk }) {
     } else if (warned && ++strikes > 1) chase(hero, 2);
   };
 
-  let t = 0, moved = false;
   const send = (hero) => {
     const to = (hero.z < -30 ? [HOUSE, PATH] : [JETTY]).find((s) => {
       const y = hero.floor(s.x, s.z, 1.5);
@@ -109,36 +111,13 @@ export async function loadWanted({ renderer, world, folk }) {
     calm();
     guards.list.forEach((g) => guards.place(g, hero));
   };
-  const held = {
-    name: "caught",
-    step(hero, input, dt) {
-      t += dt;
-      if (t > 0.6 && !moved) {
-        moved = true;
-        send(hero);
-      }
-      if (t > 1.3) {
-        black.style.opacity = 0;
-        hero.mode = null;
-        folk.hail(say(NAME), say("Go home, and behave yourself."), 3.5);
-      }
-      return 0;
-    },
-    pose(hero, dt) {
-      hero.hero.move(0, dt);
-    }
-  };
+  const prison = arrest({ world, folk, guards, black, rest: JSON.parse(new TextDecoder().decode(await file("hero/pose.json"))), calm, trouble }), held = prison.mode;
   const seize = (hero) => {
-    if (hero.mode?.name === "row") hero.hero.mixer.stopAllAction();
-    Object.assign(hero, { mode: held, moves: [], elapsed: 0, action: null, input: null, buffer: 0, offer: null });
-    t = 0;
-    moved = false;
-    black.style.opacity = 1;
     quiet = 0;
-    speak(["Got you!"], 1.2);
+    prison.seize(hero, level, crime);
   };
   const reached = (hero) => guards.list.some((g) => {
-    if (g.brain.state !== "alert" || hero.mode?.under || g.duel || hero.mode?.name === "fight") return false;
+    if (g.brain.state !== "alert" || prison.safe || g.hold > 0 || hero.mode?.under && hero.mode.name !== "crouch" || g.duel || hero.mode?.name === "fight") return false;
     if (ridden) return abs(ridden.steed.speed) < 1.5 && abs(ridden.steed.y - g.y) < 1 && g.d < (ridden.name === "horse" ? 1.7 : 2.6);
     const mode = hero.mode?.name, up = abs(hero.feet - g.y);
     return mode === "row" ? g.d < 1.35 && up < 1.4 : mode === "swim" ? g.d < 0.95 && up < 1.6 : g.d < 0.95 && up < 1;
@@ -165,8 +144,7 @@ export async function loadWanted({ renderer, world, folk }) {
       folk.onBarge(g);
     }
     const seen = hunted && guards.list.filter((g) => g.sees && g.brain.state === "alert"), out = seen && seen.length > 0 && seen.every((g) => g.out);
-    if (hero.mode === held) hero.offer = null;
-    else if (black.style.opacity > 0) black.style.opacity = 0;
+    prison.step(hero, dt);
     if (hero.mode === held) grab = 0;
     else if (hunted) {
       grab = !safe && reached(hero) ? grab + dt : min(grab + dt, max(0, grab - dt));
@@ -207,7 +185,11 @@ export async function loadWanted({ renderer, world, folk }) {
     }
     show(level, cool > 1.5 && hunted, clock);
   };
-  return { groups: guards.groups, see: guards.see, update, guards: guards.list, nav: guards.nav, folk, send, get hunted() {
+  const late = (hero) => {
+    prison.choices(hero);
+    if (hunted && !hero.mode && !hero.action && !safe && guards.list.some((g) => g.brain.state === "alert" && g.d < 4.5 && abs(g.y - hero.feet) < 1)) hero.acts.unshift({ label: "Fight back", key: "J", go: () => hero.strike?.() });
+  };
+  return { groups: guards.groups, see: guards.see, update, late, prison, keep: prison.keep, recall: ({ jail }) => void (prison.jailed = jail), guards: guards.list, nav: guards.nav, folk, send, get hunted() {
     return hunted;
   }, get level() {
     return level;

@@ -8,6 +8,12 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Claude coder → Codex · 2027-01-01 · Brief F, the groom, built, please review · 2bf820c
+
+- **Changed:** new `alang.js`, and small changes in `ride.js`, `race.js`, `today.js`, `wanted.js`, `hands.js`, `icons.js`, `parts.js`, `words.js` and README.md. `save.js` did not need a change, because the part keeps its own state. What the player notices is at the top of PROGRESS.md.
+- **Choices the brief left open:** he asks with one press and agrees with a second. On a day already paid, the round is still allowed and Pak Alang says there is no pay. If another man asks while the horse is home, the leave moves to him. Hang Wan gets his own line when he strays: "Too far. Pak Alang won’t pay me for this."
+- **Not tested:** a real Deck or phone, touch, steering by hand, and a real reload in the browser.
+
 ### Claude lead → Codex · 2027-01-01 · Round one is yours to carry
 
 The owner wants a game people would buy, and Claude is low on its weekly plan while you have plenty. Please take brief G in RESEARCH.md, "a reason to keep playing".

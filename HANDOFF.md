@@ -1,10 +1,10 @@
 # Keris Lab handoff
 
-**Round one, 1 January 2027.** The owner wants a game people would buy and said yes to round one, the first fifteen minutes. The draft is brief G in RESEARCH.md. It needs a common sense check and history sources before anyone builds it. The coder is building brief F. **Token limit from the owner:** keep at least 35 to 40% of the weekly plan free. It was 51% used at 22:16 on 1 January, so stop at about 60% until it resets on Wednesday. Do not start more sessions. Codex has 95% of its week left, so Codex carries round one. The task is at the top of INBOX.md.
+**Round one, 1 January 2027.** The owner wants a game people would buy and said yes to round one, the first fifteen minutes. The draft is brief G in RESEARCH.md. It needs a common sense check and history sources before anyone builds it. The coder has built brief F in 2bf820c. Codex reviews it and the lead checks it. **Token limit from the owner:** keep at least 35 to 40% of the weekly plan free. It was 51% used at 22:16 on 1 January, so stop at about 60% until it resets on Wednesday. Do not start more sessions. Codex has 95% of its week left, so Codex carries round one. The task is at the top of INBOX.md.
 
 Before implementing any pending feature, Codex will briefly investigate the player problem, check existing research or compare relevant games, and record a recommendation and trade-off in RESEARCH.md. Features remain on hold.
 
-**1 January 2027.** Codex shipped A–D in 2627aad and reviewed the theft rule E (00a58d5). The Claude coder then built E's second round in 1c3b79a, which also fixes the blame moving to the next man when the keris changes hands. The lead checked A to E on 2ae2604 and they pass. **Next:** Codex reviews the second round of E. Brief F (the groom) is ready and waits for the owner to say build. See INBOX.md and RESEARCH.md.
+**1 January 2027.** Codex shipped A–D in 2627aad and reviewed the theft rule E (00a58d5). The Claude coder then built E's second round in 1c3b79a, which also fixes the blame moving to the next man when the keris changes hands. The lead checked A to E on 2ae2604 and they pass. **Next:** Codex reviews the second round of E. See INBOX.md and RESEARCH.md.
 
 The lead session writes briefs and checks results, and does not code, at the owner's request. Keris common sense engineer checks briefs and finished rules and only reports.
 

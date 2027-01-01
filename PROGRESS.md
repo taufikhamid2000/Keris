@@ -1,5 +1,16 @@
 # Progress
 
+## The horse race is now the groom's job · 1 January 2027
+
+Brief F in RESEARCH.md, built by the Claude coder. Pak Alang is in `alang.js`.
+
+- **What the player notices:** Pak Alang stands by the Sultan's horse from 7:00 to 19:00. Ask him, take the horse once round Bunga Raya on the same loop, and bring it back for 4 pitis, once a day. With his leave the guards stay quiet about the horse. Without it they react as before, and he shouts "Hey! He's not yours to call!".
+- **Leave** belongs to the man who asked. It ends when he gives the horse back, or rides more than 60 m from the loop and more than 20 m from the line between the loop and the horse's home. The roads the horse takes stay within 8 m of that line.
+- **The daily task** is ticked when the horse is back, not at the last circle. Its arrow goes to Pak Alang, the start, each circle and back.
+- **Saved:** who has leave, whether the round is done, and the day he was paid. Old saves and best times load. The ship race is unchanged.
+- **Checked:** ten new tests, 241 fast tests and 133 others pass. In Chromium the horse found its own way from Pak Alang round all five circles and back, with no wanted marks and 4 pitis paid. Pictures in English and Malay.
+- **Not tested:** a real Deck or phone, touch, steering the round by hand, a real save and reload in the browser, and the frame cost of one more person.
+
 ## The shout rule, second round · 1 January 2027
 
 Four fixes from the cheat test, built by the Claude coder.

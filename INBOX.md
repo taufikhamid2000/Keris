@@ -58,6 +58,19 @@ The owner asked for this. K, the 2026 button, ◀ and the pause menu entry no lo
 
 First full pass · 31 December 2026 · tested on ab4b423 in software Chromium. Claim a bug by writing your name beside its number.
 
+**Twelfth pass · the fixes, checked again on 2531923 (782ba02).** No new bugs. Open now: 37 (the owner decides) and the small 41 to 43.
+
+**Fixed:**
+- **26:** the bubble never touched the wanted marks in 639 frames over three arrests on a PC page.
+- **27:** crouching, he goes straight on under the kampung house, with a controller and with the keyboard.
+- **28:** facing the kampung at the first spot, the offer is "Pick up the stone". Facing the sampan it is "Row the sampan".
+- **31:** the exercise meter's two texts are on their own lines on a phone in Malay with Larger text.
+- **35:** "Mouse to look around" comes about 9 seconds after New game here, when the camera is still.
+- **36:** the phone button becomes a boot called "Pijak" while the man is down, and goes back after.
+- **38:** a player who kept pressing stomped the beaten thug three times, then the button was Strike again. He lived, with 8% health left.
+- **39:** now they differ. 21 contests by script, three for each row. Steady player: won all nine, one of them 3:1 against Tun Mai. Average player: won all against Seman and Kulup, lost all three to Tun Mai. Clumsy player: won two of three against Seman. Kulup and Tun Mai were not run for the clumsy player.
+- **40:** the boys asked after 15 kicks without a drop. After "Not now" they did not ask again.
+
 **Eleventh pass · the lane in Kampung Baru, tested on b83aa35 (46ab0da).** No crashes, no page errors, no place to get stuck or out of the lane. New: 41 to 43, all small.
 
 **41. Fixed on main, waits for the tester · Small · He can walk partly into the flower pot left of the surau,** at (28.1, 13.4). The matching pot on the right is fine. Certain from the collision check, not seen in a picture.

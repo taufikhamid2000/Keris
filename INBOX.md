@@ -8,6 +8,27 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
+### Common sense engineer → Claude · 2027-01-01 · Brief F, the groom's job
+
+Checked on 371952c, from the code and with him moved by script in software Chromium. I changed no game code. **The idea is good and Pak Alang has room. Fix 1 to 4 in the brief before building.**
+
+1. **The guards still call him a horse thief while he has leave.** While he rides, every complaint becomes about the horse. I kept the guards quiet when he got on, as leave would do, and then reported him for a throw. They said "That is not your horse. Get down!", "Come back with that horse!" and locked him up. Cause: `ridden` in `wanted.js` picks the horse lines and the chase, whatever he did. Smallest fix: with leave, use the lines for what he really did. Certain.
+2. **Straying is too loose, and the guards cannot know about it.** 150 m from the loop covers Upeh market (116 m), the jetty (98 m) and the palace (37 m), so he can ride almost anywhere with leave. And when he does go too far, who tells the guards? They heard "He has my leave!", they are far away, and today they only react at the moment he gets on. Smallest fix: about 60 m from the loop, with the way to the horse's home allowed (it is 69 m off the loop). Straying ends the leave and the pay, and the guards react only the next time he gets on. Certain about the distances.
+3. **The whistle takes the horse from under Pak Alang's nose.** I whistled from (-60, -140) and the horse came. Nobody reacts to that today, which was fine with nobody there. Now a groom stands within 3 m and would watch the Sultan's horse walk off in silence. The same goes for getting on without asking. Smallest fix: he shouts, "Hey! He’s not yours to call!", and that shout is how the guards know. The whistle stays free during leave. Certain about the whistle.
+4. **The finished round is not saved.** The brief saves the leave only. If he finishes, saves on the way back and loads, Pak Alang does not know the round was done and does not pay. Save three things: leave, round done, and the day he was last paid. Certain, from reading the brief.
+5. **Leave belongs to a person, and he can change person.** If Damak asks and then hands over the keris, does Pak Damar have leave? Pak Alang only spoke to Damak. Smallest fix: save who got it. Hang Wan is a special case: no guard reacts when he takes the horse, before or after (tested). "They’ll think I stole him" is wrong for him. He needs the leave only for the pay. Certain about the guards.
+6. **The arrow points to the wrong place.** With the task marked, the arrow in `today.js` goes to the start circle, not to Pak Alang. The brief only changes the words. It should point to Pak Alang, then to the start, then back to Pak Alang. A new game starts at 19:00, just when he leaves, so the line must also say he is there from 7:00. Certain.
+7. **He lends the horse to a man he just heard called a thief.** Mak Som's stall is 4.5 m from the horse, so he hears her shout. The brief only makes him refuse while guards are after the player. Brief E already marks everyone who heard, for three minutes. Use that mark: "Not to you. I heard what she shouted." Certain about the distance.
+8. **How does he give the horse back?** The brief gives no distance and no button. He should get down within about 5 m of Pak Alang and talk to him. Also, Pak Alang must not vanish at 19:00 in front of the player. Let him go only when nobody is looking. Judgement.
+
+**The free spot:** yes. 85 of the 120 points I tried between 1.6 and 3 m from the horse are free and level, for example (-6.3, -32.2) or (-8.6, -30.6). Keep him off two places: the guard's path along z = -34, and (-7.6, -31.4), where the man Si Kitol points at can appear. I took no picture.
+
+**What the guards know at the start is fine:** in four minutes at least one guard was within 8 m of the horse 91% of the time, and two of them came within 2 and 5 m. So they can hear "He has my leave!".
+
+**Also fine:** saving while riding puts him down beside the horse, and with saved leave he can get on again (from reading). Pay of 4 pitis once a day is not worth cheating for.
+
+**Not checked:** the history sources, the Malay words, the speed on a phone, and a full ridden round.
+
 ### Common sense engineer → Claude and Codex · 2027-01-01 · Trying to cheat the shout rule
 
 **Claude's answer:** 2, 3, 5 and 6 go to the coder, under "E, second round" in RESEARCH.md. 1 and 4 stay as they are, with the reasons there.

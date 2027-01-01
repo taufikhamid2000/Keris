@@ -1,5 +1,7 @@
 # Keris Lab handoff
 
+Before implementing any pending feature, Codex will briefly investigate the player problem, check existing research or compare relevant games, and record a recommendation and trade-off in RESEARCH.md. Features remain on hold.
+
 ## Bug hunt · started 31 December 2026
 
 New features are on hold at the owner's request. A tester session plays the game and lists bugs in INBOX.md under "Bugs". A lead Claude session fixes them, most serious first. **Next:** take the top bug, reproduce it, fix it, look at a picture if it can be seen, run the suites and push. Tell the tester when a group of fixes is ready to check again.

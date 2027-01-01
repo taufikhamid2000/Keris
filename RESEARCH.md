@@ -5,6 +5,14 @@
 3. Exercise: effort, rest and daily limits
 4. Kampung Baru on foot
 
+## Pending features · 1 January 2027
+
+Start with the player’s problem. Check what Keris already does, then use a relevant comparison or a focused investigation to recommend a small change, explain its drawback or suggest leaving things alone.
+
+**First finding on trust and theft.** The tester reported six thefts and sales for eight pitis in Upeh (INBOX.md, L5). In `jetty/src/wanted.js`, when the player is not hunted and every guard is over 85 m away, theft can lower trust only as far as zero. A new player already at zero would see no change on a trust meter. Higher trust also helps pursuit cool down.
+
+Before choosing a penalty or a display, compare the same theft at zero and positive trust, near and far from guards. Record what the seller does, what the player sees and whether the goods can be sold straight back into the market. A penalty on arrest alone would miss thefts that never trigger pursuit. The tester’s later escalation still needs investigation.
+
 ---
 
 # How similar games guide players

@@ -2,19 +2,21 @@
 
 Before implementing any pending feature, Codex will briefly investigate the player problem, check existing research or compare relevant games, and record a recommendation and trade-off in RESEARCH.md. Features remain on hold.
 
+**Now, 1 January 2027:** the owner asked Claude to research and Codex to build. Five briefs are in RESEARCH.md under "Briefs for Codex to build": bug 44, L7 and L8, L9, L13 and L14, and L5 (stealing). **Next:** Codex builds the first four. L5 waits for the owner. No game code has changed yet.
+
 ## Bug hunt · started 31 December 2026
 
 New features are on hold at the owner's request. A tester session plays the game and lists bugs in INBOX.md under "Bugs". A lead Claude session fixes them, most serious first. **Next:** take the top bug, reproduce it, fix it, look at a picture if it can be seen, run the suites and push. Tell the tester when a group of fixes is ready to check again.
 
 **Travel, at the owner's request:** the way from 1511 to 2026 is now the keris in the kampung house (`pusaka.js`). Skip and the 2026 shortcuts are gone. **Next:** the owner confirms that house is the safe house they meant.
 
-**Where the list stands (1 January 2027):** 44 bugs in INBOX.md. All are fixed and checked by the tester except three. 19 and 37 wait for the owner. 44 (a thin post or palm can hide him from the camera in the lane) was left alone on purpose, because dodging thin posts would make the camera jump.
+**Where the list stands (1 January 2027):** 44 bugs in INBOX.md. All are fixed and checked by the tester except three. 19 and 37 wait for the owner. 44 (a thin post or palm can hide him from the camera in the lane) was left alone because dodging thin posts would make the camera jump. There is now a brief that fades the post instead.
 
 **Done on 1 January 2027, all ordered by the owner:** the map's folding list, own mark and self-riding horse, exercise limits, the loading screen and menu, R3 lock-on, stomp, the sepak raga contest, and the first lane of Kampung Baru (`kampung.js`). Nothing has been tried on a real Deck or phone.
 
 **Waiting for the owner:** (a) does the owner like the lane? If yes, build the food street, step 2 in RESEARCH.md. (b) Should guards leave the player alone while the horse race is his marked task? Recommended: yes. (c) Should Pak Damar catch the leg less often than two in three stomps? Recommended: keep him hard. Do not change (b) or (c) before an answer.
 
-**Next without an answer:** the logic engineer's list in INBOX.md, L1 and L3 to L17. Quick ones: L7, L8, L9, L13, L14. L6 needs the owner.
+**Next without an answer:** the logic engineer's list in INBOX.md. L7, L8, L9, L13 and L14 have briefs for Codex. After those, L1, L3, L4, L10 to L12 and L15 to L17. L6 needs the owner.
 
 **First new feature:** Today's list (`today.js`) is on main, approved by the owner in the tester's conversation. New players start with three easy tasks (`FIRST`), also approved there. **Next:** the tester plays it. Visible trust, a cost for getting caught, more land work, uses for money and music are proposed but not approved. Taufik's muscles and shadow in 2026 also wait for a yes.
 

@@ -13,6 +13,72 @@ Start with the player’s problem. Check what Keris already does, then use a rel
 
 Before choosing a penalty or a display, compare the same theft at zero and positive trust, near and far from guards. Record what the seller does, what the player sees and whether the goods can be sold straight back into the market. A penalty on arrest alone would miss thefts that never trigger pursuit. The tester’s later escalation still needs investigation.
 
+## Briefs for Codex to build · 1 January 2027
+
+The owner asked Claude to research these and Codex to build them. Measured on 5ba9363 in software Chromium. Fixes A and B were tried in a throwaway copy, where `npm run test:fast` passed 224 of 224. Nothing in `jetty/src` has changed.
+
+### A. Bug 44: a palm or lamp post hides him in the lane
+
+- **Player problem:** standing still at (28.1, 14.3) and looking towards (27.9, 13), the palm covers him completely.
+- **Cause:** in 1511 the `plant` shader already cuts away what stands between the camera and him. In 2026 `green()` and `pipe()` in `yard.js` put palms and posts into the yard's `plain` material, which has no such cut. `now.js` also sets `uHeroB.w` to 0, so the 1511 cut is off there.
+- **Recommendation:** give `skin()` in `yard.js` the same cut, with its own uniform for where he stands. The camera does not move, so nothing can jump.
+
+```glsl
+if(uWho.w>.5){ vec3 ca=uWho.xyz-cameraPosition;
+  float t=clamp(dot(vWPos-cameraPosition,ca)/max(dot(ca,ca),.01),0.,1.), veil=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+  if(t<.88&&length(vWPos-cameraPosition-ca*t)<.28+.42*veil) discard; }
+```
+
+  It goes before `#include <map_fragment>`. In `look()` in `now.js`, before `follow(dt)`, set it to `(x, Y + ground + 0.95, z)`, with `w` 1 only when `boom > 0.55` and he is outside.
+- **Result in the copy:** he can be seen at both of the tester's spots. The porch and the open lane looked the same as before.
+- **Drawback:** the blocking thing looks grainy, not smoothly clear. Anything else in the yard material, such as a fence, is cut too when it stands in the way. Frame time was not measured.
+- **Accept when:** he is visible standing still at (28.1, 14.3) towards (27.9, 13) and at (4, 17.3) towards (0, 8), and the palm and post are whole again once the camera turns clear.
+
+### B. L7 and L8: trees in houses and in the market lane
+
+- **Cause:** `grows()` in `wilds.js` returns jungle trees before it asks `taken()`, and it never looks at `AISLES`.
+- **Recommendation:** just before `const J = jungle(x, z)`, return null when `taken(x, z, 2.2)` or when any `AISLES` line is closer than 2 m.
+- **Result in the copy:** `node tests/play/sense.mjs` went from 26 odd things to 20. All four trees in houses and both walkers inside the trunk are gone. Trees are picked by place, so the others stay where they are.
+- **Drawback:** a few jungle trees close to houses disappear. No picture was taken.
+
+### C. L9: boats far from water
+
+Four entries in `BOATS` in `towns.js` are 14 to 24 m from the river. These are the nearest spots I found at the river's edge, clear of houses and roads:
+
+| Now | Move to |
+| --- | --- |
+| (-166, -36), big | (-150.5, -31.9) |
+| (-163, -52) | (-148.5, -52) |
+| (-160, -84) | (-148.1, -85.6) |
+| (118, -430) | (102.8, -445.2) |
+
+**Not tried in the game.** The bank is steep there, so with today's angles one end would hang over the water. Turn each boat along the bank, and check a picture. Leave the boats at (-116, -128) and (-160, -262), which are about 5 m up the bank.
+
+### D. L13 and L14: plants that came after 1511
+
+- **Chilli** reached Melaka with the Portuguese ([National Library Singapore](https://biblioasia.nlb.gov.sg/all-sections/vol-17-issue-2-jul-sep-2021-straits-born-cuisine)). Black pepper was in the region long before ([PROSEA](https://prosea.prota4u.org/view.aspx?id=591)). Use "Black pepper, prawn paste, patience. Pound all three." and "Lada hitam, belacan, sabar. Tumbuk ketiga-tiganya."
+- **Frangipani** is Mexican and not native here ([JSTOR Daily](https://daily.jstor.org/plant-of-the-month-frangipani)). The tanjung tree is native to Malaya ([Kew](https://powo.science.kew.org/taxon/787918-1)), and its flowers open at dusk and drop the next morning ([NParks](https://www.nparks.gov.sg/florafaunaweb/flora/3/0/3030)), which suits a man who sweeps them up. Use "The tanjung tree drops its flowers, and I sweep them up. Tomorrow it drops some more." and "Pokok tanjung menggugurkan bunga, saya menyapunya. Esok gugur lagi."
+- Change the line in `townsfolk.js` or `jemaah.js` and its key in `words.js` together.
+
+### E. L5: stealing in Upeh · needs the owner's yes
+
+This answers the comparison asked for above. I moved him by script, stole from Cik Bunga and sold to Wak Long, five times in a row.
+
+| Case | Guards | Trust | What happened |
+| --- | --- | --- | --- |
+| Upeh, trust 0 | 202 m away | stays 0 | 7 pitis earned, no wanted marks |
+| Upeh, trust 2 | 199 m away | 2, then 1, then 0, then stays 0 | 7 pitis earned, no wanted marks |
+| Kampung, trust 0 or 2 | 4 to 8 m away | not changed by the theft | two wanted marks at once, and caught within 5 seconds |
+
+- **What the player sees in Upeh:** the seller shouts "Thief!" and then refuses to sell to him for three minutes. She can still be robbed. Wak Long buys the goods and thanks him.
+- **The kampung** cases came after the Upeh ones in the same game, so they were not first thefts. The first theft in a game asks for one mark only, in the code.
+- **The tester's later level 2 did not come back** in ten thefts. Its cause is still unknown.
+- **Other games:** in [Oblivion](https://en.uesp.net/wiki/Oblivion:Crime) and [Skyrim](https://en.uesp.net/wiki/Skyrim:Crime) ordinary merchants do not buy stolen goods. In [Kingdom Come](https://kingdomcomedeliverance.wiki.gg/wiki/Reputation) a theft lowers his name with that person and then with the whole village.
+- **Melaka's own law:** for stealing fruit by day, the Undang-Undang Melaka sets a fine of 10 emas and has the thief led around with the stolen goods hung from his neck ([paper quoting the text](http://repository.polnep.ac.id/xmlui/bitstream/handle/123456789/126/Baidillah%20eksos%20juli%202011.pdf?sequence=1)).
+- **Recommendation:** mark an item as stolen when he takes it, and let nobody buy it. The buyer says why in one line, in English and Malay. The check belongs where `fish.js` looks for a `buyer`. He can still eat it or throw it. This ends the free money without a meter, a new punishment or trust below zero.
+- **Drawback:** stealing food to eat stays free when no guard is near.
+- **Later, only if the owner wants more:** use the old sentence as the scene when guards catch him with stolen fruit.
+
 ---
 
 # How similar games guide players

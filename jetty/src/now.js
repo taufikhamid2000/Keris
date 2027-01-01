@@ -2,6 +2,7 @@ import { BARS, SETS, liftedTo, workout } from "./workout.js";
 import * as THREE from "three";
 import { LENGTH, keris } from "./blade.js";
 import { devout } from "./devout.js";
+import { startOpening } from "./opening.js";
 import { grips } from "./grip.js";
 import { pack } from "./labour.js";
 import { loadTaufik } from "./taufik.js";
@@ -200,7 +201,7 @@ export async function loadNow({ r, S, man, post, hero, folk, faces = [] }) {
   style.textContent = `#years,#thought,#place{position:fixed;left:0;right:0;margin:auto;text-align:center;pointer-events:none;opacity:0;text-shadow:0 1px 14px #000c,0 0 3px #000a}
 #years{top:13vh;font:400 min(15vh,96px)/1 Georgia,serif;letter-spacing:.06em;color:#f7e8c8;transition:opacity .35s}
 #years span{display:block;margin-top:.55em;font-size:min(3.6vh,24px);letter-spacing:.09em;color:#ffcf8a}
-#thought{bottom:max(22vh,176px);max-width:min(560px,86vw);font:italic 400 min(2.9vh,20px)/1.45 Georgia,serif;color:#f4ead6;transition:opacity .5s}
+#thought{bottom:max(22vh,176px);max-width:min(560px,86vw);width:fit-content;padding:5px 14px;border-radius:10px;background:#080c0eb3;font:italic 400 clamp(15px,2.9vh,20px)/1.45 Georgia,serif;color:#f4ead6;transition:opacity .5s}
 #place{top:38vh;width:fit-content;font:400 min(6.4vh,44px)/1.2 Georgia,serif;letter-spacing:.2em;text-indent:.2em;color:#f7e8c8;transition:opacity 1.2s}
 #flash{position:fixed;inset:0;background:radial-gradient(circle,#fff8e6,#ffd79a);opacity:0;pointer-events:none}
 #chat{position:fixed;left:0;right:0;bottom:15vh;margin:auto;width:min(350px,86vw);padding:10px 14px 14px;border-radius:20px;background:#10161be8;border:1px solid #ffffff1c;box-shadow:0 12px 40px #000a;opacity:0;transform:translateY(16px);transition:opacity .3s,transform .3s;pointer-events:none;font:15px/1.4 system-ui,sans-serif;color:#eef2f3}
@@ -208,7 +209,7 @@ export async function loadNow({ r, S, man, post, hero, folk, faces = [] }) {
 #chat b{display:block;margin-bottom:8px;font-size:13px;color:#9fd8b8}
 #chat p{margin:0 0 7px;padding:8px 12px;width:fit-content;border-radius:4px 14px 14px 14px;background:#25323a}
 body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,body.now #dash,body.now #low{display:none!important}
-@media (pointer:coarse){#thought{bottom:34vh;width:fit-content;padding:5px 14px;border-radius:10px;background:#080c0eb3;font-size:16px;line-height:1.35}#chat{bottom:26vh}}
+@media (pointer:coarse){#thought{bottom:34vh;font-size:16px;line-height:1.35}#chat{bottom:26vh}}
 @media (pointer:coarse) and (orientation:landscape){#thought{bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(100vw - 2*min(46vw,260px) - 44px)}#gain{bottom:calc(max(98px,var(--tip,0px) + 24px) + env(safe-area-inset-bottom))}#heard{bottom:calc(max(128px,var(--tip,0px) + 54px) + env(safe-area-inset-bottom))}}
 @media (max-height:480px){#chat{top:10px;bottom:auto;box-sizing:border-box;width:min(520px,calc(100vw - 320px));padding:8px 12px 5px}#chat b{margin-bottom:5px}#chat p{margin-bottom:5px;padding:6px 11px}}`;
   document.head.append(style);
@@ -487,7 +488,8 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
   };
   const exercise = workout();
   const mine = () => hero.parts.find(p => p.fit)?.fit.bodies.aiman;
-  const checkpoint = (visited) => keep("2026", JSON.stringify({ visited, body: mine() }));
+  let preview = 0;
+  const checkpoint = (visited) => keep("2026", JSON.stringify({ visited, body: mine(), met, unwrapped: unwrapped === 1, lifted: state === "hold" }));
   let resumed = false;
   const enter = (start, fell = false) => {
     if (state !== "off") return;
@@ -538,7 +540,17 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     }
     t = 0;
     r.shadowMap.needsUpdate = true;
-    if (start) title("Kuala Lumpur, 2026", 4.5);
+    if (start) {
+      title("Kuala Lumpur, 2026", 4.5);
+      try {
+        const record = JSON.parse(read("2026"));
+        if (record && !record.visited) {
+          met = !!record.met;
+          if (record.unwrapped) h.open(unwrapped = 1);
+          if (record.lifted) z = -0.55, lift = 1, state = "hold";
+        }
+      } catch {}
+    }
   };
   const leave = () => {
     state = "off";
@@ -561,6 +573,10 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     chat.classList.remove("on");
     r.shadowMap.needsUpdate = true;
     arrived = 0;
+    preview = 0;
+    if (first) {
+      hero.w.opening = startOpening();
+    }
     checkpoint(true);
   };
   const cross = () => {
@@ -651,15 +667,24 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
       if (o?.keris) hero.offer = unwrapped < 1 ? { text: say("Unwrap the yellow cloth"), label: "Unwrap", go: () => (state = "open", t = 0, V.play("cloth"), chat.classList.remove("on")) } : { text: say("Pick up the keris"), label: "Pick up", go: () => (state = "lift", t = 0, V.play("take"), chat.classList.remove("on")) };
       else if (o?.door) hero.offer = { text: say(ajar ? "Close the door" : "Open the door"), label: ajar ? "Close" : "Open", go: () => z < DOORS.study[1] - 0.29 && handle({ face: [1.5, 2.3], stand: ajar ? [1.28, 1.88] : [1.22, 1.72], closing: ajar, long: ajar ? 1.25 : 0.95, hands: () => swung("study"), go: () => (ajar = !ajar, V.play("door")) }) };
       else if (o?.front && abs(z - 6.89) > 0.325) hero.offer = { text: say(front ? "Close the door" : "Open the door"), label: front ? "Close" : "Open", go: () => handle({ face: [0.7, 6.89], stand: [0.7, z > 6.89 ? 7.42 : front ? 6.02 : 6.22], long: 1.1, hands: () => swung("front"), go: () => (front = !front, V.play("door")) }) };
-      else if (o?.phone) hero.offer = { text: say("Read the messages"), label: "Read", go: () => (chat.classList.toggle("on"), met = true) };
+      else if (o?.phone) hero.offer = { text: say("Read the messages"), label: "Read", go: () => (chat.classList.toggle("on"), preview = 0, met = true, checkpoint(!first)) };
       else if (o?.light) hero.offer = { text: say(dark.has(o.light) ? "Turn the light on" : "Turn the light off"), label: dark.has(o.light) ? "Light on" : "Light off", go: () => handle({ face: [o.at[0], o.at[2]], long: 0.75, hands: () => [[1, o.at[0], o.at[1], o.at[2]]], go: () => (dark.delete(o.light) || dark.add(o.light), V.play("click"), stale = 2) }) };
       else if (o?.saji) hero.offer = { text: say(lid ? "Put the food cover back" : "Lift the food cover"), label: lid ? "Cover" : "Lift", go: () => (lid = !lid, V.play("take"), lid && think("Mak left nasi lemak. Two packets. She still counts him.")) };
       else if (o?.gate) hero.offer = { text: say(ajar2 ? "Close the gate" : "Open the gate"), label: ajar2 ? "Close" : "Open", go: () => handle({ face: [0.75, 17], stand: [0.75, z > 17 ? 17.95 : 16.2], long: 0.9, hands: () => [[1, 0.9, -0.14, 17]], go: () => ajar2 ? closeLane() : openLane() }) };
       else if (o?.person) hero.offer = { text: say("Talk to %1").replace("%1", o.person.o.name), label: "Talk", go: () => chatter(o.person) };
       else if (o?.say) hero.offer = { text: say(o.label), label: "Look", go: () => think(o.say) };
-      if (!o?.phone) chat.classList.remove("on");
+      if (first && !met && cover <= 0.05 && room === "study" && z < 0.6 && abs(x) < 1.5) {
+        met = true;
+        preview = clock + 8;
+        chat.classList.add("on");
+        V.play("buzz");
+        hero.heard?.push("buzz");
+        checkpoint(false);
+      }
+      if (preview && clock >= preview) preview = 0, chat.classList.remove("on");
+      if (!o?.phone && !preview) chat.classList.remove("on");
       if (cover > 0.05) hero.offer = null;
-      if (!met && clock > 3.4 && clock - rung > 9) rung = clock, V.play("buzz"), hero.heard?.push("buzz");
+      if (!first && !met && clock > 3.4 && clock - rung > 9) rung = clock, V.play("buzz"), hero.heard?.push("buzz");
     }
     if (reach) {
       hero.offer = null;
@@ -680,11 +705,18 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
       unwrapped = min(1, t / 1.7);
       h.open(unwrapped);
       r.shadowMap.needsUpdate = true;
-      if (unwrapped === 1) state = "free";
+      if (unwrapped === 1) state = "free", checkpoint(!first);
     }
     if (state === "lift") {
       lift = min(1, t / 1.9);
-      if (lift === 1) state = "hold", t = 0;
+      if (lift === 1) {
+        state = "hold";
+        t = 0;
+        if (first) {
+          think("There’s writing here. Jawi, I think. It’s too rusted to read.", 5);
+          checkpoint(false);
+        }
+      }
     }
     if (state === "hold") {
       hero.offer = { text: say("Hold to draw the keris"), label: "Hold to draw", hold: true, go() {} };
@@ -826,7 +858,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     if (cam.fov !== fov) cam.fov = fov, cam.updateProjectionMatrix();
     const bob = 0.008 * +(taste.shake !== 0) * sin(pace / 0.62 * PI * 2);
     const press = train ? train.stat === "strength" ? 0.1 * (liftedTo(train.k) - 1.54) : 0.14 + 0.012 * sin(train.k * PI * 2) : 0;
-    const pitch = hero.pitch - 0.1 * ss(0, 1, lift) * (1 - ss(0.1, 0.5, p)), away = taste.follow && !lift && state !== "back" && state !== "cross" ? train ? 2.3 : 1.9 : 0;
+    const pitch = hero.pitch - 0.1 * ss(0, 1, lift) * (1 - ss(0.1, 0.5, p)), away = taste.follow && !(room === "study" && (hero.offer?.label === "Read" || chat.classList.contains("on"))) && !lift && state !== "back" && state !== "cross" ? train ? 2.3 : 1.9 : 0;
     cam.position.set(x, Y + EYE + ground + (away ? 0 : bob + press), z);
     cam.rotation.set(pitch, hero.yaw, 0, "YXZ");
     let far = 0;
@@ -887,7 +919,6 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
       cam.fov = kept.fov;
       cam.updateProjectionMatrix();
       title("Melaka, 1511", 4);
-      if (first) head.wake();
     }
     arrived += dt;
     const e = ss(0.5, 3.1, arrived);

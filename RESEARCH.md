@@ -138,7 +138,7 @@ This answers the comparison asked for above. I moved him by script, stole from C
 
 ### G. Round one · opening proposal for the owner and Keris story talk
 
-**Decision pending.** Can Taufik follow a family name from 2026 to 1511 and ask why Tok kept it? The proposed mystery is what Tok knew about Damak. Leave Damak’s fate and the ending to STORY.md. No story code is approved here.
+**Approved direction.** STORY.md and MISSIONS.md supersede the original proposal. Use the first fifteen minutes there, with no exact anniversary. The playthrough below predates implementation.
 
 **Opening playthrough, 7105506.** I ran 900 seconds of simulated play from a fresh 2026 study in software Chromium. I used the phone graphics profile at a 960 × 540 viewport, scripted keyboard input, camera turns and the menu controls. I followed task targets on foot and steered the boat. Movement used game controls throughout. The test harness skipped the title menu, normal hints and most render frames. Timings include simulation steps during menu input and omit real reading time. This is an informed walkthrough, not a blind usability study. Pictures are canvas captures without the HTML prompts.
 
@@ -156,21 +156,7 @@ This answers the comparison asked for above. I moved him by script, stole from C
 
 The volume’s chronology dates the St James attack to 25 July 1511 and fort building to August. Its introduction describes fire during the first attack. The appended description by Pedro Barreto de Resende dates conquest and foundation to 15 August. The [campaign overview](https://en.wikipedia.org/wiki/Capture_of_Malacca_(1511)#Conquest) describes taking full control starting on 24 August, citing Castanheda, book III, ch. 56. These are different milestones. Keep Monday 24 August 2026 on the phone, let the title say Melaka, 1511, and give the player no exact anniversary or ticking siege clock.
 
-**Five proposed moments**
-
-1. On the first approach to the desk, show Mak’s existing message about the yellow cloth and Tok’s wish. One quiet vibration with visible text. Reading it manually cancels the preview. If the player goes straight to the keris, let the interaction proceed and keep the message available.
-2. After Mak Dara calls him Damak, let Taufik connect the name to the family line. “Damak. My ancestor. The Portuguese take Melaka this year. What happens to him?” Give the two thoughts separate reading time. Keep the question even if the player missed the photos or phone.
-3. Mak Dara says “Pak Damar asked for you. He’s at the training ground.” Only call across the jetty if he is still within earshot. Otherwise use the list. Mark the existing sparring task once if nothing else is marked. Keep fishing and rowing available. Make the similar names clear with “Damak” in the player thought and “Pak Damar · silat teacher” on the destination.
-4. After the first completed bout, win or lose, let the teacher speak once the result and any new move have cleared. “A sailor at the jetty says a Portuguese fleet is coming. If they land, I want you ready.” Then “That keris. Your father carried it the last time I saw him.” The second sentence is proposed fiction for the story session. It offers a clue even on a loss and promises no unbuilt rematch reward.
-5. On the next return through the kampung keris after the clue, Mak’s new message appears once in Tok’s study. “I found Tok’s notebook. He wrote ‘Damak’ inside the cover. Does that name mean anything to you?” Leave it readable on the phone. Mak found a written name independently. She has no knowledge of the time travel.
-
-**Common sense and checks**
-
-- A player can fish, row, ignore the phone, sleep or go home first. Preserve their chosen mark and leave the invitation on the list. An early return shows the original thread. No notebook until the clue.
-- Talking to Pak Damar is different from finishing a lesson. If he was already met, skip the summons when appropriate. If he was beaten before Mak Dara speaks, suppress the invitation and do not make him spar again.
-- Use the completed spar event. A victory calls it in lesson.js and a genuine defeat in moves.js. Walking away or changing mode also calls finish(false) in fight.js and earns no clue. Queue dialogue across interruptions, with no disembodied speech on leaving, during a chase, on a menu or in another era. Resume at the teacher on return. Do not let another keris holder receive a line addressed to Damak.
-- Persist which moments have been read or are pending. Repeated bouts, days, saves and reloads must never duplicate or lose the message. Start only on a new game. Older saves retain their tasks, marks and phone thread.
-- Test a direct path and a fishing detour in both languages. Check on a small screen with sound off. At 15 minutes ask an unbriefed player who they are, what they want to learn and what danger they expect. A scripted run cannot answer for them.
+**Implementation checks.** Follow the sequence and common sense check in MISSIONS.md. Keep the fishing detour and manual markers. A completed loss calls the task event in moves.js and a win in lesson.js. Do not use finish(false) alone because leaving the ring also calls it. Old saves keep their original tasks. Test the direct path and the detour with sound off in both languages.
 
 ---
 

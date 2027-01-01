@@ -1,3 +1,4 @@
+import { advance } from "./opening.js";
 import { height, into } from "./ship.js";
 import { say } from "./words.js";
 const { hypot, abs } = Math;
@@ -34,17 +35,13 @@ const THOUGHTS = [
 
 export function mind(think, folk) {
   const done = new Set();
-  let clock = 0, hush = 14, woke = -1;
-  const first = [[3.6, () => think("Whose hands are these?")], [7.4, () => folk?.hail("Mak Dara", say("Damak! Are you asleep on your feet?"), 3.4, folk.list.find((p) => p.who === "dara"))], [11.4, () => think("Damak. That was the last name.")]];
+  let clock = 0, hush = 14;
   return {
-    wake() {
-      if (woke < 0) woke = 0, hush = clock + 17;
-    },
     step(hero, dt) {
       clock += dt;
       hero.did ??= new Set();
       hero.mused = done;
-      if (woke >= 0 && first.length && (woke += dt) > first[0][0]) first.shift()[1]();
+      if (advance(hero, folk, think, dt)) { hush = clock + 6; return; }
       if (clock < hush || hero.mode?.name === "caught" || hero.parts.find((p) => p.guards)?.level > 1) return;
       const t = THOUGHTS.find((o, i) => !done.has(i) && o.at(hero));
       if (!t) return;

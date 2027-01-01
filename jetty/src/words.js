@@ -2,6 +2,15 @@ import { LINES } from "./tutur.js";
 import { keyName } from './keys.js'
 export const MS = {
   ...LINES,
+  'There’s writing here. Jawi, I think. It’s too rusted to read.': 'Ada tulisan di sini. Jawi agaknya. Terlalu berkarat untuk dibaca.',
+  'Damak. My ancestor.': 'Damak. Nenek moyang aku.',
+  'The Portuguese take Melaka this year. What happens to him?': 'Portugis menawan Melaka tahun ini. Apa yang terjadi pada dia?',
+  'Pak Damar asked for you. He’s at the training ground.': 'Pak Damar cari kamu. Dia di gelanggang silat.',
+  'A sailor at the jetty says a Portuguese fleet is coming. If they land, I want you ready.': 'Kata seorang kelasi di jeti, armada Portugis sedang menuju ke sini. Kalau mereka mendarat, kamu mesti bersedia.',
+  'Go home and eat, Damak. You look like you’ve seen a ghost.': 'Balik makan, Damak. Pucat macam nampak hantu.',
+  'Go home and eat': 'Balik makan',
+  'Listen to Pak Damar': 'Dengar kata Pak Damar',
+  'Come back in daylight to play sepak raga': 'Datang semula pada waktu siang untuk bermain sepak raga',
   'View in 2026': 'Pandangan 2026',
   'Third person': 'Orang ketiga',
   'First person': 'Orang pertama',

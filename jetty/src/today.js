@@ -1,3 +1,5 @@
+import { air } from "./hours.js";
+import { completeBout, objective } from "./opening.js";
 import { Vector3 } from "three";
 import { SPOTS } from "./fish.js";
 import { face } from "./icons.js";
@@ -64,7 +66,7 @@ export async function loadToday({ world }) {
       const b = part("boat");
       return h.mode?.name === "row" ? { line: say("Row out a little way") } : { at: b && [docked(b) ? -0.5 : b.x, b.z] };
     },
-    raga: () => ({ at: [BALL.x, BALL.z] }),
+    raga: () => air.name === "night" ? { line: say("Come back in daylight to play sepak raga") } : { at: [BALL.x, BALL.z] },
     spar: () => {
       const b = part("fight")?.teacher.b;
       return { at: b && [b.x, b.z] };
@@ -112,7 +114,7 @@ export async function loadToday({ world }) {
   const mark = () => {
     [...nav.children].forEach((b, i) => b.classList.toggle("sel", i === at));
     const id = ids()[at];
-    foot.textContent = !ids().some((o) => !done.has(o)) ? say("All done. New ones come every morning.") : done.has(id) ? say("Done for today.") : id ? say(TASKS[id].line) : "";
+    foot.textContent = !ids().some((o) => !done.has(o)) ? say("All done. New ones come every morning.") : done.has(id) ? say("Done for today.") : id ? id === "raga" && air.name === "night" ? step(id).line : say(TASKS[id].line) : "";
   };
   const choose = () => {
     const id = ids()[at];
@@ -138,6 +140,7 @@ export async function loadToday({ world }) {
   const open = () => h && day && part("peta")?.open(true);
   top.onclick = () => (top.blur(), fold());
   const finish = (id) => {
+    if (id === "spar" && h) completeBout(h);
     if (!TASKS[id] || done.has(id) || !ids().includes(id)) return;
     done.add(id);
     if (pick === id) pick = null;
@@ -153,7 +156,7 @@ export async function loadToday({ world }) {
     today: { box, draw, fold, move, choose, open, finish, get on() {
       return on;
     }, get goal() {
-      return pick && step(pick).at;
+      return pick ? step(pick).at : (h && objective(h, part("fight")?.teacher.b)?.at) ?? null;
     }, get pick() {
       return pick;
     }, get ids() {
@@ -161,8 +164,9 @@ export async function loadToday({ world }) {
     }, get done() {
       return done;
     } },
-    keep: () => ({ today: { day, done: [...done], pick, fresh } }),
-    recall({ today: s }) {
+    keep: () => ({ opening: world.opening, today: { day, done: [...done], pick, fresh } }),
+    recall({ today: s, opening }) {
+      world.opening = opening;
       fresh = !!s?.fresh;
       if (!s) return;
       day = s.day || 0;
@@ -189,9 +193,10 @@ export async function loadToday({ world }) {
       if (stop !== edge.y1 > 0) Object.assign(edge, { x: -1.08, z: b.z, y0: stop ? 0.1 : -1000, y1: stop ? 0.95 : -1000 });
       const map = part("peta"), own = map?.mark;
       if (own && hypot(own[0] - h.x, own[1] - h.z) < 7) map.clear(), praise = 4, text.textContent = "✓ " + say("You’re there");
-      const herd = h.parts.find((p) => p.herd), to = map?.mark ?? (pick ? step(pick).at : null);
+      const mission = objective(h, part("fight")?.teacher.b);
+      const herd = h.parts.find((p) => p.herd), to = map?.mark ?? (pick ? step(pick).at : mission?.at);
       if (h.mode?.name === "ride" && herd?.goTo && (herd.led || to)) h.acts.push(herd.led ? { label: "Take the reins", key: "H", go: () => herd.goTo(h, null) } : { label: "Let the horse find the way", key: "H", go: () => herd.goTo(h, to) });
-      const goal = praise > 0 ? null : map?.mark ? { at: map.mark, line: say("Your mark") } : pick ? step(pick) : null;
+      const goal = praise > 0 ? null : map?.mark ? { at: map.mark, line: say("Your mark") } : pick ? step(pick) : mission;
       hud.hidden = !(praise > 0 || goal);
       arrow.hidden = !goal?.at;
       if (!goal) return;

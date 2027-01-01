@@ -16,7 +16,7 @@ export function forget() {
 
 export function keeper({ hero, world, off = false }) {
   const part = (k) => hero.parts.find((p) => p[k]);
-  let clock = 0, on = !off;
+  let clock = 0, on = !off, lastStep;
   const calm = () => {
     const m = hero.mode?.name;
     return !hero.away && !hero.action && (!m || m === "row" || m === "helm" || m === "ride" || m === "sit" || m === "fish") && !(part("nav")?.level > 0) && !(hero.health < 0.3) && hero.feet > -1.4;
@@ -34,9 +34,11 @@ export function keeper({ hero, world, off = false }) {
       did: [...hero.did ?? []], mused: [...hero.mused ?? []], more: Object.assign({}, ...hero.parts.map((p) => p.keep?.()))
     };
   };
+  const progress = () => world.opening && world.opening.line * 2 + Number(world.opening.sparred);
   const save = () => {
     if (!on || !calm()) return false;
     keep(KEY, JSON.stringify(pack()));
+    lastStep = progress();
     clock = 0;
     world.snap = true;
     return true;
@@ -66,6 +68,7 @@ export function keeper({ hero, world, off = false }) {
     if (s.held && hands) hands.give(hands.make(s.held.kind, x, y, z, { done: s.held.done, ...s.held.kati > 0 && { kati: s.held.kati, size: sound(s.held.size, 1) }, ...Array.isArray(s.held.heard) && { heard: s.held.heard } }));
     if (s.who && s.who !== "damak") part("heirs")?.heirs.be(s.who, { x: s.damak?.[0] ?? 0, y: s.damak?.[1] ?? 0, z: s.damak?.[2] ?? 5.2 });
     for (const p of hero.parts) p.recall?.(s.more ?? {});
+    lastStep = progress();
     if (s.mode === "row" && b) b.aboard(hero);
   };
   addEventListener("pagehide", save);
@@ -74,6 +77,6 @@ export function keeper({ hero, world, off = false }) {
     save,
     restore,
     stop: () => on = false,
-    step: (dt) => (clock += dt) > EVERY && save()
+    step: (dt) => ((clock += dt) > EVERY || lastStep !== progress()) && save()
   };
 }

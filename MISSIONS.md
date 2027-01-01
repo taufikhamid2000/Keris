@@ -33,13 +33,13 @@ Moments 1 to 4 of brief G: Mak's message, "Damak. My ancestor.", the call from M
 4. Right: she looks down again. Wrong: she tilts her head and watches him, and he thinks something like "Wrong. Do what his hands want to do." Nothing fails. Count how many he got right and save the number for later missions.
 5. At the end she says one line. All right: "You were quiet today." Otherwise: "You're strange tonight."
 6. He finishes. Her plate is still full. The camera may rest on it for a moment. He does not comment on it.
-7. She is gone when he stands up and turns round. The task becomes "Sleep, or take up the keris".
+7. She is gone when he stands up and turns round. The task becomes "Take up the keris".
 
 **Keep to this:** nobody else ever mentions her, and no one else is in the room. If someone follows him in, or the player leaves halfway, she is simply not there, and dinner starts again next time. She cannot be fought, robbed, given things or spoken to outside this scene. She is not in the list of people.
 
 ## 3. Muddy feet
 
-Starts the next time he wakes in Tok's study after the dinner, by the keris or by sleeping that first night.
+Starts the next time he wakes in Tok's study after the dinner, by the keris. Sleep still advances the day in Melaka.
 
 1. He wakes standing in the study. Mud on the floor leads from the study door to the front door, which is open. Rain outside.
 2. He thinks: "I left that door shut." At the prints: "Bare feet. Mine."
@@ -50,14 +50,13 @@ Starts the next time he wakes in Tok's study after the dinner, by the keris or b
 
 The mud, the plates and the message stay until he goes back to Melaka. The phone keeps the message.
 
-## Common sense, for the builder to check before building
+## Common sense check · 1 January 2027
 
-- **Sleeping:** today sleep keeps him in 1511. On this one night it may take him to 2026. Is that clear to a player who only wanted morning? If not, use the keris only.
-- **The keris is on the table in the same room as the dinner.** He could take it before or during the meal. Before: the dinner waits. During: not offered.
-- **Other people in the house:** check who can stand there in the evening, and where Mak Som's stall and the guards are.
-- **Hunger:** eating here feeds him like a good meal.
-- **Real customs:** eating by hand, washing first and plates on a mat are ordinary. What the plates were made of in 1511 needs a source. Leaves or wooden trays may be safer than plates. Keep two of whatever it is.
-- **2026:** the front door and the kitchen already exist in `now.js` and `denah.js`. Does the weather let rain in, and does he comment on being soaked by mistake?
+- Sleep always means rest in Melaka. Use the existing explicit travel prompt. An early trip leaves the current objective intact. Suppress travel and other interactions while seated. If he leaves or another person enters, discard the unfinished attempt. Restore an uninterrupted saved attempt at its last choice.
+- Mak Som’s stall at (-7.7, -36.65) and the officer at (-5, -40.05) are outside the raised house. No fixed resident stands at the table. Check live occupants at floor height, including followers and guards, before and during the scene. Do not count anyone crawling below it.
+- Use two servings on banana leaves, with wooden trays. Avoid claims about a particular ceramic style. Feed him once through the normal meal rules and store the result with completion.
+- The existing weather checks outside(room). Keep water outside the open doorway and suppress weather remarks during the return observations. Let the player inspect the room in any order.
+- Use the history sources in G. The rumour is fictional. A distant player gets directions on the task line without a shout across the map. A completed defeat counts, walking out of the ring does not. Wait for the teacher to be within speaking distance after the result and do not repeat the lesson on reload.
 
 ## Accept when
 

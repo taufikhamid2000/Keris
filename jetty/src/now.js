@@ -13,7 +13,8 @@ import { G, NL, patch } from "./shading.js";
 import { LAMP } from "./tok.js";
 import { say } from "./words.js";
 import { around, loud, keep, read, taste } from "./taste.js";
-import { LAMPS, PORCH } from "./yard.js";
+import { sheltered, weather } from "./hujan.js";
+import { DAMP, LAMPS, PORCH } from "./yard.js";
 import { ss } from "./sums.js";
 const { sin, cos, min, max, abs, hypot, floor, round, random, PI } = Math, V3 = THREE.Vector3, Y = 40, EYE = 1.56;
 
@@ -261,6 +262,36 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     card.style.opacity = 1;
     setTimeout(() => card.style.opacity = 0, seconds * 1e3);
   };
+  const sky = weather(), cloths = [...new Set(me.meshes.filter((o) => /jeans|cloth|shirt/i.test(o.name) || o.material === me.mats.cloth).map((o) => o.material))].map((m) => [m, m.color.clone(), m.roughness]);
+  let shield = 0, out = 0, grumbled = false, dripped = false, reach = null;
+  const rainy = (dt) => {
+    const open = api.on && !sheltered(x, z, room);
+    sky.step(dt, open, !outside(room));
+    DAMP.value = sky.damp;
+    yard.fall(sky.level);
+    out = open && sky.level > 0.25 ? out + dt : 0;
+    shield = max(0, min(1, shield + (out > 0.25 && !reach ? dt : -dt) * 3.2));
+    for (const [m, c, r] of cloths) m.color.copy(c).multiplyScalar(1 - 0.45 * sky.soaked), m.roughness = r * (1 - 0.45 * sky.soaked);
+    if (sky.news === "started") grumbled = dripped = false;
+    if (state !== "free" || year < 2026) return;
+    if (sky.news === "started" && outside(room)) think("Here it comes again.");
+    if (sky.news === "stopped" && outside(room)) think("It stopped. I can smell the wet road.");
+    if (out > 4 && !grumbled) grumbled = true, think("I’m getting soaked. Better get under a roof.");
+    if (!outside(room) && sky.soaked > 0.45 && !dripped) dripped = true, think("I’m dripping all over Tok’s floor.");
+  };
+  const swung = (side) => {
+    const a = 1.66 * ss(0, 1, swing), b = 1.72 * ss(0, 1, gap), r = swing > 0.5 && reach?.closing ? 0.5 : 0.74;
+    return side === "study" ? [[0, 0.95 + r * cos(a), 1, 2.19 + r * sin(a)]] : [[+(z < 6.89), 0.15 + 0.46 * cos(b), 1.03, 6.87 - 0.46 * sin(b)], [+(z > 6.89), 1.25 - 0.46 * cos(b), 1.03, 6.87 - 0.46 * sin(b)]];
+  };
+  const handle = (o) => {
+    if (reach) return;
+    const [u, v] = o.face, d = hypot(u - x, v - z) || 1;
+    reach = { t: 0, walked: 0, long: 0.95, stand: d > 0.62 ? [u + (x - u) / d * 0.55, v + (z - v) / d * 0.55] : [x, z], ...o };
+  };
+  const arm2 = (who) => {
+    const k = ss(0, 0.28, reach.t) * (1 - ss(reach.long - 0.3, reach.long, reach.t));
+    for (const [i, u, h, v] of reach.hands()) who.hold(i, new V3(u, Y + h, v), new V3(0, 1, 0), { w: k, curl: 0.75, elbow: [0.5, -0.9, -0.2] });
+  };
   const paintAll = () => {
     for (const f of h.fades) {
       const k = 1 - ss(f.born, f.end, year);
@@ -276,7 +307,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     h.moon.m.opacity = 1 - ss(1920, 1975, year);
     for (const g of h.glass) {
       g.o.visible = year > 1931;
-      g.m.color.setScalar(g.k * ss(1931, 1990, year) * (0.25 + 0.75 * ss(2005, 2026, year)));
+      g.m.color.setScalar(g.k * (g === h.glass[0] ? sky.damp : sky.level) * ss(1931, 1990, year) * (0.25 + 0.75 * ss(2005, 2026, year)));
     }
   };
 
@@ -305,6 +336,12 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
       g.add(new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.12, 0.012), plate), knob);
       (light === "study" ? root : light === "porch" ? yard.root : h.rooms).add(g);
       if (light === "study") study.push(g);
+    }
+    const brass = patch(new THREE.MeshStandardMaterial({ color: 0xb98a3a, roughness: 0.35, metalness: 0.7 }), "plain", { shade: 1 });
+    for (const k of [-0.065, 0.035]) {
+      const o = new THREE.Mesh(new THREE.SphereGeometry(0.03, 14, 10), brass);
+      o.position.set(0.77, 1, k);
+      h.door.leaf.add(o);
     }
     root.updateMatrixWorld(true);
     root.traverse((o) => {
@@ -355,7 +392,8 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
       const lifts = train.stat === "strength", way = lifts ? 1 : -1, tall = Y + LOW + (lifts ? liftedTo(train.k) : BARS), wide = lifts ? 0.3 : 0.27;
       for (const i of [0, 1]) hands.hold(i, new V3(train.at[0] + way * (i ? wide : -wide), tall, train.at[2] + (lifts ? 0 : 0.34)), new V3(way * (i ? -1 : 1), 0, 0), { elbow: [0.6, -0.8, -0.2], curl: 1, off: 0.026 });
     }
-    arms.visible = !me.group.visible && (lift > 0 || !!train);
+    if (reach?.t > 0 && !me.group.visible) arm2(hands);
+    arms.visible = !me.group.visible && (lift > 0 || !!train || reach?.t > 0);
     watch.visible = arms.visible && watch.fade.gone.value < 1;
   };
 
@@ -492,6 +530,17 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     step(_, input, dt) {
       stepped = 0;
       if (state !== "free" && state !== "hold") return 0;
+      if (reach) {
+        const [u, v] = reach.stand, d = hypot(u - x, v - z), aim = Math.atan2(reach.face[0] - x, reach.face[1] - z);
+        facing += turnTo(facing, aim) * min(1, dt * 11);
+        reach.walked += dt;
+        if (d < 0.05 || reach.walked > 0.9 || reach.t > 0) return reach.t += dt, 0;
+        const go = min(d, dt * 1.5), [nx, nz] = walk(x, z, (u - x) / d * go, (v - z) / d * go, swing > 0.85, gap > 0.85);
+        stepped = hypot(nx - x, nz - z) / (dt || 1);
+        if (stepped < 0.1) reach.walked = 1;
+        [x, z] = [nx, nz];
+        return stepped * dt;
+      }
       if (train) {
         const [dx, dz] = train.stand, k = min(1, dt * 7);
         if (!input.dx && !input.dz) {
@@ -502,7 +551,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
         [x, z] = came;
         train = null;
       }
-      const [nx, nz] = walk(x, z, input.dx * 0.72, input.dz * 0.72, swing > 0.85, gap > 0.85);
+      const [nx, nz] = walk(x, z, input.dx * (0.72 + 0.16 * shield), input.dz * (0.72 + 0.16 * shield), swing > 0.85, gap > 0.85);
       if (yard.gym.some(({at}) => abs(nx-at[0]) < .93 && abs(nz-at[2]) < .94)) return 0;
       const d = hypot(nx - x, nz - z);
       if (dt > 0) stepped = d / dt;
@@ -541,15 +590,21 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     }
     if (state === "free") {
       if (o?.keris) hero.offer = unwrapped < 1 ? { text: say("Unwrap the yellow cloth"), label: "Unwrap", go: () => (state = "open", t = 0, V.play("cloth"), chat.classList.remove("on")) } : { text: say("Pick up the keris"), label: "Pick up", go: () => (state = "lift", t = 0, V.play("take"), chat.classList.remove("on")) };
-      else if (o?.door) hero.offer = { text: say(ajar ? "Close the door" : "Open the door"), label: ajar ? "Close" : "Open", go: () => z < DOORS.study[1] - 0.29 && (ajar = !ajar, V.play("door")) };
-      else if (o?.front && abs(z - 6.89) > 0.325) hero.offer = { text: say(front ? "Close the door" : "Open the door"), label: front ? "Close" : "Open", go: () => (front = !front, V.play("door")) };
+      else if (o?.door) hero.offer = { text: say(ajar ? "Close the door" : "Open the door"), label: ajar ? "Close" : "Open", go: () => z < DOORS.study[1] - 0.29 && handle({ face: [1.5, 2.3], stand: ajar ? [1.28, 1.88] : [1.22, 1.72], closing: ajar, long: ajar ? 1.25 : 0.95, hands: () => swung("study"), go: () => (ajar = !ajar, V.play("door")) }) };
+      else if (o?.front && abs(z - 6.89) > 0.325) hero.offer = { text: say(front ? "Close the door" : "Open the door"), label: front ? "Close" : "Open", go: () => handle({ face: [0.7, 6.89], stand: [0.7, z > 6.89 ? 7.42 : front ? 6.02 : 6.22], long: 1.1, hands: () => swung("front"), go: () => (front = !front, V.play("door")) }) };
       else if (o?.phone) hero.offer = { text: say("Read the messages"), label: "Read", go: () => (chat.classList.toggle("on"), met = true) };
-      else if (o?.light) hero.offer = { text: say(dark.has(o.light) ? "Turn the light on" : "Turn the light off"), label: dark.has(o.light) ? "Light on" : "Light off", go: () => (dark.delete(o.light) || dark.add(o.light), V.play("click"), stale = 2) };
+      else if (o?.light) hero.offer = { text: say(dark.has(o.light) ? "Turn the light on" : "Turn the light off"), label: dark.has(o.light) ? "Light on" : "Light off", go: () => handle({ face: [o.at[0], o.at[2]], long: 0.75, hands: () => [[1, o.at[0], o.at[1], o.at[2]]], go: () => (dark.delete(o.light) || dark.add(o.light), V.play("click"), stale = 2) }) };
       else if (o?.saji) hero.offer = { text: say(lid ? "Put the food cover back" : "Lift the food cover"), label: lid ? "Cover" : "Lift", go: () => (lid = !lid, V.play("take"), lid && think("Mak left nasi lemak. Two packets. She still counts him.")) };
       else if (o?.say) hero.offer = { text: say(o.label), label: "Look", go: () => think(o.say) };
       if (!o?.phone) chat.classList.remove("on");
       if (!met && clock > 3.4 && clock - rung > 9) rung = clock, V.play("buzz"), hero.heard?.push("buzz");
     }
+    if (reach) {
+      hero.offer = null;
+      if (!reach.done && reach.t > 0.3) reach.done = true, reach.go();
+      if (reach.t > reach.long) reach = null;
+    }
+    rainy(dt);
     if (ajar && lift > 0) ajar = front = false, V.play("door");
     if (gap !== +front && room === "living" && z > 6.12 && x > -0.15 && x < 1.55) z = max(6.12, z - dt * 0.7);
     if (gap !== +front) gap = front ? min(1, gap + dt / 0.9) : max(0, gap - dt / 0.6), stale = 2;
@@ -597,7 +652,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     years.innerHTML = `${round(year)}<span>${LINE[i][0]}${LINE[i + 1] ? ` bin ${LINE[i + 1][0]}` : ""}</span>`;
     if (abs(speed) > 0.02 && random() < dt * 16) V.play("scrape", p);
     wild += abs(speed) * dt * 60;
-    V.mix(true, ss(1931, 2026, year) * (state === "cross" ? 0 : 1), ss(1983, 1990, year), outside(room) ? 1 : 0.3 * gap);
+    V.mix(true, ss(1931, 2026, year) * (state === "cross" ? 0 : sky.level), ss(1983, 1990, year), outside(room) ? 1 : 0.3 * gap);
     paintAll();
     outdoors();
     const flick = min(1, abs(speed) * 7), day = 0.5 + 0.5 * sin(wild * 1.7);
@@ -638,7 +693,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     h.hands.minute.rotation.z = 1.002 - min60 * PI / 30;
     h.hands.hour.rotation.z = -0.951 - (9 + min60 / 60) * PI / 6;
     h.hands.second.rotation.z = 3.03 - floor(clock) * PI / 30;
-    h.glass[1].map.offset.y += dt * 0.055;
+    h.glass[1].map.offset.y += dt * 0.055 * sky.level;
     h.leaves.o.rotation.z = 0.006 * sin(clock * 0.8);
     for (const m of h.mist) {
       m.a += dt * m.go * (1 + abs(speed) * 30);
@@ -663,7 +718,14 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     if (!train) {
       posed = false;
       me.group.rotation.set(0, facing, 0);
-      return me.move(stepped, dt);
+      me.move(stepped, dt);
+      if (reach?.t > 0) return arm2(ours);
+      if (!(shield > 0)) return;
+      const { head } = me.bone, k = ss(0, 1, shield), fx = sin(facing), fz = cos(facing);
+      head.rotateX(0.3 * k);
+      me.group.updateMatrixWorld(true);
+      head.getWorldPosition(A);
+      return ours.hold(1, new V3(A.x + fx * 0.13 + fz * 0.03, A.y + 0.2, A.z + fz * 0.13 - fx * 0.03), new V3(-fx, -0.25, -fz), { reach: new V3(fz, 0.1, -fx), w: k, curl: 0.05, elbow: [0.9, -0.15, 0.3], deep: 0.06, off: 0.015 });
     }
     facing = train.stand[2] + PI;
     me.group.rotation.set(0, facing, 0);
@@ -754,7 +816,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
       hero.me.body.visible = e > 0.24;
     }
   };
-  const api = { on: false, enter, step, look, draw, wakeUp, think, scene, get state() {
+  const api = { on: false, sky, enter, step, look, draw, wakeUp, think, scene, get state() {
     return { state, p, lift, year, x, z, room, swing, gap, ground };
   }, set(o) {
     if ("p" in o) p = was = o.p;

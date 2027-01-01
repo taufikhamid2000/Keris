@@ -1,5 +1,15 @@
 # Progress
 
+## Rain that stops, and hands that open doors · 1 January 2027
+
+Both asked for by the owner after playing.
+
+- **Rain** (`hujan.js`): showers last about a minute and a half to two minutes, then it stays dry for about three to five. The sound, the window drops, the yard and the puddles follow. The ground takes about a minute and a half to dry.
+- **He notices:** in the open he covers his head, hurries, gets darker as he soaks, and says so. He drips on Tok's floor and comments when it stops.
+- **The gym** has a small zinc roof on four posts, because nobody leaves weights in the rain.
+- **Doors and light switches:** he steps to them, puts his hand on the knob or switch, and then it moves. The study door has a brass knob. It works in third and first person. The 1511 doors were not touched.
+- Each was checked in pictures from software Chromium. All suites passed. Not tried with a controller or on real devices.
+
 ## Huts and palms out of the sea · 1 January 2027
 
 - **The owner found** closed huts and coconut trees standing in deep water around the jetty. Three huts and five palms were a backdrop for the old foggy evening in `scene.js`, and the clear day exposed them. All eight are gone. No session had looked at the jetty from the sea by day.

@@ -1,3 +1,4 @@
+import { GYM } from "./hujan.js";
 import { equipment } from "./workout.js";
 import * as THREE from "three";
 import { DOORS, LOW, ROOMS, SHELL, STEPS, YARD } from "./denah.js";
@@ -15,14 +16,14 @@ export const LAMPS = [
   { at: [-4.5, 1.5, 22.9], c: [1, 0.7, 0.4], power: 8 }
 ];
 const vec = (a) => `vec3(${a.map((v) => v.toFixed(3)).join()})`, P = ROOMS.porch;
-export const PORCH = { value: 1 };
-const LIGHT = `uniform float uPud,uPorch;
+export const PORCH = { value: 1 }, DAMP = { value: 1 };
+const LIGHT = `uniform float uPud,uPorch,uWet;
 bool yardLamp(int n, out vec3 at, out vec3 c){ ${LAMPS.map((l, i) => `if(n==${i + 3}){ at=${vec([l.at[0], l.at[1] + UP, l.at[2]])}; c=${vec(l.c.map((v) => v * l.power))}; return true; }`).join(" ")} return false; }
 float decked(vec3 at){ if(at.y<${UP}.||vWPos.y>${UP}.-.04) return 1.; vec3 q=mix(at,vWPos,(at.y-${UP}.)/(at.y-vWPos.y)); vec2 e=max(vec2(${P[0].toFixed(2)},6.8)-q.xz,q.xz-vec2(${P[2].toFixed(2)},${P[3].toFixed(2)})); return smoothstep(-.06,.06,max(e.x,e.y)); }`;
 const DRAW = THREE.ShaderChunk.lights_fragment_begin.replace("getPointLightInfo( pointLight, geometryPosition, directLight );", `if(i>2){ vec3 lat,lc; if(yardLamp(i,lat,lc)){ pointLight.position=(viewMatrix*vec4(lat,1.)).xyz; pointLight.color=i==3?lc*decked(lat)*uPorch:lc; pointLight.distance=34.; pointLight.decay=2.; } else pointLight.color=vec3(0.); }
  $&`);
-const WET = `{ vec3 wn=inverseTransformDirection(normal,viewMatrix); float roof=smoothstep(.2,-.2,max(max(${(SHELL[0] - 0.7).toFixed(2)}-vWPos.x,vWPos.x-${(SHELL[2] + 0.7).toFixed(2)}),vWPos.z-7.6)); roof=max(roof,smoothstep(.15,-.15,max(max(-1.6-vWPos.x,vWPos.x-3.3),vWPos.z-9.6)));
- float up=step(0.,uPud)*smoothstep(.55,.95,wn.y)*(1.-roof*step(vWPos.y,${UP + 2}.)), pool=max(uPud,0.)*up*smoothstep(.5,.6,texture2D(uNoise,vWPos.xz*.11).r);
+const WET = `{ vec3 wn=inverseTransformDirection(normal,viewMatrix); float roof=smoothstep(.2,-.2,max(max(${(SHELL[0] - 0.7).toFixed(2)}-vWPos.x,vWPos.x-${(SHELL[2] + 0.7).toFixed(2)}),vWPos.z-7.6)); roof=max(roof,smoothstep(.15,-.15,max(max(-1.6-vWPos.x,vWPos.x-3.3),vWPos.z-9.6))); float shed=smoothstep(.15,-.15,max(max(${GYM[0].toFixed(2)}-vWPos.x,vWPos.x-${GYM[2].toFixed(2)}),max(${GYM[1].toFixed(2)}-vWPos.z,vWPos.z-${GYM[3].toFixed(2)})))*step(vWPos.y,${(UP + 1).toFixed(1)}); roof=max(roof,shed);
+ float up=uWet*step(0.,uPud)*smoothstep(.55,.95,wn.y)*(1.-roof*step(vWPos.y,${UP + 2}.)), pool=max(uPud,0.)*up*smoothstep(.5,.6,texture2D(uNoise,vWPos.xz*.11).r);
  diffuseColor.rgb*=1.-.3*up-.3*pool; roughnessFactor=mix(mix(roughnessFactor,min(roughnessFactor,.42),up),.07,pool); normal=normalize(mix(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),pool*.96)); }
 #include <lights_physical_fragment>`;
 
@@ -35,6 +36,7 @@ export function buildYard({ planks, paint, layer, windows, glow, chair }) {
       base(s);
       s.uniforms.uPud = { value: wet };
       s.uniforms.uPorch = PORCH;
+      s.uniforms.uWet = DAMP;
       s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_begin>", DRAW).replace("#include <lights_physical_fragment>", WET);
     };
     return m;
@@ -443,7 +445,14 @@ export function buildYard({ planks, paint, layer, windows, glow, chair }) {
     pipe([3.07, 1.68, 9.52], 0.014, 0.014, 1.5, CREAM, { rx: 0.62, ry: 0.55 });
   }
 
-  const drops = 900, D = [], S = [], under = (x, z) => x > X0 - 0.6 && x < X1 + 0.6 && z < Z1 + 0.65 || x > -1.55 && x < 3.25 && z < 9.75;
+  {
+    const [a, b, c, d] = GYM, top = LOW + 2.55;
+    for (const x of [a + 0.15, c - 0.15]) for (const z of [b + 0.15, d - 0.15]) pipe([x, LOW + (z < 12 ? 1.1 : 1.27), z], 0.035, 0.035, z < 12 ? 2.4 : 2.7, [0.3, 0.33, 0.34]);
+    for (const z of [b + 0.15, d - 0.15]) box("plain", [a, LOW + (z < 12 ? 2.28 : 2.6), z - 0.03], [c, LOW + (z < 12 ? 2.34 : 2.66), z + 0.03], [0.26, 0.28, 0.29]);
+    for (let i = 0, n = 27, w = (c - a + 0.3) / n; i < n; i++) box("plain", [a - 0.15 + i * w, top - 0.01 + (i % 2) * 0.014, b - 0.15], [a - 0.15 + (i + 1) * w, top + 0.008 + (i % 2) * 0.014, d + 0.15], i % 7 === 3 ? [0.34, 0.22, 0.15] : i % 2 ? [0.44, 0.47, 0.48] : [0.36, 0.39, 0.4], 1.4, false, -0.16);
+  }
+
+  const drops = 900, D = [], S = [], under = (x, z) => x > X0 - 0.6 && x < X1 + 0.6 && z < Z1 + 0.65 || x > -1.55 && x < 3.25 && z < 9.75 || x > GYM[0] && x < GYM[2] && z > GYM[1] && z < GYM[3];
   while (D.length < drops * 6) {
     const x = -10 + r() * 24, z = -2 + r() * 24, s = r();
     if (under(x, z)) continue;
@@ -482,5 +491,8 @@ export function buildYard({ planks, paint, layer, windows, glow, chair }) {
       }
     }
   }), 1.15, { x: 182 });
-  return { gym: equipment(root, skin), porch, root, doors, rain: time, own };
+  return { gym: equipment(root, skin), porch, root, doors, rain: time, fall(k) {
+    rain.visible = k > 0.02;
+    fall.setDrawRange(0, round(drops * k) * 2);
+  }, own };
 }

@@ -1624,7 +1624,24 @@ export const MS = {
   'Read the note by the door': 'Baca nota di tepi pintu',
   'Repairs to the lock-up': 'Pembaikan rumah kurungan',
   'The log at the back is loose. It has not been mended yet. Do not tell the thieves.': 'Balak di belakang longgar. Belum dibaiki lagi. Jangan beritahu pencuri.',
-  'This browser can’t show the jetty. Try Chrome or Edge on a computer.': 'Pelayar ini tidak dapat memaparkan jeti. Cuba Chrome atau Edge di komputer.'
+  'This browser can’t show the jetty. Try Chrome or Edge on a computer.': 'Pelayar ini tidak dapat memaparkan jeti. Cuba Chrome atau Edge di komputer.',
+
+  'Go home and eat': 'Balik rumah dan makan',
+  'Go home and eat, at dusk': 'Balik rumah dan makan, waktu senja',
+  'Two leaves laid out. He doesn’t live alone.': 'Dua helai daun dihidang. Dia tak tinggal seorang.',
+  'I don’t know her name. I can’t ask.': 'Aku tak tahu nama dia. Aku tak boleh tanya.',
+  'Sit on the worn side': 'Duduk di bahagian yang lusuh',
+  'Sit on the clean side': 'Duduk di bahagian yang bersih',
+  'Reach for the rice': 'Terus capai nasi',
+  'Pour water over your hand': 'Basuh tangan dengan air',
+  'Eat with your right hand': 'Makan dengan tangan kanan',
+  'Look for a spoon': 'Cari sudu',
+  'Wrong. Do what his hands want to do.': 'Salah. Ikut saja apa yang tangan dia nak buat.',
+  'Wrong. His hand was going to the water.': 'Salah. Tangan dia nak ke air tadi.',
+  'Wrong. There’s no spoon. Use his hand.': 'Salah. Tak ada sudu. Guna tangan dia.',
+  'You were quiet today.': 'Awak diam saja hari ini.',
+  'You’re strange tonight.': 'Awak lain macam malam ini.',
+  'Sleep, or take up the keris': 'Tidur, atau ambil keris'
 }
 const pick = () => {
   try { const l = localStorage.getItem('keris-lang'); if (l === 'ms' || l === 'en') return l } catch {}

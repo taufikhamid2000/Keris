@@ -18,6 +18,7 @@ The owner threw stones at guards, could not fight back and was only sent home.
 - **The cell:** he really goes to the lock-up. Pay 10 or 20 pitis, wait until morning, or crawl out through the loose log. About seven seconds after that they notice and hunt him again. It costs a point of trust, and stolen goods in his hand are taken. Being in the cell is saved.
 - In water, in the sampan or on a horse he is taken without the fall.
 - **New day:** sleeping in the evening now gives a new day, list and cargo. `dock.js` only noticed a jump of twelve hours before (L2 in INBOX.md).
+- **Fixed after the tester found it:** the screen stayed black in the cell. The pictures had been taken from the game canvas, which does not show what lies over it. Take pictures of the whole page.
 - All four ways out were run in software Chromium and the stages checked in pictures. All suites passed. Not tried on real devices. Losing a fight to guards still sends him to 2026.
 
 ## Talk to anyone, hit, crouch, and pray with the jemaah · 1 January 2027

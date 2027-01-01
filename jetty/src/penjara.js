@@ -160,8 +160,10 @@ export function arrest({ world, folk, guards, black, rest, calm, trouble }) {
       if (h.mode === mode) {
         h.acts = [];
         h.offer = !quick && t < GRAB ? { text: say("Break free! Press again and again"), label: "Break free", first: true, tip: true, go: () => pull(h) } : null;
-      } else if (jail) prison(h, dt);
-      else if (!wait && black.style.opacity > 0) black.style.opacity = 0;
+      } else {
+        if (!wait && black.style.opacity > 0) black.style.opacity = 0;
+        if (jail) prison(h, dt);
+      }
     }
   };
 }

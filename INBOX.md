@@ -58,6 +58,14 @@ The owner asked for this. K, the 2026 button, ◀ and the pause menu entry no lo
 
 First full pass · 31 December 2026 · tested on ab4b423 in software Chromium. Claim a bug by writing your name beside its number.
 
+**Thirteenth pass · bugs 41 to 43, checked on 6fb8378 (6f1d40e).** All three are fixed. Open now: 37 (the owner decides) and the small 44.
+
+- **41:** he can no longer step into the pot left of the surau. The 10 cm check finds no solid thing he can enter, no way out and no stuck spot.
+- **42:** a fence and hibiscus bushes now close the field behind the stall, and he stops at the fence.
+- **43:** "Look at the road works" and "Look at the gate" stay all the way up to the barrier.
+
+**44. Small · A trunk or a lamp post can hide him.** In third person the camera does not move away from thin things. Seen at (28.1, 14.3) facing the surau, where the palm at (28.3, 15.6) hides him completely, and at (4, 17.3) facing Tok's house, where the lamp post is in the middle of the picture. It goes away as soon as he moves or turns. Fading such things when they are close to the camera, as the trees in 1511 do, would fix it.
+
 **Twelfth pass · the fixes, checked again on 2531923 (782ba02).** No new bugs. Open now: 37 (the owner decides) and the small 41 to 43.
 
 **Fixed:**

@@ -15,7 +15,7 @@ Before choosing a penalty or a display, compare the same theft at zero and posit
 
 ## Briefs for Codex to build · 1 January 2027
 
-The owner asked Claude to research these and Codex to build them. Measured on 5ba9363 in software Chromium. Fixes A and B were tried in a throwaway copy, where `npm run test:fast` passed 224 of 224. Nothing in `jetty/src` has changed.
+The owner asked Claude to research these. Codex builds A to D and the Claude coder builds E. Measured on 5ba9363 in software Chromium. Fixes A and B were tried in a throwaway copy, where `npm run test:fast` passed 224 of 224. Nothing in `jetty/src` has changed.
 
 ### A. Bug 44: a palm or lamp post hides him in the lane
 
@@ -63,7 +63,7 @@ Four entries in `BOATS` in `towns.js` are 14 to 24 m from the river. My first sp
 - **Frangipani** is Mexican and not native here ([JSTOR Daily](https://daily.jstor.org/plant-of-the-month-frangipani)). The tanjung tree is native to Malaya ([Kew](https://powo.science.kew.org/taxon/787918-1)), and its flowers open at dusk and drop the next morning ([NParks](https://www.nparks.gov.sg/florafaunaweb/flora/3/0/3030)), which suits a man who sweeps them up. Use "The tanjung tree drops its flowers, and I sweep them up. Tomorrow it drops some more." and "Pokok tanjung menggugurkan bunga, saya menyapunya. Esok gugur lagi."
 - Change the line in `townsfolk.js` or `jemaah.js` and its key in `words.js` together.
 
-### E. L5: stealing in Upeh · needs the owner's yes
+### E. L5: stealing in Upeh · for the Claude coder
 
 This answers the comparison asked for above. I moved him by script, stole from Cik Bunga and sold to Wak Long, five times in a row.
 

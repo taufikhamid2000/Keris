@@ -1044,37 +1044,6 @@ export function portraits(r, S, people) {
   scene.add(key);
   G.uFogP.value.set(0, 0, 1.5, -1.45);
   const shot = ({ m, look = 0, drop = 0 }, tone) => {
-  const message = document.createElement("p"), end = document.createElement("div"), hint = document.createElement("div");
-  message.style.background = "#245248";
-  end.style.cssText = "position:fixed;inset:0;display:none;place-items:center;background:black;color:#ede1c4;font:clamp(38px,9vw,92px) Georgia,serif;letter-spacing:.3em;padding-left:.3em;z-index:999";
-  hint.style.cssText = "position:fixed;top:5vh;left:50%;transform:translateX(-50%);font:15px system-ui;color:#fff4cf;text-shadow:0 1px 4px black;pointer-events:none;text-align:center";
-  document.body.append(end, hint);
-  let visit, finish = 0, readUntil = 0;
-  const observe = () => {
-    if (!visit || visit.done || cover > 0.05 || state !== "free") return;
-    if (finish) {
-      const elapsed = clock - finish;
-      hero.offer = null;
-      if (elapsed >= 5) end.style.display = "grid";
-      if (elapsed >= 7) end.textContent = "KERIS";
-      if (elapsed >= 10) {
-        end.style.display = "none";
-        finish = 0;
-        notice(hero, "done");
-      }
-      return;
-    }
-    if (room === "living" && abs(x - (1.8 - z * 0.17)) < 1 && notice(hero, "prints")) think("Bare feet. Mine.");
-    const reading = chat.classList.contains("on");
-    const task = !visit.prints ? "Check the hallway" : !visit.rice ? "Look at the kitchen table" : !visit.read ? "Read the messages" : "";
-    hint.textContent = reading || clock < until ? "" : say(task);
-    if (visit.prints && visit.rice && visit.read && clock > until && clock > readUntil && !train && !reach) {
-      chat.classList.remove("on");
-      hero.offer = null;
-      finish = clock;
-      think("I was in Damak’s body. So who was in mine?", 5);
-    }
-  };
     const home = m.group.parent, was = [m.group.position.clone(), m.group.rotation.y, m.group.visible];
     scene.add(m.group);
     m.group.position.set(0, 60, 0);

@@ -34,6 +34,13 @@ export function keeper({ hero, world, off = false }) {
       did: [...hero.did ?? []], mused: [...hero.mused ?? []], more: Object.assign({}, ...hero.parts.map((p) => p.keep?.()))
     };
   };
+  hero.saveVisit = () => {
+    if (!on || !world.opening?.visit) return;
+    const record = saved();
+    if (!record?.more?.opening) return;
+    record.more.opening = world.opening;
+    keep(KEY, JSON.stringify(record));
+  };
   const progress = () => world.opening && world.opening.line * 2 + Number(world.opening.sparred);
   const save = () => {
     if (!on || !calm()) return false;

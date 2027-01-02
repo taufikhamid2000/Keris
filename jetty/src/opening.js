@@ -21,9 +21,25 @@ export function completeBout(h) {
   }
 }
 
+export function beginVisit(h) {
+  const m = h.w.opening;
+  if (!m || m.line < 7 || !damak(h) || !h.parts.find(p => p.dinner)?.dinner.done || m.visit?.done) return;
+  m.visit ??= {};
+  m.visit.active = true;
+  h.saveRace?.();
+}
+
+export function notice(h, key) {
+  const v = h.w.opening?.visit;
+  if (!v?.active || v.done || v[key]) return false;
+  v[key] = true;
+  h.saveVisit?.();
+  return true;
+}
+
 export function objective(h, teacher) {
   const m = h.w.opening;
-  if (!m || !available(h)) return null;
+  if (!m || m.visit?.done || !available(h)) return null;
   if (m.line >= 7) {
     const next = h.parts.find(p => p.dinner)?.dinner;
     return next ? next.phase ? null : next.goal : { at: [-14.2, -43], line: say("Go home and eat") };

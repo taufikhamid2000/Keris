@@ -13,7 +13,7 @@ import { mix, ss, wrap } from "./sums.js";
 import { say } from "./words.js";
 const { abs, atan2, hypot, max, min, sin, cos, PI } = Math, V3 = THREE.Vector3, UP = new V3(0, 1, 0);
 const Y = REST.y, ROOM = [-16.5, -11.9, -45.8, -40.2], CLOTH = [0.2, 0.44, 0.5];
-export const HER = [-16.03, -42.6], SEATS = { worn: [-14.33, -42.76], clean: [-14.33, -42.2] }, DUSK = 18.5, LATE = 4.5;
+export const HER = [-16.23, -42.6], SEATS = { worn: [-14.33, -42.76], clean: [-14.33, -42.2] }, DUSK = 18.5, LATE = 4.5;
 const MINE = [-14.82, -42.66], HERS = [-15.17, -42.62], JUG = [-15.05, -41.98], BOWL = [-14.83, -42.06];
 const FLOOR = { turn: 0, twist: 0, look: 0, hip: [0.15, -0.04, 0], lean: -4, bend: 16, head: 8, l: [-0.13, 0.08, 0.2, 30, 0], r: [0.13, 0.07, 0.27, 30, 0], L: [0.3, 0.22, 0.26], R: [-0.3, 0.22, 0.26] };
 export const ASKS = {
@@ -41,8 +41,14 @@ export async function loadDinner({ renderer, S, world, folk }) {
     set.add(o);
     return o;
   };
+  const grain = new THREE.IcosahedronGeometry(1, 0);
   const food = (gb) => {
     gb.add(new THREE.SphereGeometry(0.085, 14, 8), mat4([0, 0.012, -0.04], 0, [1, 0.4, 1]), { tint: [0.8, 0.83, 0.74] });
+    for (let i = 0; i < 310; i++) {
+      const a = i * 2.39996, r = Math.sqrt(i / 310), d = 0.089 * r * (1 + 0.05 * sin(5 * a));
+      const y = 0.012 + 0.034 * Math.sqrt(1 - r * r) + 0.003 * sin(i * 3.9), c = 0.79 + 0.14 * sin(i * 13);
+      gb.add(grain, mat4([d * cos(a), y, d * sin(a) - 0.04], i * 1.73, [0.006, 0.0027, 0.003], 0.5 * sin(i)), { tint: [c, c * 0.97, c * 0.83] });
+    }
     gb.add(new THREE.SphereGeometry(0.06, 12, 8), mat4([0.02, 0.024, 0.09], 0.3, [1.5, 0.3, 0.55]), { tint: [0.42, 0.24, 0.1] });
     gb.add(new THREE.ConeGeometry(0.035, 0.05, 4), mat4([-0.085, 0.024, 0.118], 0.3, [1, 1, 0.3], 0, -PI / 2), { tint: [0.34, 0.19, 0.08] });
   };

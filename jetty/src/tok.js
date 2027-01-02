@@ -385,6 +385,35 @@ export function buildRooms({ skin, show, item, cube, planks, paint, fade, faces,
     show(gb.build(), skin(bins.weave.over, f), f, true, root.saji);
   }
   root.add(root.saji);
+  root.visit = new THREE.Group();
+  root.visit.visible = false;
+  root.add(root.visit);
+  {
+    const old = bins.shiny.gb, rand = rng(442), ink = [0.025, 0.011, 0.004];
+    const gb = bins.shiny.gb = new GB();
+    for (const [x, z] of [[4.34, 1.43], [4.9, 1.95]]) {
+      lathe("shiny", [x, 0.757, z], [[0, 0], [0.09, 0], [0.155, 0.027], [0.155, 0.033], [0.09, 0.008], [0, 0.008]], [0.9, 0.85, 0.72]);
+      gb.add(new THREE.TorusGeometry(0.144, 0.003, 5, 32), mat4([x, 0.786, z], 0, 1, PI / 2), { tint: [0.02, 0.16, 0.28] });
+    }
+    lathe("shiny", [4.62, 0.757, 1.68], [[0, 0], [0.2, 0], [0.214, 0.025], [0.214, 0.18], [0.222, 0.186], [0.222, 0.194], [0.205, 0.194], [0.205, 0.145]], [0.18, 0.34, 0.36]);
+    for (const x of [4.37, 4.87]) soft("shiny", [x - 0.045, 0.88, 1.63], [x + 0.045, 0.91, 1.73], ink, 0.012);
+    tube("shiny", [4.62, 0.896, 1.68], 0.208, 0.208, 0.025, [0.82, 0.78, 0.65]);
+    for (let i = 0; i < 400; i++) {
+      const a = rand() * PI * 2, d = Math.sqrt(rand()) * 0.196;
+      gb.add(new THREE.SphereGeometry(1, 5, 3), mat4([4.62 + d * Math.cos(a), 0.909 + rand() * 0.006, 1.68 + d * Math.sin(a)], rand() * PI, [0.012, 0.006, 0.005]), { tint: [0.96, 0.91, 0.78] });
+    }
+    for (let i = 0; i < 10; i++) {
+      const side = i % 2 ? 1 : -1, x = 1.38 - i * 0.076 + side * 0.1, z = 2.44 + i * 0.466;
+      const mud = (u, v, a, b) => gb.add(new THREE.CircleGeometry(1, 12), mat4([x + side * u - v * 0.14, 0.006 + rand() * 0.001, z + v], 0, [a, b, 1], -PI / 2), { tint: ink });
+      mud(0, -0.082, 0.036, 0.047);
+      mud(0.024, -0.021, 0.017, 0.064);
+      mud(0, 0.038, 0.055, 0.047);
+      for (let j = 0; j < 5; j++) mud(-0.044 + j * 0.024, 0.11 - j * j * 0.002, 0.016 - j * 0.002, 0.021 - j * 0.003);
+      for (let j = 0; j < 30; j++) mud(rand() * 0.19 - 0.095, rand() * 0.32 - 0.16, rand() * 0.006, rand() * 0.011);
+    }
+    show(gb.build(), skin(bins.shiny.over, f), f, true, root.visit);
+    bins.shiny.gb = old;
+  }
   item("plastic_thermos", [4.98, 0.757, 1.42], 1.1, 0.86, 1931, { to: root, f });
   lathe("shiny", [4.3, 0.757, 1.95], [[0.028, 0], [0.036, 0.004], [0.04, 0.085], [0.036, 0.085], [0.03, 0.012], [0, 0.012]], [0.5, 0.62, 0.6]);
   item("plastic_monobloc_chair_01", [4.65, 0, 1.02], 0, 0.94, 1931, { to: root, f });

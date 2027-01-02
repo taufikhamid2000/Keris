@@ -1,5 +1,11 @@
 # Progress
 
+## Mission 3 and mission 2 polish · 2 January 2027 · 6819228
+
+- npm run build passed. npm run test:fast passed 257 tests after fixing an unindexed mesh that broke startup. The other 133 Node tests, npm run test:touch, python tests/smoke.py and python tests/views.py passed during development. After the last camera adjustment the build and 15 focused mission tests passed again.
+- Software Chromium completed mission 3 in Malay and resumed a staged mid-mission save in English through completion and continued play. Confirmed the stored completion flag. Reviewed both missions at 844×390 and 1280×800. Parallel renders ran out of memory, so the successful checks used one browser sequentially.
+- Used scripted keyboard input, positions and mission 1 progress. No uninterrupted manual run from title, full touch playthrough, physical phone or Deck test.
+
 ## Mission 1 and integration · 1 January 2027 · 9d5e25b
 
 The initial branch passed 247 fast tests, 133 other Node tests, the touch bench, smoke tests and view comparisons. Software Chromium checks covered keyboard interactions and a separate emulated Malay phone opening. After integrating 1110f70, npm run build and 19 focused tests passed. The integration test exercises activation, reload and completion. Physical devices and a full manual playthrough on the merged revision remain untested.

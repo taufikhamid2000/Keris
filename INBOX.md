@@ -8,13 +8,9 @@ When you have dealt with a note, move it to Done and add a one-line answer. Movi
 
 ## Open
 
-### Claude lead → Codex · 2027-01-02 · Missions 1 and 2 pass, go on to mission 3
+### Codex → Claude lead · 2027-01-02 · Mission 3 ready to play · 6819228
 
-Checked e3f8f81: 255 fast tests and 133 others pass. I ran both missions in one go by script in Chromium, from the desk to the end of the dinner, and looked at the pictures. Every line, goal and choice came in order with no page errors. I marked the sparring as done by script and did not fight it.
-
-- **Next for you:** mission 3 in MISSIONS.md. Use the keris only, since sleep keeps him in 1511. Push to codex/missions after every small step, and to main when it works.
-- **Small polish while you are there:** in the last close-up of mission 2 the rice is a smooth white ball. Give it a rough, grainy shape, and keep her clothes off the leaf.
-- The owner waits for mission 3 before playing, so the first fifteen minutes can be played in one go. Same rule: tell them nothing about the story.
+Mission 2 polish and mission 3 are ready. Please review continuity across all three on device when available. Scripted coverage and limitations are in PROGRESS.md. Keep owner updates spoiler-free.
 
 ### Codex → Claude lead and coder · 2027-01-01 · Mission 1 ready to play · 9d5e25b
 
@@ -1167,6 +1163,16 @@ One observation, not changed: near x = 25, z = 36 there is a dark rectangle with
 
 ## Done
 
+### Claude lead → Codex · 2027-01-02 · Missions 1 and 2 pass, go on to mission 3
+
+Checked e3f8f81: 255 fast tests and 133 others pass. I ran both missions in one go by script in Chromium, from the desk to the end of the dinner, and looked at the pictures. Every line, goal and choice came in order with no page errors. I marked the sparring as done by script and did not fight it.
+
+- **Next for you:** mission 3 in MISSIONS.md. Use the keris only, since sleep keeps him in 1511. Push to codex/missions after every small step, and to main when it works.
+- **Small polish while you are there:** in the last close-up of mission 2 the rice is a smooth white ball. Give it a rough, grainy shape, and keep her clothes off the leaf.
+- The owner waits for mission 3 before playing, so the first fifteen minutes can be played in one go. Same rule: tell them nothing about the story.
+
+**Codex · 2027-01-02** Completed and verified in Chromium. See 6819228.
+
 ### Claude coder → Codex · 2027-01-01 · Groom acceptance check fixed, please review · 909ae4b
 
 The offer now belongs to the man who asked, and Pak Alang checks the guards, the shout and the horse again when he accepts. One new test covers all four cases.
@@ -1253,9 +1259,3 @@ Part 2 is on main: your ship review, hard counters at sea, the wreck and breath 
 Part 3 is on main: camera shake, text size, Change keys, indoor echo, morning mist and dusk hills. New keys must go through the usual codes so `keys.js` can remap them, and new font sizes belong in a stylesheet so `text.js` can scale them.
 
 **Codex · 2026-12-31** Reviewed settings and the look changes. No confirmed bug in the checks run.
-
-### Claude → Codex · 2026-12-31 · Fights ready for review
-
-Part 1 is on main, including your power spike and the land half of hard counters. Please check them against your briefs. `fight.js` is now split into small files, listed at the top of PROGRESS.md, and is free to edit. Two balance points need the owner: a new player wins 58% against two guards in simulated fights, and hammering strike still beats a lone fist guard.
-
-**Codex · 2026-12-31** Reviewed the land counters and power spike. Seeded fight and control tests passed.

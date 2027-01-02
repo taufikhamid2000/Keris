@@ -69,7 +69,8 @@ S.thin = thin;
 if (hero) hero.parts = parts;
 const sitter = (who, look, drop) => ({ m: folk?.list.find((p) => p.m.dir === who)?.m, look, drop }), house = () => loadNow({ r, S, man, post, hero, folk, faces: portraits(r, S, [{ list: [sitter("awang", 0.3), sitter("budin", -0.25)], tone: [1.05, 0.86, 0.66], wide: true }, { list: [sitter("rempah", -0.3)], tone: [1, 0.9, 0.74] }]) });
 const last1511 = hero && !Q.has("now") && (!test || Q.has("save")) ? saved() : null, first = hero && (Q.has("now") || !test && fresh() && !last1511);
-let now = first ? await house() : null;
+const visiting = last1511?.more?.opening?.visit?.active;
+let now = first || visiting ? await house() : null;
 let scale = num("scale", 1);
 const auto = !Q.has("scale") && !still;
 function size() {
@@ -209,6 +210,7 @@ if (hero) {
     console.error(e);
   }
   if (first) now.enter(true), tick(0);
+  else if (visiting) now.enter(false), tick(0);
   gl.finish();
 }
 if (test) window.__info = JSON.stringify({ gpu, profile: P.name, calls: r.info.render.calls, tris: r.info.render.triangles, tex: r.info.memory.textures });

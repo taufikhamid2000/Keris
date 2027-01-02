@@ -2,6 +2,13 @@ import { LINES } from "./tutur.js";
 import { keyName } from './keys.js'
 export const MS = {
   ...LINES,
+  'I left that door shut.': 'Aku dah tutup pintu tu tadi.',
+  'Bare feet. Mine.': 'Kaki ayam. Jejak kaki aku.',
+  'Two plates. The rice is still warm.': 'Dua pinggan. Nasi masih panas.',
+  'Why were you talking like that last night? You sounded like Tok.': 'Kenapa malam tadi kamu cakap macam tu? Macam Tok pula bunyinya.',
+  'I was in Damak’s body. So who was in mine?': 'Aku dalam tubuh Damak. Jadi siapa dalam tubuh aku?',
+  'Check the hallway': 'Periksa laluan ke pintu depan',
+  'Look at the kitchen table': 'Lihat meja di dapur',
   'There’s writing here. Jawi, I think. It’s too rusted to read.': 'Ada tulisan di sini. Jawi agaknya. Terlalu berkarat untuk dibaca.',
   'Damak. My ancestor.': 'Damak. Nenek moyang aku.',
   'The Portuguese take Melaka this year. What happens to him?': 'Portugis menawan Melaka tahun ini. Apa yang terjadi pada dia?',

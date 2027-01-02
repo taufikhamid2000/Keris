@@ -2,7 +2,7 @@ import { BARS, SETS, liftedTo, workout } from "./workout.js";
 import * as THREE from "three";
 import { LENGTH, keris } from "./blade.js";
 import { devout } from "./devout.js";
-import { startOpening } from "./opening.js";
+import { startOpening, beginVisit, notice } from "./opening.js";
 import { grips } from "./grip.js";
 import { pack } from "./labour.js";
 import { loadTaufik } from "./taufik.js";
@@ -276,7 +276,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     shield = max(0, min(1, shield + (out > 0.25 && !reach ? dt : -dt) * 3.2));
     for (const [m, c, r] of cloths) m.color.copy(c).multiplyScalar(1 - 0.45 * sky.soaked), m.roughness = r * (1 - 0.45 * sky.soaked);
     if (sky.news === "started") grumbled = dripped = false;
-    if (state !== "free" || year < 2026) return;
+    if (visit && !visit.done || state !== "free" || year < 2026) return;
     if (sky.news === "started" && outside(room)) think("Here it comes again.");
     if (sky.news === "stopped" && outside(room)) think("It stopped. I can smell the wet road.");
     if (out > 4 && !grumbled) grumbled = true, think("I’m getting soaked. Better get under a roof.");
@@ -461,6 +461,37 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     flash.style.transition = `opacity ${ms}ms`;
     flash.style.opacity = on;
   };
+  const message = document.createElement("p"), end = document.createElement("div"), hint = document.createElement("div");
+  message.style.background = "#245248";
+  end.style.cssText = "position:fixed;inset:0;display:none;place-items:center;background:black;color:#ede1c4;font:clamp(38px,9vw,92px) Georgia,serif;letter-spacing:.3em;padding-left:.3em;z-index:999";
+  hint.style.cssText = "position:fixed;top:5vh;left:50%;transform:translateX(-50%);font:15px system-ui;color:#fff4cf;text-shadow:0 1px 4px black;pointer-events:none;text-align:center";
+  document.body.append(end, hint);
+  let visit, finish = 0, readUntil = 0;
+  const observe = () => {
+    if (!visit || visit.done || cover > 0.05 || state !== "free") return;
+    if (finish) {
+      const elapsed = clock - finish;
+      hero.offer = null;
+      if (elapsed >= 5) end.style.display = "grid";
+      if (elapsed >= 7) end.textContent = "KERIS";
+      if (elapsed >= 10) {
+        end.style.display = "none";
+        finish = 0;
+        notice(hero, "done");
+      }
+      return;
+    }
+    if (room === "living" && abs(x - (1.8 - z * 0.17)) < 1 && notice(hero, "prints")) think("Bare feet. Mine.");
+    const reading = chat.classList.contains("on");
+    const task = !visit.prints ? "Check the hallway" : !visit.rice ? "Look at the kitchen table" : !visit.read ? "Read the messages" : "";
+    hint.textContent = reading || clock < until ? "" : say(task);
+    if (visit.prints && visit.rice && visit.read && clock > until && clock > readUntil && !train && !reach) {
+      chat.classList.remove("on");
+      hero.offer = null;
+      finish = clock;
+      think("I was in Damak’s body. So who was in mine?", 5);
+    }
+  };
   const home = () => {
     if (api.on || leaving || hero.mode || hero.action) return;
     leaving = true;
@@ -469,7 +500,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     glare(1, 380);
     setTimeout(() => {
       leaving = false;
-      hero.mode || hero.action ? glare(0, 300) : enter(false);
+      hero.mode || hero.action ? glare(0, 300) : (beginVisit(hero), enter(false));
     }, 420);
   };
   const fallen = () => {
@@ -530,6 +561,31 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     state = start ? "free" : "back";
     facing = PI;
     boom = 0;
+    const record = hero.w.opening?.visit;
+    if (record) {
+      message.textContent = say("Why were you talking like that last night? You sounded like Tok.");
+      chat.append(message);
+      for (const old of chat.querySelectorAll("p:not(:last-child)")) old.hidden = true;
+    }
+    if (!fell && !start && record?.active) {
+      visit = record;
+      p = was = lift = 0;
+      state = "free";
+      z = 0.35;
+      hero.yaw = PI + 0.54;
+      hero.pitch = -0.33;
+      facing = 0.54;
+      ajar = front = met = true;
+      swing = gap = 1;
+      stale = 2;
+      sky.force(true, 300);
+      sky.level = 1;
+      h.rooms.visit.visible = true;
+      h.rooms.saji.visible = false;
+      glare(0, 700);
+      if (!visit.done && !visit.prints) think("I left that door shut.");
+      if (!visit.read) V.play("buzz"), hero.heard?.push("buzz");
+    }
     if (fell) {
       p = lift = 0;
       state = "free";
@@ -553,6 +609,14 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     }
   };
   const leave = () => {
+    if (visit) {
+      visit.active = false;
+      hero.saveVisit?.();
+      visit = null;
+      hint.textContent = "";
+      h.rooms.visit.visible = false;
+      h.rooms.saji.visible = true;
+    }
     state = "off";
     train = null;
     api.on = false;
@@ -602,7 +666,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     name: "now",
     step(_, input, dt) {
       stepped = 0;
-      if (cover > 0.05) return 0;
+      if (finish || cover > 0.05) return 0;
       if (state !== "free" && state !== "hold") return 0;
       if (reach) {
         const [u, v] = reach.stand, d = hypot(u - x, v - z), aim = Math.atan2(reach.face[0] - x, reach.face[1] - z);
@@ -648,7 +712,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     hero.acts = [];
     if (state === "off") return;
     was = p;
-    const o = state === "free" ? train ?? spot() : null;
+    const o = state === "free" && !finish ? train ?? spot() : null;
     const plan = exercise(o?.stat ? o : null, dt, train ? hero.gripped : false, mine(), (r, b) => {
       b.reps = (b.reps ?? 0) + 1;
       if (r.full || r.reps % 5 === 0) checkpoint(!first);
@@ -667,8 +731,9 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
       if (o?.keris) hero.offer = unwrapped < 1 ? { text: say("Unwrap the yellow cloth"), label: "Unwrap", go: () => (state = "open", t = 0, V.play("cloth"), chat.classList.remove("on")) } : { text: say("Pick up the keris"), label: "Pick up", go: () => (state = "lift", t = 0, V.play("take"), chat.classList.remove("on")) };
       else if (o?.door) hero.offer = { text: say(ajar ? "Close the door" : "Open the door"), label: ajar ? "Close" : "Open", go: () => z < DOORS.study[1] - 0.29 && handle({ face: [1.5, 2.3], stand: ajar ? [1.28, 1.88] : [1.22, 1.72], closing: ajar, long: ajar ? 1.25 : 0.95, hands: () => swung("study"), go: () => (ajar = !ajar, V.play("door")) }) };
       else if (o?.front && abs(z - 6.89) > 0.325) hero.offer = { text: say(front ? "Close the door" : "Open the door"), label: front ? "Close" : "Open", go: () => handle({ face: [0.7, 6.89], stand: [0.7, z > 6.89 ? 7.42 : front ? 6.02 : 6.22], long: 1.1, hands: () => swung("front"), go: () => (front = !front, V.play("door")) }) };
-      else if (o?.phone) hero.offer = { text: say("Read the messages"), label: "Read", go: () => (chat.classList.toggle("on"), preview = 0, met = true, checkpoint(!first)) };
+      else if (o?.phone) hero.offer = { text: say("Read the messages"), label: "Read", go: () => (chat.classList.toggle("on") && notice(hero, "read") && (readUntil = clock + 5), preview = 0, met = true, checkpoint(!first)) };
       else if (o?.light) hero.offer = { text: say(dark.has(o.light) ? "Turn the light on" : "Turn the light off"), label: dark.has(o.light) ? "Light on" : "Light off", go: () => handle({ face: [o.at[0], o.at[2]], long: 0.75, hands: () => [[1, o.at[0], o.at[1], o.at[2]]], go: () => (dark.delete(o.light) || dark.add(o.light), V.play("click"), stale = 2) }) };
+      else if (o?.saji && visit) hero.offer = { text: say("Look at the kitchen table"), label: "Look", go: () => (notice(hero, "rice"), think("Two plates. The rice is still warm.")) };
       else if (o?.saji) hero.offer = { text: say(lid ? "Put the food cover back" : "Lift the food cover"), label: lid ? "Cover" : "Lift", go: () => (lid = !lid, V.play("take"), lid && think("Mak left nasi lemak. Two packets. She still counts him.")) };
       else if (o?.gate) hero.offer = { text: say(ajar2 ? "Close the gate" : "Open the gate"), label: ajar2 ? "Close" : "Open", go: () => handle({ face: [0.75, 17], stand: [0.75, z > 17 ? 17.95 : 16.2], long: 0.9, hands: () => [[1, 0.9, -0.14, 17]], go: () => ajar2 ? closeLane() : openLane() }) };
       else if (o?.person) hero.offer = { text: say("Talk to %1").replace("%1", o.person.o.name), label: "Talk", go: () => chatter(o.person) };
@@ -691,6 +756,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
       if (!reach.done && reach.t > 0.3) reach.done = true, reach.go();
       if (reach.t > reach.long) reach = null;
     }
+    observe();
     rainy(dt);
     if (ajar && lift > 0) ajar = front = false, V.play("door");
     if (gap !== +front && room === "living" && z > 6.12 && x > -0.15 && x < 1.55) z = max(6.12, z - dt * 0.7);
@@ -978,6 +1044,37 @@ export function portraits(r, S, people) {
   scene.add(key);
   G.uFogP.value.set(0, 0, 1.5, -1.45);
   const shot = ({ m, look = 0, drop = 0 }, tone) => {
+  const message = document.createElement("p"), end = document.createElement("div"), hint = document.createElement("div");
+  message.style.background = "#245248";
+  end.style.cssText = "position:fixed;inset:0;display:none;place-items:center;background:black;color:#ede1c4;font:clamp(38px,9vw,92px) Georgia,serif;letter-spacing:.3em;padding-left:.3em;z-index:999";
+  hint.style.cssText = "position:fixed;top:5vh;left:50%;transform:translateX(-50%);font:15px system-ui;color:#fff4cf;text-shadow:0 1px 4px black;pointer-events:none;text-align:center";
+  document.body.append(end, hint);
+  let visit, finish = 0, readUntil = 0;
+  const observe = () => {
+    if (!visit || visit.done || cover > 0.05 || state !== "free") return;
+    if (finish) {
+      const elapsed = clock - finish;
+      hero.offer = null;
+      if (elapsed >= 5) end.style.display = "grid";
+      if (elapsed >= 7) end.textContent = "KERIS";
+      if (elapsed >= 10) {
+        end.style.display = "none";
+        finish = 0;
+        notice(hero, "done");
+      }
+      return;
+    }
+    if (room === "living" && abs(x - (1.8 - z * 0.17)) < 1 && notice(hero, "prints")) think("Bare feet. Mine.");
+    const reading = chat.classList.contains("on");
+    const task = !visit.prints ? "Check the hallway" : !visit.rice ? "Look at the kitchen table" : !visit.read ? "Read the messages" : "";
+    hint.textContent = reading || clock < until ? "" : say(task);
+    if (visit.prints && visit.rice && visit.read && clock > until && clock > readUntil && !train && !reach) {
+      chat.classList.remove("on");
+      hero.offer = null;
+      finish = clock;
+      think("I was in Damak’s body. So who was in mine?", 5);
+    }
+  };
     const home = m.group.parent, was = [m.group.position.clone(), m.group.rotation.y, m.group.visible];
     scene.add(m.group);
     m.group.position.set(0, 60, 0);

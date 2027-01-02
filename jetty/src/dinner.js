@@ -41,7 +41,7 @@ export async function loadDinner({ renderer, S, world, folk }) {
     set.add(o);
     return o;
   };
-  const grain = new THREE.IcosahedronGeometry(1, 0);
+  const grain = new THREE.SphereGeometry(1, 5, 3);
   const food = (gb) => {
     gb.add(new THREE.SphereGeometry(0.085, 14, 8), mat4([0, 0.012, -0.04], 0, [1, 0.4, 1]), { tint: [0.8, 0.83, 0.74] });
     for (let i = 0; i < 310; i++) {

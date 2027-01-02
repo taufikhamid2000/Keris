@@ -468,7 +468,8 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
   document.body.append(end, hint);
   let visit, finish = 0, readUntil = 0;
   const observe = () => {
-    if (!visit || visit.done || cover > 0.05 || state !== "free") return;
+    if (!visit || visit.done) return;
+    if (cover > 0.05 || state !== "free") return void (hint.textContent = "");
     if (finish) {
       const elapsed = clock - finish;
       hero.offer = null;
@@ -481,7 +482,7 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
       }
       return;
     }
-    if (room === "living" && abs(x - (1.8 - z * 0.17)) < 1 && notice(hero, "prints")) think("Bare feet. Mine.");
+    if (clock > until && room === "living" && (hero.pitch < -0.25 || z > 3.5) && abs(x - (1.8 - z * 0.17)) < 1 && notice(hero, "prints")) think("Bare feet. Mine.");
     const reading = chat.classList.contains("on");
     const task = !visit.prints ? "Check the hallway" : !visit.rice ? "Look at the kitchen table" : !visit.read ? "Read the messages" : "";
     hint.textContent = reading || clock < until ? "" : say(task);

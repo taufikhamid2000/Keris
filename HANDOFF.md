@@ -2,7 +2,7 @@
 
 Checkpoint each step on `codex/missions`. Push to main only after verifying a playable mission.
 
-**Mission 3 in progress.** Verify checkpoints, both languages and phone and Deck layouts before release. Next step is the save logic.
+**Mission 3 in progress.** Verify checkpoints, both languages and phone and Deck layouts before release. Save logic, interactions, and focused tests pushed. Check real renders and release only after verification.
 
 **Now.** Mission 1 is ready and mission 2 is connected at 9d5e25b. The lead checks both. Next Codex task is mission 3 in MISSIONS.md. The owner wants no story details, pictures or questions. Continue on codex/missions and checkpoint there after each small step. Update main only for a working mission. Older approval notes below are superseded.
 

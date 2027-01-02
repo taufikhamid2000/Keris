@@ -832,10 +832,10 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
       desk.color.copy(lent ? far[lent].color : new THREE.Color(1, 0.68, 0.36));
     }
     for (const k in far) far[k].intensity = glow && k !== lent ? POWER[k] * on(k) : 0;
-    if (lent) desk.intensity = POWER[lent] * on(lent);
+    if (lent) desk.intensity = POWER[lent] * on(lent) * (visit && lent === "kitchen" ? 1.8 : 1);
     flame.position.set(...glow ? LAMP.living : [2.16, 1.29, 0.12]);
     flame.color.setRGB(1, glow ? 0.76 : 0.5, glow ? 0.48 : 0.17);
-    if (glow) flame.intensity = POWER.living * on("living");
+    if (glow) flame.intensity = POWER.living * on("living") * (visit ? 1.6 : 1);
     lamps(dt);
     fill.intensity = 0.7 * (0.2 + 0.8 * on("study")) * ss(1955, 1974, year) + 0.16 * lit;
     cell.intensity = 0.035 * +(year > 2024);
@@ -925,7 +925,8 @@ body.now #wanted,body.now #pitis,body.now #bubble,body.now #energy,body.now #up,
     if (cam.fov !== fov) cam.fov = fov, cam.updateProjectionMatrix();
     const bob = 0.008 * +(taste.shake !== 0) * sin(pace / 0.62 * PI * 2);
     const press = train ? train.stat === "strength" ? 0.1 * (liftedTo(train.k) - 1.54) : 0.14 + 0.012 * sin(train.k * PI * 2) : 0;
-    const pitch = hero.pitch - 0.1 * ss(0, 1, lift) * (1 - ss(0.1, 0.5, p)), away = taste.follow && !(room === "study" && (hero.offer?.label === "Read" || chat.classList.contains("on"))) && !lift && state !== "back" && state !== "cross" ? train ? 2.3 : 1.9 : 0;
+    const inspecting = visit && hero.pitch < -0.24 && (room === "living" || room === "kitchen");
+    const pitch = hero.pitch - 0.1 * ss(0, 1, lift) * (1 - ss(0.1, 0.5, p)), away = taste.follow && !inspecting && !(room === "study" && (hero.offer?.label === "Read" || chat.classList.contains("on"))) && !lift && state !== "back" && state !== "cross" ? train ? 2.3 : 1.9 : 0;
     cam.position.set(x, Y + EYE + ground + (away ? 0 : bob + press), z);
     cam.rotation.set(pitch, hero.yaw, 0, "YXZ");
     let far = 0;
